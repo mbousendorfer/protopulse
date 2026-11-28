@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import {
-  ArrowUpDown, Check, CheckCheck, ChevronDown, ListFilter, EyeOff, Eye, Hand, Inbox as InboxIcon, Mail, MessageSquare, MoreHorizontal, Pencil,
+  Settings2,   ArrowUpDown, Check, CheckCheck, ChevronDown, ListFilter, EyeOff, Eye, Hand, Inbox as InboxIcon, Mail, MessageSquare, MoreHorizontal, Pencil,
   Ban, Heart, ListChecks, MessageSquareText, OctagonAlert, Trash2, Paperclip, Plus, Search, Sparkles, Send, ShoppingBag, StickyNote, Tag, Undo2, UserRound, X,
 } from 'lucide-react'
 import type { Network } from '../../app/types'
@@ -241,15 +241,18 @@ export default function InboxPage() {
     ...(posts.length ? [{ heading: 'By post' }, ...posts.slice(0, 4).map(p => ({ label: <span className="ellipsis">{postTitle(p.key)}</span>, icon: <Net n={p.network} />, hint: <span className="num">{p.waiting > 0 ? `${p.waiting} waiting` : p.n}</span>, onSelect: () => apply({ post: p.key }) }))] : []),
     { heading: 'Labels' },
     ...labels.map(l => ({ label: l, icon: <Tag size={14} />, hint: <span className="num">{all.filter(c => c.labels?.includes(l)).length}</span>, onSelect: () => { setLabel(l); setView('all') } })),
-    { label: 'Manage labels…', onSelect: () => nav({ search: '?labels=1' }) },
   ]
   const viewName = label ?? (post ? postTitle(post) : savedId ? s.inbox.views.find(x => x.id === savedId)?.name : !STATES.includes(view) ? v.label : undefined)
 
   return (
     <div className="page ib-page">
       <PageHead agent="nova" title="Inbox">
-        <Btn variant="ghost" onClick={() => setSaved(true)}><MessageSquareText size={14} />Saved replies</Btn>
-        <Btn variant="ghost" onClick={() => setRules(true)}><ListChecks size={14} />Rules<span className="num faint">{s.inbox.rules.filter(r => r.on).length}</span></Btn>
+        {/* Set up once, used rarely: one menu, like Video's Settings (UI refactor 28/11). */}
+        <Menu align="end" trigger={<Btn variant="ghost"><Settings2 size={14} />Settings<ChevronDown size={12} /></Btn>} items={[
+          { label: 'Saved replies', icon: <MessageSquareText size={14} />, hint: <span className="num">{s.inbox.saved.length}</span>, onSelect: () => setSaved(true) },
+          { label: 'Rules', icon: <ListChecks size={14} />, hint: <span className="num">{s.inbox.rules.filter(r => r.on).length} on</span>, onSelect: () => setRules(true) },
+          { label: 'Labels', icon: <Tag size={14} />, hint: <span className="num">{labels.length}</span>, onSelect: () => nav({ search: '?labels=1' }) },
+        ]} />
       </PageHead>
       {landing && !current && <InboxOverview all={all} lead={leadOf(s, list, now)} />}
       <RulesSheet open={rulesOpen} onOpenChange={setRules} labels={labels} />
@@ -677,7 +680,6 @@ function ConversationPanel({ c, labels, onClose, onSaveReply, onPost }: { c: Con
                       {!!c.rules?.length && <p>Playbook: {c.rules.join(' · ')}</p>}
                     </InfoPop>
                   )}</>}
-                {card && <Link to={`/?card=${card.id}`} className="link-btn t-xs push-end">Review on Desk</Link>}
               </div>
               {c.product && <ProductFound d={c.product} />}
               {c.dm && <div className="ib-half"><MessageSquare size={14} aria-hidden />In public</div>}

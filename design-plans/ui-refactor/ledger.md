@@ -58,10 +58,10 @@ Then every remaining `todo` row, lowest score first.
 | desk-thread | Detail › Discuss | desk/Thread.tsx | 2 | – | – | todo | |
 | desk-done-view | Desk › Done | Desk.tsx | 1 | 1 | – | todo | |
 | focus-mode | F / #/focus | desk/Focus.tsx | 1 | 3 + Detail | – | todo | |
-| inbox-list | #/inbox | inbox/Page.tsx (835), parts.tsx | 5 (triage, send, routing, moderation, search/views) | ~15 + per row | – | todo | |
+| inbox-list | #/inbox | inbox/Page.tsx (835), parts.tsx | 5 (triage, send, routing, moderation, search/views) | ~14 + per row | 3 | done pass 1 (Settings menu) — states, panel header todo | inbox-settings |
 | inbox-featured-conv | Inbox › Needs you | inbox/parts.tsx | 1 | 5 | – | todo | |
 | inbox-filters-pop | list › Filters | inbox/Page.tsx | 1 | 8 | – | todo | |
-| inbox-conversation-panel | #/inbox/:id | inbox/Page.tsx ConversationPanel | 4 | ~14 | – | todo | |
+| inbox-conversation-panel | #/inbox/:id | inbox/Page.tsx ConversationPanel | 4 | ~13 | – | todo (Desk detour removed 28/11) | inbox-settings |
 | inbox-contact-tab | panel › Contact | inbox/Page.tsx | 1 | 1 | – | todo | |
 | inbox-rules-sheet | ?rules=1 | inbox/RulesSheet.tsx | 1 | 18 | – | todo | |
 | inbox-saved-sheet | ?saved=1 | inbox/SavedSheet.tsx | 1 | 5 | – | todo | |
