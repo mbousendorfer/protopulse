@@ -1,10 +1,10 @@
-import { ChevronDown, Sparkles } from 'lucide-react'
+import { ChevronDown, Plus, Sparkles, X } from 'lucide-react'
 import { useNow, useStore } from '../../app/store'
 import { hhmm } from '../../app/time'
 import { NETWORK_LABEL } from '../../data/agents'
 import { Btn, Mark, Menu, Net, Pill } from '../../ui'
 import { useOpenPost } from './Bulk'
-import { upcoming } from './queues'
+import { reserveReading, upcoming } from './queues'
 import { notesOn } from './notes'
 import { STATUS_LABEL } from './labels'
 
@@ -35,8 +35,11 @@ export default function Queues() {
                       items={WEEKDAYS.map((w, k) => ({ label: w, onSelect: () => d({ type: 'publishing/queueSlot', queue: q.id, index: i, weekday: k }) }))} />
                     <span className="t-sm muted">at</span>
                     <input type="time" className="input q-time" aria-label={`${q.name} time`} value={sl.time} onChange={e => e.target.value && d({ type: 'publishing/queueSlot', queue: q.id, index: i, time: e.target.value })} />
+                    <Btn size="xs" variant="ghost" icon aria-label={`Remove ${WEEKDAYS[sl.weekday]} ${sl.time} from ${q.name}`} onClick={() => d({ type: 'publishing/queueSlotRemove', queue: q.id, index: i })}><X size={12} /></Btn>
                   </span>
                 ))}
+                <Menu align="end" trigger={<Btn size="sm" variant="ghost"><Plus size={14} />Add a slot<ChevronDown size={14} /></Btn>}
+                  items={[{ heading: `Same time, ${q.slots[0]?.time ?? '12:00'}` }, ...WEEKDAYS.map((w, k) => ({ label: w, onSelect: () => d({ type: 'publishing/queueSlotAdd', queue: q.id, weekday: k, time: q.slots[0]?.time ?? '12:00' }) }))]} />
               </span>
             </div>
             <ul className="rows">
@@ -53,6 +56,7 @@ export default function Queues() {
                 </li>
               ))}
             </ul>
+            <p className="row tight t-sm q-reserve"><Mark agent="atlas" /><span><b>Atlas:</b> {reserveReading(s, q)}</span></p>
             <div className="q-foot">
               {empty > 0
                 ? <Btn onClick={() => d({ type: 'publishing/fillQueue', queue: q.id })}><Sparkles size={14} />Ask Atlas to fill {empty} slot{empty > 1 ? 's' : ''}</Btn>
