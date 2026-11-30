@@ -67,7 +67,7 @@ const URGENCY: Record<ConvStatus, number> = { escalated: 0, draft: 1, claire: 2,
 
 const STATUS: Record<ConvStatus, { label: string; tone?: 'alert' | 'caution' | 'ok' | 'signal' }> = {
   auto: { label: 'Auto-replied', tone: 'ok' }, draft: { label: 'Draft ready', tone: 'caution' }, escalated: { label: 'Escalated', tone: 'alert' },
-  hidden: { label: 'Hidden' }, new: { label: 'New' }, you: { label: 'You replied' }, claire: { label: 'Waiting on Claire', tone: 'signal' }, takeover: { label: 'You took over' },
+  hidden: { label: 'Hidden' }, new: { label: 'New' }, you: { label: 'You replied' }, claire: { label: 'Waiting on Claire' }, takeover: { label: 'You took over' },
 }
 function AssigneeFace({ who, size = 24 }: { who?: Assignee; size?: 16 | 24 }) {
   if (!who) return null
@@ -445,7 +445,7 @@ function NeedRow({ c, need, sel, current, onOpen }: { c: Conversation; need: Nee
           {need === 'call' && <span className="ib-need-status"><Pill tone="alert">Your call</Pill>{reasonOf(c)}<InfoPop label="Why?">{c.trigger ? <WhyEscalated c={c} fan={fanOf(s, c)} /> : cap(c.note ?? 'A topic Nova never answers herself')}</InfoPop></span>}
           {need === 'check' && <span className="ib-need-status"><Pill tone="caution">Check a passage</Pill></span>}
           {need === 'yours' && <span className="ib-need-status"><Pill tone="signal">You’re replying</Pill></span>}
-          {need === 'claire' && <span className="ib-need-status"><Pill tone="signal">Waiting on Claire</Pill></span>}
+          {need === 'claire' && <span className="ib-need-status"><Pill>Waiting on Claire</Pill></span>}
           {need === 'team' && <span className="ib-need-status"><Pill>With {ROSTER[c.assignee!].short}</Pill></span>}
         </p>
         <p className="ib-need-quote">{said}{translate(said) && <span className="faint"> · {translate(said)!.lang}</span>}</p>

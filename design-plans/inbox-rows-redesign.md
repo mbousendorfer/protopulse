@@ -35,6 +35,6 @@ assignee, time); day headers; selection and bulk bar; 980 / 560 breakpoints (lab
 hidden before).
 
 ## Not done
-- The conversation panel header still shows « Waiting on Claire » in action blue (`Page.tsx` panel, `statusOf`).
+- Done in a follow-up commit: « Waiting on Claire » neutral at the source (`STATUS`), so the panel and the With the team rows follow.
 - Labels clip at the end of the meta line on narrow lists (tablet); the full list stays in the panel.
 - On phones the hover moves are hidden (no hover): they stay in the conversation.
