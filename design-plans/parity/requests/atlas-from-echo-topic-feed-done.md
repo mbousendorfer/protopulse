@@ -22,3 +22,5 @@ Actions existantes, à dispatcher tel quel :
 
 **En attendant.** Les sujets vivent dans Listening › Needs you › Trends (To review), Watching (Medium fit) et Done ;
 « Hand to Atlas » crée déjà la carte Desk d'Atlas. Aucun bouton mort.
+
+**Fait :** https://github.com/mbousendorfer/protopulse/pull/255

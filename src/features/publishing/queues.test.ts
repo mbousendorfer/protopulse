@@ -53,3 +53,29 @@ test('“Fill next week’s Tips slots” fills only next week’s Tuesday tip',
   expect(qPosts(next)[0].queue).toBe('q-tips')
   expect(new Date(qPosts(next)[0].at).getDate()).toBe(2)
 })
+
+test('a new slot: Atlas fills its next two weeks (Draft: on the Desk); one Undo takes back the slot and the cards', async () => {
+  const { reducer } = await import('../../app/reducer')
+  const s0 = initialState()
+  const q0 = s0.publishing.queues.find(q => q.id === 'q-tips')!
+  let s = reducer(s0, { type: 'publishing/queueSlotAdd', queue: 'q-tips', weekday: 3, time: '12:00' })
+  expect(s.publishing.queues.find(q => q.id === 'q-tips')!.slots.length).toBe(q0.slots.length + 1)
+  const made = s.publishing.posts.filter(p => p.queue === 'q-tips' && new Date(p.at).getDay() === 4)
+  expect(made.length).toBeGreaterThan(0)
+  expect(s.handoffs.filter(h => made.some(p => p.id === h.ref)).length).toBe(made.length)
+  s = reducer(s, { type: 'core/undo', id: s.log[0].id })
+  expect(s.publishing.queues.find(q => q.id === 'q-tips')!.slots).toEqual(q0.slots)
+  expect(s.publishing.posts.some(p => made.some(m => m.id === p.id))).toBe(false)
+  expect(s.handoffs.some(h => made.some(p => p.id === h.ref))).toBe(false)
+})
+
+test('removing a slot keeps the posts already on it, out of the queue; the reserve is read from the copy left', async () => {
+  const { reducer } = await import('../../app/reducer')
+  const { reserveReading } = await import('./queues')
+  let s = reducer(initialState(), { type: 'publishing/fillQueue', queue: 'q-tips' })
+  const planned = s.publishing.posts.filter(p => p.queue === 'q-tips' && p.at > now(s)).map(p => p.id)
+  s = reducer(s, { type: 'publishing/queueSlotRemove', queue: 'q-tips', index: 0 })
+  expect(s.publishing.queues.find(q => q.id === 'q-tips')!.slots).toEqual([])
+  for (const id of planned) expect(s.publishing.posts.find(p => p.id === id)!.queue).toBeUndefined()
+  expect(reserveReading(s, s.publishing.queues.find(q => q.id === 'q-tips')!)).toMatch(/^No slot yet/)
+})

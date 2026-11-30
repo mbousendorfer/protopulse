@@ -796,7 +796,27 @@ export function responseStats(s: State, t: number) {
 
 const SOON = 15 * MIN
 /** About to miss its target and on Sam or Claire (Léo and Yanis answer their own). */
-const soon = (s: State, t: number) => waitingList(s, t).filter(x => !x.w.over && x.w.due - t <= SOON && !s.inbox.warned?.includes(x.c.id) && !onTeammate(x.c))
+const soon = (s: State, t: number) => waitingList(s, t).filter(x => !x.w.over && x.w.due - t <= SOON && !s.inbox.warned?.includes(x.c.id) && !onTeammate(x.c) && !(x.c.status === 'claire' && nudgeOn(s)))
+
+/* ---------- Waiting on Claire: Nova nudges her before the target ---------- */
+
+const nudgeOn = (s: State) => (actionOf(s, 'nova', 'nova-nudge')?.autonomy ?? 'act') === 'act' && claireOn(s)
+/** Waiting on Claire, target in 15 minutes or past, not nudged yet. */
+const toNudge = (s: State, t: number) => s.inbox.convs.filter(c => c.status === 'claire' && !c.nudged && !s.inbox.warned?.includes(c.id)).map(c => ({ c, w: waitOf(s, c, t)! })).filter(x => x.w && x.w.due - t <= SOON)
+/** On Act, Nova nudges Claire (one journal line each, Undo); Claire then answers within the minute. On Suggest or Draft, Sam's response-time card says it instead. */
+export function nudgeClaire(s: State, t: number): State {
+  if (!nudgeOn(s)) return s
+  return toNudge(s, t).reduce((next, { c, w }) => {
+    const card = c.handoff ? next.handoffs.find(h => h.id === c.handoff && h.claire && !h.claire.reply) : undefined
+    // Listed as warned too, so an undone nudge doesn't come back on the next beat.
+    let out = patch({ ...next, inbox: { ...next.inbox, warned: [...(next.inbox.warned ?? []), c.id] } }, c.id, { nudged: t })
+    if (card?.claire) out = updateHandoff(out, card.id, { claire: { ...card.claire, dueAt: Math.min(card.claire.dueAt, t + 20_000) } })
+    return pushLog(out, {
+      agent: 'nova', text: `Nudged Claire about ${c.author}: ${w.over ? `past its ${dur(w.target)} target` : `target at ${hhmm(w.due)}`}`, status: 'done',
+      reason: 'Nudge Claire before a response target, set to Act', undoMinutes: 10, link: `/inbox/${c.id}`, inboxBefore: [c],
+    })
+  }, s)
+}
 const onTeammate = (c: Conversation) => !!c.assignee && TEAMMATES.includes(c.assignee)
 /** Nova's warning cards whose conversations were all answered since. */
 const staleWarnings = (s: State, t: number) => {
@@ -821,9 +841,9 @@ export function warnLate(s: State, t: number, items: { c: Conversation; w: Wait 
   })
 }
 
-export const dueInbox = (s: State, t: number) => s.inbox.convs.some(c => c.queued && c.queued.at <= t) || soon(s, t).length > 0 || staleWarnings(s, t).length > 0 || teamDue(s, t).length > 0
+export const dueInbox = (s: State, t: number) => s.inbox.convs.some(c => c.queued && c.queued.at <= t) || (nudgeOn(s) && toNudge(s, t).length > 0) || soon(s, t).length > 0 || staleWarnings(s, t).length > 0 || teamDue(s, t).length > 0
 export function tickInbox(s: State, t: number): State {
-  let next = sendQueued(teamReplies(s, t), t)
+  let next = nudgeClaire(sendQueued(teamReplies(s, t), t), t)
   next = staleWarnings(next, t).reduce((x, h) => removeHandoff(x, h.id), next)
   next = warnLate(next, t, soon(next, t))
   return next

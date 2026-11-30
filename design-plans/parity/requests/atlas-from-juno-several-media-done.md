@@ -8,3 +8,5 @@
 
 **En attendant :** Media n'affiche pas d'action Publish en lot (pas de bouton mort) ; une photo seule se publie
 depuis son panneau (« Use in a new post »). Dès que c'est en place, Juno ajoute Publish au lot.
+
+**Fait :** https://github.com/mbousendorfer/protopulse/pull/263

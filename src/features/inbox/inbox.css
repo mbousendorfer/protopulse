@@ -327,3 +327,9 @@
 .ib-assign-note { display: flex; align-items: flex-start; gap: var(--s2); margin: 0 var(--s4) var(--s2); padding: var(--s2) var(--s3); border: 1px solid var(--line); border-radius: var(--r-ctl); font-size: var(--t-sm); line-height: 1.45; }
 .ib-assign-note .grow { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .ib-assign-note b { font-weight: 600; }
+
+/* Rule templates: Agorapulse's starting points, with what each would catch today */
+.ib-templates { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: var(--s2); }
+.ib-template { width: 100%; display: flex; align-items: center; gap: var(--s2); padding: var(--s2) var(--s3); border: 1px solid var(--line); border-radius: var(--r-ctl); background: transparent; color: var(--ink); font-size: var(--t-sm); text-align: left; }
+.ib-template:hover, .ib-template[aria-pressed='true'] { border-color: var(--signal-edge); }
+.ib-template .grow { font-weight: 600; }

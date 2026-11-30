@@ -613,3 +613,27 @@ describe('no approver on Day 1', () => {
     expect(conv(s, 'c-in-p1').assignee).toBeUndefined()
   })
 })
+
+import { nudgeClaire } from './slice'
+describe('waiting on Claire', () => {
+  it('Nova nudges Claire once when a reply waiting on her nears or passes its target; Claire then answers fast; Undo takes the nudge back', () => {
+    let s = reducer(initialState(), { type: 'core/fire', eventId: 'ev-claire-late' })
+    const c = conv(s, 'c-max')
+    expect(c.status).toBe('claire')
+    expect(c.nudged).toBeDefined()
+    expect(s.log[0].text).toMatch(/^Nudged Claire about @maxoutside: past its 1 h target/)
+    const card = s.handoffs.find(h => h.id === c.handoff)!
+    expect(card.claire!.dueAt - clock(s)).toBeLessThanOrEqual(20_000)
+    expect(s.inbox.convs.filter(x => matchFilters(x, { approval: true }, clock(s))).map(x => x.id)).toEqual(['c-max'])
+    expect(parseFilters('show what is waiting on claire')).toMatchObject({ approval: true })
+    s = reducer(s, { type: 'core/undo', id: s.log[0].id })
+    expect(conv(s, 'c-max').nudged).toBeUndefined()
+    expect(nudgeClaire(s, clock(s))).toBe(s)
+  })
+
+  it('on Draft Nova does not nudge: the response-time card goes to Sam', () => {
+    let s = reducer(initialState(), { type: 'core/autonomy', agent: 'nova', action: 'nova-nudge', level: 'draft' })
+    s = reducer(s, { type: 'core/fire', eventId: 'ev-claire-late' })
+    expect(conv(s, 'c-max').nudged).toBeUndefined()
+  })
+})

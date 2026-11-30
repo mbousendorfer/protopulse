@@ -12,6 +12,10 @@ export type Advocate = {
   /** One line on where they come from (« Thanked by Nova for a photo on 12 Nov »). */
   origin: string
   stats: AdvStats
+  /** Social handle, for people Nova or Echo met. */
+  handle?: string
+  /** Sage resent the invitation (once); -1 = raised on the Desk, not sent. */
+  resentAt?: number
 }
 /**
  * A diffusion list. `teams`: the advocates Sage files in it once their invitation is confirmed.
@@ -106,7 +110,7 @@ export function leaderboard(advocates: Advocate[]) {
 export type Share = 'linkedin' | 'facebook' | 'x'
 export type KitCopy = { network: Share; text: string; by: 'atlas' | 'sage' }
 /** One advocate who got the email: when they opened, clicked, what they shared, the visits it brought. */
-export type Recipient = { id: string; opened?: number; clicked?: number; shared?: Share[]; visits: number; reminded?: number }
+export type Recipient = { id: string; opened?: number; clicked?: number; shared?: Share[]; sharedAt?: number; visits: number; reminded?: number; removed?: boolean }
 export type Kit = {
   id: string; name: string; status: 'draft' | 'active' | 'archived'
   /** The pillar, used as Agorapulse's Topic. */
@@ -122,6 +126,10 @@ export type Kit = {
   recipients: Recipient[]
   /** Left out at send time: contacted this week (guardrail) or invitation pending. */
   left?: string[]
+  /** Seeded past kits: their results are already in the advocates' totals. */
+  seeded?: boolean
+  /** Sage's reminder: sent at, or skipped (nobody to remind, or raised as a card). */
+  remindedAt?: number; remindSkipped?: boolean
 }
 
 const hash = (x: string) => ([...x].reduce((n, ch) => (n * 31 + ch.charCodeAt(0)) % 10007, 7) % 1000) / 1000
@@ -135,7 +143,7 @@ function pastRecipients(kit: string, lists: string[], sent: number): Recipient[]
   })
 }
 const pastKit = (id: string, name: string, topic: string, url: string, lists: string[], day: number, days: number, why: string, copies: [Share, string][]): Kit => ({
-  id, name, status: 'archived', topic, url, about: name, lists, start: T(9, 0, day), end: T(23, 59, day + days), createdAt: T(8, 0, day - 1), sendAt: T(9, 10, day), sent: T(9, 10, day),
+  id, name, status: 'archived', seeded: true, topic, url, about: name, lists, start: T(9, 0, day), end: T(23, 59, day + days), createdAt: T(8, 0, day - 1), sendAt: T(9, 10, day), sent: T(9, 10, day),
   why, copies: copies.map(([network, text]) => ({ network, text, by: 'atlas' as const })), recipients: pastRecipients(id, lists, T(9, 10, day)),
 })
 export const KITS: Kit[] = [

@@ -14,3 +14,5 @@ copies signées Atlas ; Try a message ne trouve rien à redire.
 **En attendant.** Sage écrit les copies à partir des messages de la campagne de stratégie liée (ou de la phrase de
 Sam), passées dans `checkMessage` ; elles sont signées « Sage » et non « Atlas ». Rien de cassé : seule la signature
 et la variété changent quand le contrat arrive.
+
+**Fait :** https://github.com/mbousendorfer/protopulse/pull/263

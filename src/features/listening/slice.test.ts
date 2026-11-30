@@ -636,3 +636,44 @@ describe('Echo · conversation trends', () => {
     expect(conversationTrends(s, s.listening.searches.find(x => x.id === 's9')!)).toEqual([])
   })
 })
+
+describe('Echo · Listening report (Export search)', () => {
+  it('writes the screen’s numbers, sends to Claire, and Undo withdraws it', async () => {
+    const { listeningReport, searchStats } = await import('./model')
+    let s = s0()
+    const x = s.listening.searches.find(y => y.id === 's1')!
+    const r = listeningReport(s, x, ['volume', 'sentiment'])
+    expect(r.text).toContain(`${searchStats(s, x).volume.toLocaleString('en-GB')} mentions`)
+    expect(r.text).toContain(`Sentiment score ${searchStats(s, x).score} / 100`)
+    expect(r.text).not.toContain('Conversation trends')
+    s = reducer(s, { type: 'listening/reportClaire', search: 's1', sections: ['volume'] })
+    const h = s.handoffs.find(y => y.ref === 'report:s1')!
+    expect(h.lane).toBe('claire')
+    s = reducer(s, { type: 'core/undo', id: s.log.find(l => l.reportCard === h.id)!.id })
+    expect(s.handoffs.some(y => y.ref === 'report:s1')).toBe(false)
+  })
+
+  it('⌘K finds the search named in the query', () => {
+    const def = intentDef('listeningReport')!
+    const i = def.parse('listening report on storm jacket', {} as never)!
+    const bar = def.bar(i, { s: s0(), d: () => {}, go: () => {} } as never)
+    expect(bar.text).toMatch(/^Listening report · Storm Jacket/)
+  })
+})
+
+describe('Echo · alert sensitivity', () => {
+  it('turns small / medium / large into thresholds from her usual volume; picking one is the rule that fires', async () => {
+    const { sensitivityThresholds, sensitivityOf, alertValue } = await import('./model')
+    let s = s0()
+    const la1 = s.listening.alerts.find(a => a.id === 'la1')!
+    expect(sensitivityThresholds(s, la1)).toEqual({ small: 12, medium: 16, large: 24 })
+    expect(sensitivityOf(s, la1)).toBe('large')
+    expect(sensitivityThresholds(s, s.listening.alerts.find(a => a.id === 'la3')!)).toBeUndefined()
+    const grow = { ...la1, condition: 'grows faster than' }
+    expect(sensitivityThresholds(s, grow)!.large).toBe(16)
+    // A positive-mentions rule counts only positive mentions.
+    s = fire(level(s, 'draft'))
+    const pos = { ...la1, id: 'p', unit: ' positive mentions in 1 h', threshold: 1 }
+    expect(alertValue(s, pos).ms.every(m => sentimentOf(s, m) === 'positive')).toBe(true)
+  })
+})

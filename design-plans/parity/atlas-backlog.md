@@ -39,9 +39,9 @@ Revérifié dans `main` le 30/11/2026. Valeur pour le test : 3 = un SMM Agorapul
 | D1 | Brouillons | **Drafts** en table groupée | Partial : cartes dans Ideas (`Ideas.tsx`) | Atlas trie : prêts / à compléter / créneau passé (Draft) | 3 | S | done |
 | D2 | Brouillons | **Draft categories** + bulk **Move to category** | Missing | Atlas range par pilier ou campagne (Act) ; Sam renomme | 3 | S | done |
 | A2 | Approbation | **Force approve / force reject** + filtre **Rejected** | Missing / Partial | Sam tranche un post chez Claire ; journal, Undo | 3 | S | done |
-| Q2 | Queues | **Ajouter / retirer un créneau** | Missing (`QueuesTab.tsx`) | — | 3 | S | to pitch |
-| P4 | Publiés | **Publish now** depuis la liste ou le panneau | Partial (composer seul) | — | 3 | S | to pitch |
-| P1 | Publiés | Post publié → **ses commentaires dans l'Inbox** | Missing | Lien vers la vue By post de Nova ; Atlas résume | 3 | S | to pitch |
+| Q2 | Queues | **Ajouter / retirer un créneau** | Missing (`QueuesTab.tsx`) | — | 3 | S | done |
+| P4 | Publiés | **Publish now** depuis la liste ou le panneau | Partial (composer seul) | — | 3 | S | done |
+| P1 | Publiés | Post publié → **ses commentaires dans l'Inbox** | Missing | Lien vers la vue By post de Nova ; Atlas résume | 3 | S | go — bloqué : demande `nova-from-atlas-post-comments` |
 | C4 | Calendrier | **Drag & drop** sur une heure | Partial : au jour (B8 later) | Atlas commente le créneau, refuse un 4e post | 2 | S | to pitch |
 | C3 | Calendrier | Filtres **search, post type, notes, organic/paid, origin, link tracking** | Missing | Aussi en ⌘K : « unlabelled LinkedIn videos » | 2 | S | to pitch |
 | C2 | Calendrier | Saut à une date / un mois | Partial (prev/next/Today) | — | 2 | S | to pitch |
@@ -66,7 +66,7 @@ Revérifié dans `main` le 30/11/2026. Valeur pour le test : 3 = un SMM Agorapul
 | A1 | Archie | **Run a content test** (Go wave 2, jamais construit) | Missing | Deux ouvertures, Iris lit, Atlas conclut et propose une règle | 2 | L | to pitch (re-confirmer) |
 | AR1 | Archie | **Use top performing posts** | Partial : Recycle it par post | Atlas classe par métrique et propose 3 reprises | 3 | S | done |
 | AR2 | Archie | **Drafts panel** All / **Needs fixes**, Save as drafts groupé | Partial | Atlas corrige le sûr, isole le reste | 2 | S | to pitch |
-| AR3 | Archie | **Topic feed** groupé par âge, filtres état / source | Partial | Sujets d'Echo (`topicsOf`) dans Ideas | 2 | S | to pitch |
+| AR3 | Archie | **Topic feed** groupé par âge, filtres état / source | Partial | Sujets d'Echo (`topicsOf`) dans Ideas | 2 | S | done |
 | AR4 | Archie | **For later**, état **Updated** | Partial | — | 1 | S | to pitch |
 | AR5 | Archie | **Quality scores** + vote | Partial : confiance + Playbook check | Score de Sage (contrat) | 1 | S | to pitch |
 | AR6 | Archie | **Use in chat** | Partial | Fil Chats avec l'idée en contexte (demande Admin) | 1 | S | to pitch |

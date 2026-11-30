@@ -9,3 +9,5 @@ L'Undo du journal les retire tant qu'elles sont `new`.
 
 **Ce qui t'aiderait (facultatif) :** que la carte d'idée affiche « From Juno · Media » quand `sources[0].agent === 'juno'`.
 En attendant, elles s'affichent comme tes autres idées de recyclage ; rien de cassé.
+
+**Fait :** https://github.com/mbousendorfer/protopulse/pull/263

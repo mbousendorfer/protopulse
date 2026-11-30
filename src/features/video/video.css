@@ -404,3 +404,10 @@ a.vc-ov-stat:hover b { color: var(--action-ink); }
 /* Juno flags something inline (captions to fix, framing to check). */
 .ed-flag { display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap; padding: var(--s2) var(--s3); border: 1px solid var(--line); border-radius: var(--r-ctl); font-size: var(--t-sm); }
 .cover-pick .cover-text { font-size: 9px; }
+.ed-results { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s3) var(--s4); margin: 0; }
+.ed-results > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ed-results dt { font-size: var(--t-xs); color: var(--ink-2); }
+.ed-results dd { margin: 0; font-size: var(--t-lg); font-weight: 600; color: var(--ink); }
+.ed-drop { display: flex; flex-direction: column; gap: var(--s2); padding-top: var(--s3); border-top: 1px solid var(--line); }
+.ed-drop p { display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap; margin: 0; }
+.ed-drop blockquote { margin: 0; padding: 0; font-style: italic; color: var(--ink); }

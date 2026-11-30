@@ -20,6 +20,8 @@ import { ANGLES, diffWords, sentences, freshness, isOpen, mixVariants, variantTe
 import { slotComment } from './slice'
 import { NeedRow, atlasNeeds, gestureOf } from './Needs'
 import DraftsList from './DraftsList'
+import TopicsList from './TopicsList'
+import { topicsOf } from '../listening/model'
 import { METRIC_LABEL } from './perf'
 
 /*
@@ -186,7 +188,7 @@ function IdeaCard({ i, current, now, settled }: { i: Idea; current: boolean; now
       <div className="idea-body">
         <h3 className="idea-angle"><Link to={`/publishing/ideas/${i.id}`} aria-current={current || undefined}>{i.title}</Link></h3>
         <Proof i={i} />
-        <p className="idea-meta">{f.soon && <Pill tone="caution">{f.label}</Pill>}<span>{i.pillar}{when && ` · ${when}`}</span></p>
+        <p className="idea-meta">{f.soon && <Pill tone="caution">{f.label}</Pill>}<span>{i.sources[0]?.agent === 'juno' && 'From Juno · Media · '}{i.pillar}{when && ` · ${when}`}</span></p>
       </div>
       <Acts i={i} settled={settled} />
       <RuleProposal i={i} />
@@ -266,7 +268,7 @@ function Settled({ i }: { i: Idea }) {
 }
 
 /** A post without a slot yet, in the same shape as an idea: its visual, its words, Schedule. The rest is in its panel. */
-type Show = 'ideas' | 'drafts'
+type Show = 'ideas' | 'drafts' | 'topics'
 /** Written ideas (ready) before new ones; an idea keeps its drafts when you put it away, so it keeps its place. */
 const written = (i: Idea) => (i.drafts?.length ? 0 : 1)
 /** Needs you stays a short queue: the rest one click away. */
@@ -307,8 +309,10 @@ export default function Ideas({ id }: { id?: string }) {
   const draftIds = useMemo(() => drafts.map(p => p.id), [drafts.map(p => p.id).join()]) // eslint-disable-line react-hooks/exhaustive-deps
   const draftSel = useSelection(draftIds, 'drafts')
 
-  const [pick, setPick] = useState<Show>(new URLSearchParams(loc.search).get('show') === 'drafts' ? 'drafts' : 'ideas')
-  const show: Show = current || !drafts.length ? 'ideas' : pick
+  const asked = new URLSearchParams(loc.search).get('show')
+  const [pick, setPick] = useState<Show>(asked === 'drafts' || asked === 'topics' ? asked : 'ideas')
+  const show: Show = current || (pick === 'drafts' && !drafts.length) ? 'ideas' : pick
+  const topics = topicsOf(s).filter(t => t.status === 'review').length
   const choose = (v: Show) => { setPick(v); nav(v === 'ideas' ? '/publishing' : `/publishing?show=${v}`, { replace: true }) }
 
   return (
@@ -335,9 +339,7 @@ export default function Ideas({ id }: { id?: string }) {
         </section>
 
         <div className="pub-objects-head">
-          {drafts.length > 0
-            ? <Filters label="Show" value={show} onChange={choose} items={[{ value: 'ideas', label: 'Ideas', count: open.length }, { value: 'drafts', label: 'Drafts', count: drafts.length }]} />
-            : <h2 className="section-title">Ideas <span className="faint num">{open.length}</span></h2>}
+          <Filters label="Show" value={show} onChange={choose} items={[{ value: 'ideas', label: 'Ideas', count: open.length }, ...(drafts.length ? [{ value: 'drafts' as const, label: 'Drafts', count: drafts.length }] : []), { value: 'topics', label: 'Topics', count: topics }]} />
           <span className="spacer" />
           {show === 'ideas' && !current && <Menu align="end" trigger={<Btn size="sm" variant="ghost"><Recycle size={14} />Reuse top posts<ChevronDown size={14} /></Btn>} items={[
             ...([7, 30] as const).flatMap((days, i) => [...(i ? ['sep' as const] : []), { heading: `Last ${days} days` },
@@ -346,7 +348,7 @@ export default function Ideas({ id }: { id?: string }) {
           {show === 'ideas' && ready.length > 1 && !current && <Btn size="sm" onClick={() => d({ type: 'publishing/ideaSchedule', ids: ready })}>Schedule {ready.length} ready</Btn>}
         </div>
 
-        {show === 'drafts' ? (
+        {show === 'topics' ? <TopicsList /> : show === 'drafts' ? (
           <>
             <DraftsList drafts={drafts} sel={draftSel} now={now} />
           </>
