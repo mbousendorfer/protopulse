@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { BookOpen, CalendarCheck, CalendarClock, Check, ChevronDown, Copy, Hand, ImageUp, MoreHorizontal, Pencil, Play, Plus, Recycle, RotateCw, Tag, Trash2, TriangleAlert, UserRound, X } from 'lucide-react'
+import { BookOpen, CalendarCheck, FolderInput, CalendarClock, Check, ChevronDown, Copy, Hand, ImageUp, MoreHorizontal, Pencil, Play, Plus, Recycle, RotateCw, Tag, Trash2, TriangleAlert, UserRound, X } from 'lucide-react'
 import type { AgentId, Decision, Flagged, Network } from '../../app/types'
 import { useNow, useStore } from '../../app/store'
 import { DAY, ago, hhmm } from '../../app/time'
@@ -19,6 +19,7 @@ import { perfOf } from './perf'
 import { STATUS_LABEL, knownLabels } from './labels'
 import { actorOf, cardOfPost, waitsFor } from './approvals'
 import { ROSTER, type Assignee } from '../../data/inbox'
+import { UNCATEGORIZED, categoriesOf } from './drafts'
 import { WINDOW_TOPIC } from './window'
 import { captionOf, commentOf, query, shown as shownLink } from './links'
 import { accountOf } from './accounts'
@@ -36,7 +37,7 @@ export function useOpenPost() {
   return (id: string) => { const q = new URLSearchParams(loc.search); q.set('post', id); nav(`${loc.pathname}?${q}`) }
 }
 
-type Dialog = { kind: 'reschedule' | 'duplicate' | 'delete' | 'label' | 'assign'; ids: string[] } | null
+type Dialog = { kind: 'reschedule' | 'duplicate' | 'delete' | 'label' | 'assign' | 'move'; ids: string[] } | null
 
 /** Reschedule, duplicate and delete dialogs, shared by the bulk bar and the preview panel. */
 function Dialogs({ dialog, onClose, onDone }: { dialog: Dialog; onClose: () => void; onDone?: () => void }) {
@@ -67,6 +68,19 @@ function Dialogs({ dialog, onClose, onDone }: { dialog: Dialog; onClose: () => v
           ))}
           <div className="field"><label htmlFor="new-label">New label</label><input id="new-label" className="input" value={fresh} onChange={e => setFresh(e.target.value)} placeholder="Black Friday" /></div>
         </div>
+      </Modal>
+    )
+  }
+  if (dialog.kind === 'move') {
+    const move = (category?: string) => { d({ type: 'publishing/moveDrafts', ids: dialog.ids, category }); setFresh(''); onClose(); onDone?.() }
+    return (
+      <Modal open onOpenChange={o => !o && onClose()} title={`Move ${noun} to a category`}
+        footer={<><span className="spacer" /><Btn variant="ghost" onClick={onClose}>Cancel</Btn><Btn variant="primary" disabled={!fresh.trim()} onClick={() => move(fresh)}><FolderInput size={14} />Move to “{fresh.trim() || 'new category'}”</Btn></>}>
+        <ul className="pub-dlg-list">
+          {categoriesOf(s).map(c => <li key={c}><Btn variant="ghost" onClick={() => move(c)}><FolderInput size={14} />{c}</Btn></li>)}
+          <li><Btn variant="ghost" onClick={() => move(undefined)}><FolderInput size={14} />{UNCATEGORIZED}</Btn></li>
+        </ul>
+        <div className="field"><label htmlFor="new-cat">New category</label><input id="new-cat" className="input" value={fresh} onChange={e => setFresh(e.target.value)} placeholder="Black Friday" /></div>
       </Modal>
     )
   }
@@ -124,7 +138,7 @@ function Dialogs({ dialog, onClose, onDone }: { dialog: Dialog; onClose: () => v
 }
 
 /** The bar shown in the dock while posts are selected. Its notice (and Undo) comes from the journal, in the dock too. */
-export function PostsBulk({ sel, posts }: { sel: Selection; posts: Post[] }) {
+export function PostsBulk({ sel, posts, drafts }: { sel: Selection; posts: Post[]; drafts?: boolean }) {
   const { s, d } = useStore()
   const [dialog, setDialog] = useState<Dialog>(null)
   const picked = posts.filter(p => sel.has(p.id))
@@ -140,6 +154,7 @@ export function PostsBulk({ sel, posts }: { sel: Selection; posts: Post[] }) {
         { label: `Approve${approvable && approvable < sel.count ? ` ${approvable}` : ''}`, icon: <Check size={14} />, primary: true, disabled: !approvable, note: approvable < sel.count ? `${approvable} of ${sel.count} can be approved, ${why}` : undefined, onRun: () => { d({ type: 'publishing/bulk', ids, op: 'approve' }); sel.clear() } },
         { label: 'Reschedule', icon: <CalendarClock size={14} />, onRun: () => setDialog({ kind: 'reschedule', ids }) },
         { label: 'Label', icon: <Tag size={14} />, onRun: () => setDialog({ kind: 'label', ids }) },
+        ...(drafts ? [{ label: 'Move to category', icon: <FolderInput size={14} />, onRun: () => setDialog({ kind: 'move', ids }) }] : []),
         { label: 'Assign', icon: <UserRound size={14} />, onRun: () => setDialog({ kind: 'assign', ids }) },
         { label: 'Ask Claire', icon: <UserRound size={14} />, onRun: () => { d({ type: 'publishing/bulk', ids, op: 'claire' }); sel.clear() } },
         { label: 'Duplicate', icon: <Copy size={14} />, onRun: () => setDialog({ kind: 'duplicate', ids }) },

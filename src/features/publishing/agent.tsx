@@ -17,6 +17,7 @@ import { tickWindow, windowDue } from './window'
 import { actionOf, now } from '../../app/core'
 import { hhmm } from '../../app/time'
 import { dayNamed, dayReading } from './day'
+import { draftsDue, tickDrafts } from './drafts'
 
 declare module '../../app/types' {
   interface LogEntry {
@@ -194,13 +195,14 @@ const atlas: AgentModule = {
   // Ideas whose window closed leave; snoozed ones come back. On Act, posts held for a visual get one from Media.
   // Guardrail: during a critical alert, the next 24 h are paused; they resume when it's over.
   // Send window: what Atlas scheduled alone gets a Stop card 10 minutes before it goes out.
-  due: (s, t) => ideasDue(s, t) || visualsDue(s) || guardsDue(s) || approvalsDue(s) || publishingDue(s, t) || licencesDue(s) || windowDue(s),
+  due: (s, t) => ideasDue(s, t) || visualsDue(s) || guardsDue(s) || approvalsDue(s) || publishingDue(s, t) || licencesDue(s) || windowDue(s) || draftsDue(s),
   tick: (s, t) => {
     let next = publishDue(tickIdeas(s, t), t)
     if (windowDue(next)) next = tickWindow(next)
     if (visualsDue(next)) next = actVisuals(next)
     if (approvalsDue(next)) next = tickApprovals(next)
     if (licencesDue(next)) next = tickLicences(next)
+    if (draftsDue(next)) next = tickDrafts(next)
     return guardsDue(next) ? tickGuards(next) : next
   },
   intents: [post, postClaire, firstComment, fillQueue, dayIntent],
@@ -217,6 +219,7 @@ const atlas: AgentModule = {
     ['Ideas accepted as is', ev.filter(e => e.kind === 'ideas/decision' && e.detail?.outcome === 'as-is').length],
     ['Ideas accepted modified', ev.filter(e => e.kind === 'ideas/decision' && e.detail?.outcome === 'modified').length],
     ['Ideas rejected', ev.filter(e => e.kind === 'ideas/decision' && e.detail?.outcome === 'rejected').length],
+    ['Drafts moved by you', ev.filter(e => e.kind === 'drafts/move').length],
   ],
   presets: { calm: { keep: ['h-plan'] }, competitor: { keep: ['h-plan'] } },
   // Moderator › Hard to see: what a tester rarely stumbles on (⇧D).
