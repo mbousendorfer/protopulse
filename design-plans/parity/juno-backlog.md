@@ -25,7 +25,7 @@ this asset (une image) · picker du composer (photos) · options YouTube et TikT
 | # | Capacité | État | Version agentique | V | T | Statut |
 |---|---|---|---|---|---|---|
 | L1 | Asset details + **Notes** + **Alternative text** | Partial : Rights, Used, Added, Tags (`Library.tsx`) | Juno écrit note, alt text, créateur, type, poids à l'upload (Act, journal, Undo) ; Sam édite | 3 | S | done (Go) |
-| L2 | **Folders**, rename, **Move to a folder** | Missing | Juno range par pilier / produit / campagne (Act, Undo) ; Sam renomme, déplace | 3 | M | go |
+| L2 | **Folders**, rename, **Move to a folder** | Missing | Juno range par pilier / produit / campagne (Act, Undo) ; Sam renomme, déplace | 3 | M | done (Go) — un niveau ; déplacer en lot avec L6 |
 | L3 | **Upload** vidéos, **Video conversion**, **Upload errors** nommées | Partial : `accept="image/*"` (`Library.tsx:45`, `Composer.tsx:540`) | Juno reçoit tout, convertit (Act), nomme l'erreur et propose la correction ; une vidéo longue devient aussi une source | 3 | M | go |
 | L4 | Emplacement de l'écran (Publishing › Media ou Video › Library) | Publishing › Media | — | 2 | S | done — reste dans Publishing (humain) |
 | L5 | Filtres **Asset type, Creator, Used / Unused**, **Sort**, **List view** | Partial : tag seul, grille seule | Juno signale les médias jamais utilisés qui méritent un post (Suggest → Atlas) | 2 | S | à pitcher |

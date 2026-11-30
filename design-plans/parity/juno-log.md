@@ -13,3 +13,6 @@
 - 2026-11-30 · L1 Undo · l'Undo du cran Act repasse le texte en suggestion · supprimer l'info · le battement de Juno la réécrirait aussitôt.
 - 2026-11-30 · L1 remontée · bloc « needs you » en tête de Media (Draft), pas de carte Desk · carte Desk · une note de photo ne mérite pas une carte ; la ligne filtre et « Keep all N » suffit.
 - 2026-11-30 · L1 événement · le tournage de Claire écrit dans `s.publishing.uploads` · une liste à part chez Juno · c'est là que vit la liste des uploads lue par Atlas ; elle bougera quand Juno reprendra l'état.
+- 2026-11-30 · L2 dossiers · un niveau, nouvelle action `juno-file` (Act) séparée de `juno-describe` · sous-dossiers ; une seule action « décrire et ranger » · le pitch validé ne parlait pas de sous-dossiers (4 niveaux = limite technique, `out`) ; deux actions = deux crans réglables, comme Agorapulse sépare détails et dossiers.
+- 2026-11-30 · L2 dossier choisi par Juno · le nom d'un dossier dans le titre ou sa note, puis les tags, puis le pilier du post · tags seuls · le tournage de Claire n'a pas de tags ; Juno range d'après ce qu'elle a vu (sa note), c'est ce qui la rend crédible.
+- 2026-11-30 · L2 Move · depuis le panneau de la photo (Menu), avec Undo du dock (`core/do`) · déplacement en lot · le lot appartient à L6 (Bulk), à pitcher.
