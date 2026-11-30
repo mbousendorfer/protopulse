@@ -12,7 +12,7 @@ import { NETWORK_LABEL } from '../../data/agents'
 import { FERNWAY_ROW, LESSONS, TOP_POSTS, type Mention, type Search, type Sentiment } from '../../data/listening'
 import { canReply, MENTION_NET, type MentionOp } from './slice'
 import { RULE_LABEL, ruleText, type TagDef, type TagRule } from './tags'
-import { learnCandidate, learnedFor, relearned, eventState, listeningNeedsCount, seenOf, unseenNeeds, benchNetworks, networkRead, networkRows, ourTop, theirTop, inSearch, searchLive, searchMentions, searchRead, moodCount, share, BACKFILL_MS, competitorName, competitorOf, competitorReady, competitorsOf, eventsOf, shareOfVoice, activeSearches, allMentions, searchCap, searchVolume, sentimentOf, sovTrend, competitorMood } from './model'
+import { yourSearches, learnCandidate, learnedFor, relearned, eventState, listeningNeedsCount, seenOf, unseenNeeds, benchNetworks, networkRead, networkRows, ourTop, theirTop, inSearch, searchLive, searchMentions, searchRead, moodCount, share, BACKFILL_MS, competitorName, competitorOf, competitorReady, competitorsOf, eventsOf, shareOfVoice, activeSearches, allMentions, searchCap, searchVolume, sentimentOf, sovTrend, competitorMood } from './model'
 import { BulkBar, SelectAll, SelectBox, useSelection } from '../../ui/Selection'
 import { downloadFile, toCSV } from '../insights/alerts'
 import { Btn, Empty, Filters, Mark, Menu, Modal, Net, PageHead, Pill, Seg, Sheet, Tabs } from '../../ui'
@@ -372,6 +372,7 @@ function Mentions() {
           <InfoPop label="Echo’s read">{searchRead(s, search)}</InfoPop>
         </p>
       )}
+      {!search && <YourSearches onPick={id => setParam('search', id)} />}
       <LearnAsk />
       {!list.length ? <Empty title={sv?.collecting ? 'Echo is still collecting' : hidden ? 'Nothing hidden' : 'No mentions match'} body={sv?.collecting ? 'Mentions show up here as Echo reads the last 7 days.' : undefined}
         action={product !== 'all' || tag !== 'all' || show !== 'all' ? <Btn onClick={() => { setAll({ sentiment: undefined, product: undefined }); setTag('all') }}>Clear filters</Btn> : undefined} /> : (
@@ -486,6 +487,40 @@ function Mentions() {
         )
       })()}
     </div>
+  )
+}
+
+/** Your searches, 7 days: the ones that move first with Echo's read, the calm ones folded after the first four. */
+function YourSearches({ onPick }: { onPick: (id: string) => void }) {
+  const { s } = useStore()
+  const [all, setAll] = useState(false)
+  const list = yourSearches(s)
+  const moving = list.filter(r => r.st.delta !== undefined).length
+  const shown = all ? list : list.slice(0, Math.max(4, moving))
+  if (!list.length) return null
+  return (
+    <section className="stack mb-3" aria-label="Your searches">
+      <div className="row between">
+        <h2 className="section-title flush">Your searches <span className="faint">· last 7 days</span></h2>
+        <span className="row tight faint"><Mark agent="echo" />{moving ? `${moving} moving, ${list.length - moving} calm` : `All ${list.length} calm`}</span>
+      </div>
+      <ul className="ls-comp-grid">
+        {shown.map(({ x, st }) => (
+          <li key={x.id}>
+            <button type="button" className="card hoverable ls-comp ls-search-card" onClick={() => onPick(x.id)}>
+              <span className="ls-comp-head"><span className="grow"><b>{x.name}</b>
+                <span className="ls-comp-sub">{st.collecting ? 'Echo is collecting the last 7 days' : `${st.volume.toLocaleString('en-GB')} mentions`}</span></span></span>
+              {st.read ? <span className="ls-search-read"><Mark agent="echo" />{st.read}</span> : <span className="ls-comp-sub">Calm this week</span>}
+              <span className="ls-comp-nums">
+                <span><span className="ls-ov-k">Engagement</span><b className="num">{st.engagement ? st.engagement.toLocaleString('en-GB') : '–'}</b></span>
+                <span><span className="ls-ov-k">Sentiment score{st.score !== undefined && ' / 100'}</span><b className="num">{st.score ?? '–'}</b></span>
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      {list.length > shown.length && <Btn size="sm" variant="ghost" className="self-start" onClick={() => setAll(true)}>Show {list.length - shown.length} calm searches<ChevronDown size={14} aria-hidden /></Btn>}
+    </section>
   )
 }
 
