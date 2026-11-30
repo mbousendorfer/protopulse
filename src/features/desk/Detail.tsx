@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { ArrowRight, ArrowUpRight, Check, Clock, MessageSquare, Star, UserRound } from 'lucide-react'
 import type { Handoff } from '../../app/types'
 import { useNow, useStore } from '../../app/store'
+import { approverOf } from '../settings/team'
 import { ago } from '../../app/time'
 import { agentName } from '../../data/agents'
 import { Btn, Thinking } from '../../ui'
@@ -22,7 +23,8 @@ export default function Detail({ h, position, keys = true, onSettled, onDiscuss,
   big?: boolean
 }) {
   const act = useHandoffActions()
-  const { d } = useStore()
+  const { s, d } = useStore()
+  const claire = approverOf(s).status === 'active'
   const nav = useNavigate()
   const now = useNow()
   const [mode, setMode] = useState<Mode>('idle')
@@ -131,7 +133,7 @@ export default function Detail({ h, position, keys = true, onSettled, onDiscuss,
           {deferrable && <>
             <span className="decide-or">Not now?</span>
             <Btn size="sm" onClick={() => setMode('snooze')} kbd="S"><Clock size={14} aria-hidden />Snooze</Btn>
-            <Btn size="sm" onClick={() => finish('claire', 'Asked Claire', () => act.claire(h))} kbd="C" title="If Claire approves, it goes out"><UserRound size={14} aria-hidden />Ask Claire</Btn>
+            {claire && <Btn size="sm" onClick={() => finish('claire', 'Asked Claire', () => act.claire(h))} kbd="C" title="If Claire approves, it goes out"><UserRound size={14} aria-hidden />Ask Claire</Btn>}
           </>}
           <span className="spacer" />
           {h.link && <Btn size="sm" variant="ghost" onClick={() => nav(h.link!)}><ArrowUpRight size={14} aria-hidden />Open</Btn>}
