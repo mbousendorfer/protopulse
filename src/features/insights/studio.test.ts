@@ -3,7 +3,9 @@ import { initialState } from '../../app/state'
 import { reducer } from '../../app/reducer'
 import { parse } from '../../data/command'
 import { applyOp, DEFAULT_SECTIONS, enrich, parseEdits, parseManage, parseRecipe, writeStudio } from './studio'
-import { fmt, rangeKpis } from './metrics'
+import { calendarIn, calendarRange, fmt, rangeKpis } from './metrics'
+import { now } from '../../app/core'
+import { roiByNetwork } from './roi'
 
 const ask = (t: string) => ({ ...parseRecipe(t)!, sections: DEFAULT_SECTIONS })
 
@@ -115,5 +117,28 @@ describe('Report Studio, agentic', () => {
     expect(s.insights.reports.some(x => x.id === 'r1')).toBe(false)
     s = reducer(s, { type: 'core/undo', id: s.log[0].id })
     expect(s.insights.reports.find(x => x.id === 'r1')!.title).toBe('Claire’s November')
+  })
+
+  it('calendar periods: “last month”, “October”, “yesterday”, the same window as Explore', () => {
+    const t = new Date(2026, 10, 30, 10).getTime()
+    expect(calendarRange(t, 'yesterday')).toEqual({ days: 1, offset: 1, period: 'Yesterday' })
+    expect(calendarRange(t, 'previous-month')).toEqual({ days: 31, offset: 30, period: 'October', clipped: false })
+    expect(calendarRange(t, 'this-month')).toMatchObject({ days: 30, offset: 0, period: 'November so far' })
+    // December is last year's; the 90 days cut it.
+    expect(calendarRange(t, 11)).toBeUndefined()
+    expect(calendarRange(t, 8)).toMatchObject({ period: 'September', clipped: true })
+    expect(calendarIn('a report for October')).toBe(9)
+    expect(calendarIn('a report I may share')).toBeUndefined()
+    expect(calendarIn('the may report')).toBe(4)
+
+    const s = initialState()
+    const recipe = enrich(s, 'a report on instagram for last month', { ...parseRecipe('a report on instagram for last month')!, sections: ['summary', 'roi'] })
+    const w = calendarRange(now(s), 'previous-month')!
+    expect(recipe).toMatchObject({ days: w.days, offset: w.offset, period: w.period })
+    const r = writeStudio(s, recipe, 'r1', now(s))
+    expect(r.title).toBe(`${w.period} report · Instagram`)
+    const reach = rangeKpis(w, 'instagram').find(k => k.key === 'reach')!.value
+    expect(JSON.stringify(r.sections[0].paras)).toContain(fmt.k(reach))
+    expect(JSON.stringify(r.sections[1].paras)).toContain(fmt.int(roiByNetwork(w.days, ['instagram'], false, w.offset)[0].sessions))
   })
 })

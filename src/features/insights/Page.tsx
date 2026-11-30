@@ -1,5 +1,4 @@
 import { useMemo, useState, type ReactNode } from 'react'
-import type { Network } from '../../app/types'
 import { Link, Navigate, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, ArrowUpDown, CalendarClock, Check, ChevronDown, Download, Eye, FileText, Heart, MessageCircle, MousePointerClick, Pause, Play, RotateCcw, Send, Smile, Timer, Trash2, Users } from 'lucide-react'
 import { BulkBar, SelectAll, SelectBox, useSelection } from '../../ui/Selection'
@@ -12,7 +11,7 @@ import {
   DAILY_REACH, HEAT_COLS, HEAT_ROWS, NETWORKS_SOCIAL, NET_SHARE, PILLAR_PERF, TIKTOK_VIEWS, dayLabels,
   type Cited, type Kpi, type NetFilter, type Report,
 } from '../../data/insights'
-import { Btn, Confidence, Empty, Filters, Mark, Menu, Net, PageHead, Pill, Seg, Tabs, Tip } from '../../ui'
+import { Btn, Confidence, Empty, Filters, Mark, Menu, Net, PageHead, Pill, Tabs, Tip } from '../../ui'
 import { CardActs, DecisionRow } from '../../ui/Decisions'
 import { PERF_POSTS as POSTS, type PostRow } from '../../data/publishing'
 // One post, one sheet: Explore opens the same post sheet as Publishing (UI refactor 30/11).
@@ -23,7 +22,7 @@ import type { Schedule } from './slice'
 import '../listening/list.css'
 import { MoreInfo } from '../../ui/More'
 import { HBars, Heatmap, LineChart, Spark } from '../../ui/charts'
-import { bestTime, heat, rangeKpis, reachSeries, type Range } from './metrics'
+import { bestTime, calendarRange, heat, rangeKpis, reachSeries, type Range } from './metrics'
 import { anomalyList, boostBudget } from './slice'
 import { InlineConfirm } from '../../ui/Feedback'
 import { insightsNeeds } from './needs'
@@ -212,7 +211,7 @@ function reportTrend(s: State, r: Report, now: number): { label: string; data: n
   const c = s.strategy.campaigns.find(x => x.reportId === r.id || x.id === r.recipe?.campaign)
   if (c?.actual.length && (chart === 'campaign' || r.kind === 'campaign')) return { label: c.goal.label.replace(' (€)', ''), data: c.actual }
   const days = r.recipe?.days ?? 7
-  const offset = Math.min(90 - days, Math.max(0, Math.floor((now - r.writtenAt) / DAY)))
+  const offset = Math.min(90 - days, Math.max(0, Math.floor((now - r.writtenAt) / DAY) + (r.recipe?.offset ?? 0)))
   return { label: 'Daily reach', data: reachSeries({ days, offset }) }
 }
 
@@ -420,17 +419,20 @@ function CampaignChart({ id }: { id?: string }) {
 }
 
 /** A requested report's reach: its own window and networks. */
-function ReachChart({ days, networks }: { days: number; networks: Network[] }) {
+function ReachChart({ days, networks, offset = 0, period }: Recipe) {
   const share = networks.length ? networks.reduce((t, n) => t + NET_SHARE[n].share, 0) : 1
-  const data = reachSeries({ days, offset: 0 }).map(v => +(v * share).toFixed(1))
-  return <div className="report-chart"><LineChart label={`Daily reach, last ${days} days`} labels={dayLabels(days)} series={[{ name: 'Reach (k)', data, color: 'var(--a-iris)' }]} h={160} format={v => `${Math.round(v)}k`} /></div>
+  const data = reachSeries({ days, offset }).map(v => +(v * share).toFixed(1))
+  const end = useNow() - offset * DAY
+  const labels = data.map((_, i) => new Date(end - (days - 1 - i) * DAY).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }))
+  return <div className="report-chart"><LineChart label={`Daily reach, ${period ?? `last ${days} days`}`} labels={labels} series={[{ name: 'Reach (k)', data, color: 'var(--a-iris)' }]} h={160} format={v => `${Math.round(v)}k`} /></div>
 }
 
 /* ---------- Explore ---------- */
 const fmtKpi = (k: Kpi, v: number) => k.fmt === 'k' ? (v >= 1e6 ? `${(v / 1e6).toFixed(2)}M` : `${Math.round(v / 1000)}k`) : k.fmt === 'pct' ? `${v.toFixed(1)}%` : k.fmt === 'min' ? `${v} min` : Math.round(v).toLocaleString('en-GB')
 
 type SortKey = 'date' | 'reach' | 'er' | 'clicks' | 'network' | 'pillar' | 'author'
-type PeriodChoice = '7' | '30' | '90' | 'custom'
+type PeriodChoice = '7' | '30' | '90' | 'custom' | 'yesterday' | 'this-month' | 'previous-month'
+const PERIOD_LABEL: Record<PeriodChoice, string> = { yesterday: 'Yesterday', 7: 'Last 7 days', 30: 'Last 30 days', 90: 'Last 90 days', 'this-month': 'This month', 'previous-month': 'Previous month', custom: 'Custom range' }
 
 const iso = (t: number) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
 const startOf = (t: number) => { const d = new Date(t); return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() }
@@ -449,10 +451,11 @@ function Explore() {
 
   // A custom range is clamped to the 90 days Iris keeps, and never ends in the future.
   const lo = today - 89 * DAY
-  const fromT = choice === 'custom' ? Math.min(Math.max(fromIso(custom.from) || lo, lo), today) : today - (+choice - 1) * DAY
-  const toT = choice === 'custom' ? Math.min(Math.max(fromIso(custom.to) || today, fromT), today) : today
+  const cal = choice === 'yesterday' || choice === 'this-month' || choice === 'previous-month' ? calendarRange(now, choice) : undefined
+  const fromT = cal ? today - (cal.offset + cal.days - 1) * DAY : choice === 'custom' ? Math.min(Math.max(fromIso(custom.from) || lo, lo), today) : today - (+choice - 1) * DAY
+  const toT = cal ? today - cal.offset * DAY : choice === 'custom' ? Math.min(Math.max(fromIso(custom.to) || today, fromT), today) : today
   const range: Range = { days: Math.round((toT - fromT) / DAY) + 1, offset: Math.round((today - toT) / DAY) }
-  const label = choice === 'custom' ? `${range.days} days` : `${choice} days`
+  const label = cal ? cal.period : choice === 'custom' ? `${range.days} days` : `${choice} days`
 
   const kpis = rangeKpis(range, net)
   const share = net === 'all' ? 1 : NET_SHARE[net].share
@@ -477,8 +480,11 @@ function Explore() {
   return (
     <div className="stack lg">
       <div className="row explore-bar">
-        <Seg name="period" label="Period" value={choice} onChange={v => setChoice(v as PeriodChoice)}
-          options={[{ value: '7', label: '7 days' }, { value: '30', label: '30 days' }, { value: '90', label: '90 days' }, { value: 'custom', label: 'Custom' }]} />
+        <Menu align="start" trigger={<Btn aria-label={`Period: ${PERIOD_LABEL[choice]}`}><CalendarClock size={14} />{PERIOD_LABEL[choice]}<ChevronDown size={12} /></Btn>} items={[
+          ...(['yesterday', '7', '30', '90'] as PeriodChoice[]).map(v => ({ label: PERIOD_LABEL[v], icon: choice === v ? <Check size={14} /> : undefined, onSelect: () => setChoice(v) })),
+          'sep', ...(['this-month', 'previous-month'] as PeriodChoice[]).map(v => ({ label: PERIOD_LABEL[v], hint: calendarRange(now, v as 'this-month')?.period, icon: choice === v ? <Check size={14} /> : undefined, onSelect: () => setChoice(v) })),
+          'sep', { label: PERIOD_LABEL.custom, icon: choice === 'custom' ? <Check size={14} /> : undefined, onSelect: () => setChoice('custom') },
+        ]} />
         {choice === 'custom' && (
           <div className="row tight in-range">
             <label htmlFor="ex-from" className="sr-only">From</label>
@@ -497,7 +503,7 @@ function Explore() {
         <section className="card pad">
           <div className="section-title">Daily reach <span className="faint">· {net === 'all' ? 'all networks' : NETWORK_LABEL[net]}, thousands</span></div>
           <LineChart label="Daily reach" labels={labels} h={220} format={v => `${Math.round(v)}k`}
-            series={[{ name: choice === 'custom' ? 'This range' : `Last ${label}`, data: cur, color: 'var(--a-iris)' }, ...(prev.length ? [{ name: `Previous ${label}`, data: prev, dashed: true, tone: 'faint' as const }] : [])]} />
+            series={[{ name: choice === 'custom' ? 'This range' : cal ? cal.period : `Last ${label}`, data: cur, color: 'var(--a-iris)' }, ...(prev.length ? [{ name: cal ? 'Period before' : `Previous ${label}`, data: prev, dashed: true, tone: 'faint' as const }] : [])]} />
         </section>
         <section className="card pad">
           <div className="section-title">Reach by network <span className="faint">· {label}</span></div>

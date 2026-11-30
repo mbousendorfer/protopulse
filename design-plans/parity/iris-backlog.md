@@ -41,7 +41,7 @@
 
 | # | Zone | Capacité Agorapulse | État | Version agentique | V | T | Statut |
 |---|---|---|---|---|---|---|---|
-| 1 | Socle | Period picker calendaire (Yesterday, This month, Previous month, Last 12 months…) | 7/30/90 + Custom ≤ 90 j ; « monthly » = 30 j glissants (`studio.ts:46-53`) | Iris comprend « last month », « October » ; Explore gagne les presets dans la limite des 90 j | 3 | M | go (30/11) |
+| 1 | Socle | Period picker calendaire (Yesterday, This month, Previous month, Last 12 months…) | 7/30/90 + Custom ≤ 90 j ; « monthly » = 30 j glissants (`studio.ts:46-53`) | Iris comprend « last month », « October » ; Explore gagne les presets dans la limite des 90 j | 3 | M | done (PR periods) |
 | 2 | Socle | Comparison period au choix | Période précédente seule (`metrics.ts:75-83`) | « Compare with the same week last year » : Iris réécrit les deltas | 2 | S | todo |
 | 3 | Socle | Report selector par profil (Fernway Repair) | Réseau seulement (#14 later) | Filtre Profile dans Explore et la recette ; Iris signale un profil qui s'écarte | 2 | S | todo |
 | 4 | Socle | Chiffres vivants | Dropped (#1) | Changé de nature : seuls les posts publiés pendant la session s'ajoutent, le passé reste seedé | 2 | L | todo |
