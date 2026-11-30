@@ -4,7 +4,8 @@ import { ArrowLeft, ChevronDown, ExternalLink, Pencil, Plus, Trash2, X } from 'l
 import type { Network } from '../../app/types'
 import { useStore } from '../../app/store'
 import { NETWORK_LABEL } from '../../data/agents'
-import { competitorReady, eventsOf } from './model'
+import { competitorCap, competitorReady, eventsOf, suggestedCompetitors, watchedCount } from './model'
+import { InfoPop } from '../../ui/More'
 import { Btn, Mark, Menu, Modal, Net, Switch } from '../../ui'
 import { SocialAvatar } from '../../ui/SocialAvatar'
 import type { Watched } from './slice'
@@ -56,6 +57,8 @@ export default function ManageCompetitors() {
         </ul>
       </section>
 
+      <Suggested />
+
       {edit && <EditCompetitor w={edit} onClose={() => setEdit(null)} onSave={w => { d({ type: 'listening/watchSave', w }); setEdit(null) }} isNew={!s.listening.watch.some(x => x.id === edit.id)} />}
 
       <Modal open={!!removing} onOpenChange={o => !o && setRemoving(null)} title={`Stop watching ${removing?.name ?? ''}?`}
@@ -92,5 +95,37 @@ function EditCompetitor({ w, isNew, onClose, onSave }: { w: Watched; isNew: bool
         </div>
       </div>
     </Modal>
+  )
+}
+
+/** Brands your audience compares you with, that Echo doesn't watch yet. Starting to watch takes a slot: your call. */
+function Suggested() {
+  const { s, d } = useStore()
+  const list = suggestedCompetitors(s)
+  if (!list.length) return null
+  const full = watchedCount(s) >= competitorCap(s)
+  return (
+    <section className="card">
+      <div className="card-head">
+        <h2 className="row tight"><Mark agent="echo" />Suggested by Echo</h2>
+        <span className="faint">Brands your audience compares you with</span>
+      </div>
+      <ul className="rows">
+        {list.map(c => (
+          <li key={c.id} className="ls-watch">
+            <SocialAvatar name={c.name} org size={40} />
+            <div className="ls-watch-main">
+              <b>{c.name}</b>
+              <span className="row tight">{c.why} <InfoPop label="What they say">{c.mentions.slice(0, 3).map(m => <p key={m.id}>{m.author}: “{m.text}”</p>)}</InfoPop></span>
+              <div className="row tight">{c.accounts.map(acc => <span key={acc.network} className="chip"><Net n={acc.network} size={14} />{acc.handle}</span>)}</div>
+            </div>
+            <Btn size="sm" disabled={full} title={full ? `All ${competitorCap(s)} slots are in use` : undefined}
+              onClick={() => d({ type: 'listening/watchSave', w: { id: c.id, name: c.name, website: c.website, accounts: c.accounts, tracking: true, since: 0, custom: true } })}>Start watching</Btn>
+            <Btn size="sm" variant="ghost" onClick={() => d({ type: 'core/do', agent: 'echo', do: { type: 'listening/suggestSkip', id: c.id }, undo: [{ type: 'listening/suggestSkip', id: c.id, back: true }], text: `Echo won’t suggest ${c.name} again.` })}>Dismiss</Btn>
+          </li>
+        ))}
+      </ul>
+      {full && <p className="card-body faint">All {competitorCap(s)} competitor slots are in use. Pause one to start watching another, or raise the cap in Echo’s guardrails.</p>}
+    </section>
   )
 }

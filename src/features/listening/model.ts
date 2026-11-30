@@ -2,7 +2,7 @@
 import type { State } from '../../app/state'
 import { now } from '../../app/core'
 import { DAY, MIN } from '../../app/time'
-import { BRAND_DAYS, COMP_MOOD, SOV_WEEKS, COMP_NETWORKS, COMPETITORS, CREATOR_INFO, TOP_POSTS, TRENDS, type NetStat, EVENTS, FERNWAY_ROW, MENTIONS, type CompEvent, type Competitor, type Mention, type Search, type Sentiment } from '../../data/listening'
+import { CANDIDATES, type Candidate, BRAND_DAYS, COMP_MOOD, SOV_WEEKS, COMP_NETWORKS, COMPETITORS, CREATOR_INFO, TOP_POSTS, TRENDS, type NetStat, EVENTS, FERNWAY_ROW, MENTIONS, type CompEvent, type Competitor, type Mention, type Search, type Sentiment } from '../../data/listening'
 import type { Network } from '../../app/types'
 import { NET_SHARE } from '../../data/insights'
 import { PERF_POSTS as POSTS } from '../../data/publishing'
@@ -201,6 +201,22 @@ export const competitorsOf = (s: State): Competitor[] => s.listening.watch.filte
 export const competitorOf = (s: State, id: string) => competitorsOf(s).find(c => c.id === id)
 export const competitorName = (s: State, id: string) => s.listening.watch.find(w => w.id === id)?.name ?? seeded(id)?.name ?? id
 export const eventsOf = (s: State): CompEvent[] => [...s.listening.customEvents, ...EVENTS]
+
+/** Echo suggests a brand once this many mentions compare it with Fernway. */
+export const SUGGEST_MIN = 3
+export type Suggestion = Candidate & { mentions: Mention[]; product?: string; why: string }
+/** Brands your audience names next to Fernway that Echo doesn't watch, most compared first. Same list on the page and in ⌘K. */
+export function suggestedCompetitors(s: State): Suggestion[] {
+  const watched = new Set(s.listening.watch.map(w => w.name.toLowerCase()))
+  return CANDIDATES.filter(c => !watched.has(c.name.toLowerCase()) && !s.listening.skipSuggest?.[c.id]).map(c => {
+    const ms = visibleMentions(s).filter(m => m.text.toLowerCase().includes(c.name.toLowerCase()))
+    const by = new Map<string, number>()
+    for (const m of ms) if (m.product) by.set(m.product, (by.get(m.product) ?? 0) + 1)
+    const top = [...by].sort((a, b) => b[1] - a[1])[0]
+    const product = top && top[1] >= 2 ? top[0] : undefined
+    return { ...c, mentions: ms, product, why: `${ms.length} mentions compare ${c.name} with you${product ? `, mostly on the ${product}` : ''}.` }
+  }).filter(x => x.mentions.length >= SUGGEST_MIN).sort((a, b) => b.mentions.length - a.mentions.length)
+}
 
 /** Share of voice among what Echo watches: each brand's share, Fernway included, summing to 100. */
 export function shareOfVoice(s: State): Record<string, number> {

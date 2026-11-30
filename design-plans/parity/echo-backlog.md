@@ -63,7 +63,7 @@
 | L2 | Alertes | **Sensitivity** small / medium / large | Missing : seuils absolus | Echo propose le seuil depuis l'historique (« 3× your average ») (Suggest) | 2 | S | todo |
 | L3 | Alertes | Alertes levées, **N unseen alerts**, See metrics | Partial : une alerte = une carte Desk | Historique sur la recherche, avec ce qu'Echo a fait | 2 | S | todo |
 | L4 | Export | **Export search** (PDF, sections) | Missing (F9 later) | Echo rédige le rapport Listening (Draft) ; Sam télécharge ou le partage à Claire | 2 | M | todo |
-| C1 | Competitors | **Suggested competitors** | Missing | Echo propose les marques que l'audience cite avec Fernway (Suggest → Start watching) | 3 | S | pitched — Go 30/11 |
+| C1 | Competitors | **Suggested competitors** | Missing | Echo compte les marques citées avec Fernway (≥ 3 mentions) dans Manage competitors (Suggest) ; Start watching = même ajout que la main (plafond, backfill, premier événement) ; Dismiss avec Undo ; ⌘K / Chat « which competitors should we watch » | 3 | S | done (PR suggested) |
 | C2 | Competitors | Période et comparaison du benchmark | Missing : 30 j fixes | — | 1 | S | todo |
 | C3 | Competitors | Rapport concurrents CSV / planifié | Partial : section Benchmark chez Iris | Echo fournit, Iris écrit → demande à Iris | 1 | S | todo |
 | C4 | Archie | **Topic Feed** né des recherches | Partial : TRENDS seedées | Les sujets naissent des recherches, passent à Atlas selon `echo-trend` ; Atlas les affiche dans Ideas | 3 | M | pitched — Go 30/11 |
