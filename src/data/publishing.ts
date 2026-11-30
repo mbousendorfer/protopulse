@@ -58,6 +58,8 @@ export type Post = {
   waiting?: 'visual'
   /** What happened to this post, newest last. */
   history?: { at: number; text: string }[]
+  /** A draft's category (Drafts). Unset: Atlas hasn't filed it yet; '': uncategorized on purpose. */
+  category?: string
   /** Atlas scheduled it alone (Act): it waits in the 10-minute send window. `cleared`: Sam let it go. */
   alone?: { why: string; cleared?: boolean }
 }
@@ -126,9 +128,9 @@ export const POSTS: Post[] = [
   P('p-sale', 'facebook', 4, 16, 0, 'Weekend sale: 15% off bottles with code [code] until Sunday.', 'Gear that lasts', 'bottle', { status: 'needs', handoff: 'h-code', note: 'Atlas needs the promo code.' }),
   P('p-27', 'tiktok', 4, 18, 30, 'Bottle drop test, part 2: 5 metres.', 'Gear that lasts', 'bottle'),
   P('p-28', 'instagram', 5, 11, 0, 'Sunday reset: re-proofing your Storm Jacket in 3 steps.', 'Repair & care', 'jacket', { account: 'ig-repair' }),
-  // Drafts
-  P('p-d1', 'instagram', 3, 12, 0, 'Gift guide: one Fernway piece for every kind of hiker.', 'Gear that lasts', 'fleece', { status: 'draft' }),
-  P('p-d2', 'linkedin', 6, 8, 30, 'Why we say no to Black Friday, again.', 'Repair & care', 'workshop', { status: 'draft', author: 'you' }),
+  // Drafts. p-d3 has no category yet: Atlas files it on its first heartbeat (Act).
+  P('p-d1', 'instagram', 3, 12, 0, 'Gift guide: one Fernway piece for every kind of hiker.', 'Gear that lasts', 'fleece', { status: 'draft', category: 'Holiday season' }),
+  P('p-d2', 'linkedin', 6, 8, 30, 'Why we say no to Black Friday, again.', 'Repair & care', 'workshop', { status: 'draft', author: 'you', category: 'Holiday season' }),
   P('p-d3', 'x', 2, 12, 0, 'Hot take: the best jacket is the one you repair.', 'Repair & care', undefined, { status: 'draft' }),
 ]
 

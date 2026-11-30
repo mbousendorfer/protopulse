@@ -16,6 +16,7 @@ import { WINDOW_TOPIC, resolveWindow } from './window'
 import { approved, cardOfPost, sendToClaire, waitsFor } from './approvals'
 import { ROSTER, type Assignee } from '../../data/inbox'
 import { FIRST_COMMENT, FORMATS } from './formats'
+import { SORT_TOPIC, UNCATEGORIZED, deleteCategory, moveDrafts, renameCategory, resolveSort } from './drafts'
 import { withFormat } from './formats'
 import { fillQueues } from './queues'
 import { perfOf, recycleSeed } from './perf'
@@ -35,12 +36,13 @@ export type PlanState = {
   request?: string
 }
 /** What one Desk card changed in Publishing, so its Undo restores exactly that (posts and ideas as they were, posts it added, the plan). */
-export type CardUndo = { posts: Post[]; added: string[]; ideas: Idea[]; plan?: PlanState; hold?: { at: number } | 'none'; handoffs?: string[] }
-export type PublishingState = { posts: Post[]; plan: PlanState; ideas: Idea[]; learned: Record<string, number>; byCard: Record<string, CardUndo>; uploads: Media[]; queues: Queue[]; notes: DayNote[]; mediaTags: Record<string, string[]>; hold?: { at: number } }
+export type CardUndo = { posts: Post[]; added: string[]; ideas: Idea[]; plan?: PlanState; hold?: { at: number } | 'none'; handoffs?: string[]; categories?: string[] }
+export type PublishingState = { posts: Post[]; plan: PlanState; ideas: Idea[]; learned: Record<string, number>; byCard: Record<string, CardUndo>; uploads: Media[]; queues: Queue[]; notes: DayNote[]; mediaTags: Record<string, string[]>; hold?: { at: number }; categories?: string[] }
 const ATLAS_LEVELS = Object.fromEntries(AGENTS.find(a => a.id === 'atlas')!.actions.map(x => [x.id, x.autonomy]))
 export const initialPublishing = (): PublishingState => ({
   posts: structuredClone(POSTS).map(p => withLabels(p)), plan: { status: 'proposed', version: 1, items: structuredClone(PLAN) },
   ideas: spotIdeas(DEMO_START, POSTS, ATLAS_LEVELS, RULES), learned: {}, byCard: {}, uploads: [], queues: structuredClone(QUEUES), notes: structuredClone(NOTES), mediaTags: {},
+  categories: ['Holiday season'],
 })
 
 /** Monday 1 December, the plan's week. */
@@ -59,6 +61,8 @@ export type PublishingAction =
   | { type: 'publishing/addToPlan'; post: Post }
   | { type: 'publishing/bulk'; ids: string[]; op: BulkOp; shiftDays?: number; at?: number; network?: Network }
   | { type: 'publishing/assign'; ids: string[]; to?: Assignee }
+  | { type: 'publishing/moveDrafts'; ids: string[]; category?: string }
+  | { type: 'publishing/category'; op: 'add' | 'rename' | 'delete'; name: string; to?: string }
   | { type: 'publishing/ideaOpen'; id: string }
   | { type: 'publishing/ideaDraft'; id: string }
   | { type: 'publishing/ideaRedirect'; id: string; mode: 'angle'; angle: Angle }
@@ -227,6 +231,16 @@ export function reducePublishing(s: State, a: PublishingAction): State {
     }
     case 'publishing/bulk':
       return bulk(s, a)
+    case 'publishing/moveDrafts': {
+      const next = track(moveDrafts(s, a.ids, a.category), 'drafts/move', { n: a.ids.length })
+      const n = a.ids.length
+      return undoable(s, next, `${n} draft${n > 1 ? 's' : ''} moved to ${a.category?.trim() || UNCATEGORIZED}`, 'Your call from Drafts', [], { to: '/publishing?show=drafts', label: 'See the drafts' })
+    }
+    case 'publishing/category': {
+      if (a.op === 'add') return a.name.trim() && !(s.publishing.categories ?? []).includes(a.name.trim()) ? { ...s, publishing: { ...s.publishing, categories: [...(s.publishing.categories ?? []), a.name.trim()] } } : s
+      const next = a.op === 'rename' ? renameCategory(s, a.name, a.to ?? '') : deleteCategory(s, a.name)
+      return next === s ? s : undoable(s, next, a.op === 'rename' ? `Renamed “${a.name}” to “${a.to?.trim()}”` : `Deleted the category “${a.name}”; its drafts are uncategorized`, 'Your call from Drafts')
+    }
     case 'publishing/assign': {
       const ids = s.publishing.posts.filter(p => a.ids.includes(p.id) && p.assignee !== a.to).map(p => p.id)
       if (!ids.length) return s
@@ -356,6 +370,7 @@ function diffPub(a: PublishingState, b: PublishingState): CardUndo {
     ideas: a.ideas.filter(i => ideasAfter.get(i.id) !== i),
     plan: a.plan !== b.plan ? a.plan : undefined,
     ...(a.hold !== b.hold ? { hold: a.hold ?? 'none' } : {}),
+    ...(a.categories !== b.categories ? { categories: a.categories ?? [] } : {}),
   }
 }
 
@@ -368,7 +383,7 @@ export function applyPubUndo(s: State, u: CardUndo): State {
   const ideasBack = new Map(u.ideas.map(i => [i.id, i]))
   const hold = u.hold === 'none' ? undefined : u.hold ?? P.hold
   const handoffs = u.handoffs?.length ? s.handoffs.filter(h => !u.handoffs!.includes(h.id)) : s.handoffs
-  return { ...s, handoffs, publishing: { ...P, posts, ideas: P.ideas.map(i => ideasBack.get(i.id) ?? i), plan: u.plan ?? P.plan, hold } }
+  return { ...s, handoffs, publishing: { ...P, posts, ideas: P.ideas.map(i => ideasBack.get(i.id) ?? i), plan: u.plan ?? P.plan, hold, categories: u.categories ?? P.categories } }
 }
 
 function bulk(s: State, a: Extract<PublishingAction, { type: 'publishing/bulk' }>): State {
@@ -544,6 +559,7 @@ function resolveCard(s: State, h: Handoff, d: Decision): State {
     return setPosts(s, s.publishing.posts.map(p => (ids.has(p.id) ? avoidQuiet(s.publishing.notes, p) : p)))
   }
   if (h.topic === WINDOW_TOPIC) return d.kind === 'option' ? resolveWindow(s, h, d.index) : s
+  if (h.topic === SORT_TOPIC) return d.kind === 'option' || ok ? resolveSort(s, h, ok || (d.kind === 'option' && d.index === 0)) : s
   if (h.topic === PAUSE_TOPIC) return d.kind === 'option' && d.index === 1 ? resumeAll(s, 'You resumed them from the Desk') : s
   if (h.topic === 'Better slot' && h.ref && h.preview?.type === 'post') {
     const p = s.publishing.posts.find(x => x.id === h.ref)

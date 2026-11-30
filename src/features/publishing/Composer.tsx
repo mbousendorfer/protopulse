@@ -197,7 +197,7 @@ export default function Composer({ open, onClose, post, initial }: { open: boole
       campaign, note: undefined, handoff: post?.handoff, format: formatOf(n), firstComment: commentFor(n).trim() || undefined,
       link: linkFor(n) && (N(n) === 'facebook' || N(n) === 'linkedin') && !assets.length ? { ...linkFor(n)!, card: cardNow } : linkFor(n),
       assets: assets.length ? assets : undefined, options: Object.keys(fields).length || thread ? { ...fields, ...(thread ? { thread } : {}) } : undefined,
-      labels: labels.length ? labels : undefined, assignee, comments: post?.comments, history: post?.history, queue: inQueue ? queue?.id : post?.queue,
+      labels: labels.length ? labels : undefined, assignee, category: post?.category, comments: post?.comments, history: post?.history, queue: inQueue ? queue?.id : post?.queue,
     }
     return inQueue && queue ? withLabels(p, queue.name) : p
   })
