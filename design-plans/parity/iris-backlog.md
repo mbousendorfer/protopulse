@@ -41,7 +41,7 @@
 
 | # | Zone | Capacité Agorapulse | État | Version agentique | V | T | Statut |
 |---|---|---|---|---|---|---|---|
-| 1 | Socle | Period picker calendaire (Yesterday, This month, Previous month, Last 12 months…) | 7/30/90 + Custom ≤ 90 j ; « monthly » = 30 j glissants (`studio.ts:46-53`) | Iris comprend « last month », « October » ; Explore gagne les presets dans la limite des 90 j | 3 | M | todo |
+| 1 | Socle | Period picker calendaire (Yesterday, This month, Previous month, Last 12 months…) | 7/30/90 + Custom ≤ 90 j ; « monthly » = 30 j glissants (`studio.ts:46-53`) | Iris comprend « last month », « October » ; Explore gagne les presets dans la limite des 90 j | 3 | M | go (30/11) |
 | 2 | Socle | Comparison period au choix | Période précédente seule (`metrics.ts:75-83`) | « Compare with the same week last year » : Iris réécrit les deltas | 2 | S | todo |
 | 3 | Socle | Report selector par profil (Fernway Repair) | Réseau seulement (#14 later) | Filtre Profile dans Explore et la recette ; Iris signale un profil qui s'écarte | 2 | S | todo |
 | 4 | Socle | Chiffres vivants | Dropped (#1) | Changé de nature : seuls les posts publiés pendant la session s'ajoutent, le passé reste seedé | 2 | L | todo |
@@ -51,12 +51,12 @@
 | 8 | Profil | Community management tab | 3 KPI statiques ; #5 later | Lu dans `s.inbox` : temps de réponse, volumes, part traitée par Nova seule | 2 | M | todo |
 | 9 | Studio | Template aggregated by profile | Missing | « Compare Fernway and Fernway Repair » : une colonne par profil | 1 | S | todo |
 | 10 | Studio | Template by label, plusieurs labels, all / any | Un label (`studio.ts:28`) | « labelled Sale or Repair » ; Iris dit la logique | 2 | S | todo |
-| 11 | Studio | Team performance | Colonne Author seulement | Section « Team » : Sam et chaque agent, lue dans le journal | 3 | M | todo |
+| 11 | Studio | Team performance | Colonne Author seulement | Section « Team » : Sam et chaque agent, lue dans le journal | 3 | M | go (30/11) |
 | 12 | Studio | Meta organic vs paid | Dropped (#10) | Changé de nature : section « Paid vs organic » qui lit les boosts d'Iris | 2 | S | todo |
-| 13 | Studio | Configurer une section (source, période, réseau) | Shorter / longer seulement | « Instagram only, 30 days » change une section ou tout le rapport | 3 | S | todo |
+| 13 | Studio | Configurer une section (source, période, réseau) | Shorter / longer seulement | « Instagram only, 30 days » change une section ou tout le rapport | 3 | S | go (30/11) |
 | 14 | Studio | Widgets Listening | Part de voix, sentiment cité | Section « Listening » lue chez Echo | 2 | S | todo |
 | 15 | Studio | Widgets Miscellaneous (text, title) | Missing | « Add a note: … » inséré tel quel, signé Sam | 2 | S | todo |
-| 16 | Studio | Rename / duplicate / delete un rapport | Undo 30 min seulement | Renommer, supprimer (Undo), « same report for LinkedIn » duplique | 3 | S | todo |
+| 16 | Studio | Rename / duplicate / delete un rapport | Undo 30 min seulement | Renommer, supprimer (Undo), « same report for LinkedIn » duplique | 3 | S | go (30/11) |
 | 17 | Studio | Éditer le rapport hebdo | Outils seulement si `r.recipe` | Le rapport hebdo reçoit une recette | 2 | S | todo |
 | 18 | Export | Export PowerPoint | Missing | .pptx simulé ; utilité à trancher | 1 | M | todo |
 | 19 | Export | Export CSV d'un rapport | Missing | « Download data (.csv) » des chiffres cités | 2 | S | todo |
