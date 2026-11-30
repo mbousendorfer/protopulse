@@ -8,7 +8,7 @@ import { AGE_BANDS, ALERT_CONDITIONS, ALERT_SUBJECTS, ALERT_UNITS, BEST_CELL, DA
 import { bestTime, change, fmt, formats, heat, kpi, tiktokViews, type SocialNet } from './metrics'
 import { AlertsTable } from './alerts'
 import { onResolveInsights, onUndoInsights, reduceInsights, writeReport } from './slice'
-import { DEFAULT_SECTIONS, enrich, parseEdits, parseRecipe, writeStudio } from './studio'
+import { DEFAULT_SECTIONS, EDIT_HELP, enrich, parseEdits, parseRecipe, writeStudio } from './studio'
 import { actionOf, now, uid } from '../../app/core'
 import type { State } from '../../app/state'
 import type { Network } from '../../app/types'
@@ -115,7 +115,7 @@ const reportEdit = defineIntent({
     const r = s.insights.reports.find(x => x.recipe)
     if (!r) return { text: 'There’s no report you asked for yet. Ask me for one first, for example “a monthly report for Claire on Instagram”.' }
     const { ops, said } = parseEdits(i.raw, r)
-    if (!ops.length) return { text: `I didn’t see what to change in “${r.title}”. I can make it shorter or longer, add, drop or move a section (results, top 3 posts, what didn’t work, best times, pillars, community).` }
+    if (!ops.length) return { text: `I didn’t see what to change in “${r.title}”. ${EDIT_HELP}` }
     return {
       text: `Done in “${r.title}”: ${said.join(', ')}.`,
       after: () => d({ type: 'insights/studioEdit', id: r.id, ops, said: said.join(', ') }),
@@ -126,7 +126,7 @@ const reportEdit = defineIntent({
     const r = s.insights.reports.find(x => x.recipe)
     if (!r) return { replies: [{ from: 'iris', text: 'There’s no report you asked for yet. Ask me for one first, for example “a monthly report for Claire on Instagram”.' }], effects: [] }
     const { ops, said } = parseEdits(i.raw, r)
-    if (!ops.length) return { replies: [{ from: 'iris', text: 'I can make it shorter or longer, add, drop or move a section (results, top 3 posts, what didn’t work, best times, pillars, community).' }], effects: [] }
+    if (!ops.length) return { replies: [{ from: 'iris', text: EDIT_HELP }], effects: [] }
     return {
       replies: [{ from: 'iris', text: `Done: ${said.join(', ')}.`, card: { type: 'list', items: [{ title: r.title, agent: 'iris', meta: said.join(', '), link: `/insights/reports/${r.id}` }] } }],
       effects: [st => reduceInsights(st, { type: 'insights/studioEdit', id: r.id, ops, said: said.join(', ') })],

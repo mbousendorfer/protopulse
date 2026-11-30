@@ -309,7 +309,7 @@ export const NET_SPEC: Partial<Record<Network, { aspect: Aspect; bottom: number;
   instagram: { aspect: '9:16', bottom: 22, right: 14 },
   youtube: { aspect: '9:16', bottom: 20, right: 14 },
   linkedin: { aspect: '1:1', bottom: 10, right: 0 },
-  facebook: { aspect: '4:5', bottom: 14, right: 12 },
+  facebook: { aspect: '9:16', bottom: 14, right: 12 },
 }
 const specOf = (n: Network) => NET_SPEC[n] ?? { aspect: '16:9' as Aspect, bottom: 10, right: 0 }
 /** Highest caption position (percent from the top) that stays clear of the app's buttons. */
@@ -343,7 +343,11 @@ export function coverFrames(c: Clip, t: Transcript, avoid: { s: number; e: numbe
 }
 /** Text on the cover: the hook, short enough to read on a phone. */
 export const coverText = (hook: string) => (hook.length > 42 ? `${hook.slice(0, 40).replace(/\s\S*$/, '')}…` : hook)
-export const shortsTitle = (c: Pick<Clip, 'title' | 'hook'>) => `${c.title}: ${c.hook}`.slice(0, 95).replace(/\s\S*$/, s => (`${c.title}: ${c.hook}`.length > 95 ? '…' : s)) + ' #Shorts'
+/** The Short's title: title and hook, cut on a word, with #Shorts, never over YouTube's 100 characters. */
+export function shortsTitle(c: Pick<Clip, 'title' | 'hook'>) {
+  const t = `${c.title}: ${c.hook}`, tail = ' #Shorts', max = 100 - tail.length
+  return (t.length <= max ? t : `${t.slice(0, max - 1).replace(/\s\S*$/, '')}…`) + tail
+}
 
 /* ---------- Track record ---------- */
 
@@ -517,6 +521,8 @@ export function translatedCaption(c: Clip, t: Transcript, lang: Lang): string {
 
 /* ---------- Hand-off to Atlas ---------- */
 
+/** The composer format a clip's post takes (Atlas's FORMATS): a Reel, a Short, a TikTok video, a LinkedIn post with the video. */
+const CLIP_FORMAT: Partial<Record<Network, NonNullable<Post['format']>>> = { instagram: 'reel', facebook: 'reel', youtube: 'short', tiktok: 'video', linkedin: 'post' }
 export const NETWORK_FIT: Partial<Record<Network, string>> = { tiktok: 'TikTok', instagram: 'Reels', youtube: 'Shorts', linkedin: 'LinkedIn feed', facebook: 'Reels' }
 const DAY0 = T(0, 0, 0)
 
@@ -529,8 +535,8 @@ export function clipPosts(c: Clip, posts: Post[], now: number, makeId: () => str
   const out: Post[] = []
   for (const n of c.post.networks.filter(x => dur === undefined || fitsLength(x, dur))) {
     const at = pickSlot(n, day, [...posts, ...out], now)
-    const format = n === 'instagram' || n === 'facebook' ? 'reel' : n === 'linkedin' ? 'video' : 'short'
-    out.push({ id: makeId(), network: n, at, text: c.post.text[n] ?? c.hook, media: `clip:${c.id}`, format, status: 'scheduled', author: 'atlas', pillar: c.pillar, ...tags, note: `Clip by Juno: ${c.title} · ${versionOf(c, n).aspect}` })
+    const options = n === 'youtube' ? { title: c.ytTitle ?? shortsTitle(c) } : undefined
+    out.push({ id: makeId(), network: n, at, text: c.post.text[n] ?? c.hook, media: `clip:${c.id}`, format: CLIP_FORMAT[n] ?? 'post', options, status: 'scheduled', author: 'atlas', pillar: c.pillar, ...tags, note: `Clip by Juno: ${c.title} · ${versionOf(c, n).aspect}` })
   }
   return out
 }

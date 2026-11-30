@@ -94,7 +94,7 @@ function EditorBody({ clip, source }: { clip: Clip; source: Source }) {
           : flop ? <span className="vc-status"><Pill tone="caution">Below usual</Pill><InfoPop label="Why?">{Math.round(flop.share * 100)}% of your {NETWORK_FIT[flop.net] ?? flop.net} average views. Juno recuts it with the product first.</InfoPop></span>
           : <Pill tone={clip.status === 'sent' || clip.status === 'published' ? 'ok' : undefined}>{STATUS[clip.status]}</Pill>}
         <ScoreBadge value={score.total} />
-        {clip.stats && <span className="t-sm nowrap"><b className="num">{(clip.stats.views / 1000).toFixed(1)}k</b> views · {clip.stats.er}% engagement</span>}
+        {clip.stats && <span className="t-sm nowrap"><b className="num">{(clip.stats.views / 1000).toFixed(1)}k</b> views · {clip.stats.er}% engagement{clip.stats.retention !== undefined && <> · {clip.stats.retention}% retention</>}</span>}
         <span className="spacer" />
         <span className="row tight nowrap">
           <Btn variant="ghost" icon size="sm" disabled={!canUndo} onClick={() => d({ type: 'video/undo' })} aria-label="Undo" kbd="⌘Z"><Undo2 size={16} /></Btn>

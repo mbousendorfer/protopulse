@@ -600,7 +600,7 @@ function CampaignView() {
       </section>
 
       <Modal open={discard} onOpenChange={setDiscard} title={`Discard ${c.name}?`} footer={<><span className="spacer" /><Btn variant="ghost" onClick={() => setDiscard(false)}>Keep it</Btn><Btn variant="danger" onClick={() => { d({ type: 'strategy/discard', id: c.id }); nav('/strategy') }}>Discard plan</Btn></>}>
-        <p className="muted">The plan and its Desk card go away. Sage keeps the brief in the journal.</p>
+        <p className="muted">The plan and its Desk card go away. You can undo it from the journal for 10 minutes.</p>
       </Modal>
     </div>
   )
