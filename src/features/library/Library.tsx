@@ -1,15 +1,16 @@
 // The media library screen (Juno's). Rendered today in Publishing › Media.
 import { useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { CalendarX, ChevronDown, ChevronLeft, Folder as FolderIcon, FolderPlus, PenLine, SquarePen, Upload, X } from 'lucide-react'
+import { CalendarX, ChevronDown, FolderInput, Tag as TagIcon, ChevronLeft, Folder as FolderIcon, FolderPlus, PenLine, SquarePen, Upload, X } from 'lucide-react'
 import { useNow, useStore } from '../../app/store'
 import { uid } from '../../app/core'
 import type { Media } from '../../data/library'
 import { Btn, Mark, Menu, Pill, Seg, Sheet, Tip } from '../../ui'
 import { actionOf } from '../../app/core'
+import { BulkBar, SelectAll, SelectBox, useSelection } from '../../ui/Selection'
 import { Ask, ObjectBody, Props } from '../../ui/ObjectPanel'
 import Photo from '../../ui/Photo'
-import { SORT_LABEL, sortAssets, useCountOf, worthAPost, type Sort, assetsOf, creatorOf, expiring, fileSize, folderOf, foldersOf, infoOf, kindOfFile, lengthOf, placementOf, readImage, readVideo, search, sizeOf, toCheck } from './model'
+import { folderPick, SORT_LABEL, sortAssets, useCountOf, worthAPost, type Sort, assetsOf, creatorOf, expiring, fileSize, folderOf, foldersOf, infoOf, kindOfFile, lengthOf, placementOf, readImage, readVideo, search, sizeOf, toCheck } from './model'
 import './library.css'
 
 export default function MediaLibrary() {
@@ -45,6 +46,16 @@ export default function MediaLibrary() {
   const passes = (m: Media) => (type === 'all' || (type === 'video') === (m.kind === 'video')) && (creator === 'all' || creatorOf(m) === creator)
     && (usage === 'all' || (usage === 'unused') === (useCountOf(s, m) === 0))
   const list = sortAssets(search(library.filter(m => passes(m) && (tag === 'All' || m.tags.includes(tag)) && (!checking || check.some(x => x.id === m.id)) && (here ? folderOf(s, m) === here.id : flat || !folderOf(s, m))), q), sort, now)
+  const ids = useMemo(() => list.map(m => m.id), [list])
+  const sel = useSelection(ids, `${folder}-${q}-${tag}-${type}-${creator}-${usage}-${checking}`)
+  const picked0 = list.filter(m => sel.has(m.id))
+  const pick = [folderPick(s, picked0)].find(f => f !== here?.id)
+  const addTag = (x: string) => {
+    const set = Object.fromEntries(picked0.filter(m => !m.tags.includes(x)).map(m => [m.id, [...m.tags, x]]))
+    const prev = Object.fromEntries(picked0.filter(m => !m.tags.includes(x)).map(m => [m.id, m.tags]))
+    if (Object.keys(set).length) d({ type: 'core/do', agent: 'juno', do: { type: 'library/tags', set }, undo: [{ type: 'library/tags', set: prev }], text: `Tagged ${Object.keys(set).length} file${Object.keys(set).length === 1 ? '' : 's'} “${x}”`, link: '/publishing/media' })
+    sel.clear()
+  }
   const creators = useMemo(() => [...new Set(library.map(creatorOf))].sort(), [library])
   const unusedLevel = actionOf(s, 'juno', 'juno-unused')?.autonomy ?? 'suggest'
   const worth = worthAPost(s, now)
@@ -118,6 +129,7 @@ export default function MediaLibrary() {
             items={tags.map(x => ({ label: x === 'All' ? 'Any tag' : x, onSelect: () => setTag(x) }))} />
           {flat && !checking && <Btn size="sm" variant="ghost" onClick={() => { setType('all'); setCreator('all'); setUsage('all'); setTag('All'); setQ('') }}>Clear</Btn>}
         </div>
+        {list.length > 0 && <SelectAll sel={sel} label="Select all files shown" />}
         <Menu trigger={<Btn size="sm" variant="ghost">{SORT_LABEL[sort]}<ChevronDown size={14} /></Btn>} items={(Object.keys(SORT_LABEL) as Sort[]).map(k => ({ label: SORT_LABEL[k], onSelect: () => setSort(k) }))} />
         <Seg name="media-view" label="View" size="sm" value={view} onChange={setView} options={[{ value: 'grid', label: 'Grid' }, { value: 'list', label: 'List' }]} />
       </div>
@@ -165,10 +177,11 @@ export default function MediaLibrary() {
       {view === 'list' && list.length > 0 && (
         <div className="table-wrap">
           <table className="table media-table">
-            <thead><tr><th scope="col">Name</th><th scope="col">Type</th><th scope="col">Folder</th><th scope="col" className="num">Size</th><th scope="col">Added</th><th scope="col" className="num">Used</th></tr></thead>
+            <thead><tr><th scope="col"><span className="sr-only">Select</span></th><th scope="col">Name</th><th scope="col">Type</th><th scope="col">Folder</th><th scope="col" className="num">Size</th><th scope="col">Added</th><th scope="col" className="num">Used</th></tr></thead>
             <tbody>
               {list.map(m => (
                 <tr key={m.id}>
+                  <td><SelectBox checked={sel.has(m.id)} visible onToggle={sh => sel.toggle(m.id, sh)} label={`Select ${m.title}`} /></td>
                   <td><button className="media-row" onClick={() => setOpen(m)}><span className="media-row-thumb"><Thumb m={m} alt="" /></span><span className="ellipsis">{m.title}</span></button></td>
                   <td>{m.kind === 'video' ? `Video · ${lengthOf(m)}` : 'Photo'}</td>
                   <td>{nameOf(folderOf(s, m)) ?? '—'}</td>
@@ -183,7 +196,8 @@ export default function MediaLibrary() {
       )}
       {view === 'grid' && <ul className="media-grid">
         {list.map(m => (
-          <li key={m.id}>
+          <li key={m.id} className="media-cell">
+            <SelectBox checked={sel.has(m.id)} visible={sel.count > 0} onToggle={sh => sel.toggle(m.id, sh)} label={`Select ${m.title}`} />
             <button className="media-tile" onClick={() => setOpen(m)}>
               <span className="media-photo"><Thumb m={m} /></span>
               <span className="media-meta"><b className="ellipsis">{m.title}</b>{m.kind === 'video' && <span className="nowrap">Video · {lengthOf(m)}</span>}<span className="nowrap">Used {useCount(m)} time{useCount(m) === 1 ? '' : 's'}</span>{endsOf(m) && <span className="media-ends"><CalendarX size={12} aria-hidden />Licence ends {endsOf(m)}</span>}</span>
@@ -191,6 +205,14 @@ export default function MediaLibrary() {
           </li>
         ))}
       </ul>}
+      <BulkBar count={sel.count} noun={sel.count > 1 ? 'files selected' : 'file selected'} onClear={sel.clear} actions={[
+        { label: 'Move', icon: <FolderInput size={14} />, primary: true, blue: true, items: [
+          ...(pick ? [{ heading: 'Juno’s pick' }, { label: nameOf(pick)!, onSelect: () => { move([...sel.selected], pick); sel.clear() } }, 'sep' as const] : []),
+          ...folders.filter(f => f.id !== pick).map(f => ({ label: f.name, onSelect: () => { move([...sel.selected], f.id); sel.clear() } })),
+          'sep' as const, { label: 'No folder', onSelect: () => { move([...sel.selected]); sel.clear() } },
+        ] },
+        { label: 'Add a tag', icon: <TagIcon size={14} />, items: tags.filter(x => x !== 'All').map(x => ({ label: x, onSelect: () => addTag(x) })) },
+      ]} />
       {open && shownOpen && (() => {
         const ends = ending.find(x => x.media.id === open.id)
         const at = list.findIndex(m => m.id === open.id)

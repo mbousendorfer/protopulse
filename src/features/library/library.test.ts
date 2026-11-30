@@ -4,7 +4,7 @@ import { initialState, type State } from '../../app/state'
 import type { Autonomy } from '../../app/types'
 import juno from '../video/agent'
 import { now } from '../../app/core'
-import { sortAssets, worthAPost, MAX_VIDEO_KB, altOf, conversionOf, kindOfFile, creatorOf, describe, folderOf, foldersOf, infoOf, libraryOf, placementOf, sizeOf, toCheck, toDescribe, toFile } from './model'
+import { folderPick, sortAssets, worthAPost, MAX_VIDEO_KB, altOf, conversionOf, kindOfFile, creatorOf, describe, folderOf, foldersOf, infoOf, libraryOf, placementOf, sizeOf, toCheck, toDescribe, toFile } from './model'
 import { rawVideoScript, shootScript } from './slice'
 import { MEDIA } from '../../data/library'
 
@@ -145,4 +145,14 @@ test('send unused photos to Atlas: two ideas in his list, one journal line; Undo
   a = juno.tick!(a, now(a))
   expect(a.publishing.ideas.filter(i => i.key.startsWith('unused-'))).toHaveLength(2)
   expect(juno.due!(a, now(a))).toBe(false)
+})
+
+test('bulk: Juno’s folder pick for a selection; tags on several files undo together', () => {
+  const s0 = shoot(levels('suggest', 'act'))
+  const shootMs = lib(s0).filter(m => m.id.startsWith('md-3') && +m.id.slice(3) >= 31)
+  expect(folderPick(s0, shootMs)).toBe('f-trailweek')
+  let s = reducer(s0, { type: 'core/do', agent: 'juno', do: { type: 'library/tags', set: { 'md-31': ['Trail Week'], 'md-32': ['Trail Week'] } }, undo: [{ type: 'library/tags', set: { 'md-31': [], 'md-32': [] } }], text: 'Tagged' })
+  expect(lib(s).find(m => m.id === 'md-32')!.tags).toEqual(['Trail Week'])
+  s = reducer(s, { type: 'core/undo', id: s.log[0].id })
+  expect(lib(s).find(m => m.id === 'md-32')!.tags).toEqual([])
 })

@@ -30,3 +30,5 @@
 .media-row-thumb { flex: none; width: 36px; height: 36px; border-radius: 6px; overflow: hidden; }
 .media-tools { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s2); }
 .media-tools > .media-filters { flex: 1 1 auto; min-width: 0; }
+.media-cell { position: relative; }
+.media-cell > .select-box { position: absolute; top: 6px; left: 6px; z-index: 1; background: var(--panel); }

@@ -107,7 +107,7 @@ export const infoOf = (s: State, id: string): AssetInfo | undefined => s.library
 export const postFor = (s: State, m: Media) => s.publishing.posts.find(p => p.media === m.name)
 
 /** Every asset of the library: Juno's videos first, then the photos (`libraryOf`, which Atlas reads, stays photos only). */
-export const assetsOf = (s: State): Media[] => [...(s.library.videos ?? []), ...libraryOf(s)]
+export const assetsOf = (s: State): Media[] => [...(s.library.videos ?? []).map(m => (s.publishing.mediaTags?.[m.id] ? { ...m, tags: s.publishing.mediaTags[m.id] } : m)), ...libraryOf(s)]
 const mmss = (sec: number) => `${Math.floor(sec / 60)}:${String(Math.round(sec % 60)).padStart(2, '0')}`
 export const lengthOf = (m: Media) => (m.duration !== undefined ? mmss(m.duration) : undefined)
 
@@ -234,4 +234,12 @@ export function unusedIdea(s: State, m: Media, pillar: Pillar): IdeaSeed {
     sources: [{ type: 'brand', agent: 'juno', label: 'Media', proof: `Never used · ${note}`, link: '/publishing/media' }],
     confidence: 0.6, pillar, networks: ['instagram'], action: 'atlas-recycle', copy: { instagram: note }, media: m.name, day: 1,
   }
+}
+
+/** The folder Juno would pick for a selection: the one most of them point to, from her notes, tags and posts. */
+export function folderPick(s: State, ms: Media[]): string | undefined {
+  const fs = foldersOf(s)
+  const votes = new Map<string, number>()
+  for (const m of ms) { const f = folderFor(m, fs, infoOf(s, m.id)?.note, postFor(s, m)); if (f) votes.set(f, (votes.get(f) ?? 0) + 1) }
+  return [...votes].sort((a, b) => b[1] - a[1])[0]?.[0]
 }
