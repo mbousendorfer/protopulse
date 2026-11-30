@@ -68,7 +68,7 @@ export function parseFilters(t: string): Filters | undefined {
 export const toSearch = (f: Filters) => new URLSearchParams(Object.entries(f).filter(([, v]) => v !== undefined && v !== false && v !== '').map(([k, v]) => [k, String(v)])).toString()
 export function fromSearch(p: URLSearchParams): Filters | undefined {
   const f: Filters = {}
-  for (const k of ['network', 'type', 'sentiment', 'date', 'who', 'review', 'q', 'post', 'account'] as const) { const v = p.get(k); if (v) (f as Record<string, string>)[k] = v }
+  for (const k of ['network', 'type', 'sentiment', 'date', 'who', 'review', 'q', 'post', 'account', 'label'] as const) { const v = p.get(k); if (v) (f as Record<string, string>)[k] = v }
   if (p.get('intent') === 'true') f.intent = true
   return isEmpty(f) ? undefined : f
 }

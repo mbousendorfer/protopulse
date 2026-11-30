@@ -82,7 +82,7 @@ export function tickReports(s: State, t: number): State {
   next = patchInsights(next, { reports: [weekly, ...next.insights.reports] })
   if (lvl('iris-report') === 'act') {
     next = shareWithClaire(next, weekly, 'Sharing the weekly report is set to Act.')
-    return pushLog(next, { agent: 'iris', text: `Shared the weekly report (${weekly.title}) with Claire`, reason: 'Sharing the weekly report is set to Act', status: 'done', link: `/insights/reports/${weekly.id}` })
+    return pushLog(next, { agent: 'iris', text: `Shared the weekly report (${weekly.title}) with Claire`, reason: 'Sharing the weekly report is set to Act', status: 'done', undoMinutes: 30, link: `/insights/reports/${weekly.id}`, unshare: weekly.id })
   }
   if (lvl('iris-report') === 'draft') {
     return pushHandoff(next, { id: `h-${weekly.id}`, agent: 'iris', kind: 'approval', urgency: 'today', topic: 'Weekly report', action: 'iris-report', ref: weekly.id, title: 'Weekly report ready to share with Claire', context: weekly.summary, why: 'Sharing reports with Claire is set to Draft.', confidence: 88, link: `/insights/reports/${weekly.id}` })

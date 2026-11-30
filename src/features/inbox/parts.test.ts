@@ -17,3 +17,10 @@ describe('the conversation set apart in Needs you', () => {
     expect(leadOf(s, list.filter(c => needOf(c) !== 'call'), Math.min(...list.map(c => c.at)))).toBeUndefined()
   })
 })
+
+import { fromSearch, toSearch } from './filters'
+describe('filters in the URL', () => {
+  it('keep the label next to other filters', () => {
+    expect(fromSearch(new URLSearchParams(toSearch({ label: 'Trail Week', network: 'instagram' })))).toEqual({ label: 'Trail Week', network: 'instagram' })
+  })
+})

@@ -1,0 +1,8 @@
+# Iris — journal de décisions (parité)
+
+`date · capacité · choisi · écarté · pourquoi`
+
+- 30/11 · B2 ER précédent par réseau · `NET_SHARE.erPrev` seedé par réseau (moyenne pondérée ≈ 2,9 = KPI 7 j) · ratio du KPI global appliqué à chaque réseau · un vrai chiffre par réseau ; TikTok en baisse, cohérent avec l'anomalie TikTok
+- 30/11 · B3 ROI et liens trackés · clics des liens trackés ajoutés aux campagnes (utm_campaign = id de campagne) et à « Posts that sold » · les ajouter aussi au tableau By network · By network reste égal aux clics d'Explore ; aucun post seedé n'a de lien, donc pas de double compte
+- 30/11 · B4 Suppressions · `logAndNotify` (Undo 10 min dans le dock) · Undo 30 min · même délai que les autres gestes de Sam
+- 30/11 · Pitch n°1 (#13 configurer une section, #16 rename/duplicate/delete, #11 Team, #1 périodes calendaires) · Go ×4 · — · réponse de l'humain
