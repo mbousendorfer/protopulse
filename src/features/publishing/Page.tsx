@@ -17,7 +17,7 @@ import Queues from './QueuesTab'
 import MediaLibrary from '../library/Library'
 import { isOpen, recommendNetwork } from './ideasModel'
 import { targetsOf, themesOf } from '../strategy/slice'
-import { NOBODY, NO_LABEL, STATUS_LABEL, activeCount, knownLabels, passes, type CalFilters, type Facet } from './labels'
+import { NOBODY, NO_LABEL, REJECTED, STATUS_LABEL, activeCount, knownLabels, passes, type CalFilters, type Facet } from './labels'
 import { ROSTER, type Assignee } from '../../data/inbox'
 import { QUIET_WORDS, isQuiet, notesOn, startOfDay } from './notes'
 import { dayReading, postsOn } from './day'
@@ -343,7 +343,7 @@ function CalendarFilters({ value, onChange }: { value: CalFilters; onChange: (f:
   const n = activeCount(value)
   const campaigns = [...new Set(s.publishing.posts.map(p => p.campaign).filter((c): c is string => !!c))]
   const facets: { key: Facet; label: string; options: { value: string; label: string }[] }[] = [
-    { key: 'status', label: 'Status', options: (Object.keys(STATUS_LABEL) as (keyof typeof STATUS_LABEL)[]).map(k => ({ value: k, label: STATUS_LABEL[k] })) },
+    { key: 'status', label: 'Status', options: [...(Object.keys(STATUS_LABEL) as (keyof typeof STATUS_LABEL)[]).map(k => ({ value: k, label: STATUS_LABEL[k] })), { value: REJECTED, label: 'Rejected' }] },
     { key: 'label', label: 'Label', options: [...knownLabels(s).map(l => ({ value: l, label: l })), { value: NO_LABEL, label: 'No label' }] },
     { key: 'campaign', label: 'Campaign', options: campaigns.map(c => ({ value: c, label: c })) },
     { key: 'pillar', label: 'Pillar', options: s.strategy.pillars.map(p => ({ value: p.name, label: p.name })) },

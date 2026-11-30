@@ -45,7 +45,7 @@ export type Post = {
   note?: string
   group?: string
   /** Claire's approval: pending while the post is To approve, then her verdict. `card` is the Desk card in her lane. */
-  approval?: { state: 'pending' | 'approved' | 'changes' | 'declined'; at: number; card?: string }
+  approval?: { state: 'pending' | 'approved' | 'changes' | 'declined'; at: number; card?: string; forced?: boolean }
   /** Comments on the post, newest last: Atlas, Claire, you. */
   comments?: { from: 'atlas' | 'claire' | 'you'; text: string; at: number }[]
   /** Why the network refused it, while it is Failed. */

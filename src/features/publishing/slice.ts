@@ -13,7 +13,7 @@ import { libraryOf, licencesToRaise, pickVisual, tagsFor } from '../library/mode
 import { RETRY_OPTIONS, failureCardOf, retried, type Retry } from './failures'
 import { PAUSE_TOPIC, fitCap, overCap, pauseAll, pauseFor, resumeAll } from './guards'
 import { WINDOW_TOPIC, resolveWindow } from './window'
-import { approved, cardOfPost, sendToClaire, waitsFor } from './approvals'
+import { approved, cardOfPost, forceDecision, sendToClaire, waitsFor } from './approvals'
 import { ROSTER, type Assignee } from '../../data/inbox'
 import { FIRST_COMMENT, FORMATS } from './formats'
 import { SORT_TOPIC, UNCATEGORIZED, deleteCategory, moveDrafts, renameCategory, resolveSort } from './drafts'
@@ -62,6 +62,7 @@ export type PublishingAction =
   | { type: 'publishing/bulk'; ids: string[]; op: BulkOp; shiftDays?: number; at?: number; network?: Network }
   | { type: 'publishing/assign'; ids: string[]; to?: Assignee }
   | { type: 'publishing/moveDrafts'; ids: string[]; category?: string }
+  | { type: 'publishing/force'; id: string; verdict: 'approve' | 'reject'; reason?: string }
   | { type: 'publishing/category'; op: 'add' | 'rename' | 'delete'; name: string; to?: string }
   | { type: 'publishing/ideaOpen'; id: string }
   | { type: 'publishing/ideaDraft'; id: string }
@@ -231,6 +232,14 @@ export function reducePublishing(s: State, a: PublishingAction): State {
     }
     case 'publishing/bulk':
       return bulk(s, a)
+    case 'publishing/force': {
+      const p = s.publishing.posts.find(x => x.id === a.id)
+      if (!p || p.status !== 'unapproved') return s
+      const card = cardOfPost(s, p)
+      const next = track(forceDecision(s, p, a.verdict, a.reason), 'approval/force', { verdict: a.verdict })
+      return undoable(s, next, a.verdict === 'approve' ? `Approved without Claire: “${p.text.slice(0, 48)}${p.text.length > 48 ? '…' : ''}”` : `Rejected in Claire’s place: “${p.text.slice(0, 48)}${p.text.length > 48 ? '…' : ''}”`,
+        'Your call from Publishing', [], undefined, card ? [card] : [])
+    }
     case 'publishing/moveDrafts': {
       const next = track(moveDrafts(s, a.ids, a.category), 'drafts/move', { n: a.ids.length })
       const n = a.ids.length
