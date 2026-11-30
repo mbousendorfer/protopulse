@@ -1,7 +1,7 @@
 // Approvals: a post goes to Claire (To approve), her answer acts on it. Atlas sends her what the Playbook says she owns.
 import type { State } from '../../app/state'
 import type { Handoff } from '../../app/types'
-import { agentOf, now, pushHandoff, pushLog, uid, updateHandoff } from '../../app/core'
+import { agentOf, now, pushHandoff, pushLog, removeHandoff, uid, updateHandoff } from '../../app/core'
 import { hhmm } from '../../app/time'
 import type { Post } from '../../data/publishing'
 import { shorten } from './ideasModel'
@@ -107,6 +107,24 @@ export function followClaire(s: State): State {
     }
   }
   return next
+}
+
+/**
+ * Sam decides in Claire's place (Agorapulse: force approve / force reject): her card leaves her lane, the post is
+ * scheduled or goes back to drafts, and Atlas tells Claire in the post's comments.
+ */
+export function forceDecision(s: State, p: Post, verdict: 'approve' | 'reject', reason?: string): State {
+  const t = now(s)
+  const card = cardOfPost(s, p)
+  const base = card ? removeHandoff(s, card.id) : s
+  const ok = verdict === 'approve'
+  const told = ok ? 'Sam approved it without waiting for you, Claire. It’s scheduled.' : `Sam rejected it${reason ? `: ${reason.toLowerCase()}` : ''}. It’s back in drafts.`
+  return setPost(base, {
+    ...p, status: ok ? 'scheduled' : 'draft', note: ok ? undefined : `Rejected by you${reason ? `: ${reason.toLowerCase()}` : ''}.`,
+    approval: { ...(p.approval ?? { at: t }), state: ok ? 'approved' : 'declined', at: t, forced: true },
+    comments: [...(p.comments ?? []), { from: 'atlas', text: told, at: t }],
+    history: [...(p.history ?? []), { at: t, text: ok ? 'Approved by you, without Claire' : 'Rejected by you, in Claire’s place' }],
+  })
 }
 
 const setPost = (s: State, p: Post): State => ({ ...s, publishing: { ...s.publishing, posts: s.publishing.posts.map(x => (x.id === p.id ? p : x)) } })
