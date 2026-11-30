@@ -337,6 +337,12 @@ export const CONVERSATIONS: Conversation[] = ([
   { id: 'c-spam3', author: '@promo_dealz_88', network: 'tiktok', type: 'comment', status: 'hidden', sentiment: 'neutral', at: T(6, 2), messages: [m('them', 'cheap bags 90% off at dealz88 shop', T(6, 2))], note: 'Spam · hidden by Nova', reviewed: true, reviewedBy: 'nova' },
   { id: 'c-spam4', author: '@bestfollows.co', network: 'facebook', type: 'ad', status: 'hidden', sentiment: 'neutral', at: T(4, 30), messages: [m('them', 'Your page could get 5x more reach. Message us for a free audit.', T(4, 30))], note: 'Spam on an ad · hidden by Nova', reviewed: true, reviewedBy: 'nova' },
   { id: 'c-spam5', author: '@win.iphone.17', network: 'x', type: 'mention', status: 'hidden', sentiment: 'neutral', at: T(2, 12), messages: [m('them', '@fernway congrats you won an iPhone 17 claim here', T(2, 12))], note: 'Bot · hidden by Nova', reviewed: true, reviewedBy: 'nova' },
+  // What Agorapulse's rule templates catch: emoji-only and tag-a-friend comments, one swear word.
+  { id: 'c-emo1', author: '@marie.cimes', network: 'instagram', type: 'comment', status: 'auto', sentiment: 'positive', at: T(7, 35), post: 'Reel · “Trail Week starts now”', messages: [m('them', '🔥🔥🔥', T(7, 35))], liked: true, note: 'Liked, no reply · emoji only', reviewed: true, reviewedBy: 'nova' },
+  { id: 'c-emo2', author: '@paul.bivouac', network: 'instagram', type: 'comment', status: 'new', sentiment: 'positive', at: T(7, 58), post: 'Reel · “Trail Week starts now”', messages: [m('them', '😍🙌', T(7, 58))], unread: true },
+  { id: 'c-tag1', author: '@jules.trail', network: 'instagram', type: 'comment', status: 'new', sentiment: 'neutral', at: T(7, 12), post: 'Reel · “Trail Week starts now”', messages: [m('them', '@mara.hikes @tom.bivouac', T(7, 12))], unread: true },
+  { id: 'c-swear', author: 'Kevin Morel', network: 'facebook', type: 'comment', status: 'draft', sentiment: 'negative', at: T(6, 55), post: 'Facebook · “Storm Jacket restock”', unread: true,
+    messages: [m('them', 'Three weeks for a refund, this is bullshit', T(6, 55))], draft: ['Kevin, three weeks is too long and we’re sorry. Send us your order number by DM and I’ll chase the refund today.'] },
   // Handled alone
   ...AUTO.map(fromQ),
 ] as Conversation[]).map(withTeam)
