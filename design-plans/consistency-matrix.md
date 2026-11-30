@@ -141,7 +141,8 @@ Done states: `done-box`, `move-done`, `resolution`, `Pill` "Applied / Declined /
 **Canonical** (Matt, 30/11: one dock, one place, two states. **Replaces** "no toast, feedback inline where the action
 happened": inline notices were off screen or lost in the content, and four undo mechanisms had four timers):
 - `ActionDock` (`ui/Feedback.tsx`), mounted once in `Shell`: it floats at the bottom centre of the main column (the
-  rail never shifts it), `min(720px, 100% − 2 × s4)` wide, `--lift`, `--line`, one `--float` shadow, `float-in`. It is
+  rail never shifts it), `min(720px, 100% − 2 × s4)` wide, `--panel`, `--line`, one `--float` shadow, `float-in`. It takes the
+  other theme's tokens (`data-theme`): dark on the light app, light on the dark one, so it never blends into a list (Matt, 30/11). It is
   never inside a card. While it shows, the page keeps room under the last row (`--dock-space`).
 - **Selection state:** `BulkBar` renders into the dock (§14).
 - **Notice state:** after an action of yours, one `s.notice` from `notify(s, text, { undo, link })`: check icon,
