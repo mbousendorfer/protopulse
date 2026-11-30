@@ -6,7 +6,7 @@ import { defineIntent, type AgentModule } from '../../app/agent-module'
 import { net } from '../../data/command'
 import { NETWORK_LABEL } from '../../data/agents'
 import { flagged } from '../desk/parts'
-import { actVisuals, applyPubUndo, licencesDue, tickLicences, ideasDue, onResolvePublishing, publishDue, publishingDue, tickIdeas, undoCards, unscheduleIdea, visualsDue } from './slice'
+import { actVisuals, applyPubUndo, reducePublishing, licencesDue, tickLicences, ideasDue, onResolvePublishing, publishDue, publishingDue, tickIdeas, undoCards, unscheduleIdea, visualsDue } from './slice'
 import { SCRIPT } from './script'
 import { guardsDue, tickGuards } from './guards'
 import { approvalsDue, sendToClaire, tickApprovals } from './approvals'
@@ -18,6 +18,7 @@ import { actionOf, now } from '../../app/core'
 import { hhmm } from '../../app/time'
 import { dayNamed, dayReading } from './day'
 import { draftsDue, tickDrafts } from './drafts'
+import { METRIC_LABEL, reuseSeeds, type TopMetric } from './perf'
 
 declare module '../../app/types' {
   interface LogEntry {
@@ -36,6 +37,7 @@ declare module '../../data/command' {
     firstComment: { day?: string; network?: Network; text: string }
     fillQueue: { queue?: string; nextWeek: boolean }
     day: { said: string }
+    reuseTop: { metric: TopMetric; days: number }
   }
 }
 
@@ -187,6 +189,28 @@ const dayIntent = defineIntent({
   chat: (i, { s }) => ({ replies: [{ from: 'atlas', text: dayReading(s, dayNamed(i.said, now(s))!, now(s)).text }], effects: [] }),
 })
 
+/** "Reuse my top posts by engagement this month": Atlas ranks on that metric and writes 3 reprises in Ideas (perf.ts). */
+const reuseTop = defineIntent({
+  kind: 'reuseTop', owner: 'atlas', order: 133,
+  parse: t => {
+    if (!/\b(reuse|recycle|repurpose)\b/.test(t) || !/\b(top|best)\b/.test(t)) return
+    const metric: TopMetric = /engagement|\ber\b/.test(t) ? 'er' : /click/.test(t) ? 'clicks' : 'reach'
+    return { kind: 'reuseTop', metric, days: /\bweek|7 days/.test(t) ? 7 : 30 }
+  },
+  bar: (i, { s, d, go }) => {
+    const seeds = reuseSeeds(s, i.metric, i.days, now(s))
+    return {
+      text: seeds.length ? `Ranked by ${METRIC_LABEL[i.metric]} over ${i.days} days. ${seeds.map(x => x.why.split(':')[0]).join(', ')}: I wrote ${seeds.length} reprise${seeds.length > 1 ? 's' : ''} in Ideas.` : `I already reused your top posts by ${METRIC_LABEL[i.metric]} of the last ${i.days} days. They’re in Ideas.`,
+      after: seeds.length ? () => d({ type: 'publishing/reuseTop', metric: i.metric, days: i.days }) : undefined,
+      ctas: [{ label: 'Open Ideas', primary: true, run: () => go('/publishing') }],
+    }
+  },
+  chat: (i, { s }) => {
+    const seeds = reuseSeeds(s, i.metric, i.days, now(s))
+    return { replies: [{ from: 'atlas', text: seeds.length ? `Ranked by ${METRIC_LABEL[i.metric]} over ${i.days} days. I wrote ${seeds.length} reprise${seeds.length > 1 ? 's' : ''} in Ideas: ${seeds.map(x => `“${x.title.replace(/^Recycle: /, '')}”`).join(', ')}.` : 'I already reused those. They’re in Ideas.' }], effects: seeds.length ? [x => reducePublishing(x, { type: 'publishing/reuseTop', metric: i.metric, days: i.days })] : [] }
+  },
+})
+
 const atlas: AgentModule = {
   id: 'atlas',
   script: SCRIPT,
@@ -205,7 +229,7 @@ const atlas: AgentModule = {
     if (draftsDue(next)) next = tickDrafts(next)
     return guardsDue(next) ? tickGuards(next) : next
   },
-  intents: [post, postClaire, firstComment, fillQueue, dayIntent],
+  intents: [post, postClaire, firstComment, fillQueue, dayIntent, reuseTop],
   batches: [{
     // An idea with a short window stands on its own: it opens the idea, and its other networks live there.
     id: 'atlas', agent: 'atlas', match: h => h.kind === 'approval' && h.preview?.type === 'post' && !h.proposal && h.topic !== 'Idea',
