@@ -49,3 +49,5 @@
 .pb-cta { padding: 8px 0; gap: var(--s3); }
 .pb-chips { display: inline-flex; flex-wrap: wrap; gap: 6px; }
 .pb-brand-who { display: flex; align-items: center; gap: 8px; }
+.pb-voice { font-size: var(--t-lg); max-width: 70ch; }
+.pb-found { padding: 10px 0; gap: var(--s3); }
