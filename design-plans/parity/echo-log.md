@@ -31,3 +31,5 @@
 - 30/11 · A1 Your searches · calmes triées par « Echo classe des mentions » puis volume · volume seul · sinon les 4 recherches concurrentes (sans mention classée) occupaient le haut avec des tirets.
 - 30/11 · N3 Conversation trends · les sujets nommés du Topic Feed, en filtres canoniques (`Filters`) · nuage de mots, boutons orange · un nuage de mots seuls n'a pas de sens sur un échantillon ; l'orange est réservé à l'action IA.
 - 30/11 · N3 / C4 · « Free repairs » ne compte plus « fixed » · garder · « support fixed it in an hour » n'est pas une réparation.
+- 30/11 · L4 rapport · fichier Markdown téléchargé, aperçu mis en forme dans la modale · PDF (pas de rendu réel), envoi par email (§14) · même contenu que l'écran, partage interne via le couloir Claire existant.
+- 30/11 · L4 rapport · pas de cran : Sam déclenche, Echo rédige · une action `echo-report` · aucun envoi sans le geste de Sam ; Claire répond comme à toute carte de son couloir.
