@@ -57,7 +57,7 @@ export default function BatchDetail({ b, onBulk, onDiscuss }: { b: Batch; onBulk
   const leads = b.id === 'nova' ? b.items.filter(isLead) : []
   // In the order the agent sorted them: people about to buy, then what's ready, then what to decide.
   const rows = [...leads, ...b.ready.filter(h => !leads.includes(h)), ...b.items.filter(h => !b.ready.includes(h) && !leads.includes(h))]
-  const status = (h: Handoff) => leads.includes(h) ? <Pill tone="signal">Wants to buy</Pill>
+  const status = (h: Handoff) => leads.includes(h) ? <Pill>Wants to buy</Pill>
     : !b.ready.includes(h) ? <Pill tone="caution">{b.id === 'nova' ? 'Passage to check' : 'To decide'}</Pill> : null
 
   const bulk = () => {

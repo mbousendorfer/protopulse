@@ -170,7 +170,7 @@ const until = (t: number, now: number) => {
   return d === 1 ? 'tomorrow' : `in ${d} days`
 }
 const flat = (parts: Flagged[]) => parts.map(x => (typeof x === 'string' ? x : x.text)).join('')
-const TONE: Record<PostStatus, 'alert' | 'caution' | 'ok' | 'signal' | undefined> = { needs: 'caution', paused: 'caution', failed: 'alert', published: 'ok', unapproved: 'signal', scheduled: undefined, draft: undefined }
+const TONE: Record<PostStatus, 'alert' | 'caution' | 'ok' | undefined> = { needs: 'caution', paused: 'caution', failed: 'alert', published: 'ok', unapproved: undefined, scheduled: undefined, draft: undefined }
 const APPROVAL: Record<NonNullable<Post['approval']>['state'], string> = { pending: 'Waiting on Claire', approved: 'Approved by Claire', changes: 'Claire asked for changes', declined: 'Declined by Claire' }
 
 /**

@@ -278,7 +278,7 @@ function CreatorRow({ c, onUndo }: { c: Creator; onUndo: (u: Undo) => void }) {
     <DecisionRow lead={<SocialAvatar name={c.handle} network={MENTION_NET[c.network]} size={32} />}
       title={<><button type="button" className="link-title" onClick={open}>{c.handle}</button><span className="sl-quote">{c.name}</span></>}
       line={<>
-        {st && <Pill tone={st === 'contacted' ? 'ok' : 'signal'}>{CREATOR_STATUS[st]}</Pill>}
+        {st && <Pill tone={st === 'contacted' ? 'ok' : undefined}>{CREATOR_STATUS[st]}</Pill>}
         <span>{c.followers.toLocaleString('en-GB')} followers</span><span>{plural(c.mentions.length, 'mention')}</span>
         {c.also.length > 0 && <span className="sl-gist">Also mentions {c.also.map(a => a.competitor).join(', ')}</span>}
         <InfoPop label="Why?">{c.fitWhy}</InfoPop>
@@ -305,7 +305,7 @@ function TrendRow({ t, onUndo }: { t: Trend; onUndo: (u: Undo) => void }) {
         <span>{t.growth}</span><span className="sl-gist">{t.networks}</span>
         <InfoPop label="Why?"><p>{t.fitWhy}</p><ul className="stack gap-2">{t.examples.map(x => <li key={x} className="muted">{x}</li>)}</ul></InfoPop>
       </>}
-      acts={st === 'handed' ? <Pill tone="signal"><Check size={12} />With Atlas</Pill>
+      acts={st === 'handed' ? <Pill><Check size={12} />With Atlas</Pill>
         : st === 'dismissed' ? <Reopen onUndo={() => d({ type: 'listening/reopen', kind: 'trends', id: t.id })} />
         : <><Btn size="sm" onClick={() => d({ type: 'listening/trend', id: t.id, hand: true })}><Mark agent="atlas" />Hand to Atlas</Btn><Btn size="sm" variant="ghost" onClick={dismiss}>Dismiss</Btn></>} />
   )

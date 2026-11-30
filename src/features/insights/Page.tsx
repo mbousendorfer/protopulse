@@ -184,7 +184,7 @@ function Reports() {
           {reports.filter(r => r.draft).map(r => <li key={r.id} className="wide"><ReportCard r={r} now={now} /></li>)}
           {s.insights.schedules.map(sc => (
             <li key={sc.id} className="card in-report in-sched">
-              <div className="row tight"><span className="kpi-icon" aria-hidden><CalendarClock size={14} /></span><span className="spacer" />{sc.paused ? <Pill>Paused</Pill> : <Pill tone="signal">Scheduled</Pill>}</div>
+              <div className="row tight"><span className="kpi-icon" aria-hidden><CalendarClock size={14} /></span><span className="spacer" />{sc.paused ? <Pill>Paused</Pill> : <Pill>Scheduled</Pill>}</div>
               <h3>{sc.name}</h3>
               <span className="t-sm">{EVERY[sc.every]} at 08:00 to {sc.to === 'claire' ? 'Claire' : 'you'}{!sc.paused && <> · next {dayLabel(nextRun(sc, now), now)}</>}</span>
               {!sc.paused && <span className="faint t-sm">{does(sc)}</span>}

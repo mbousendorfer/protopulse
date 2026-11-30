@@ -159,7 +159,6 @@ img { display: block; max-width: 100%; }
 .pill.alert { background: var(--alert-tint); color: var(--alert-strong); }
 .pill.caution { background: var(--caution-tint); color: var(--caution-strong); }
 .pill.ok { background: var(--ok-tint); color: var(--ok-strong); }
-.pill.signal { background: var(--brand-soft); color: var(--action-ink); }
 .pill .dot, .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; flex: none; display: inline-block; }
 /* Information, not an action: no surface, no border. Rows wrap whole chips; only a chip longer than a line
    (a quoted source, a Playbook rule) wraps its text, so it never pushes the page sideways at 375 px. */
