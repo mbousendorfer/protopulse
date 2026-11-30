@@ -22,3 +22,11 @@
 - 30/11/2026 · Stats d'advocacy · résultats simulés par advocate (ouverture, clic, partage, visites qui montent sur 3 jours) à partir de son historique, en attendant Iris (`requests/iris-from-sage-advocacy-stats.md`) ; ils s'ajoutent aux totaux de l'advocate (Advocates, Leaderboard) · chiffres figés · « des données qui vivent ».
 - 30/11/2026 · Relances · nouvelle action `sage-remind` (safe, Act), une fois par campagne, à J+2, à ceux qui n'ont pas partagé ; pas d'Undo (un email ne se rattrape pas), dit dans la carte et le texte de l'action ; Sam relance aussi depuis Audience (lot) · relance multiple · garde-fou « 1 relance par advocate et par semaine » du prompt.
 - 30/11/2026 · Inactifs · « Inactive » = rien ouvert deux jours après l'email, sur la ligne d'Audience · une liste à part.
+- 30/11/2026 · Brand (Playbook) · section « Brand » dans Shared rules : Audience and goals (summary, audiences + primaire, objective, content action, language) · Links for readers (CTA URLs, URL complète exigée comme Archie) · Competitors lus chez Echo (édités dans Listening) · un onglet Playbook à part · Shared rules est le Playbook.
+- 30/11/2026 · Brand · le Jour 1, `brandOf` lit le brief de l'onboarding tant que Sam ne l'a pas édité ; ensuite c'est la fiche de Sam · copier le brief dans le Playbook à la fin de l'onboarding (fichier d'Admin).
+- 30/11/2026 · Brand · pas de journal ni d'Undo sur les champs (un réglage se corrige en le rééditant, comme les curseurs de Voice) · journaliser chaque frappe.
+- 30/11/2026 · Brand · contrats livrés : `playbookGaps` (Admin, Finish your Playbook) et `ctaUrls` (Atlas, demande écrite).
+- 30/11/2026 · Pitch V2+V4 (Sage propose des candidats, invitation en un clic ou en lot, relance J+3) · **Go** (humain).
+- 30/11/2026 · Pitch A6 (« Share with advocates » sur un post d'Atlas, départ à la publication) · **Go** (humain).
+- 30/11/2026 · Pitch T2 (revue mensuelle du 1er) · **Drop** (humain, sans commentaire).
+- 30/11/2026 · Pitch P2+P3 (profil de voix et sa source, « Re-read the website » → règles proposées) · **Go** (humain).

@@ -78,6 +78,28 @@ export const ESCALATIONS: Escalation[] = [
   { id: 'e-pricing', label: 'Price changes and promo codes', to: 'claire', on: false, agents: ['atlas', 'nova'] },
 ]
 
+/**
+ * Archie's « Audience and goals » and « Brand » sections, kept by Sage. Prefilled on Day 1 from the onboarding brief.
+ * `ctaUrls`: the links Atlas puts in posts that ask readers to act.
+ */
+export type Brand = {
+  summary: string; audiences: string[]; primary: string
+  objective: string; action: string; ctaUrls: string[]; language: string
+  /** Sam edited it: it no longer follows the Day 1 brief. */
+  set?: boolean
+}
+export const LANGUAGES = ['English', 'French', 'German', 'Spanish', 'Italian']
+export const OBJECTIVES = ['Grow awareness', 'Build community', 'Drive traffic', 'Generate sales', 'Support customers']
+export const ACTIONS = ['Visit the website', 'Shop a product', 'Book a repair', 'Join a challenge', 'Follow the account']
+export const BRAND: Brand = {
+  summary: 'Outdoor gear built to last, from Annecy. Bags, bottles and jackets made to be repaired, with a free repair programme.',
+  audiences: ['City hikers 25–40', 'Thru-hikers and guides', 'Parents who hike with kids'], primary: 'City hikers 25–40',
+  objective: 'Build community', action: 'Book a repair',
+  ctaUrls: ['https://fernway.co/repair', 'https://fernway.co/trail-week'], language: 'English',
+}
+/** A CTA URL Atlas can use: a full URL. Same check as Archie's « Valid CTA URLs (full URL required) ». */
+export const validUrl = (u: string) => /^https?:\/\/[^\s.]+\.[^\s]+$/i.test(u.trim())
+
 export type Voice = { warmth: number; play: number; length: number }
 export const VOICE: Voice = { warmth: 75, play: 55, length: 30 }
 

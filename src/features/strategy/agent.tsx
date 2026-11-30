@@ -7,6 +7,7 @@ import { SCRIPT } from './script'
 import { leaderboard, participation } from '../../data/advocacy'
 import { addKit, audienceLine, audienceOf, buildKit, listNames } from '../advocacy/campaigns'
 import { kitStats } from '../advocacy/stats'
+import { brandOf, ctaUrls } from '../playbook/slice'
 import type { State } from '../../app/state'
 
 declare module '../../data/command' {
@@ -18,6 +19,7 @@ declare module '../../data/command' {
     advocates: { list?: string }
     kit: { about: string; campaignId?: string }
     kitStats: { name?: string }
+    brand: object
   }
 }
 
@@ -193,6 +195,18 @@ const kitStatsIntent = defineIntent({
   chat: (i, { s }) => ({ replies: [{ from: 'sage', text: kitAnswer(s, i.name).text }], effects: [] }),
 })
 
+/** “Who is our audience?”, “Which links do we push?”: the Playbook's Brand section, read from the state. */
+const brandAnswer = (s: State) => {
+  const b = brandOf(s)
+  return `Our primary audience is ${b.primary || 'not set'}${b.audiences.length > 1 ? `, then ${b.audiences.filter(x => x !== b.primary).join(', ')}` : ''}. Objective: ${b.objective || 'not set'}; the action we ask for: ${b.action || 'not set'}. Links for readers: ${ctaUrls(s).join(', ') || 'none yet'}. Language: ${b.language}.`
+}
+const brand = defineIntent({
+  kind: 'brand', owner: 'sage', order: 48,
+  parse: t => (/our (target )?audience|who (do|are) we (target|talk|write)|brand (brief|summary)|links? (do we|for readers)|cta url|our objective/.test(t) ? { kind: 'brand' } : undefined),
+  bar: (_i, { s, go }) => ({ text: brandAnswer(s), sources: ['Playbook › Brand'], ctas: [{ label: 'Open Brand', primary: true, run: () => go('/agents/rules?section=brand') }] }),
+  chat: (_i, { s }) => ({ replies: [{ from: 'sage', text: brandAnswer(s) }], effects: [] }),
+})
+
 const sage: AgentModule = {
   needs: strategyNeedsCount,
   id: 'sage',
@@ -201,7 +215,7 @@ const sage: AgentModule = {
   onUndo: onUndoStrategy,
   due: campaignsDue,
   tick: closeCampaigns,
-  intents: [campaign, campaignStatusIntent, pillars, pillarChange, advocates, kit, kitStatsIntent],
+  intents: [campaign, campaignStatusIntent, pillars, pillarChange, advocates, kit, kitStatsIntent, brand],
   testerStats: ev => [['Advocacy changes', ev.filter(e => e.kind === 'advocacy/edit').length], ['Advocacy reminders sent', ev.filter(e => e.kind === 'advocacy/remind').length]],
   // Moderator › Hard to see: what a tester rarely stumbles on (⇧D).
   triggers: [{ event: 'ev-trajectory', to: '/strategy/campaigns/trail-week' }, { event: 'ev-campaign-end', to: '/strategy/campaigns/trail-week' }, { event: 'ev-moment', to: '/' }, { event: 'ev-adv-confirm', to: '/strategy/advocates/lists' }, { event: 'ev-adv-ready', to: '/strategy' }, { event: 'ev-adv-results', to: '/strategy' }],
