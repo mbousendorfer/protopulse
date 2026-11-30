@@ -58,3 +58,16 @@ describe('⌘K: rules with conditions', () => {
     expect(parse('hide messages about crypto').intent).toMatchObject({ words: ['crypto'], then: { op: 'hide' } })
   })
 })
+
+import { caughtToday, TEMPLATES } from './rules'
+import { now } from '../../app/core'
+import { withTeam } from '../../data/inbox'
+describe('rule templates', () => {
+  it('each says what it would have caught today', () => {
+    let s = initialState()
+    const count = () => Object.fromEntries(TEMPLATES.map(t => [t.id, caughtToday(s.inbox.convs.map(withTeam), t.rule, now(s))]))
+    expect(count()).toEqual({ 't-swear': 1, 't-emojis': 2, 't-mentions': 1, 't-scam': 0 })
+    s = reducer(s, { type: 'core/fire', eventId: 'ev-scam-dm' })
+    expect(count()['t-scam']).toBe(1)
+  })
+})
