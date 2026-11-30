@@ -8,7 +8,9 @@ import type { Sentiment } from '../../data/listening'
 import { ago } from '../../app/time'
 import { counterDraft, learn, listeningDue, onResolveListening, onUndoListening, tickListening } from './slice'
 import { gist } from '../../ui/gist'
-import { listeningNeedsCount, competitorName, openEvents, strongestEvent, netLabel, networkRead, networkRows, creatorsOf, suggestedCompetitors, yourSearches, listeningReport, REPORT_SECTIONS, alertSubjects, relearned, ruleTextFor, moodCount, pct, recent, sentimentOf, topComplaints, WEEK } from './model'
+import { Filters, Mark } from '../../ui'
+import './listening.css'
+import { listeningNeedsCount, competitorName, openEvents, strongestEvent, netLabel, networkRead, networkRows, creatorsOf, sensitivityThresholds, sensitivityOf, usualOf, SENSITIVITY, type Sensitivity, alertSentence, suggestedCompetitors, yourSearches, listeningReport, REPORT_SECTIONS, alertSubjects, relearned, ruleTextFor, moodCount, pct, recent, sentimentOf, topComplaints, WEEK } from './model'
 import { SCRIPT } from './script'
 
 declare module '../../data/command' {
@@ -211,8 +213,31 @@ function Alerts() {
   return (
     <AlertsTable agent="Echo" alerts={s.listening.alerts} intro="Echo checks these every minute against her mention feed and raises a match on your Desk, at most once an hour (once a day for daily rules). She copies Claire when you ask."
       subjects={alertSubjects(s)}
-      conditions={['gets more than', 'grows faster than']} units={[' negative mentions in 1 h', ' mentions in 1 h', ' mention from press', '% in a day']}
+      conditions={['gets more than', 'grows faster than']} units={[' negative mentions in 1 h', ' positive mentions in 1 h', ' mentions in 1 h', ' mention from press', '% in a day']}
       onSave={alert => d({ type: 'listening/alertSave', alert })} onToggle={id => d({ type: 'listening/alertToggle', id })} onDelete={id => d({ type: 'listening/alertDelete', id })} />
+  )
+}
+
+/** Sensitivity per rule: Echo turns small / medium / large into a threshold from her usual volume; picking one rewrites the rule. */
+function Sensitivities() {
+  const { s, d } = useStore()
+  const rows = s.listening.alerts.flatMap(a => { const t = sensitivityThresholds(s, a); return t ? [{ a, t, u: usualOf(s, a)!, cur: sensitivityOf(s, a) }] : [] })
+  if (!rows.length) return null
+  return (
+    <section className="card">
+      <div className="card-head"><h2 className="row tight"><Mark agent="echo" />Sensitivity</h2><span className="faint">Against my usual volume, last 30 days</span></div>
+      <ul className="rows">
+        {rows.map(({ a, t, u, cur }) => (
+          <li key={a.id} className="stack gap-2 ls-sens">
+            <b>{alertSentence(s, a)}</b>
+            <Filters label={`Sensitivity of “${alertSentence(s, a)}”`} value={cur ?? 'custom'}
+              onChange={k => k !== 'custom' && d({ type: 'listening/alertSave', alert: { ...a, threshold: t[k as Sensitivity] } })}
+              items={[...(Object.keys(SENSITIVITY) as Sensitivity[]).map(k => ({ value: k, label: `${SENSITIVITY[k].label} · ${t[k]}` })), ...(cur ? [] : [{ value: 'custom', label: `Your number · ${a.threshold}` }])]} />
+            <span className="t-sm">My usual: {u < 10 ? u.toFixed(1).replace(/\.0$/, '') : Math.round(u).toLocaleString('en-GB')} {/negative/.test(a.unit) ? 'negative ' : /positive/.test(a.unit) ? 'positive ' : ''}mentions an hour. Small is 1.5×, medium 2×, large 3×{a.condition === 'grows faster than' ? ', counted as the increase' : ''}.</span>
+          </li>
+        ))}
+      </ul>
+    </section>
   )
 }
 
@@ -225,7 +250,7 @@ const echo: AgentModule = {
   due: listeningDue,
   tick: tickListening,
   intents: [reportIntent, sentimentWord, mentions, creators, searches, benchmark, suggestCompetitors, competitor],
-  profileTabs: [{ id: 'alerts', label: 'Alerts', count: s => s.listening.alerts.filter(x => x.on).length, render: () => <Alerts /> }],
+  profileTabs: [{ id: 'alerts', label: 'Alerts', count: s => s.listening.alerts.filter(x => x.on).length, render: () => <div className="stack lg"><Alerts /><Sensitivities /></div> }],
   presets: { competitor: { keep: ['h-peakline'], fire: ['ev-trailkind', 'ev-norro', 'ev-basecamp'] } },
   // Moderator › Hard to see: what a tester rarely stumbles on (⇧D).
   triggers: [{ event: 'ev-spike', to: '/listening/mentions?sentiment=negative' }, { event: 'ev-creator-fit', to: '/listening?kind=creators' }, { event: 'ev-idea-urgent', to: '/publishing/ideas' },

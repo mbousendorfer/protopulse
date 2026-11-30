@@ -164,9 +164,41 @@ export function alertValue(s: State, a: Alert): { value: number; ms: Mention[] }
     return { value: before ? Math.round(((day.length - before) / before) * 100) : day.length ? 100 : 0, ms: day }
   }
   const win = /press/.test(a.unit) ? DAY : 60 * MIN
-  const keep = (ms: Mention[]) => (/negative/.test(a.unit) ? ms.filter(m => sentimentOf(s, m) === 'negative') : /press/.test(a.unit) ? ms.filter(m => m.network === 'Web') : ms)
+  const keep = (ms: Mention[]) => (/negative/.test(a.unit) ? ms.filter(m => sentimentOf(s, m) === 'negative') : /positive/.test(a.unit) ? ms.filter(m => sentimentOf(s, m) === 'positive') : /press/.test(a.unit) ? ms.filter(m => m.network === 'Web') : ms)
   const ms = keep(between(win, 0))
   return { value: a.condition === 'grows faster than' ? ms.length - keep(between(2 * win, win)).length : ms.length, ms }
+}
+
+/* ---------- Alert sensitivity: thresholds from Echo's usual volume ---------- */
+
+export type Sensitivity = 'small' | 'medium' | 'large'
+export const SENSITIVITY: Record<Sensitivity, { label: string; factor: number }> = { small: { label: 'Small', factor: 1.5 }, medium: { label: 'Medium', factor: 2 }, large: { label: 'Large', factor: 3 } }
+
+/**
+ * What a rule usually measures, per its window (an hour, or a day for press). Weekly search volumes spread over 168 hours,
+ * split by the sentiment share Echo files; brand negatives use her spike baseline (8 an hour) so the guardrail and the rule agree.
+ */
+export function usualOf(s: State, a: Alert): number | undefined {
+  // Growth in % and press (one article is news) have no “usual” to multiply.
+  if (/% in a day|press/.test(a.unit)) return undefined
+  const x = a.subject === 'brand' ? s.listening.searches.find(y => y.id === 's1') : s.listening.searches.find(y => y.id === a.subject)
+  const weekly = a.subject === 'competitors' ? s.listening.searches.filter(y => ['s5', 's6', 's7', 's8'].includes(y.id) && !y.paused).reduce((n, y) => n + y.volume, 0) : x?.volume ?? 0
+  if (a.subject === 'brand' && /negative/.test(a.unit)) return USUAL_NEGATIVE_PER_HOUR
+  const sample = a.subject === 'competitors' || !x ? [] : searchMentions(s, x)
+  const c = moodCount(s, sample)
+  const part = /negative/.test(a.unit) ? c.negative / (c.total || 1) : /positive/.test(a.unit) ? c.positive / (c.total || 1) : 1
+  return (weekly / 168) * part
+}
+/** The threshold each sensitivity gives: “large” is 3× usual. For “grows faster than”, the increase over usual. */
+export function sensitivityThresholds(s: State, a: Alert): Record<Sensitivity, number> | undefined {
+  const u = usualOf(s, a)
+  if (u === undefined) return undefined
+  const f = (k: Sensitivity) => Math.max(1, Math.ceil(u * (a.condition === 'grows faster than' ? SENSITIVITY[k].factor - 1 : SENSITIVITY[k].factor)))
+  return { small: f('small'), medium: f('medium'), large: f('large') }
+}
+export const sensitivityOf = (s: State, a: Alert): Sensitivity | undefined => {
+  const t = sensitivityThresholds(s, a)
+  return t ? (Object.keys(t) as Sensitivity[]).find(k => t[k] === a.threshold) : undefined
 }
 
 /** What an Echo alert rule can watch, as the rule editor lists it. */
