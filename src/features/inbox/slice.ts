@@ -27,7 +27,7 @@ declare module '../../app/types' {
     inboxBy?: import('./history').Actor
   }
 }
-import { CONTACTS, CONVERSATIONS, hideFrom, LABELS, ROSTER, TEAMMATES, unhidden, withTeam, type Assignee, type ConvStatus, type ConvType, type Conversation, type Msg, type Sentiment } from '../../data/inbox'
+import { CONTACTS, CONVERSATIONS, handoffNote, hideFrom, LABELS, ROSTER, TEAMMATES, unhidden, withTeam, type Assignee, type ConvStatus, type ConvType, type Conversation, type Msg, type Sentiment } from '../../data/inbox'
 
 /** `taught`: conversations Sam labelled by hand, per label, not covered by a rule yet (3 make Nova propose one). */
 /** `targets`: response target per type, in minutes. `warned`: conversations Nova already raised before their target. */
@@ -49,6 +49,7 @@ export type InboxAction =
   | { type: 'inbox/read'; id: string }
   | ({ type: 'inbox/bulk'; ids: string[] } & BulkOp)
   | { type: 'inbox/note'; id: string; text: string }
+  | { type: 'inbox/assignNote'; id: string; text: string }
   | { type: 'inbox/ruleAdd'; rule: Pick<InboxRule, 'words' | 'network' | 'type' | 'then'>; applyNow?: boolean; origin?: string }
   | { type: 'inbox/ruleEdit'; id: string; rule: Pick<InboxRule, 'words' | 'network' | 'type' | 'then'> }
   | { type: 'inbox/ruleToggle'; id: string }
@@ -227,7 +228,8 @@ function bulk(s0: State, a: Extract<InboxAction, { type: 'inbox/bulk' }>): State
       case 'hide': return { ...hideFrom(c, 'sam'), note: 'Hidden by you' }
       case 'unhide': return unhidden(c)
       case 'reviewed': return { reviewed: a.value, reviewedBy: a.value ? 'sam' : undefined, unread: false }
-      case 'assign': return { assignee: a.value, teamDue: a.value && TEAMMATES.includes(a.value) ? t + TEAM_DELAY : undefined }
+      // Nova writes the handoff note (Sam can rewrite it on the conversation).
+      case 'assign': return { assignee: a.value, teamDue: a.value && TEAMMATES.includes(a.value) ? t + TEAM_DELAY : undefined, assignNote: a.value && a.value !== 'sam' ? { by: 'nova', text: handoffNote(c) } : undefined }
       case 'label': return { labels: [...new Set([...(c.labels ?? []), a.value])] }
       case 'unlabel': return { labels: (c.labels ?? []).filter(l => l !== a.value) }
       case 'sentiment': return { sentiment: a.value }
@@ -327,6 +329,8 @@ export function reduceInbox(s0: State, a: InboxAction): State {
       return patch(s, c.id, x => ({ attachments: x.attachments?.map(at => (at.id === a.att ? { ...at, removed: !at.removed } : at)) }))
     case 'inbox/read':
       return c.unread ? patch(s, c.id, { unread: false }) : s0
+    case 'inbox/assignNote':
+      return c.assignee ? patch(s, c.id, { assignNote: { by: 'sam', text: a.text.trim() } }) : s0
     case 'inbox/note': {
       if (!a.text.trim()) return s0
       return patch(s, c.id, x => ({ notes: [...(x.notes ?? []), { id: uid('n'), at: t, by: 'sam', text: a.text.trim() }] }))

@@ -582,3 +582,24 @@ describe('hidden by, spam, deleted', () => {
     expect(parseFilters('show spam on instagram')).toMatchObject({ spam: true, network: 'instagram' })
   })
 })
+
+import { assignNoteOf } from '../../data/inbox'
+describe('assign with a note', () => {
+  it('Nova writes the handoff note when a conversation goes to a teammate; Sam can rewrite or clear it', () => {
+    let s = reducer(initialState(), { type: 'inbox/bulk', ids: ['c-max'], op: 'assign', value: 'leo' })
+    expect(assignNoteOf(conv(s, 'c-max'))).toEqual({ by: 'nova', text: expect.stringMatching(/^Order #48333 .* processing.*My draft is ready/) })
+    s = reducer(s, { type: 'inbox/assignNote', id: 'c-max', text: 'Call the carrier first' })
+    expect(assignNoteOf(conv(s, 'c-max'))).toEqual({ by: 'sam', text: 'Call the carrier first' })
+    s = reducer(s, { type: 'inbox/assignNote', id: 'c-max', text: ' ' })
+    expect(assignNoteOf(conv(s, 'c-max'))).toBeUndefined()
+    s = reducer(s, { type: 'inbox/bulk', ids: ['c-max'], op: 'assign', value: 'sam' })
+    expect(assignNoteOf(conv(s, 'c-max'))).toBeUndefined()
+  })
+
+  it('a rule that assigns writes the note too (⇧D money-back question goes to Léo)', () => {
+    const s = reducer(initialState(), { type: 'core/fire', eventId: 'ev-refund-ask' })
+    const c = s.inbox.convs.find(x => x.author === 'Hélène Dubois')!
+    expect(c.assignee).toBe('leo')
+    expect(assignNoteOf(c)?.text).toMatch(/order #48402/)
+  })
+})

@@ -67,6 +67,8 @@ export type Conversation = {
   /** Who hid (or deleted) it, and whether as spam: Agorapulse's « Hidden by », « Removed by », « Marked as spam ». Read with hiddenOf. */
   hiddenBy?: HiddenBy
   spam?: boolean
+  /** Agorapulse's « Assign with a note »: Nova writes it when she, a rule or Sam assigns; Sam can rewrite it. Read with assignNoteOf. */
+  assignNote?: { by: 'nova' | Assignee; text: string }
   /** Set when a Desk card settled this conversation: what it looked like before, so the card's Undo puts it back. */
   settled?: { card: string; created?: boolean; status: ConvStatus; draft?: Flagged[]; dm?: string; note?: string; unread?: boolean; reviewed?: boolean; reviewedBy?: Conversation['reviewedBy'] }
 }
@@ -84,6 +86,33 @@ export const unhidden = (c: Conversation): Pick<Conversation, 'status' | 'prevSt
   status: c.prevStatus ?? (c.draft?.length ? 'draft' : c.messages.some(m => m.from === 'you') ? 'you' : c.messages.some(m => m.from === 'nova') ? 'auto' : 'new'),
   prevStatus: undefined, note: undefined, hiddenBy: undefined, spam: undefined,
 })
+
+/**
+ * The handoff note Nova writes when a conversation goes to someone: the open order, how many times they asked, the mood,
+ * and whether her draft is ready. Falls back to what they said.
+ */
+export function handoffNote(c: Conversation): string {
+  const k = c.contact ? CONTACTS.find(x => x.id === c.contact) : undefined
+  const order = k?.orders.find(o => o.status !== 'Delivered' && o.status !== 'Refunded')
+  const said = c.messages.filter(m => m.from === 'them')
+  const asked = said.map(m => m.text).join(' ').match(/order\s*(#\d{4,})/i)?.[1]
+  const facts = [
+    order ? `order ${order.id} (${order.items}) ${order.status.toLowerCase()}` : asked && `about order ${asked}`,
+    said.length > 1 && `asked ${said.length} times`,
+    c.sentiment === 'negative' && 'upset',
+    (c.intent ?? 0) >= 0.6 && 'ready to buy',
+  ].filter(Boolean) as string[]
+  const last = said.at(-1)?.text ?? ''
+  const head = facts.length ? `${facts.join(', ').charAt(0).toUpperCase()}${facts.join(', ').slice(1)}.` : ''
+  // Without an order on file, their own words say what it is about.
+  const quote = !order && last ? `“${last.length > 80 ? `${last.slice(0, 79).trimEnd()}…` : last}”` : ''
+  return [head, quote, c.draft?.length && 'My draft is ready: send it or rewrite it.'].filter(Boolean).join(' ')
+}
+/** The note on an assigned conversation; seed ones were assigned by Nova's rules, so she wrote theirs. */
+export function assignNoteOf(c: Conversation): Conversation['assignNote'] {
+  const n = !c.assignee ? undefined : c.assignNote ?? (c.assignee === 'sam' ? undefined : { by: 'nova' as const, text: handoffNote(c) })
+  return n?.text ? n : undefined
+}
 
 export type Assignee = 'sam' | 'claire' | 'leo' | 'yanis'
 /** The team working the Inbox with Nova. Claire approves; Léo and Yanis answer what is assigned to them. */
