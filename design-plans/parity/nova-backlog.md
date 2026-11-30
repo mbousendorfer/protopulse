@@ -27,7 +27,7 @@ au 30/11/2026. Valeur = poids pour le test (3 = un SMM d'Agorapulse le cherche d
 | 8 | Rules | Liste, on/off, CRUD, mots/type/réseau, assign/label/sentiment/hide/review, compteur, Undo | Done `rules.ts` | — | 3 | — | done |
 | 9 | SLA | Cibles par type, carte Desk avant dépassement, `responseStats` | Done `slice.ts:714-798` | — | 3 | — | done |
 | 10 | Conversation | **Show history** de l'item | Missing (journal global seul) | Onglet History : Nova, règle, Echo, Sam, coéquipier ; carte Desk ouverte ; Undo des lignes encore annulables | 3 | S | done |
-| 11 | Filtres | **Hidden by / Removed by / Marked as spam** | Missing (`note` texte) | Filtre « Hidden by Nova / you / a rule », spam, supprimé ; audit des Act de Nova | 3 | S | todo |
+| 11 | Filtres | **Hidden by / Removed by / Marked as spam** | Missing (`note` texte) | Filtre « Hidden by Nova / an Inbox rule / you », « Marked as spam », « Deleted » ; statut « Spam · Nova » ; ⌘K « what did Nova hide today » | 3 | S | done |
 | 12 | Modération | **Assign with a note** | Missing | Nova écrit la note de passation en assignant (Act) | 3 | S | todo |
 | 13 | Rules | Conditions **contains a link, contains an email, only emojis, only mentions, word count, language, post is labelled** | Missing | Conditions + seed qui les déclenche ; Nova propose « scam DMs with links » au premier cas (Suggest) | 3 | M | todo |
 | 14 | Vues | Preset **To approve** + filtre **Approval workflow** | Partial (`Page.tsx:42` « With the team ») | Vue « Waiting on Claire » ; Nova relance Claire avant le SLA (Act) | 3 | S | todo |
@@ -46,7 +46,7 @@ au 30/11/2026. Valeur = poids pour le test (3 = un SMM d'Agorapulse le cherche d
 | 27 | Réseaux | **Threads** | Missing (`app/types.ts:7`) | Seed + filtres ; type partagé → petite PR à part | 1 | S | todo |
 | 28 | Conversation | Composeur **emoji, GIF, photo, @mention** | Missing | Photo jointe ; Nova joint la photo produit (Draft) | 2 | M | todo |
 | 29 | Conversation | **Edit a sent reply** | Missing | « Edit » ; Nova propose la correction quand un fait du Playbook change (Suggest) | 2 | S | todo |
-| 30 | Conversation | Statuts combinables | Partial | `prevStatus` fait (B1) ; flags `hiddenBy`, `spam` avec #11 | 2 | S | todo |
+| 30 | Conversation | Statuts combinables | Partial | `prevStatus` (B1), `hiddenBy`, `spam`, `removed` indépendants du statut | 2 | S | done |
 | 31 | Modération | **Repost** (X) | Missing | Nova propose de reposter une mention positive (Suggest) | 1 | S | todo |
 | 32 | Modération | **Accept / Reject held comments** (YouTube) | Missing | Nova accepte les sains, laisse les douteux (Act / Draft) | 1 | M | todo |
 | 33 | Approbation | **Inbox approval workflows** — re-pitch changé de nature | Dropped-avant ; Ask Claire sur la réponse seule | Ask Claire étendu à Delete et Ban, item gelé pendant l'attente | 2 | M | todo |
