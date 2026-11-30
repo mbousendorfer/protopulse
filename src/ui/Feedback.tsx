@@ -3,6 +3,7 @@ import { Check, TriangleAlert, Undo2, X } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { useNow, useStore } from '../app/store'
 import { left } from '../app/time'
+import { useTheme } from '../app/theme'
 import { Btn, fromDock, Pill } from './index'
 
 /**
@@ -24,6 +25,8 @@ export function ActionDock({ children }: { children: ReactNode }) {
   const [bars, setBars] = useState(0)
   const hold = useCallback((on: boolean) => setBars(n => n + (on ? 1 : -1)), [])
   const panel = useRef<HTMLDivElement>(null)
+  // The dock takes the other theme's tokens: dark on the light app, light on the dark one, so it never blends in.
+  const [theme] = useTheme()
 
   const n = s.notice
   const shown = !bars && n && (n.held !== undefined || n.until > now) ? n : undefined
@@ -67,7 +70,7 @@ export function ActionDock({ children }: { children: ReactNode }) {
     <DockCtx.Provider value={{ slot, hold }}>
       {children}
       <div className="action-dock" onPointerDownCapture={e => fromDock.add(e.nativeEvent)} onFocusCapture={e => fromDock.add(e.nativeEvent)}>
-        <div ref={panel} className={`dock-panel ${on ? 'on' : ''}`}
+        <div ref={panel} className={`dock-panel ${on ? 'on' : ''}`} data-theme={theme === 'dark' ? 'light' : 'dark'}
           onMouseEnter={shown ? () => holdNotice(true) : undefined} onMouseMove={shown && shown.held === undefined ? () => holdNotice(true) : undefined} onMouseLeave={shown ? () => holdNotice(false) : undefined}
           onFocus={shown ? () => holdNotice(true) : undefined} onBlur={shown ? () => setTimeout(() => holdNotice(false)) : undefined}>
           <div ref={setSlot} className="dock-slot" />

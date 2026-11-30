@@ -445,7 +445,8 @@ button.menu-item { width: 100%; border: 0; background: none; text-align: left; }
 }
 .dock-panel {
   width: min(720px, calc(100% - 2 * var(--s4))); pointer-events: auto; display: none;
-  padding: 6px 6px 6px var(--s4); border-radius: var(--r-card); background: var(--lift); border: 1px solid var(--line); box-shadow: var(--float);
+  /* An inverted island (data-theme set by ActionDock): it reads as a layer over any list, light or dark. */
+  padding: 6px 6px 6px var(--s4); border-radius: var(--r-card); background: var(--panel); color: var(--ink); border: 1px solid var(--line); box-shadow: var(--float);
 }
 .dock-panel.on { display: block; animation: float-in var(--base) var(--ease); }
 .dock-slot:empty { display: none; }
