@@ -29,3 +29,5 @@
 - 30/11 · A1 Your searches · Engagement = moyenne des mentions classées × volume de la semaine · somme des seules mentions classées · le volume (1 840) et l'engagement doivent parler de la même semaine.
 - 30/11 · A1 Your searches · « bouge » = ≥ 10 points de score sur 24 h vs les 6 jours d'avant, 3 mentions min., 2 négatives pour une baisse · tout écart · une plainte isolée ne doit pas réordonner l'écran.
 - 30/11 · A1 Your searches · calmes triées par « Echo classe des mentions » puis volume · volume seul · sinon les 4 recherches concurrentes (sans mention classée) occupaient le haut avec des tirets.
+- 30/11 · N3 Conversation trends · les sujets nommés du Topic Feed, en filtres canoniques (`Filters`) · nuage de mots, boutons orange · un nuage de mots seuls n'a pas de sens sur un échantillon ; l'orange est réservé à l'action IA.
+- 30/11 · N3 / C4 · « Free repairs » ne compte plus « fixed » · garder · « support fixed it in an hour » n'est pas une réparation.

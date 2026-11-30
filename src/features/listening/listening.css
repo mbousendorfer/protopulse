@@ -187,6 +187,7 @@
   .ls-feature h2 { font-size: var(--t-lg); }
   .ls-feature-head { flex-wrap: wrap; }
 }
+.sl-trends { margin: 0 0 var(--s3); flex-wrap: wrap; }
 
 /* Your searches (Mentions): a competitor card's frame, as a button that opens the search. */
 .ls-search-card { text-align: left; font: inherit; cursor: pointer; }
