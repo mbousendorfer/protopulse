@@ -1,3 +1,4 @@
+import type { AgentId } from '../../app/types'
 import { useNavigate } from 'react-router-dom'
 import { Clock, Download, FastForward, Play, RotateCcw, Sunrise, Trash2, Zap } from 'lucide-react'
 import { useNow, useStore } from '../../app/store'
@@ -42,7 +43,7 @@ export default function Moderator({ open, onOpenChange }: { open: boolean; onOpe
   const triggers = registry().flatMap(m => (m.triggers ?? []).flatMap(t => {
     const e = SCRIPT.find(x => x.id === t.event)
     // The mark already names the agent: every label drops its "Nova · " prefix, written or derived.
-    return e ? [{ ...t, agent: m.id, label: short(t.label ?? e.label) }] : []
+    return e ? [{ ...t, agent: e.agent ?? (m.id as AgentId), label: short(t.label ?? e.label) }] : []
   }))
   const where = s.phase === 'day1' ? 'Day 1 workspace' : s.onboarded ? 'Day 30 workspace' : `onboarding, at “${s.setup.step}”`
 
