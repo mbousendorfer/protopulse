@@ -13,7 +13,7 @@ import { Btn, Empty, Filters as StateFilters, FlagText, Mark, Menu, Net, PageHea
 import { CountBadge, InlineConfirm } from '../../ui/Feedback'
 import { SocialAvatar } from '../../ui/SocialAvatar'
 import { BulkBar, SelectAll, SelectBox, useSelection } from '../../ui/Selection'
-import { canModerate, deleteWarning, dmId, fanOf, PUBLIC, needsYou, type ModOp, virtualConvs, waitOf, waitSince, waitingOn, type BulkOp } from './slice'
+import { canModerate, claireOn, deleteWarning, dmId, fanOf, PUBLIC, needsYou, type ModOp, virtualConvs, waitOf, waitSince, waitingOn, type BulkOp } from './slice'
 import { RulesSheet } from './RulesSheet'
 import { NeedsStack } from './Stack'
 import { translate } from './translate'
@@ -276,7 +276,7 @@ export default function InboxPage() {
             { label: drafts === sel.count ? `Send ${drafts}` : `Send ${drafts} of ${sel.count}`, icon: <Send size={14} />, primary: true, disabled: !drafts, onRun: () => run({ op: 'approve' }),
               title: drafts < sel.count ? `${sel.count - drafts} of them have no draft to send` : undefined },
             { label: allReviewed ? 'Mark not reviewed' : 'Mark reviewed', icon: <CheckCheck size={14} />, onRun: () => run({ op: 'reviewed', value: !allReviewed }) },
-            { label: 'Assign', icon: <UserRound size={14} />, items: assignItems(v2 => run({ op: 'assign', value: v2 })) },
+            { label: 'Assign', icon: <UserRound size={14} />, items: assignItems(v2 => run({ op: 'assign', value: v2 }), claireOn(s)) },
             { label: 'Label', icon: <Tag size={14} />, items: labels.map(l => ({ label: l, icon: <Tag size={14} />, onSelect: () => run({ op: 'label', value: l }) })),
               control: <LabelMenu trigger={<Btn size="sm" variant="ghost"><Tag size={14} />Label<ChevronDown size={12} /></Btn>} labels={labels} onPick={l => run({ op: 'label', value: l })} /> },
             { label: 'Sentiment', items: (Object.keys(SENT) as Sentiment[]).map(x => ({ label: <Mood s={x} />, onSelect: () => run({ op: 'sentiment', value: x }) })) },
@@ -410,7 +410,7 @@ function NeedRow({ c, need, sel, current, onOpen }: { c: Conversation; need: Nee
   const more: MenuItem[] = [
     ...(c.draft?.length ? [{ label: 'Edit Nova’s reply', icon: <Pencil size={14} />, onSelect: () => onOpen(true) }] : []),
     ...(need !== 'yours' ? [{ label: 'Take over', icon: <Hand size={14} />, onSelect: takeOver }] : []),
-    { label: 'Ask Claire', icon: <UserRound size={14} />, onSelect: () => d({ type: 'inbox/claire', id: c.id }) },
+    ...(claireOn(s) ? [{ label: 'Ask Claire', icon: <UserRound size={14} />, onSelect: () => d({ type: 'inbox/claire', id: c.id }) }] : []),
     { label: 'Hide', icon: <EyeOff size={14} />, onSelect: () => d({ type: 'inbox/hide', id: c.id, hidden: true }) },
   ]
   return (
@@ -481,9 +481,9 @@ function English({ text, from }: { text: string; from?: boolean }) {
   return <p className="ib-tr"><span className="faint">{from ? `Translated from ${tr.lang}:` : `In English (sent in ${tr.lang}):`}</span> “{tr.en}”</p>
 }
 
-const assignItems = (go: (v?: Assignee) => void): MenuItem[] => [
+const assignItems = (go: (v?: Assignee) => void, claire: boolean): MenuItem[] => [
   { label: 'Me', icon: <SocialAvatar name="Sam Rivera" size={16} />, onSelect: () => go('sam') },
-  { label: 'Claire', icon: <Mark agent="claire" />, hint: 'Approves', onSelect: () => go('claire') },
+  ...(claire ? [{ label: 'Claire', icon: <Mark agent="claire" />, hint: 'Approves', onSelect: () => go('claire') }] : []),
   ...TEAMMATES.map(k => ({ label: ROSTER[k].short, icon: <SocialAvatar name={ROSTER[k].name} size={16} />, hint: ROSTER[k].role.split(' · ')[0], onSelect: () => go(k) })),
   'sep',
   { label: 'Nobody', onSelect: () => go(undefined) },
@@ -587,7 +587,7 @@ function ConversationPanel({ c, labels, onClose, onSaveReply, onPost }: { c: Con
 
       <div className="ib-panel-tools">
         <Menu align="start" trigger={<Btn size="sm" variant="ghost">{c.assignee ? <><AssigneeFace who={c.assignee} size={16} />{ROSTER[c.assignee].short}</> : <><UserRound size={14} />Assign</>}<ChevronDown size={12} /></Btn>}
-          items={assignItems(v => one({ op: 'assign', value: v }))} />
+          items={assignItems(v => one({ op: 'assign', value: v }), claireOn(s))} />
         <Btn size="sm" variant="ghost" onClick={() => one({ op: 'reviewed', value: !c.reviewed })}><CheckCheck size={14} />{c.reviewed ? 'Mark not reviewed' : 'Mark reviewed'}</Btn>
         {/* Sentiment, like and moderation: one menu (the sentiment is already in the header). */}
         <Menu align="start" trigger={<Btn size="sm" variant="ghost">More<ChevronDown size={12} /></Btn>} items={[
@@ -711,7 +711,7 @@ function ConversationPanel({ c, labels, onClose, onSaveReply, onPost }: { c: Con
                 )}
                 <Menu align="start" trigger={<Btn variant="ghost">More<ChevronDown size={12} /></Btn>} items={[
                   { label: 'Take over', hint: 'Nova stays out', icon: <Hand size={14} />, onSelect: () => d({ type: 'inbox/takeover', id: c.id }) },
-                  { label: 'Ask Claire', icon: <UserRound size={14} />, onSelect: () => d({ type: 'inbox/claire', id: c.id }) },
+                  ...(claireOn(s) ? [{ label: 'Ask Claire', icon: <UserRound size={14} />, onSelect: () => d({ type: 'inbox/claire', id: c.id }) }] : []),
                   { label: 'Hide', icon: <EyeOff size={14} />, onSelect: () => d({ type: 'inbox/hide', id: c.id, hidden: true }) },
                 ]} />
               </div>

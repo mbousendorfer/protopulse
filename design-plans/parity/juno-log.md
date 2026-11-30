@@ -16,3 +16,15 @@
 - 2026-11-30 · L2 dossiers · un niveau, nouvelle action `juno-file` (Act) séparée de `juno-describe` · sous-dossiers ; une seule action « décrire et ranger » · le pitch validé ne parlait pas de sous-dossiers (4 niveaux = limite technique, `out`) ; deux actions = deux crans réglables, comme Agorapulse sépare détails et dossiers.
 - 2026-11-30 · L2 dossier choisi par Juno · le nom d'un dossier dans le titre ou sa note, puis les tags, puis le pilier du post · tags seuls · le tournage de Claire n'a pas de tags ; Juno range d'après ce qu'elle a vu (sa note), c'est ce qui la rend crédible.
 - 2026-11-30 · L2 Move · depuis le panneau de la photo (Menu), avec Undo du dock (`core/do`) · déplacement en lot · le lot appartient à L6 (Bulk), à pitcher.
+- 2026-11-30 · L3 vidéos · `s.library.videos` chez Juno ; `libraryOf` (lu par Atlas) reste photos seules, `assetsOf` = vidéos + photos pour Media · mêler les vidéos dans `libraryOf` · le picker du composer d'Atlas et `pickVisual` prendraient une vidéo pour une photo ; les vidéos dans le composer = L10, à pitcher.
+- 2026-11-30 · L3 conversion · automatique, une ligne au journal, sans cran ni Undo · une action à trois crans · c'est une étape technique (Agorapulse convertit aussi seul) ; l'original n'est pas touché, rien à annuler.
+- 2026-11-30 · L3 compression · au-dessus de 512 MB (le plus bas des plafonds des réseaux où l'on publie, X) · le plafond de chaque réseau · la vérification par réseau est P1 (specs vidéo), à pitcher.
+- 2026-11-30 · L3 vidéo longue · > 90 s et « Clip new uploads » activé → source Video (`video/addUpload`, transcript d'exemple annoncé) ; le fichier GR20 de Claire réutilise la vraie source `gr20`, sans la recouper si elle existe déjà.
+- 2026-11-30 · Pitch P1 Specs vidéo par réseau · **Later** (humain) · — · —
+- 2026-11-30 · Pitch R1 Décrochage, complétion, recut · **Go** (humain) · — · —
+- 2026-11-30 · Pitch L5 Tri, vue liste, filtres, « never used » vers Atlas · **Go** (humain) · — · —
+- 2026-11-30 · Pitch L6 Bulk · **Go** (humain) · sans Delete tant que la corbeille (L7) n'a pas de Go · le pitch le disait.
+- 2026-11-30 · L5 relais vers Atlas · Juno crée des idées dans la liste d'Atlas avec son `makeIdea` · une carte Desk ; une demande à Atlas · l'idée est l'objet qu'Atlas sait déjà traiter (rédaction, créneau, crans) ; pas de fichier d'Atlas touché.
+- 2026-11-30 · L5 cran Act · une fois par semaine au plus (`sentAt`) · à chaque battement · sinon Juno viderait la médiathèque dans les idées.
+- 2026-11-30 · L5 filtres · menus Type, Creator, Usage, Tag + tri + Grid/List sur une 2e ligne ; les tags passent de puces à un menu · garder les puces · la barre débordait ; un filtre de plus = un menu, comme Agorapulse.
+- 2026-11-30 · L6 Bulk · Move (choix de Juno en tête) et Add a tag, Undo du dock · Publish et Delete · Publish en lot demande que le composer d'Atlas prenne plusieurs photos (demande `atlas-from-juno-several-media.md`) ; Delete attend la corbeille (L7, pas encore pitchée). Pas de bouton mort.

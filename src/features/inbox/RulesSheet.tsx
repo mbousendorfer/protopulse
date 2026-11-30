@@ -7,9 +7,9 @@ import { actionOf } from '../../app/core'
 import { AUTONOMY_LABEL, NETWORK_LABEL } from '../../data/agents'
 import { ROSTER, withTeam, type Assignee, type ConvType, type Sentiment } from '../../data/inbox'
 import { Btn, Menu, Net, Seg, Sheet, Switch } from '../../ui'
-import { dur, suggestedCount } from './slice'
+import { claireOn, dur, suggestedCount } from './slice'
 import { MIN } from '../../app/time'
-import { matches, thenText, whenText, type InboxRule, type RuleOp } from './rules'
+import { COND, matches, thenText, whenText, type Cond, type InboxRule, type RuleOp } from './rules'
 
 const TYPES: Record<ConvType, string> = { comment: 'Comments', dm: 'Messages', mention: 'Mentions', review: 'Reviews', ad: 'Ad comments' }
 const TARGET_STEPS = [30, 60, 120, 240, 480, 1440]
@@ -79,15 +79,16 @@ function RuleForm({ rule, labels, onDone }: { rule?: InboxRule; labels: string[]
   const [type, setType] = useState<ConvType | undefined>(rule?.type)
   const [op, setOp] = useState<RuleOp['op']>(rule?.then.op ?? 'label')
   const [label, setLabel] = useState(rule?.then.op === 'label' ? rule.then.value : labels[0] ?? '')
-  const [who, setWho] = useState<Assignee>(rule?.then.op === 'assign' ? rule.then.value : 'claire')
+  const [who, setWho] = useState<Assignee>(rule?.then.op === 'assign' ? rule.then.value : claireOn(s) ? 'claire' : 'sam')
   const [mood, setMood] = useState<Sentiment>(rule?.then.op === 'sentiment' ? rule.then.value : 'negative')
+  const [when, setWhen] = useState<Cond[]>(rule?.when ?? [])
   const [now, setNow] = useState(true)
   const [fresh, setFresh] = useState(false)
   const list = words.split(',').map(w => w.trim()).filter(Boolean)
   const then: RuleOp = op === 'label' ? { op, value: label.trim() } : op === 'assign' ? { op, value: who } : op === 'sentiment' ? { op, value: mood } : { op }
-  const draft = { words: list, network, type, then }
-  const fits = list.length ? s.inbox.convs.filter(c => matches({ ...draft, id: '', on: true, uses: 0, origin: '' }, withTeam(c))).length : 0
-  const ok = list.length > 0 && (op !== 'label' || !!label.trim())
+  const draft = { words: list, network, type, then, when: when.length ? when : undefined }
+  const fits = list.length || when.length ? s.inbox.convs.filter(c => matches({ ...draft, id: '', on: true, uses: 0, origin: '' }, withTeam(c))).length : 0
+  const ok = (list.length > 0 || when.length > 0) && (op !== 'label' || !!label.trim())
   const save = () => {
     if (!ok) return
     d(rule ? { type: 'inbox/ruleEdit', id: rule.id, rule: draft } : { type: 'inbox/ruleAdd', rule: draft, applyNow: now && fits > 0 })
@@ -97,8 +98,14 @@ function RuleForm({ rule, labels, onDone }: { rule?: InboxRule; labels: string[]
     <form className="ib-rule-form stack" onSubmit={e => { e.preventDefault(); save() }} aria-label={rule ? 'Edit the rule' : 'New rule'}>
       <label className="stack">
         <span className="t-sm">When a message says any of</span>
-        <input className="input" autoFocus value={words} onChange={e => setWords(e.target.value)} placeholder="refund, money back" />
+        <input className="input" autoFocus value={words} onChange={e => setWords(e.target.value)} placeholder={when.length ? 'Optional: verify, suspended' : 'refund, money back'} />
       </label>
+      <div className="row tight" role="group" aria-label="And the message">
+        <span className="t-sm">{list.length ? 'and it' : 'or when it'}</span>
+        {(Object.keys(COND) as Cond[]).map(k => (
+          <button key={k} type="button" className="filter" aria-pressed={when.includes(k)} onClick={() => setWhen(w => (w.includes(k) ? w.filter(x => x !== k) : [...w, k]))}>{COND[k]}</button>
+        ))}
+      </div>
       <div className="row">
         <Menu align="start" trigger={<Btn size="sm" variant="ghost">{network ? <><Net n={network} />{NETWORK_LABEL[network]}</> : 'On any network'}<ChevronDown size={12} /></Btn>}
           items={[{ label: 'Any network', onSelect: () => setNetwork(undefined) }, ...(Object.keys(NETWORK_LABEL) as Network[]).map(n => ({ label: NETWORK_LABEL[n], icon: <Net n={n} />, onSelect: () => setNetwork(n) }))]} />
@@ -114,7 +121,7 @@ function RuleForm({ rule, labels, onDone }: { rule?: InboxRule; labels: string[]
           : <Menu align="start" trigger={<Btn size="sm" variant="ghost">{label || 'Pick a label'}<ChevronDown size={12} /></Btn>}
               items={[...labels.map(l => ({ label: l, onSelect: () => setLabel(l) })), 'sep', { label: 'New label…', icon: <Plus size={14} />, onSelect: () => { setFresh(true); setLabel('') } }]} />)}
         {op === 'assign' && <Menu align="start" trigger={<Btn size="sm" variant="ghost">{ROSTER[who].name}<ChevronDown size={12} /></Btn>}
-          items={(Object.keys(ROSTER) as Assignee[]).map(k => ({ label: ROSTER[k].name, hint: ROSTER[k].role, onSelect: () => setWho(k) }))} />}
+          items={(Object.keys(ROSTER) as Assignee[]).filter(k => k !== 'claire' || claireOn(s)).map(k => ({ label: ROSTER[k].name, hint: ROSTER[k].role, onSelect: () => setWho(k) }))} />}
         {op === 'sentiment' && <Seg name="ib-rule-mood" size="sm" label="Sentiment" value={mood} onChange={setMood} options={[{ value: 'positive', label: 'Positive' }, { value: 'neutral', label: 'Neutral' }, { value: 'negative', label: 'Negative' }]} />}
       </div>
       {!rule && fits > 0 && <Switch checked={now} onChange={setNow} label={`Also apply it to the ${fits} conversation${fits > 1 ? 's' : ''} that match now`} />}

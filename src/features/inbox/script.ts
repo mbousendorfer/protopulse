@@ -1,7 +1,7 @@
 import type { ScriptEvent } from '../../data/script'
 import { actionOf, agentOf, now, pushHandoff } from '../../app/core'
 import { discover } from './products'
-import { botWave, complimentWave, escalate, escalationOf, handledAlone, land, proposeRule, waitingList, warnLate } from './slice'
+import { botWave, complimentWave, scamDm, escalate, escalationOf, handledAlone, land, proposeRule, waitingList, warnLate } from './slice'
 
 /**
  * Same rules as the core's `fire`, plus two: the Playbook's escalations are checked first, and work done alone is a real
@@ -96,6 +96,10 @@ export const SCRIPT: ScriptEvent[] = ([
   {
     id: 'ev-compliments', order: 207, agent: 'nova', tag: 'rhythm', label: 'Nova · 8 compliments under a reel (like or answer)',
     run: s => complimentWave(s),
+  },
+  {
+    id: 'ev-scam-dm', order: 206, agent: 'nova', tag: 'rule', label: 'Nova · scam DM with a link (proposes a rule)',
+    run: s => scamDm(s),
   },
   {
     id: 'ev-bots', order: 205, agent: 'nova', tag: 'spam', label: 'Nova · bot comments under a reel (spam)',

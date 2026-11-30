@@ -1,7 +1,7 @@
 // Juno in ⌘K and Chat about the library: which photos have their note and alt text, which wait for you.
 import type { State } from '../../app/state'
 import { defineIntent } from '../../app/agent-module'
-import { folderOf, foldersOf, infoOf, libraryOf, toCheck } from './model'
+import { assetsOf, folderOf, foldersOf, infoOf, toCheck } from './model'
 
 declare module '../../data/command' {
   interface IntentTypes { assetNotes: object; assetFolders: { q: string } }
@@ -9,7 +9,7 @@ declare module '../../data/command' {
 
 /** The same counts as Media: described by Juno, by you, to check, suggested only. */
 function counts(s: State) {
-  const lib = libraryOf(s)
+  const lib = assetsOf(s)
   const of = (f: (i: NonNullable<ReturnType<typeof infoOf>>) => boolean) => lib.filter(m => { const i = infoOf(s, m.id); return !!i && f(i) }).length
   return { total: lib.length, juno: of(i => i.by === 'juno' && i.status === 'done'), you: of(i => i.by === 'you'), check: toCheck(s), suggested: of(i => i.status === 'suggested') }
 }
@@ -30,7 +30,7 @@ export const assetNotes = defineIntent({
 
 /** Folders with their photo counts, as Media shows them; the folder the question names first. */
 function folderCounts(s: State, q: string) {
-  const lib = libraryOf(s)
+  const lib = assetsOf(s)
   const rows = foldersOf(s).map(f => ({ f, n: lib.filter(m => folderOf(s, m) === f.id).length }))
   const named = rows.find(r => q.includes(r.f.name.toLowerCase()))
   return { rows, named, top: lib.filter(m => !folderOf(s, m)).length }

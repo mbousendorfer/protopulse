@@ -604,3 +604,35 @@ describe('Echo · Topic Feed born from searches', () => {
     expect(topicsOf(s).find(t => t.id === 'tp-layer')?.status).toBe('used')
   })
 })
+
+describe('Echo · your searches', () => {
+  it('the spike moves the Brand search to the top with a named read; ⌘K says the same', async () => {
+    const { yourSearches, searchStats, sentimentScore } = await import('./model')
+    expect(sentimentScore({ positive: 1, neutral: 2, negative: 1, undefined: 5, total: 9 })).toBe(50)
+    let s = s0()
+    expect(yourSearches(s).every(r => r.st.delta === undefined)).toBe(true)
+    s = fire(level(s, 'draft'))
+    const [top] = yourSearches(s)
+    expect(top.x.id).toBe('s1')
+    expect(top.st.delta).toBeLessThan(0)
+    expect(top.st.read).toMatch(/seams/)
+    expect(searchStats(s, top.x).volume).toBeGreaterThan(1840)
+    const bar = intentDef('searches')!.bar({ kind: 'searches' } as never, { s, go: () => {} } as never)
+    expect(bar.text).toMatch(/^1 of your \d+ searches moves: Brand/)
+  })
+})
+
+describe('Echo · conversation trends', () => {
+  it('names the 3 topics a search talks about most, with the mentions behind each', async () => {
+    const { conversationTrends, searchMentions } = await import('./model')
+    const s = s0()
+    const brand = s.listening.searches.find(x => x.id === 's1')!
+    const ts = conversationTrends(s, brand)
+    expect(ts.length).toBeGreaterThan(0)
+    expect(ts.length).toBeLessThanOrEqual(3)
+    expect(ts.map(t => t.ids.length)).toEqual([...ts.map(t => t.ids.length)].sort((a, b) => b - a))
+    const inBrand = new Set(searchMentions(s, brand).map(m => m.id))
+    expect(ts.every(t => t.ids.every(id => inBrand.has(id)))).toBe(true)
+    expect(conversationTrends(s, s.listening.searches.find(x => x.id === 's9')!)).toEqual([])
+  })
+})

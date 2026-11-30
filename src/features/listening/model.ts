@@ -252,6 +252,40 @@ export const searchMentions = (s: State, x: Search) => visibleMentions(s).filter
 /** Mentions filed during the session add to the search's weekly volume, so the table and the search page agree. */
 export const searchLive = (s: State, x: Search) => (x.startedAt ? 0 : s.listening.live.filter(m => inSearch(x, m)).length)
 
+/* ---------- Your searches: the 7-day numbers per search ---------- */
+
+/** Likes, comments and shares on a mention: 1 to 6% of its reach, the same every time for the same mention. */
+export const mentionEngagement = (m: Mention) => Math.round((m.reach * (10 + (hash(m.id) % 50))) / 1000)
+/** Sentiment score, 0 to 100: positive counts 1, neutral half, negative 0; undefined mentions are left out. */
+export function sentimentScore(c: MoodCount) {
+  const n = c.positive + c.neutral + c.negative
+  return n ? Math.round(((c.positive + c.neutral / 2) / n) * 100) : undefined
+}
+/** A search moves when its last 24 hours score 10 points or more away from the 6 days before, on 3 mentions or more. */
+export const MOVE_POINTS = 10
+export type SearchStats = { volume: number; collecting: boolean; engagement: number; score?: number; delta?: number; read?: string }
+export function searchStats(s: State, x: Search): SearchStats {
+  const t = now(s)
+  const v = searchVolume(x, t, searchLive(s, x))
+  const week = searchMentions(s, x).filter(m => m.at > t - WEEK && m.at <= t)
+  const day = week.filter(m => m.at > t - DAY)
+  const before = week.filter(m => m.at <= t - DAY)
+  // Engagement scales the filed mentions' average to the search's volume: Echo files a sample, the volume is the whole week.
+  const avg = week.length ? week.reduce((n, m) => n + mentionEngagement(m), 0) / week.length : 0
+  const score = sentimentScore(moodCount(s, week))
+  const now24 = sentimentScore(moodCount(s, day)), then = sentimentScore(moodCount(s, before))
+  const negDay = day.filter(m => sentimentOf(s, m) === 'negative')
+  // A drop needs 2 negative mentions or more: one grumpy review isn't a move.
+  const moved = day.length >= 3 && now24 !== undefined && then !== undefined && Math.abs(now24 - then) >= MOVE_POINTS && (now24 > then || negDay.length >= 2)
+  const delta = moved ? now24! - then! : undefined
+  const word = delta !== undefined && delta < 0 ? topWord(negDay, `${x.name} ${x.keywords} ${[...OWN].join(' ')}`)?.[0] ?? topComplaints(s, day)[0]?.[0] : undefined
+  return { volume: v.volume, collecting: v.collecting, engagement: week.length ? Math.round(avg * v.volume) : 0, score, delta,
+    read: delta === undefined ? undefined : `${delta < 0 ? 'Down' : 'Up'} ${Math.abs(delta)} points in 24 hours (${now24} against ${then} the 6 days before)${word ? `, mostly “${word}”` : ''}.` }
+}
+/** Active searches, the ones that move first (biggest change), then those Echo files mentions from, by volume. Same order on the page and in ⌘K. */
+export const yourSearches = (s: State) => s.listening.searches.filter(x => !x.paused).map(x => ({ x, st: searchStats(s, x) }))
+  .sort((a, b) => Math.abs(b.st.delta ?? 0) - Math.abs(a.st.delta ?? 0) || Number(!!b.st.engagement) - Number(!!a.st.engagement) || b.st.volume - a.st.volume)
+
 /** Echo's one-paragraph read of a search: what dominates, what's rising, who's loudest, what's waiting. */
 export function searchRead(s: State, x: Search) {
   const ms = searchMentions(s, x)
@@ -386,6 +420,14 @@ export function topicMentions(s: State, id: string) {
   const from = now(s) - WEEK
   return searchMentions(s, x).filter(m => m.at > from && m.at <= now(s) && t.words.some(w => wordsOf(m.text).has(w)))
 }
+/** Conversation trends of a search: the topics its last 7 days talk about most (2 mentions or more), top 3. */
+export function conversationTrends(s: State, x: Search) {
+  const t0 = now(s)
+  const week = searchMentions(s, x).filter(m => m.at > t0 - WEEK && m.at <= t0)
+  return TOPIC_SEEDS.map(t => ({ id: t.id, name: t.name, ids: week.filter(m => t.words.some(w => wordsOf(m.text).has(w))).map(m => m.id) }))
+    .filter(t => t.ids.length >= 2).sort((a, b) => b.ids.length - a.ids.length).slice(0, 3)
+}
+
 /** A topic is born at 3 mentions; positive ones are a high fit, the rest a medium one. Negative topics go to the spike, not to Atlas. */
 export function searchTopics(s: State): Trend[] {
   return TOPIC_SEEDS.flatMap(t => {
