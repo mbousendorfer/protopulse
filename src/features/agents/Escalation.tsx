@@ -22,7 +22,7 @@ const CONDITIONS: { id: string; label: string; n?: string; agents: AgentId[] }[]
 type Cond = (typeof CONDITIONS)[number]
 const labelOf = (c: Cond, v = c.n) => (c.n ? c.label.replace('N', v || c.n) : c.label)
 
-/** Agents › Escalation: the one place to edit escalation. Agent profiles and Settings › Approver show it and link here. */
+/** Agents › Escalation: the one place to edit escalation. Agent profiles and the approver status in the top bar link here. */
 export default function Escalation() {
   const { s, d } = useStore()
   const [params, setParams] = useSearchParams()

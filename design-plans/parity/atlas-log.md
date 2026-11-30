@@ -1,0 +1,10 @@
+# Atlas — journal de décisions (parité)
+
+`date · capacité · choisi · écarté · pourquoi`
+
+- 30/11/2026 · F1 Bulk Approve · ce qui attend un code, un visuel, une vidéo ou une réponse reste ; la carte Desk des approuvés se règle comme sur le Desk, Undo la remet · approuver tout ce qui est `needs` · un post avec « [code] » ne doit jamais partir.
+- 30/11/2026 · F2 Duplicate · Atlas re-route le profil (`withFormat`) et garde le format seulement s'il existe sur le réseau cible ; libellé de file retiré · tout copier · la copie est un nouveau post, pas un clone de son créneau.
+- 30/11/2026 · F3 Assign to · ligne éditable dans le panneau, filtre « Assigned to » (Me / Nobody), action groupée · un écran d'assignation séparé · c'est ce qu'Agorapulse lit (filtre Assigned to me, bulk assign).
+- 30/11/2026 · F4 Retour du composer · `location.state.from`, le composer s'ouvre au-dessus de la page d'origine · `navigate(-1)` · un lien direct vers le composer n'a pas d'historique.
+- 30/11/2026 · F6 YouTube · une vidéo = un clip de Juno (`clip:`) ; le composer propose le clip envoyé en premier ; p-22 devient un Reel Instagram, n-07 / n-b07 reprennent des clips existants · bloquer sans proposer · la consigne dit « proposer un clip de Juno ».
+- 30/11/2026 · Pitch n°1 · C1 Day timeline : Go · D1+D2 Drafts groupés par catégorie, Atlas classe et trie : Go · A2 Force approve / reject + filtre Rejected : Go · AR1 Reuse top posts (métrique + période, 3 idées) : Go.
