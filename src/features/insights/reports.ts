@@ -8,6 +8,7 @@ import type { Cited, Report } from '../../data/insights'
 import { calendarRange, change, fmt, kpi, tiktokViews } from './metrics'
 import { anomalyList, dayKey, patchInsights, reportList, shareWithClaire, type Schedule } from './slice'
 import { writeStudio } from './studio'
+import { communityOf } from './community'
 
 export { reportList, dayKey }
 
@@ -52,7 +53,7 @@ export function writeWeekly(s: State, t: number): Report {
       { heading: 'What worked', paras: [['Reach reached ', c(fmt.k(reach.value), 'All networks · unique reach · 7 days'), ', ', c(fmt.signed(change(reach)), `vs. ${fmt.k(reach.prev)} the week before`), '. ', c(`${fmt.int(followers.value)} new followers`, 'All networks · 7 days'), '.']], chart: 'reach' },
       { heading: 'What didn’t', paras: [down.length ? down.flatMap((a, i): Cited[] => [i ? ' ' : '', `${a.title}: `, c(a.value, `${NETWORK_LABEL[a.network]} · ${a.metric}`), '.']) : ['Nothing dropped outside its normal range.']] },
       { heading: 'By pillar', paras: [['Engagement rate by content pillar over 30 days.']], chart: 'pillars' },
-      { heading: 'Community', paras: [[c(`${fmt.int(replies.value)} replies`, 'Inbox · 7 days'), ' handled, median reply time ', c(`${reply.value} minutes`, 'Inbox · median first reply · 7 days'), '.']] },
+      { heading: 'Community', paras: [[c(`${fmt.int(replies.value)} replies`, 'Inbox · 7 days'), ' handled, median reply time ', c(`${reply.value} minutes`, 'Inbox · median first reply · 7 days'), '. Nova settled ', c(`${communityOf(s, { networks: [] }).alonePct}% of conversations on her own`, 'Inbox · conversations Nova settled without a person'), '.']] },
     ],
   }
 }

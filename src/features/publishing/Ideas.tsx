@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type MouseEvent } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { ArrowUpRight, BookOpen, CalendarDays, ChartLine, Check, ChevronDown, ChevronRight, Flame, Layers, Lightbulb, MessageCircle, Radar, Sparkles, TriangleAlert, X } from 'lucide-react'
+import { ArrowUpRight, BookOpen, CalendarDays, ChartLine, Check, ChevronDown, ChevronRight, Flame, Layers, Lightbulb, MessageCircle, Radar, Recycle, Sparkles, TriangleAlert, X } from 'lucide-react'
 import type { AgentId, Network } from '../../app/types'
 import { useNow, useStore } from '../../app/store'
 import { DAY, T, ago, hhmm } from '../../app/time'
@@ -20,6 +20,7 @@ import { ANGLES, diffWords, sentences, freshness, isOpen, mixVariants, variantTe
 import { slotComment } from './slice'
 import { NeedRow, atlasNeeds, gestureOf } from './Needs'
 import DraftsList from './DraftsList'
+import { METRIC_LABEL } from './perf'
 
 /*
  * Publishing's landing (matrix §15): an overview of the week, Needs you as a short queue (§14, the rail badge), then
@@ -338,6 +339,10 @@ export default function Ideas({ id }: { id?: string }) {
             ? <Filters label="Show" value={show} onChange={choose} items={[{ value: 'ideas', label: 'Ideas', count: open.length }, { value: 'drafts', label: 'Drafts', count: drafts.length }]} />
             : <h2 className="section-title">Ideas <span className="faint num">{open.length}</span></h2>}
           <span className="spacer" />
+          {show === 'ideas' && !current && <Menu align="end" trigger={<Btn size="sm" variant="ghost"><Recycle size={14} />Reuse top posts<ChevronDown size={14} /></Btn>} items={[
+            ...([7, 30] as const).flatMap((days, i) => [...(i ? ['sep' as const] : []), { heading: `Last ${days} days` },
+              ...(['reach', 'er', 'clicks'] as const).map(metric => ({ label: `By ${METRIC_LABEL[metric]}`, onSelect: () => d({ type: 'publishing/reuseTop', metric, days }) }))]),
+          ]} />}
           {show === 'ideas' && ready.length > 1 && !current && <Btn size="sm" onClick={() => d({ type: 'publishing/ideaSchedule', ids: ready })}>Schedule {ready.length} ready</Btn>}
         </div>
 

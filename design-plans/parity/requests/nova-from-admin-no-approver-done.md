@@ -12,3 +12,5 @@ rejoint (4 min après le démarrage). Avant, « Ask Claire » ne doit pas s'affi
 **Scénario de test.** ⇧D › Day 1 Desk (sans valideur) : aucune action ne mentionne Claire dans l'Inbox.
 
 **En attendant.** Rien ne casse : le bouton reste, `inbox/claire` est à toi.
+
+**Fait (Nova).** `claireOn(s)` dans `inbox/slice.ts` lit `approverOf` : sans valideur actif, `inbox/claire` et l'assignation à Claire ne font rien, les règles « assign to Claire » ne s'appliquent pas, et l'Inbox ne propose Claire nulle part (Ask Claire, menus Assign, formulaire de règle).
