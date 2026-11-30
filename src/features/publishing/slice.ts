@@ -12,7 +12,9 @@ import { libraryOf, pickVisual, visualCardOf, waitingForVisual } from './visuals
 import { RETRY_OPTIONS, failureCardOf, retried, type Retry } from './failures'
 import { PAUSE_TOPIC, fitCap, overCap, pauseAll, pauseFor, resumeAll } from './guards'
 import { WINDOW_TOPIC, resolveWindow } from './window'
-import { approved, sendToClaire } from './approvals'
+import { approved, cardOfPost, sendToClaire, waitsFor } from './approvals'
+import { ROSTER, type Assignee } from '../../data/inbox'
+import { FIRST_COMMENT, FORMATS } from './formats'
 import { withFormat } from './formats'
 import { fillQueues } from './queues'
 import { perfOf, recycleSeed } from './perf'
@@ -47,7 +49,6 @@ export const PLAN_MONDAY = T(0, 0, 6)
 export type PublishingAction =
   | { type: 'publishing/upsert'; post: Post; verb?: string }
   | { type: 'publishing/move'; id: string; at: number }
-  | { type: 'publishing/delete'; id: string }
   | { type: 'publishing/planToggle'; id: string }
   | { type: 'publishing/planApprove' }
   | { type: 'publishing/planReject' }
@@ -57,6 +58,7 @@ export type PublishingAction =
   | { type: 'publishing/claire'; post: Post }
   | { type: 'publishing/addToPlan'; post: Post }
   | { type: 'publishing/bulk'; ids: string[]; op: BulkOp; shiftDays?: number; at?: number; network?: Network }
+  | { type: 'publishing/assign'; ids: string[]; to?: Assignee }
   | { type: 'publishing/ideaOpen'; id: string }
   | { type: 'publishing/ideaDraft'; id: string }
   | { type: 'publishing/ideaRedirect'; id: string; mode: 'angle'; angle: Angle }
@@ -172,11 +174,6 @@ export function reducePublishing(s: State, a: PublishingAction): State {
       const next = pushLog(setPosts(s, s.publishing.posts.map(x => (x.id === a.id ? note({ ...x, at: a.at, note: comment }, now(s), `Moved from ${day(p.at)} to ${day(a.at)}`) : x))), { agent: 'atlas', text: `You moved “${p.text.slice(0, 48)}…” to ${new Date(a.at).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric' })} ${hhmm(a.at)}`, status: 'done', reason: comment, link: '/publishing/calendar', detail: { before: new Date(p.at).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }), after: new Date(a.at).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) } })
       return next
     }
-    case 'publishing/delete': {
-      const p = s.publishing.posts.find(x => x.id === a.id)
-      if (!p) return s
-      return notify(setPosts(s, s.publishing.posts.filter(x => x.id !== a.id)), `Deleted: ${p.text.slice(0, 60)}`)
-    }
     case 'publishing/planToggle':
       return setPlan(s, { items: s.publishing.plan.items.map(i => (i.id === a.id ? { ...i, included: !i.included } : i)) })
     case 'publishing/planApprove': {
@@ -230,6 +227,13 @@ export function reducePublishing(s: State, a: PublishingAction): State {
     }
     case 'publishing/bulk':
       return bulk(s, a)
+    case 'publishing/assign': {
+      const ids = s.publishing.posts.filter(p => a.ids.includes(p.id) && p.assignee !== a.to).map(p => p.id)
+      if (!ids.length) return s
+      const who = a.to ? ROSTER[a.to].short : 'nobody'
+      const next = setPosts(s, s.publishing.posts.map(p => (ids.includes(p.id) ? note({ ...p, assignee: a.to }, now(s), a.to ? `Assigned to ${a.to === 'sam' ? 'you' : who} by you` : 'Unassigned by you') : p)))
+      return undoable(s, next, ids.length > 1 ? `${ids.length} posts assigned to ${who}` : `Assigned to ${who}`, 'Your call from Publishing')
+    }
     case 'publishing/ideaOpen': case 'publishing/ideaDraft': case 'publishing/ideaRedirect': case 'publishing/ideaRestoreVersion': case 'publishing/ideaSlot':
     case 'publishing/ideaSchedule': case 'publishing/ideaSnooze': case 'publishing/ideaDismiss': case 'publishing/ideaReopen':
     case 'publishing/ideaRule': case 'publishing/ideaToPlan': case 'publishing/ideaToSage':
@@ -336,8 +340,8 @@ const toClaire = (s: State, post: Post) => sendToClaire(s, post, 'You sent it to
  * One change of yours on many posts or ideas: one journal line that keeps what it changed (undoable 10 min),
  * and its notice in the dock. `handoffs`: cards it raised, which its Undo takes back.
  */
-function undoable(s: State, next: State, text: string, reason: string, handoffs: string[] = [], link?: { to: string; label: string }): State {
-  const out = pushLog(next, { agent: 'atlas', text, status: 'approved', reason, link: '/publishing/calendar', undoMinutes: 10, pubUndo: { ...diffPub(s.publishing, next.publishing), handoffs } })
+function undoable(s: State, next: State, text: string, reason: string, handoffs: string[] = [], link?: { to: string; label: string }, restore?: Handoff[]): State {
+  const out = pushLog(next, { agent: 'atlas', text, status: 'approved', reason, link: '/publishing/calendar', undoMinutes: 10, pubUndo: { ...diffPub(s.publishing, next.publishing), handoffs }, ...(restore?.length ? { restore } : {}) })
   return notify(out, text, { undo: out.log[0].id, link })
 }
 
@@ -376,10 +380,18 @@ function bulk(s: State, a: Extract<PublishingAction, { type: 'publishing/bulk' }
   let next = s
   let label = ''
   const handoffs: string[] = []
+  const settled: Handoff[] = []
   switch (a.op) {
     case 'approve': {
-      const ok = picked.filter(p => p.status === 'needs' || p.status === 'draft')
-      next = setPosts(s, s.publishing.posts.map(p => (ok.includes(p) ? note({ ...p, status: 'scheduled', note: undefined }, t, 'Approved by you') : p)))
+      // Only what waits for nothing but a yes. A post that still needs a code, a visual or a video keeps its card.
+      const ok = picked.filter(p => (p.status === 'needs' || p.status === 'draft') && !waitsFor(s, p))
+      if (!ok.length) return s
+      for (const p of ok) {
+        const card = cardOfPost(next, p)
+        // Its Desk card goes too, as if approved there; the Undo brings it back.
+        if (card && !card.lane) { next = resolveCard(removeHandoff(next, card.id), card, { kind: 'approve' }); settled.push(card) }
+        else next = patchPost(next, p.id, note({ ...p, status: 'scheduled', note: undefined }, t, 'Approved by you'))
+      }
       label = `${ok.length} post${ok.length > 1 ? 's' : ''} approved and scheduled`
       break
     }
@@ -404,7 +416,7 @@ function bulk(s: State, a: Extract<PublishingAction, { type: 'publishing/bulk' }
     }
     case 'duplicate': {
       const net = a.network ?? 'instagram'
-      const copies = picked.map(p => note({ ...p, id: uid('p'), network: net, status: 'draft', author: 'you', stats: undefined, handoff: undefined, history: [], note: `Copy of the ${NET[p.network] ?? p.network} post.` }, t, `Duplicated from ${NET[p.network] ?? p.network}`))
+      const copies = picked.map(p => duplicateTo(p, net, uid('p'), t, s.publishing.queues.find(q => q.id === p.queue)?.name))
       next = setPosts(s, [...s.publishing.posts, ...copies])
       label = `${many('duplicated')} to ${NET[net] ?? net} as drafts`
       break
@@ -414,7 +426,23 @@ function bulk(s: State, a: Extract<PublishingAction, { type: 'publishing/bulk' }
       label = `${many('sent')} to Claire`
       break
   }
-  return undoable(s, next, label, 'Your call from Publishing', handoffs)
+  return undoable(s, next, label, 'Your call from Publishing', handoffs, undefined, settled)
+}
+
+/**
+ * A copy for another network, as a draft: the words, visuals, link, pillar, campaign and labels follow.
+ * What belonged to the original stays behind: its profile, queue slot, approval, failure, send window, network
+ * options, comments and results. Atlas picks the profile and format again; a first comment only where the network has one.
+ */
+export function duplicateTo(p: Post, net: Network, id: string, t: number, queueName?: string): Post {
+  const { account: _a, queue: _q, approval: _ap, failure: _f, alone: _al, waiting: _w, options: _o, comments: _c, stats: _s, handoff: _h, group: _g, ...kept } = p
+  const format = p.format && FORMATS[net]?.includes(p.format) ? p.format : undefined
+  const from = NET[p.network] ?? p.network
+  return note(withFormat({
+    ...kept, id, network: net, format, status: 'draft', author: 'you', history: [], note: `Copy of the ${from} post.`,
+    firstComment: FIRST_COMMENT.includes(net) ? p.firstComment : undefined,
+    labels: p.labels?.filter(l => l !== queueName),
+  }), t, `Duplicated from ${from}`)
 }
 
 const NET: Partial<Record<Network, string>> = { instagram: 'Instagram', tiktok: 'TikTok', linkedin: 'LinkedIn', facebook: 'Facebook', youtube: 'YouTube', x: 'X' }

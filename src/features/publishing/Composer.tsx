@@ -12,7 +12,7 @@ import { Reopen } from '../../ui/Feedback'
 import Photo from '../../ui/Photo'
 import { NetworkPreview } from './Previews'
 import { slotComment } from './slice'
-import { EMOJI, LIMIT, NEEDS_MEDIA, checkPost, type Check as PlaybookCheck } from './checks'
+import { EMOJI, LIMIT, NEEDS_MEDIA, checkPost, isVideo, needsVideo, type Check as PlaybookCheck } from './checks'
 import { libraryOf, readImage } from './visuals'
 import { criticalAlert, nextRoom, overCap } from './guards'
 import { variantsOf, type Variant } from './copilot'
@@ -141,7 +141,7 @@ export default function Composer({ open, onClose, post, initial }: { open: boole
   const full = targets.filter(a => times.some(t => overCap(others, { network: N(a), account: a, at: t })))
   const captionChecks = targets.flatMap(a => {
     const parts = threadOf(a)
-    const base = checkPost({ text: textFor(a), network: N(a), media, words, rules: s.playbook.rules ?? [] }).filter(c => !/visual/.test(c.label))
+    const base = checkPost({ text: textFor(a), network: N(a), media, words, rules: s.playbook.rules ?? [] }).filter(c => !/visual|video/.test(c.label))
     // A thread is counted post by post, not as one caption.
     const counted = parts ? [...base.filter(c => !/characters/.test(c.label)), parts.some(p => p.length > 280)
       ? { ok: false, label: `X: post ${parts.findIndex(p => p.length > 280) + 1} of the thread is over 280 characters` }
@@ -158,6 +158,10 @@ export default function Composer({ open, onClose, post, initial }: { open: boole
   const lengths = captionOk.filter(l => / of \d+ characters$/.test(l))
   const okLines = [...captionOk.filter(l => !lengths.includes(l)), ...(lengths.length ? [`Characters: ${lengths.map(l => l.replace(' characters', '').replace(':', '')).join(' · ')}`] : [])]
   const needVisual = media ? [] : targets.filter(a => NEEDS_MEDIA.includes(N(a)))
+  // YouTube takes a video only: Juno's clip, never a photo (checks.ts).
+  const needVideo = media ? targets.filter(a => needsVideo(N(a), media)) : []
+  const clip = targets.some(a => N(a) === 'youtube') && !isVideo(media)
+    ? s.video.clips.find(c => c.status === 'sent') ?? s.video.clips.find(c => c.status === 'ready' || c.status === 'published') : undefined
   const missing = targets.map(a => ({ a, m: missingOptions(N(a), formatOf(a), optsFor(a)) })).filter(x => x.m.length)
   const alert = criticalAlert(s)
   const quiet = times.flatMap(t => notesOn(s.publishing.notes ?? [], t).filter(n => n.quiet))
@@ -166,6 +170,7 @@ export default function Composer({ open, onClose, post, initial }: { open: boole
     ...(!text.trim() ? [{ where: 'caption' as const, text: 'Write the caption' }] : []),
     ...captionBad.map(c => ({ where: 'caption' as const, text: c.label })),
     ...(needVisual.length ? [{ where: 'visual' as const, text: `${names(needVisual)} need${needVisual.length > 1 ? '' : 's'} a visual` }] : []),
+    ...(needVideo.length ? [{ where: 'visual' as const, text: `${names(needVideo)} needs a video, not a photo` }] : []),
     ...missing.map(x => ({ where: 'options' as const, acc: x.a, text: `${L(x.a)} needs a ${x.m.join(' and a ')}` })),
     ...(inQueue && !freeSlots.length ? [{ where: 'when' as const, text: 'The queue has no free slot in the next 2 weeks' }] : []),
     ...full.map(a => ({ where: 'when' as const, text: `${L(a)} already has 3 posts that day` })),
@@ -450,6 +455,11 @@ export default function Composer({ open, onClose, post, initial }: { open: boole
             <h3 className="section-title flush" id="cmp-h-visual">Visuals{assets.length > 0 && <span className="muted t-sm">{assets.length > maxPics ? assets.length : `${assets.length} of ${maxPics}`}</span>}</h3>
             <Visuals value={assets} onChange={setAssets} library={libraryOf(s)} onUpload={() => file.current?.click()} max={maxPics} />
             {needVisual.length > 0 && <p className="cmp-hint bad"><AlertTriangle size={14} aria-hidden />{names(needVisual)} only publish{needVisual.length > 1 ? '' : 'es'} with a visual.</p>}
+            {needVideo.length > 0 && <p className="cmp-hint bad"><AlertTriangle size={14} aria-hidden />{names(needVideo)} only publishes videos: a photo is refused.</p>}
+            {clip && (
+              <p className="cmp-atlas-says"><Mark agent="juno" /><span>Juno has a clip that fits YouTube: “{clip.title}”.</span>
+                <Btn size="xs" onClick={() => setAssets([{ src: `clip:${clip.id}`, alt: clip.title }])}>Use this clip</Btn></p>
+            )}
             {!needVisual.length && !assets.length && targets.length > 0 && <p className="cmp-hint">Optional on {names(targets)}.</p>}
             {fewer.map(a => <p key={a} className="cmp-hint"><AlertTriangle size={14} aria-hidden />{L(a)} takes {maxVisuals(N(a))} visual{maxVisuals(N(a)) > 1 ? 's' : ''}: the first {maxVisuals(N(a)) > 1 ? maxVisuals(N(a)) : 'one'} go{maxVisuals(N(a)) > 1 ? '' : 'es'} out.</p>)}
             {assets.length > 0 && crops.length > 0 && <p className="cmp-hint">Cropped to {crops.join(' · ')}.</p>}

@@ -17,7 +17,8 @@ import { RETRY_OPTIONS, failureCardOf, type Retry } from './failures'
 import { FORMAT_LABEL } from './formats'
 import { perfOf } from './perf'
 import { STATUS_LABEL, knownLabels } from './labels'
-import { actorOf, cardOfPost } from './approvals'
+import { actorOf, cardOfPost, waitsFor } from './approvals'
+import { ROSTER, type Assignee } from '../../data/inbox'
 import { WINDOW_TOPIC } from './window'
 import { captionOf, commentOf, query, shown as shownLink } from './links'
 import { accountOf } from './accounts'
@@ -34,7 +35,7 @@ export function useOpenPost() {
   return (id: string) => nav(`${loc.pathname}?post=${id}`)
 }
 
-type Dialog = { kind: 'reschedule' | 'duplicate' | 'delete' | 'label'; ids: string[] } | null
+type Dialog = { kind: 'reschedule' | 'duplicate' | 'delete' | 'label' | 'assign'; ids: string[] } | null
 
 /** Reschedule, duplicate and delete dialogs, shared by the bulk bar and the preview panel. */
 function Dialogs({ dialog, onClose, onDone }: { dialog: Dialog; onClose: () => void; onDone?: () => void }) {
@@ -65,6 +66,18 @@ function Dialogs({ dialog, onClose, onDone }: { dialog: Dialog; onClose: () => v
           ))}
           <div className="field"><label htmlFor="new-label">New label</label><input id="new-label" className="input" value={fresh} onChange={e => setFresh(e.target.value)} placeholder="Black Friday" /></div>
         </div>
+      </Modal>
+    )
+  }
+  if (dialog.kind === 'assign') {
+    const assign = (to?: Assignee) => { d({ type: 'publishing/assign', ids: dialog.ids, to }); onClose(); onDone?.() }
+    return (
+      <Modal open onOpenChange={o => !o && onClose()} title={`Assign ${noun}`}
+        footer={<><span className="spacer" /><Btn variant="ghost" onClick={onClose}>Cancel</Btn><Btn variant="ghost" onClick={() => assign(undefined)}>Unassign</Btn></>}>
+        <p className="muted">Who owns {n > 1 ? 'them' : 'it'} next. It shows on the post and in Filters › Assigned to.</p>
+        <ul className="pub-dlg-list">{(Object.keys(ROSTER) as Assignee[]).map(k => (
+          <li key={k}><Btn variant="ghost" onClick={() => assign(k)}><UserRound size={14} />{ROSTER[k].name}<span className="muted t-sm">{ROSTER[k].role}</span></Btn></li>
+        ))}</ul>
       </Modal>
     )
   }
@@ -111,17 +124,22 @@ function Dialogs({ dialog, onClose, onDone }: { dialog: Dialog; onClose: () => v
 
 /** The bar shown in the dock while posts are selected. Its notice (and Undo) comes from the journal, in the dock too. */
 export function PostsBulk({ sel, posts }: { sel: Selection; posts: Post[] }) {
-  const { d } = useStore()
+  const { s, d } = useStore()
   const [dialog, setDialog] = useState<Dialog>(null)
   const picked = posts.filter(p => sel.has(p.id))
-  const approvable = picked.filter(p => p.status === 'needs' || p.status === 'draft').length
+  const open = picked.filter(p => p.status === 'needs' || p.status === 'draft')
+  // A post that still waits for a code, a visual or a video isn't approved in bulk: its card says what's missing.
+  const held = [...new Set(open.map(p => waitsFor(s, p)).filter(Boolean))]
+  const approvable = open.filter(p => !waitsFor(s, p)).length
   const ids = [...sel.selected]
+  const why = held.length ? `the rest still wait for ${held.join(' or ')}` : 'the rest are already scheduled or published'
   return (
     <>
       <BulkBar count={sel.count} noun={sel.count > 1 ? 'posts selected' : 'post selected'} onClear={sel.clear} actions={[
-        { label: `Approve${approvable && approvable < sel.count ? ` ${approvable}` : ''}`, icon: <Check size={14} />, primary: true, disabled: !approvable, note: approvable < sel.count ? `${approvable} of ${sel.count} can be approved, the rest are already scheduled or published` : undefined, onRun: () => { d({ type: 'publishing/bulk', ids, op: 'approve' }); sel.clear() } },
+        { label: `Approve${approvable && approvable < sel.count ? ` ${approvable}` : ''}`, icon: <Check size={14} />, primary: true, disabled: !approvable, note: approvable < sel.count ? `${approvable} of ${sel.count} can be approved, ${why}` : undefined, onRun: () => { d({ type: 'publishing/bulk', ids, op: 'approve' }); sel.clear() } },
         { label: 'Reschedule', icon: <CalendarClock size={14} />, onRun: () => setDialog({ kind: 'reschedule', ids }) },
         { label: 'Label', icon: <Tag size={14} />, onRun: () => setDialog({ kind: 'label', ids }) },
+        { label: 'Assign', icon: <UserRound size={14} />, onRun: () => setDialog({ kind: 'assign', ids }) },
         { label: 'Ask Claire', icon: <UserRound size={14} />, onRun: () => { d({ type: 'publishing/bulk', ids, op: 'claire' }); sel.clear() } },
         { label: 'Duplicate', icon: <Copy size={14} />, onRun: () => setDialog({ kind: 'duplicate', ids }) },
         { label: 'Delete', icon: <Trash2 size={14} />, danger: true, onRun: () => setDialog({ kind: 'delete', ids }) },
@@ -207,7 +225,7 @@ export function PostPreview() {
         status={p && <Pill tone={TONE[p.status]}>{STATUS_LABEL[p.status]}</Pill>}
         nav={p ? { noun: 'post', prev: at > 0 ? () => go(order[at - 1]) : undefined, next: at < order.length - 1 ? () => go(order[at + 1]) : undefined } : undefined}
         tools={p && <>
-          {p.status !== 'published' && <Tip label="Edit post"><Btn variant="ghost" icon size="sm" aria-label="Edit post" onClick={() => nav(`/publishing/post/${p.id}`)}><Pencil size={16} /></Btn></Tip>}
+          {p.status !== 'published' && <Tip label="Edit post"><Btn variant="ghost" icon size="sm" aria-label="Edit post" onClick={() => nav(`/publishing/post/${p.id}`, { state: { from: loc.pathname + loc.search } })}><Pencil size={16} /></Btn></Tip>}
           <Menu align="end" trigger={<Btn variant="ghost" icon size="sm" aria-label="More actions"><MoreHorizontal size={16} /></Btn>} items={more} />
         </>}>
         {!p || !account ? <p className="muted">This post no longer exists.</p> : (() => {
@@ -215,7 +233,7 @@ export function PostPreview() {
           const pending = card?.preview?.type === 'post' ? card.preview : undefined
           const perf = perfOf(s, p)
           const queue = p.queue && s.publishing.queues.find(q => q.id === p.queue)
-          const edit = <Btn onClick={() => nav(`/publishing/post/${p.id}`)}><Pencil size={14} />Edit</Btn>
+          const edit = <Btn onClick={() => nav(`/publishing/post/${p.id}`, { state: { from: loc.pathname + loc.search } })}><Pencil size={14} />Edit</Btn>
           const resolve = (decision: Decision) => card && d({ type: 'core/resolve', id: card.id, decision })
           const approveAlone = () => d({ type: 'publishing/bulk', ids: [p.id], op: 'approve' })
 
@@ -302,6 +320,8 @@ export function PostPreview() {
                 ? <Link className="btn primary" to={`/publishing/media?for=${p.id}`}><ImageUp size={14} />Upload it in Media</Link>
                 : <><Btn variant="primary" onClick={approveAlone}><Check size={14} />Approve and schedule</Btn>{edit}</>,
             }
+          } else if (p.status === 'draft' && waitsFor(s, p)) {
+            ask = { title: 'This draft isn’t ready', body: <p>It still needs {waitsFor(s, p)} before it can be scheduled.</p>, acts: edit }
           } else if (p.status === 'draft') {
             ask = {
               title: p.at > now ? 'Schedule this draft?' : 'Its slot has passed',
@@ -369,6 +389,8 @@ export function PostPreview() {
                     queue && { label: 'Queue', value: <Link to="/publishing/queues">{queue.name}</Link> },
                     { label: 'Written by', value: <><Who by={p.author === 'atlas' ? 'atlas' : 'you'} /><span>{p.author === 'atlas' ? 'Atlas' : 'You'}</span></> },
                     { label: 'Approval', value: approval },
+                    { label: 'Assigned to', value: <Menu align="start" trigger={<Btn size="xs" variant="ghost">{p.assignee ? ROSTER[p.assignee].name : 'Nobody'}<ChevronDown size={12} /></Btn>}
+                      items={[{ label: 'Nobody', onSelect: () => d({ type: 'publishing/assign', ids: [p.id] }) }, ...(Object.keys(ROSTER) as Assignee[]).map(k => ({ label: ROSTER[k].name, hint: ROSTER[k].role, onSelect: () => d({ type: 'publishing/assign', ids: [p.id], to: k }) }))]} /> },
                     p.link && { label: 'Link', value: <span className="pd-link"><span className="mono">{shownLink(p.link)}</span>{p.link.utm && <span className="muted t-xs"> → {p.link.url}?{query(p.link)}</span>}</span> },
                     p.firstComment && { label: 'First comment', value: p.firstComment },
                     { label: 'Labels', value: p.labels?.length ? <LabelsEdit p={p} /> : undefined, empty: <LabelsEdit p={p} /> },
