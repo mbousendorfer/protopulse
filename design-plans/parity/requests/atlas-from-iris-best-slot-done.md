@@ -11,3 +11,5 @@ median reach on Tuesdays »), le même chiffre que la heatmap d'Explore.
 (undefined pour Google, Trustpilot ou un jour invalide : Atlas garde son créneau).
 
 **En attendant.** Rien à dégrader côté Iris ; Atlas garde ses créneaux actuels.
+
+**Fait :** https://github.com/mbousendorfer/protopulse/pull/236

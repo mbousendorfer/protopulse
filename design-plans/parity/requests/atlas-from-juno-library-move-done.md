@@ -14,3 +14,5 @@
 carte Licence). Si Juno doit les reprendre, ce sera une demande séparée.
 
 **Pour la suite :** importe la médiathèque depuis `../library/model`, plus depuis `./visuals` ou `./media`.
+
+**Fait :** https://github.com/mbousendorfer/protopulse/pull/236

@@ -16,6 +16,7 @@ import { WINDOW_TOPIC, resolveWindow } from './window'
 import { approved, cardOfPost, forceDecision, sendToClaire, waitsFor } from './approvals'
 import { ROSTER, type Assignee } from '../../data/inbox'
 import { FIRST_COMMENT, FORMATS } from './formats'
+import { approverOf } from '../settings/team'
 import { SORT_TOPIC, UNCATEGORIZED, deleteCategory, moveDrafts, renameCategory, resolveSort } from './drafts'
 import { withFormat } from './formats'
 import { fillQueues } from './queues'
@@ -446,6 +447,7 @@ function bulk(s: State, a: Extract<PublishingAction, { type: 'publishing/bulk' }
       break
     }
     case 'claire':
+      if (approverOf(s).status !== 'active') return s
       for (const p of picked) { const r = toClaire(next, p); next = r.s; handoffs.push(r.hid) }
       label = `${many('sent')} to Claire`
       break
