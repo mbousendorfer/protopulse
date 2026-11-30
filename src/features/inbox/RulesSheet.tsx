@@ -7,7 +7,7 @@ import { actionOf } from '../../app/core'
 import { AUTONOMY_LABEL, NETWORK_LABEL } from '../../data/agents'
 import { ROSTER, withTeam, type Assignee, type ConvType, type Sentiment } from '../../data/inbox'
 import { Btn, Menu, Net, Seg, Sheet, Switch } from '../../ui'
-import { dur, suggestedCount } from './slice'
+import { claireOn, dur, suggestedCount } from './slice'
 import { MIN } from '../../app/time'
 import { matches, thenText, whenText, type InboxRule, type RuleOp } from './rules'
 
@@ -79,7 +79,7 @@ function RuleForm({ rule, labels, onDone }: { rule?: InboxRule; labels: string[]
   const [type, setType] = useState<ConvType | undefined>(rule?.type)
   const [op, setOp] = useState<RuleOp['op']>(rule?.then.op ?? 'label')
   const [label, setLabel] = useState(rule?.then.op === 'label' ? rule.then.value : labels[0] ?? '')
-  const [who, setWho] = useState<Assignee>(rule?.then.op === 'assign' ? rule.then.value : 'claire')
+  const [who, setWho] = useState<Assignee>(rule?.then.op === 'assign' ? rule.then.value : claireOn(s) ? 'claire' : 'sam')
   const [mood, setMood] = useState<Sentiment>(rule?.then.op === 'sentiment' ? rule.then.value : 'negative')
   const [now, setNow] = useState(true)
   const [fresh, setFresh] = useState(false)
@@ -114,7 +114,7 @@ function RuleForm({ rule, labels, onDone }: { rule?: InboxRule; labels: string[]
           : <Menu align="start" trigger={<Btn size="sm" variant="ghost">{label || 'Pick a label'}<ChevronDown size={12} /></Btn>}
               items={[...labels.map(l => ({ label: l, onSelect: () => setLabel(l) })), 'sep', { label: 'New label…', icon: <Plus size={14} />, onSelect: () => { setFresh(true); setLabel('') } }]} />)}
         {op === 'assign' && <Menu align="start" trigger={<Btn size="sm" variant="ghost">{ROSTER[who].name}<ChevronDown size={12} /></Btn>}
-          items={(Object.keys(ROSTER) as Assignee[]).map(k => ({ label: ROSTER[k].name, hint: ROSTER[k].role, onSelect: () => setWho(k) }))} />}
+          items={(Object.keys(ROSTER) as Assignee[]).filter(k => k !== 'claire' || claireOn(s)).map(k => ({ label: ROSTER[k].name, hint: ROSTER[k].role, onSelect: () => setWho(k) }))} />}
         {op === 'sentiment' && <Seg name="ib-rule-mood" size="sm" label="Sentiment" value={mood} onChange={setMood} options={[{ value: 'positive', label: 'Positive' }, { value: 'neutral', label: 'Neutral' }, { value: 'negative', label: 'Negative' }]} />}
       </div>
       {!rule && fits > 0 && <Switch checked={now} onChange={setNow} label={`Also apply it to the ${fits} conversation${fits > 1 ? 's' : ''} that match now`} />}
