@@ -44,7 +44,8 @@ export type State = {
 }
 
 // 4: the first run is rebuilt on Agorapulse's and Archie's real screens; old setups can't resume.
-export const STATE_VERSION = 4
+// 5: one list of published posts (Insights' duplicate list moved into Publishing); old saves lack those posts.
+export const STATE_VERSION = 5
 
 export type Preset = 'calm' | 'busy' | 'competitor' | 'trust'
 

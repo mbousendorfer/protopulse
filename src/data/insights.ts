@@ -156,29 +156,6 @@ export const dayLabels = (n: number) => Array.from({ length: n }, (_, i) => {
   return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
 })
 
-export type PostRow = { id: string; network: Network; date: number; title: string; reach: number; er: number; clicks: number; pillar: string; author: 'Atlas' | 'Sam' }
-
-export const POSTS: PostRow[] = [
-  { id: 'p-storm', network: 'instagram', date: T(18, 0, -1), title: 'Storm Jacket: 4 hours in the rain, carousel', reach: 38400, er: 6.4, clicks: 920, pillar: 'Gear that lasts', author: 'Atlas' },
-  { id: 'p-tt4', network: 'tiktok', date: T(18, 30, -1), title: 'Ridge 28L: what fits for a weekend', reach: 1700, er: 1.9, clicks: 12, pillar: 'Gear that lasts', author: 'Atlas' },
-  { id: 'p-hose', network: 'instagram', date: T(18, 30, -1), title: 'Storm Jacket vs. a garden hose, reel', reach: 52100, er: 4.1, clicks: 640, pillar: 'Gear that lasts', author: 'Atlas' },
-  { id: 'p-tt3', network: 'tiktok', date: T(18, 0, -3), title: 'Lac Blanc at sunrise', reach: 1900, er: 2.0, clicks: 18, pillar: 'Trail stories', author: 'Atlas' },
-  { id: 'p-li-repair', network: 'linkedin', date: T(8, 30, -4), title: 'Our repair programme: 1,200 bags fixed', reach: 21800, er: 5.2, clicks: 1140, pillar: 'Repair & care', author: 'Sam' },
-  { id: 'p-tt2', network: 'tiktok', date: T(12, 30, -4), title: 'Packing for Trail Week', reach: 2100, er: 2.2, clicks: 21, pillar: 'Trail stories', author: 'Atlas' },
-  { id: 'p-fb-weekend', network: 'facebook', date: T(19, 0, -4), title: 'Your best Fernway photos from the weekend', reach: 9800, er: 2.1, clicks: 160, pillar: 'Community', author: 'Atlas' },
-  { id: 'p-tt1', network: 'tiktok', date: T(18, 0, -5), title: 'Trail Week starts Monday', reach: 1650, er: 1.7, clicks: 9, pillar: 'Trail stories', author: 'Atlas' },
-  { id: 'p-knots', network: 'instagram', date: T(18, 0, -13), title: '5 knots every hiker should know, carousel', reach: 41200, er: 5.1, clicks: 380, pillar: 'Trail stories', author: 'Atlas' },
-  { id: 'p-drop', network: 'tiktok', date: T(18, 30, -34), title: 'Bottle drop test from 3 metres', reach: 210000, er: 6.8, clicks: 2400, pillar: 'Gear that lasts', author: 'Atlas' },
-  { id: 'p-yt-back', network: 'youtube', date: T(12, 0, -6), title: 'Short: adjust the Ridge back system in 30 s', reach: 7400, er: 2.9, clicks: 210, pillar: 'Repair & care', author: 'Atlas' },
-  { id: 'p-x-tw', network: 'x', date: T(12, 0, -2), title: 'Trail Week is live: join the challenge', reach: 3100, er: 0.8, clicks: 44, pillar: 'Trail stories', author: 'Atlas' },
-  { id: 'p-ig-ugc', network: 'instagram', date: T(10, 0, -9), title: '@julien_trail’s Tour du Mont Blanc in 8 photos', reach: 29800, er: 4.7, clicks: 210, pillar: 'Community', author: 'Sam' },
-  { id: 'p-li-team', network: 'linkedin', date: T(9, 0, -11), title: 'Why we close the office for Trail Week', reach: 12400, er: 3.6, clicks: 380, pillar: 'Trail stories', author: 'Sam' },
-  { id: 'p-fb-sale', network: 'facebook', date: T(16, 0, -12), title: 'Weekend sale reminder: 15% off bottles', reach: 11200, er: 1.2, clicks: 690, pillar: 'Gear that lasts', author: 'Atlas' },
-  { id: 'p-ig-clean', network: 'instagram', date: T(11, 0, -16), title: 'Cleaning your jacket the right way', reach: 24600, er: 3.4, clicks: 290, pillar: 'Repair & care', author: 'Atlas' },
-  { id: 'p-tt-old', network: 'tiktok', date: T(18, 0, -20), title: 'Gorpcore but make it functional', reach: 11300, er: 4.0, clicks: 140, pillar: 'Gear that lasts', author: 'Atlas' },
-  { id: 'p-yt-review', network: 'youtube', date: T(17, 0, -25), title: 'Summit Bottle: one year later', reach: 9100, er: 3.2, clicks: 320, pillar: 'Gear that lasts', author: 'Sam' },
-]
-
 export const PILLAR_PERF = [
   { pillar: 'Gear that lasts', share: 41, er: 3.9, saves: 2.6 },
   { pillar: 'Trail stories', share: 32, er: 3.1, saves: 2.2 },
