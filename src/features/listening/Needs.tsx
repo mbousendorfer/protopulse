@@ -73,8 +73,11 @@ export default function NeedsYou() {
     setParams(next, { replace: true }); setPage(PAGE)
   }
 
-  // Bulk: the mentions that need a reply, the volume case.
-  const mentions = on('mentions') && show === 'needs' ? needs.mentions : []
+  // Bulk: the mentions that need a reply, the volume case. Under « Everything » they are one batch row (the Desk's
+  // lot), so the queue stays readable at any volume and the bulk reply never acts on rows you haven't seen.
+  const allMentions = on('mentions') && show === 'needs' ? needs.mentions : []
+  const batched = kind === 'all' && allMentions.length > 1
+  const mentions = batched ? [] : allMentions
   const ids = useMemo(() => mentions.map(m => m.id), [mentions.map(m => m.id).join()]) // eslint-disable-line react-hooks/exhaustive-deps
   const sel = useSelection(ids, `${show}-${kind}`)
   const trends = on('trends') && show === 'needs' ? needs.trends : []
@@ -86,6 +89,7 @@ export default function NeedsYou() {
   const creator = creatorsOf(s).find(c => c.handle === params.get('c'))
   const rows: ReactNode[] = show === 'needs' ? [
     ...(on('urgent') ? needs.urgent.filter(h => h !== top).map(h => <UrgentRow key={h.id} h={h} />) : []),
+    ...(batched ? [<MentionsBatch key="mentions" ms={allMentions} onOpen={() => set({ kind: 'mentions' })} />] : []),
     ...(on('events') ? needs.events.filter(e => e !== top).map(e => <EventNeedRow key={e.id} e={e} onUndo={setUndo} />) : []),
     ...(on('creators') ? needs.creators.map(c => <CreatorRow key={c.handle} c={c} onUndo={setUndo} />) : []),
     ...trends.map(t => <TrendRow key={t.id} t={t} onUndo={setUndo} />),
@@ -215,6 +219,24 @@ function UrgentRow({ h }: { h: ReturnType<typeof listeningNeeds>['urgent'][numbe
       line={<><Status label="Urgent" tone="alert" /><span className="sl-gist">{gist(h.why)}</span>
         <MoreInfo label="Why?" title="Why Echo stopped here"><p>{h.why}</p>{h.context && <p className="muted">{h.context}</p>}</MoreInfo></>}
       acts={<CardActs h={h} />} />
+  )
+}
+
+/** Every mention waiting for a reply, as one row: who, how many, the one bulk verb, and the way in to read them first. */
+function MentionsBatch({ ms, onOpen }: { ms: ReturnType<typeof listeningNeeds>['mentions']; onOpen: () => void }) {
+  const { s, d } = useStore()
+  const now = useNow()
+  const risk = ms.filter(m => m.risk).length
+  const negative = ms.filter(m => sentimentOf(s, m) === 'negative').length
+  const who = [...new Set(ms.map(m => m.author))].slice(0, 3).join(', ')
+  return (
+    <DecisionRow lead={<span className="sl-lead-icon" aria-hidden><MessageSquareReply size={14} /></span>}
+      title={`${ms.length} mentions waiting for a reply`}
+      line={<>{risk > 0 && <Pill tone="alert">{risk} at risk</Pill>}{negative > 0 && <Pill tone="caution">{negative} negative</Pill>}<span className="sl-gist">{who}{ms.length > 3 ? ` and ${ms.length - 3} more` : ''}</span><span>newest {ago(ms[0].at, now)}</span></>}
+      acts={<>
+        <Btn size="sm" onClick={() => d({ type: 'listening/mentions', ids: ms.map(m => m.id), op: 'nova' })}><Mark agent="nova" />Ask Nova to reply to {ms.length}</Btn>
+        <Btn size="sm" variant="ghost" onClick={onOpen}>Read them</Btn>
+      </>} />
   )
 }
 
