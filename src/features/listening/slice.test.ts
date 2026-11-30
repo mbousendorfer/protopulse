@@ -677,3 +677,32 @@ describe('Echo · alert sensitivity', () => {
     expect(alertValue(s, pos).ms.every(m => sentimentOf(s, m) === 'positive')).toBe(true)
   })
 })
+
+describe('Echo · likes and reposts on X', () => {
+  const lv = (s: State, l: 'suggest' | 'draft' | 'act') => reducer(s, { type: 'core/autonomy', agent: 'echo', action: 'echo-like', level: l })
+  const beat = (s: State) => reducer(s, { type: 'core/heartbeat' })
+
+  it('Act likes the positive X mentions with an Undo; Draft asks once; Suggest leaves them', async () => {
+    const { likeable } = await import('./slice')
+    const n = likeable(s0()).length
+    expect(n).toBeGreaterThan(0)
+    let s = beat(lv(s0(), 'act'))
+    expect(likeable(s)).toHaveLength(0)
+    s = reducer(s, { type: 'core/undo', id: s.log.find(l => l.likedIds)!.id })
+    expect(likeable(s)).toHaveLength(n)
+    s = beat(lv(s0(), 'draft'))
+    const card = s.handoffs.find(h => h.ref === 'like-batch')!
+    expect(card.title).toBe(`Like ${n} positive mention${n > 1 ? 's' : ''} on X?`)
+    s = reducer(s, { type: 'core/resolve', id: card.id, decision: { kind: 'approve' } })
+    expect(likeable(s)).toHaveLength(0)
+    expect(beat(lv(s0(), 'suggest')).listening.liked).toEqual({})
+  })
+
+  it('a repost waits on the Desk and is logged once approved', () => {
+    let s = reducer(s0(), { type: 'listening/repost', id: 'm3' })
+    const h = s.handoffs.find(x => x.ref === 'repost:m3')!
+    expect(h.context).toMatch(/no Undo/)
+    s = reducer(s, { type: 'core/resolve', id: h.id, decision: { kind: 'approve' } })
+    expect(s.listening.reposted?.m3).toBe(true)
+  })
+})

@@ -40,3 +40,5 @@
 - 30/11 · L2 sensibilité · carte « Sensitivity » sous le tableau d'alertes, dans l'onglet d'Echo · un champ dans le formulaire partagé · `AlertsTable` est dans le dossier d'Iris ; la carte réécrit le seuil par `listening/alertSave`.
 - 30/11 · L2 sensibilité · pas de sensibilité pour la presse ni les % · un « habituel » inventé · un article de presse est une nouvelle en soi ; une croissance en % se règle déjà en %.
 - 30/11 · L2 seed · règle la1 de 15 à 24 négatives/h (large) · garder 15 · 3× la base, la même barre que le garde-fou de spike.
+- 30/11 · V9 likes · nouvelle action `echo-like`, Act par défaut, aimées à la vérification de la minute · cran de `echo-file` · un like est public mais sans risque ; le repost, lui, reste une carte que Sam valide (pas d'Undo une fois publié).
+- 30/11 · V9 likes · Draft refusé = Echo cesse de demander (`skipLike`) · redemander à chaque minute · un refus sur le Desk doit tenir.
