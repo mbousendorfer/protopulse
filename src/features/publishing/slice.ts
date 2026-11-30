@@ -13,6 +13,7 @@ import { libraryOf, licencesToRaise, pickVisual, tagsFor } from '../library/mode
 import { RETRY_OPTIONS, failureCardOf, retried, type Retry } from './failures'
 import { PAUSE_TOPIC, fitCap, overCap, pauseAll, pauseFor, resumeAll } from './guards'
 import { WINDOW_TOPIC, resolveWindow } from './window'
+import { RESULT_TOPIC, TEST_TOPIC, proposeTest, resolveResult, startTest } from './tests'
 import { approved, cantPublishNow, cardOfPost, forceDecision, sendToClaire, waitsFor } from './approvals'
 import { ROSTER, type Assignee } from '../../data/inbox'
 import { FIRST_COMMENT, FORMATS } from './formats'
@@ -86,6 +87,7 @@ export type PublishingAction =
   | { type: 'publishing/retry'; id: string; mode: Retry }
   | { type: 'publishing/resume'; ids: string[] }
   | { type: 'publishing/pauseAll' }
+  | { type: 'publishing/tryTwo' }
   | { type: 'publishing/resumeAll' }
   | { type: 'publishing/firstComment'; id: string; text: string }
   | { type: 'publishing/comment'; id: string; text: string }
@@ -393,6 +395,8 @@ export function reducePublishing(s: State, a: PublishingAction): State {
     }
     case 'publishing/resume':
       return resumeAll(s, 'You resumed it', a.ids)
+    case 'publishing/tryTwo':
+      return proposeTest(s)
     case 'publishing/pauseAll': case 'publishing/resumeAll': {
       // One brake for everything ahead; one Undo bar, like the bulk actions.
       const pausing = a.type === 'publishing/pauseAll'
@@ -619,6 +623,8 @@ function resolveCard(s: State, h: Handoff, d: Decision): State {
     const ids = new Set(onQuietDays(s).filter(p => !note || startOfDay(p.at) === note.day).map(p => p.id))
     return setPosts(s, s.publishing.posts.map(p => (ids.has(p.id) ? avoidQuiet(s.publishing.notes, p) : p)))
   }
+  if (h.topic === TEST_TOPIC) return ok ? startTest(s, h) : s
+  if (h.topic === RESULT_TOPIC) return d.kind === 'option' ? resolveResult(s, d.index) : s
   if (h.topic === WINDOW_TOPIC) return d.kind === 'option' ? resolveWindow(s, h, d.index) : s
   if (h.topic === SORT_TOPIC) return d.kind === 'option' || ok ? resolveSort(s, h, ok || (d.kind === 'option' && d.index === 0)) : s
   if (h.topic === PAUSE_TOPIC) return d.kind === 'option' && d.index === 1 ? resumeAll(s, 'You resumed them from the Desk') : s

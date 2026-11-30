@@ -73,6 +73,8 @@ export const AGENTS: Agent[] = [
         says: says('Atlas tells you a post failed and why. You fix it.', 'Atlas prepares the fix and asks before retrying.', 'Atlas retries with the fix on its own and tells you. Fixes that need you, like a reconnection, still come to you.') },
       { id: 'atlas-sort', perWeek: 3, example: 'Two new drafts for Trail Week', label: 'File drafts into categories', risk: 'safe', autonomy: 'act', reviewed: 12, approvedUnchanged: 92,
         says: says('Atlas shows where each new draft would go. You move it.', 'Atlas proposes where to file new drafts, in one card.', 'Atlas files new drafts by campaign or pillar on its own.') },
+      { id: 'atlas-test', perWeek: 1, example: 'Do Instagram reels that open with a question get more saves?', label: 'Try two versions of a post', risk: 'risky', autonomy: 'draft',
+        says: says('Atlas tells you what it would like to try.', 'Atlas writes both versions and asks before scheduling them.', 'Atlas schedules both versions on its own and tells you. Making the winner a rule is always your call.') },
       { id: 'atlas-competitor', perWeek: 1, example: 'Peakline cuts its prices and a reply is tempting', label: 'Publish anything that mentions a competitor', risk: 'destructive', autonomy: 'suggest', locked: true,
         lockReason: 'Naming a competitor in public is always your call.',
         says: says('Atlas drafts it as a suggestion only. You publish it yourself.', '', '') },

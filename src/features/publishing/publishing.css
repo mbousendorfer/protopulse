@@ -723,3 +723,6 @@ button.dq-name { padding: 0; border: 0; background: none; font: inherit; font-we
 .topic-row .grow { flex: 1 1 260px; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .topic-name { display: flex; align-items: center; gap: var(--s2); }
 .q-reserve { padding: 0 var(--s4); }
+
+/* Two versions of a post, on the Desk card */
+.pair-rows { list-style: none; margin: var(--s2) 0 0; padding: 0; display: grid; gap: var(--s3); }
