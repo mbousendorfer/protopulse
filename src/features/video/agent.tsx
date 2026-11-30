@@ -109,6 +109,7 @@ const juno: AgentModule = {
     { event: 'ev-video-more', to: '/video?source=repair', label: '4 more moments: “Send all” hits the 5-a-week quota' },
     { event: 'ev-video-recut', to: '/video', label: 'A published clip did worse than usual: Juno recuts it, product first' },
     { event: 'ev-video-trial', to: '/', label: 'Hook trial results: the winner, then a Playbook rule after 3 wins' },
+    { event: 'ev-library-video', to: '/publishing/media', label: 'Claire drops a 1.4 GB MOV in Media: Juno converts, compresses and cuts it' },
     { event: 'ev-library-shoot', to: '/publishing/media', label: 'Claire uploads 4 shoot photos: Juno describes them and files them in Trail Week' },
   ],
 }
