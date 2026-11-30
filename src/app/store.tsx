@@ -8,7 +8,7 @@ import { hasDue } from '../features/onboarding/day1'
 
 const KEY = 'protopulse:state'
 
-const SLICES = ['inbox', 'publishing', 'insights', 'listening', 'strategy', 'playbook', 'chats', 'video', 'setup'] as const
+const SLICES = ['inbox', 'publishing', 'insights', 'listening', 'strategy', 'playbook', 'chats', 'video', 'setup', 'admin'] as const
 
 /** Saved state merged over a fresh one, slice by slice, so fields added since the save get their defaults. */
 export function mergeSaved(raw: string | null, fresh: State): State {

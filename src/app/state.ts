@@ -14,6 +14,7 @@ import { initialPlaybook, type PlaybookState } from '../features/playbook/slice'
 import { initialChats, type ChatsState } from '../features/chats/slice'
 import { initialVideo, type VideoState } from '../features/video/slice'
 import { initialSetup, type Setup } from '../features/onboarding/model'
+import { initialAdmin, type AdminState } from '../features/settings/slice'
 
 export type Engine = { live: boolean; cadence: number; nextAt: number; cursor: number }
 
@@ -41,6 +42,8 @@ export type State = {
   playbook: PlaybookState
   chats: ChatsState
   video: VideoState
+  /** Workspace settings: you, the bell, connected profiles (Admin). */
+  admin: AdminState
 }
 
 // 4: the first run is rebuilt on Agorapulse's and Archie's real screens; old setups can't resume.
@@ -72,5 +75,6 @@ export function initialState(): State {
     playbook: initialPlaybook(),
     chats: initialChats(),
     video: initialVideo(),
+    admin: initialAdmin(),
   }
 }
