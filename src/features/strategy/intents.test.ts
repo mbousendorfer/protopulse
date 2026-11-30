@@ -41,3 +41,14 @@ test('“Who are our advocates?” is Sage’s, with the Advocates tab’s numbe
   const a = intentDef('advocates')!.chat({ kind: 'advocates' } as never, { s } as never)
   expect(a.replies[0].text).toContain(`${s.strategy.advocates.length} advocates`)
 })
+
+test('“Send Trail Week to our advocates” makes Sage prepare the kit, from Chat too', () => {
+  expect(kind('Send Trail Week to our advocates')).toBe('kit')
+  expect(kind('Prepare an advocacy campaign about the repair programme')).toBe('kit')
+  expect(kind('Who are our advocates?')).toBe('advocates')
+  const s = initialState()
+  const i = parse('Send Trail Week to our advocates').intent
+  const a = intentDef('kit')!.chat(i as never, { s } as never)
+  const after = a.effects.reduce((x, f) => f(x), s)
+  expect(after.strategy.kits.find(k => k.campaignId === 'trail-week')?.status).toBe('draft')
+})

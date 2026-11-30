@@ -5,6 +5,7 @@ import { HBars, LineChart } from '../../ui/charts'
 import { campaignStatus, campaignsDue, closeCampaigns, findCampaign, onResolveStrategy, onUndoStrategy, pillarProposal, pillarStatus } from './slice'
 import { SCRIPT } from './script'
 import { leaderboard, participation } from '../../data/advocacy'
+import { addKit, audienceLine, audienceOf, buildKit, listNames } from '../advocacy/campaigns'
 import type { State } from '../../app/state'
 
 declare module '../../data/command' {
@@ -14,6 +15,7 @@ declare module '../../data/command' {
     pillars: { pillar?: string }
     pillarChange: { pillar: string; more: boolean }
     advocates: { list?: string }
+    kit: { about: string; campaignId?: string }
   }
 }
 
@@ -142,6 +144,34 @@ const advocates = defineIntent({
   },
 })
 
+/** “Send Trail Week to our advocates”, “An advocacy campaign about the repair programme”: Sage prepares the kit. */
+const kit = defineIntent({
+  kind: 'kit', owner: 'sage', order: 43,
+  parse: (t, { raw }) => {
+    if (!/advocacy (campaign|kit)|(to|with) (our |the )?advocates|ambassadors? campaign/.test(t)) return
+    const live = /trail week|repair friday|gift guide/.exec(t)?.[0]
+    const about = raw.replace(/^\s*(sage[,:]?\s*)?/i, '').replace(/^(prepare|send|make|create|start|run)\s+(an?\s+)?/i, '').replace(/advocacy (campaign|kit)\s*(about|for|on)?\s*/i, '').replace(/\s*(to|with) (our |the )?advocates\.?$/i, '').trim()
+    return { kind: 'kit', about: live ? live.replace(/\b\w/g, c => c.toUpperCase()) : about || 'Our latest news' }
+  },
+  bar: (i, { s, d, go }) => {
+    const c = s.strategy.campaigns.find(x => x.status === 'live' && x.name.toLowerCase() === i.about.toLowerCase())
+    const k = buildKit(s, { about: c ? c.messages[0] ?? c.name : i.about, campaignId: c?.id })
+    return {
+      text: `I’ll prepare “${k.name}” for ${listNames(s, k)}: ${audienceLine(audienceOf(s, k))}, ${k.copies.length} suggested copies. It waits for your approval, and the emails leave 10 minutes after it.`,
+      sources: ['Strategy › Advocates', 'Guardrail: 1 advocacy email per advocate a week'],
+      ctas: [{ label: 'Prepare it', primary: true, run: () => { d({ type: 'strategy/adv/prepare', input: { about: k.about, campaignId: c?.id } }); go('/strategy') } }],
+    }
+  },
+  chat: (i, { s }) => {
+    const c = s.strategy.campaigns.find(x => x.status === 'live' && x.name.toLowerCase() === i.about.toLowerCase())
+    const k = buildKit(s, { about: c ? c.messages[0] ?? c.name : i.about, campaignId: c?.id })
+    return {
+      replies: [{ from: 'sage', text: `Prepared “${k.name}” for ${listNames(s, k)}: ${audienceLine(audienceOf(s, k))}. It’s in Strategy › Campaigns, waiting for your approval.`, card: { type: 'list', items: [{ title: k.name, agent: 'sage', meta: 'Advocacy campaign · draft', link: '/strategy' }] } }],
+      effects: [st => addKit(st, { ...k }, { asked: true })],
+    }
+  },
+})
+
 const sage: AgentModule = {
   needs: strategyNeedsCount,
   id: 'sage',
@@ -150,9 +180,9 @@ const sage: AgentModule = {
   onUndo: onUndoStrategy,
   due: campaignsDue,
   tick: closeCampaigns,
-  intents: [campaign, campaignStatusIntent, pillars, pillarChange, advocates],
+  intents: [campaign, campaignStatusIntent, pillars, pillarChange, advocates, kit],
   testerStats: ev => [['Advocacy changes', ev.filter(e => e.kind === 'advocacy/edit').length]],
   // Moderator › Hard to see: what a tester rarely stumbles on (⇧D).
-  triggers: [{ event: 'ev-trajectory', to: '/strategy/campaigns/trail-week' }, { event: 'ev-campaign-end', to: '/strategy/campaigns/trail-week' }, { event: 'ev-moment', to: '/' }, { event: 'ev-adv-confirm', to: '/strategy/advocates/lists' }],
+  triggers: [{ event: 'ev-trajectory', to: '/strategy/campaigns/trail-week' }, { event: 'ev-campaign-end', to: '/strategy/campaigns/trail-week' }, { event: 'ev-moment', to: '/' }, { event: 'ev-adv-confirm', to: '/strategy/advocates/lists' }, { event: 'ev-adv-ready', to: '/strategy' }],
 }
 export default sage
