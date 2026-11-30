@@ -188,7 +188,7 @@ function IdeaCard({ i, current, now, settled }: { i: Idea; current: boolean; now
       <div className="idea-body">
         <h3 className="idea-angle"><Link to={`/publishing/ideas/${i.id}`} aria-current={current || undefined}>{i.title}</Link></h3>
         <Proof i={i} />
-        <p className="idea-meta">{f.soon && <Pill tone="caution">{f.label}</Pill>}<span>{i.pillar}{when && ` · ${when}`}</span></p>
+        <p className="idea-meta">{f.soon && <Pill tone="caution">{f.label}</Pill>}<span>{i.sources[0]?.agent === 'juno' && 'From Juno · Media · '}{i.pillar}{when && ` · ${when}`}</span></p>
       </div>
       <Acts i={i} settled={settled} />
       <RuleProposal i={i} />
