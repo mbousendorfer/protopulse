@@ -28,7 +28,7 @@ au 30/11/2026. Valeur = poids pour le test (3 = un SMM d'Agorapulse le cherche d
 | 9 | SLA | Cibles par type, carte Desk avant dépassement, `responseStats` | Done `slice.ts:714-798` | — | 3 | — | done |
 | 10 | Conversation | **Show history** de l'item | Missing (journal global seul) | Onglet History : Nova, règle, Echo, Sam, coéquipier ; carte Desk ouverte ; Undo des lignes encore annulables | 3 | S | done |
 | 11 | Filtres | **Hidden by / Removed by / Marked as spam** | Missing (`note` texte) | Filtre « Hidden by Nova / an Inbox rule / you », « Marked as spam », « Deleted » ; statut « Spam · Nova » ; ⌘K « what did Nova hide today » | 3 | S | done |
-| 12 | Modération | **Assign with a note** | Missing | Nova écrit la note de passation en assignant (Act) | 3 | S | todo |
+| 12 | Modération | **Assign with a note** | Missing | Nova écrit la note de passation (commande ouverte, relances, humeur, brouillon prêt, sinon ses mots) quand elle, une règle ou Sam assigne ; Sam la réécrit | 3 | S | done |
 | 13 | Rules | Conditions **contains a link, contains an email, only emojis, only mentions, word count, language, post is labelled** | Missing | Conditions + seed qui les déclenche ; Nova propose « scam DMs with links » au premier cas (Suggest) | 3 | M | todo |
 | 14 | Vues | Preset **To approve** + filtre **Approval workflow** | Partial (`Page.tsx:42` « With the team ») | Vue « Waiting on Claire » ; Nova relance Claire avant le SLA (Act) | 3 | S | todo |
 | 15 | Rules | **Templates** (swear words, only mentions, only emojis, scam DMs) | Missing | Modèles préremplis à la création (Suggest) | 2 | S | todo |

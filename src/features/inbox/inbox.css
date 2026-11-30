@@ -322,3 +322,8 @@
 .ib-history li.undone .grow { text-decoration: line-through; text-decoration-color: var(--ink-3); }
 .ib-history-rule { display: inline-grid; place-items: center; flex: 0 0 24px; height: 24px; border-radius: 50%; background: var(--sunk); color: var(--ink-2); }
 .ib-history-empty { padding: 0 var(--s4) var(--s4); }
+
+/* Assign with a note: Nova's handoff note to the teammate, under the tools */
+.ib-assign-note { display: flex; align-items: flex-start; gap: var(--s2); margin: 0 var(--s4) var(--s2); padding: var(--s2) var(--s3); border: 1px solid var(--line); border-radius: var(--r-ctl); font-size: var(--t-sm); line-height: 1.45; }
+.ib-assign-note .grow { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.ib-assign-note b { font-weight: 600; }
