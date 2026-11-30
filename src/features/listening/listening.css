@@ -188,3 +188,11 @@
   .ls-feature-head { flex-wrap: wrap; }
 }
 .sl-trends { margin: 0 0 var(--s3); flex-wrap: wrap; }
+
+/* Your searches (Mentions): a competitor card's frame, as a button that opens the search. */
+.ls-search-card { text-align: left; font: inherit; cursor: pointer; }
+.ls-search-read { display: flex; gap: var(--s2); align-items: flex-start; font-size: var(--t-sm); }
+.ls-search-card .ls-comp-nums .num { font-size: var(--t-lg); font-weight: 600; }
+.ls-search-card .ls-comp-head, .ls-search-card .ls-comp-head .grow, .ls-search-card .ls-comp-nums { display: flex; }
+.ls-search-card .ls-comp-nums { display: grid; width: 100%; }
+.ls-search-card .ls-comp-nums > span { display: flex; flex-direction: column; gap: 6px; min-width: 0; }

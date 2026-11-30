@@ -8,7 +8,7 @@ import type { Sentiment } from '../../data/listening'
 import { ago } from '../../app/time'
 import { counterDraft, learn, listeningDue, onResolveListening, onUndoListening, tickListening } from './slice'
 import { gist } from '../../ui/gist'
-import { listeningNeedsCount, competitorName, openEvents, strongestEvent, netLabel, networkRead, networkRows, creatorsOf, suggestedCompetitors, alertSubjects, relearned, ruleTextFor, moodCount, pct, recent, sentimentOf, topComplaints, WEEK } from './model'
+import { listeningNeedsCount, competitorName, openEvents, strongestEvent, netLabel, networkRead, networkRows, creatorsOf, suggestedCompetitors, yourSearches, alertSubjects, relearned, ruleTextFor, moodCount, pct, recent, sentimentOf, topComplaints, WEEK } from './model'
 import { SCRIPT } from './script'
 
 declare module '../../data/command' {
@@ -19,6 +19,7 @@ declare module '../../data/command' {
     benchmark: { network: Network; rival?: string }
     sentimentWord: { word: string; sentiment: Sentiment }
     suggestCompetitors: object
+    searches: object
   }
 }
 
@@ -88,6 +89,22 @@ const benchmark = defineIntent({
     const r = networkRead(s, i.network, i.rival)
     const rows = networkRows(s, i.network)
     return { replies: [{ from: 'echo', text: r.text, card: { type: 'list', items: rows.map(x => ({ title: `${x.rank}. ${x.name}`, agent: 'echo' as const, meta: `${x.er}% engagement · ${x.perWeek} posts a week · ${(x.followers / 1000).toFixed(0)}k followers`, link: `/listening/competitors?net=${i.network}` })) } }], effects: [] }
+  },
+})
+
+/** « How are my searches doing? »: the same cards and order as Mentions › Your searches. */
+function searchesAnswer(s: Parameters<typeof yourSearches>[0]) {
+  const list = yourSearches(s)
+  const moving = list.filter(r => r.st.delta !== undefined)
+  return { list, text: moving.length ? `${moving.length} of your ${list.length} searches ${moving.length > 1 ? 'move' : 'moves'}: ${moving.map(r => `${r.x.name}, ${r.st.read![0].toLowerCase()}${r.st.read!.slice(1)}`).join(' ')}` : `All ${list.length} searches are calm this week. Biggest: ${list[0]?.x.name} (${list[0]?.st.volume.toLocaleString('en-GB')} mentions, sentiment ${list[0]?.st.score ?? '–'}).` }
+}
+const searches = defineIntent({
+  kind: 'searches', owner: 'echo', order: 97,
+  parse: t => (/\b(my |our )?searches\b/.test(t) && !/manage|new search|create/.test(t) ? { kind: 'searches' } : undefined),
+  bar: (_i, { s, go }) => ({ text: searchesAnswer(s).text, sources: ['Listening › Mentions › Your searches · last 7 days'], ctas: [{ label: 'Open your searches', primary: true, run: () => go('/listening/mentions') }] }),
+  chat: (_i, { s }) => {
+    const { list, text } = searchesAnswer(s)
+    return { replies: [{ from: 'echo', text, card: { type: 'list', items: list.slice(0, 5).map(r => ({ title: r.x.name, agent: 'echo' as const, meta: `${r.st.volume.toLocaleString('en-GB')} mentions · sentiment ${r.st.score ?? '–'}${r.st.read ? ` · ${r.st.read}` : ''}`, link: `/listening/mentions?search=${r.x.id}` })) } }], effects: [] }
   },
 })
 
@@ -184,7 +201,7 @@ const echo: AgentModule = {
   onUndo: onUndoListening,
   due: listeningDue,
   tick: tickListening,
-  intents: [sentimentWord, mentions, creators, benchmark, suggestCompetitors, competitor],
+  intents: [sentimentWord, mentions, creators, searches, benchmark, suggestCompetitors, competitor],
   profileTabs: [{ id: 'alerts', label: 'Alerts', count: s => s.listening.alerts.filter(x => x.on).length, render: () => <Alerts /> }],
   presets: { competitor: { keep: ['h-peakline'], fire: ['ev-trailkind', 'ev-norro', 'ev-basecamp'] } },
   // Moderator › Hard to see: what a tester rarely stumbles on (⇧D).
