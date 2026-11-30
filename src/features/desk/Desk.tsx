@@ -1,6 +1,6 @@
 import { Fragment, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { ArrowRight, Check, ChevronDown, Focus as FocusIcon } from 'lucide-react'
+import { Check, ChevronDown, Focus as FocusIcon } from 'lucide-react'
 import type { AgentId, Decision, DoneItem, Handoff } from '../../app/types'
 import { useNow, useStore } from '../../app/store'
 import { hhmm } from '../../app/time'
@@ -121,7 +121,6 @@ export default function Desk() {
   const nowT = useNow(60000)
   const idx = keys.indexOf(selected ?? '')
   const position = idx >= 0 ? `${idx + 1} of ${keys.length}` : undefined
-  const next = rows[idx + 1]
 
   return (
     <div className="page today">
@@ -179,14 +178,8 @@ export default function Desk() {
 
         <section className="day-pane card" aria-live="polite">
           {doneSel ? <DoneView x={doneSel} onNext={idx < keys.length - 1 ? () => move(1) : undefined} />
-            : current?.b ? <>
-                <BatchDetail b={current.b} onBulk={() => setSelected(null)} onDiscuss={setThread} />
-                <NextLink e={next} onPick={setSelected} />
-              </>
-            : current?.h ? <>
-                <Detail key={current.h.id} h={current.h} position={position} onDiscuss={setThread} onSettled={() => setSelected(null)} />
-                <NextLink e={next} onPick={setSelected} />
-              </>
+            : current?.b ? <BatchDetail b={current.b} onBulk={() => setSelected(null)} onDiscuss={setThread} />
+            : current?.h ? <Detail key={current.h.id} h={current.h} position={position} onDiscuss={setThread} onSettled={() => setSelected(null)} />
             : show === 'need' && agent === 'all' ? <AllClear />
             : <p className="day-empty faint">Nothing to show.</p>}
         </section>
@@ -278,16 +271,6 @@ function Tile({ e, active, onClick, select }: { e: Entry; active: boolean; onCli
         <span className="day-title">{h.title}</span>
       </button>
     </li>
-  )
-}
-
-/** One quiet line to move on, instead of a second list. */
-function NextLink({ e, onPick }: { e?: Entry; onPick: (key: string) => void }) {
-  if (!e) return null
-  return (
-    <button className="next-link" onClick={() => onPick(e.key)}>
-      <span className="faint">Next</span><span className="ellipsis">{e.b?.title ?? e.h!.title}</span><ArrowRight size={14} aria-hidden />
-    </button>
   )
 }
 
