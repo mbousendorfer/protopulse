@@ -121,6 +121,8 @@ export type Kit = {
   why: string
   /** Sage's campaign it belongs to, if any. */
   campaignId?: string
+  /** Agorapulse's « Post » content: an Atlas post shared as is. The emails leave when it's published. */
+  postId?: string
   /** When the emails leave (start + the 10-minute Undo window), and when they left. */
   sendAt?: number; sent?: number
   recipients: Recipient[]

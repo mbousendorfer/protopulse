@@ -89,6 +89,7 @@ export function KitView() {
   if (!k) return <Empty title="This advocacy campaign is gone" body="It may have been deleted. Undo is in the journal for 10 minutes." action={<Link to="/strategy" className="btn sm">Back to Campaigns</Link>} />
   const a = audienceOf(s, k)
   const linked = k.campaignId ? s.strategy.campaigns.find(c => c.id === k.campaignId) : undefined
+  const post = k.postId ? s.publishing.posts.find(p => p.id === k.postId) : undefined
   const people = (ids: string[]) => s.strategy.advocates.filter(x => ids.includes(x.id))
   const to = k.sent ? people(k.recipients.map(r => r.id)) : people(a.to)
   return (
@@ -105,7 +106,7 @@ export function KitView() {
         </span>}
       </div>
       <p className="row tight"><Mark agent="sage" /><span>{k.why}{k.status === 'draft' ? ' Emails go out 10 minutes after you approve; you can take it back until then.' : ''}</span></p>
-      {k.status === 'active' && !k.sent && <p className="row tight"><Pill tone="caution">Sending in {minutesLeft(k, now)} min</Pill><span className="muted">Undo it from the journal until then. Once the emails leave, it can’t be taken back.</span></p>}
+      {k.status === 'active' && !k.sent && <p className="row tight"><Pill tone="caution">{minutesLeft(k, now) > 60 ? `Sending ${date(k.sendAt!)}, with the post` : `Sending in ${minutesLeft(k, now)} min`}</Pill><span className="muted">Undo it from the journal until then. Once the emails leave, it can’t be taken back.</span></p>}
 
       {k.sent && <Tabs value={tab} onChange={v => nav(`/strategy/advocacy/${k.id}${v === 'overview' ? '' : `/${v}`}`)} items={[{ value: 'overview', label: 'Overview' }, { value: 'performance', label: 'Performance' }, { value: 'audience', label: 'Audience', count: kitStats(k).contacted }]} />}
       {k.sent && tab === 'performance' ? <Performance k={k} /> : k.sent && tab === 'audience' ? <Audience k={k} /> : <>
@@ -113,6 +114,7 @@ export function KitView() {
       <div className="grid-2">
         <section className="card pad stack" aria-label="Shared content">
           <h2 className="section-title flush">Shared content</h2>
+          {post && <div className="well stack tight"><span className="row tight t-sm"><Net n={post.network} /><Mark agent="atlas" />Atlas’s post · {post.status === 'published' ? `published ${date(post.at)}` : `goes out ${date(post.at)}`}</span><span>{post.text}</span></div>}
           <p className="t-sm">Link <span className="mono">{k.url}</span></p>
           <ul className="stack">
             {k.copies.map(c => (
