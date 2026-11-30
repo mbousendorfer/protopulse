@@ -375,10 +375,10 @@ function Mentions() {
         </p>
       )}
       {trends.length > 0 && (
-        <div className="row tight sl-trends" role="group" aria-label="Conversation trends">
+        <div className="row tight sl-trends">
           <span className="t-sm">Talked about</span>
-          {trends.map(t => <Btn key={t.id} size="xs" variant={topic?.id === t.id ? 'primary' : undefined} aria-pressed={topic?.id === t.id} onClick={() => setParam('topic', topic?.id === t.id ? undefined : t.id)}>{t.name}<span className="num">{t.ids.length}</span></Btn>)}
-          {topic && <span className="t-sm">Showing the {topic.ids.length} mentions about {topic.name.toLowerCase()} · <button type="button" className="link-btn" onClick={() => setParam('topic')}>Clear</button></span>}
+          <Filters label="Conversation trends" value={topic?.id ?? 'all'} onChange={v => setParam('topic', v === 'all' ? undefined : v)}
+            items={[{ value: 'all', label: 'Every topic' }, ...trends.map(t => ({ value: t.id, label: t.name, count: t.ids.length }))]} />
         </div>
       )}
       {!search && <YourSearches onPick={id => setParam('search', id)} />}
