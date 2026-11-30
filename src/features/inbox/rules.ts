@@ -1,7 +1,7 @@
 // Nova's Inbox rules (Agorapulse's "Automated moderation"): when a message says some words, on some network or type,
 // Nova labels, assigns, hides, reviews or sets the sentiment. She applies them on Act; on Draft and Suggest she proposes.
 import type { Network } from '../../app/types'
-import { ROSTER, TEAMMATES, type Assignee, type Conversation, type ConvType, type Sentiment } from '../../data/inbox'
+import { hideFrom, ROSTER, TEAMMATES, type Assignee, type Conversation, type ConvType, type Sentiment } from '../../data/inbox'
 import { NETWORK_LABEL } from '../../data/agents'
 
 export type RuleOp =
@@ -53,7 +53,7 @@ export function effect(o: RuleOp, c: Conversation): Partial<Conversation> | unde
   switch (o.op) {
     case 'label': return c.labels?.includes(o.value) ? undefined : { labels: [...(c.labels ?? []), o.value] }
     case 'assign': return c.assignee === o.value ? undefined : { assignee: o.value, teamDue: TEAMMATES.includes(o.value) ? c.at + TEAM_DELAY : undefined }
-    case 'hide': return c.status === 'hidden' ? undefined : { status: 'hidden', note: 'Hidden by Nova · Inbox rule', reviewed: true, reviewedBy: 'nova' }
+    case 'hide': return c.status === 'hidden' ? undefined : { ...hideFrom(c), note: 'Hidden by Nova · Inbox rule', reviewed: true, reviewedBy: 'nova' }
     case 'review': return c.reviewed ? undefined : { reviewed: true, reviewedBy: 'nova' }
     case 'sentiment': return c.sentiment === o.value ? undefined : { sentiment: o.value }
   }

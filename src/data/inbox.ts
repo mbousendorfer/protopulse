@@ -62,9 +62,19 @@ export type Conversation = {
   choice?: { did: 'like' | 'answer'; why: string; wave: string }
   /** A reply Nova spreads out: it goes when the clock reaches `at` (see the heartbeat). */
   queued?: { text: string; at: number }
+  /** What it was before it was hidden (by hand, spam, a ban or a rule): unhide and unban put it back. */
+  prevStatus?: ConvStatus
   /** Set when a Desk card settled this conversation: what it looked like before, so the card's Undo puts it back. */
   settled?: { card: string; created?: boolean; status: ConvStatus; draft?: Flagged[]; dm?: string; note?: string; unread?: boolean; reviewed?: boolean; reviewedBy?: Conversation['reviewedBy'] }
 }
+
+/** Hiding keeps what it was, so unhiding puts it back (already hidden: keep the first one). */
+export const hideFrom = (c: Pick<Conversation, 'status' | 'prevStatus'>): Pick<Conversation, 'status' | 'prevStatus'> => ({ status: 'hidden', prevStatus: c.status === 'hidden' ? c.prevStatus : c.status })
+/** Back from hidden: what it was; for old saved states, read it from the thread. */
+export const unhidden = (c: Conversation): Pick<Conversation, 'status' | 'prevStatus' | 'note'> => ({
+  status: c.prevStatus ?? (c.draft?.length ? 'draft' : c.messages.some(m => m.from === 'you') ? 'you' : c.messages.some(m => m.from === 'nova') ? 'auto' : 'new'),
+  prevStatus: undefined, note: undefined,
+})
 
 export type Assignee = 'sam' | 'claire' | 'leo' | 'yanis'
 /** The team working the Inbox with Nova. Claire approves; Léo and Yanis answer what is assigned to them. */

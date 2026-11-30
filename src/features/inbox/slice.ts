@@ -25,7 +25,7 @@ declare module '../../app/types' {
     inboxCreated?: string[]
   }
 }
-import { CONTACTS, CONVERSATIONS, LABELS, ROSTER, TEAMMATES, withTeam, type Assignee, type ConvStatus, type ConvType, type Conversation, type Msg, type Sentiment } from '../../data/inbox'
+import { CONTACTS, CONVERSATIONS, hideFrom, LABELS, ROSTER, TEAMMATES, unhidden, withTeam, type Assignee, type ConvStatus, type ConvType, type Conversation, type Msg, type Sentiment } from '../../data/inbox'
 
 /** `taught`: conversations Sam labelled by hand, per label, not covered by a rule yet (3 make Nova propose one). */
 /** `targets`: response target per type, in minutes. `warned`: conversations Nova already raised before their target. */
@@ -214,7 +214,7 @@ function bulk(s0: State, a: Extract<InboxAction, { type: 'inbox/bulk' }>): State
   let s = s0
   const targets: Conversation[] = []
   for (const id of a.ids) { const [n, c] = materialize(s, id); s = n; if (c) targets.push(c) }
-  const picked = a.op === 'approve' ? targets.filter(hasDraft) : targets
+  const picked = a.op === 'approve' ? targets.filter(hasDraft) : a.op === 'hide' ? targets.filter(c => canModerate(c) && c.status !== 'hidden') : a.op === 'unhide' ? targets.filter(c => c.status === 'hidden' && !c.removed) : targets
   if (!picked.length) return s0
   const t = now(s)
   const ids = new Set(picked.map(c => c.id))
@@ -222,8 +222,8 @@ function bulk(s0: State, a: Extract<InboxAction, { type: 'inbox/bulk' }>): State
   const change = (c: Conversation): Partial<Conversation> => {
     switch (a.op) {
       case 'approve': return { status: 'you', draft: undefined, dm: undefined, note: c.dm ? 'Continued in private messages' : c.note, unread: false, ...BY_SAM, messages: [...c.messages, { id: uid('m'), from: 'nova', text: plain(c.draft), at: t, approved: true }] }
-      case 'hide': return { status: 'hidden', note: 'Hidden by you' }
-      case 'unhide': return { status: c.draft?.length ? 'draft' : 'auto', note: undefined }
+      case 'hide': return { ...hideFrom(c), note: 'Hidden by you' }
+      case 'unhide': return unhidden(c)
       case 'reviewed': return { reviewed: a.value, reviewedBy: a.value ? 'sam' : undefined, unread: false }
       case 'assign': return { assignee: a.value, teamDue: a.value && TEAMMATES.includes(a.value) ? t + TEAM_DELAY : undefined }
       case 'label': return { labels: [...new Set([...(c.labels ?? []), a.value])] }
@@ -297,7 +297,8 @@ export function reduceInbox(s0: State, a: InboxAction): State {
       return pushLog(next, { agent: 'nova', text: `You took over the conversation with ${c.author}. Nova stops replying there.`, status: 'done', link: `/inbox/${c.id}` })
     }
     case 'inbox/hide': {
-      let next = patch(s, c.id, { status: a.hidden ? 'hidden' : c.messages.some(m => m.from !== 'them') ? 'auto' : 'draft', note: a.hidden ? 'Hidden by you' : undefined })
+      if (a.hidden ? !canModerate(c) || c.status === 'hidden' : c.status !== 'hidden' || c.removed) return s0
+      let next = patch(s, c.id, x => (a.hidden ? { ...hideFrom(x), note: 'Hidden by you' } : unhidden(x)))
       if (a.hidden) next = settleCard(next, c, `Hid ${c.author}’s message`, 'done')
       return pushLog(next, { agent: 'nova', text: a.hidden ? `You hid ${c.author}’s message` : `You unhid ${c.author}’s message`, status: 'done', link: `/inbox/${c.id}` })
     }
@@ -582,8 +583,8 @@ function applyRule(s: State, r: InboxRule, ids: string[], by: 'nova' | 'sam', re
 export function runRules(s: State, id: string): State {
   const c = s.inbox.convs.find(x => x.id === id)
   if (!c) return s
-  if (s.inbox.banned?.includes(c.author)) {
-    return pushLog(patch(s, id, { status: 'hidden', note: 'Author banned · hidden by Nova', reviewed: true, reviewedBy: 'nova' }), { agent: 'nova', text: `Hid ${c.author}’s new ${c.type === 'dm' ? 'message' : c.type}: author banned`, status: 'done', reason: 'You banned this author', undoMinutes: 30, link: `/inbox/${id}`, inboxBefore: [c] })
+  if (s.inbox.banned?.includes(c.author) && canModerate(c)) {
+    return pushLog(patch(s, id, { ...hideFrom(c), note: 'Author banned · hidden by Nova', reviewed: true, reviewedBy: 'nova' }), { agent: 'nova', text: `Hid ${c.author}’s new ${c.type === 'dm' ? 'message' : c.type}: author banned`, status: 'done', reason: 'You banned this author', undoMinutes: 30, link: `/inbox/${id}`, inboxBefore: [c] })
   }
   const fits = s.inbox.rules.filter(r => matches(r, withTeam(c)) && effect(r.then, withTeam(c)))
   if (!fits.length) return s
@@ -870,22 +871,22 @@ export function moderate(s0: State, ids: string[], op: ModOp, by: 'nova' | 'sam'
   let s = s0
   const targets: Conversation[] = []
   for (const id of ids) { const [n, c] = materialize(s, id); s = n; if (c) targets.push(withTeam(c)) }
-  const picked = targets.filter(c => (op === 'like' ? !c.liked : op === 'unlike' ? c.liked : op === 'ban' || op === 'unban' ? true : canModerate(c) && !c.removed))
+  const picked = targets.filter(c => (op === 'like' ? !c.liked : op === 'unlike' ? c.liked : op === 'unban' ? true : canModerate(c) && !c.removed))
   if (!picked.length) return s0
   const authors = [...new Set(picked.map(c => c.author))]
   const banned = s.inbox.banned ?? []
   const nextBanned = op === 'ban' ? [...new Set([...banned, ...authors])] : op === 'unban' ? banned.filter(a => !authors.includes(a)) : banned
   // Ban hides everything the author wrote, not only the picked conversations.
-  const hit = op === 'ban' || op === 'unban' ? s.inbox.convs.filter(c => authors.includes(c.author)) : picked
+  const hit = op === 'ban' || op === 'unban' ? s.inbox.convs.filter(c => authors.includes(c.author) && canModerate(c) && !c.removed) : picked
   const ids2 = new Set(hit.map(c => c.id))
   const learn = op === 'spam' ? [...new Set(picked.map(c => spamWord(s, c)).filter((w): w is string => !!w))] : []
   const change = (c: Conversation): Partial<Conversation> => {
     switch (op) {
       case 'like': return { liked: true }
       case 'unlike': return { liked: false }
-      case 'spam': return { status: 'hidden', note: `Reported as spam by ${by === 'nova' ? 'Nova' : 'you'}`, reviewed: true, reviewedBy: by === 'nova' ? 'nova' : 'sam' }
-      case 'ban': return { status: 'hidden', note: 'Author banned', reviewed: true, reviewedBy: by === 'nova' ? 'nova' : 'sam' }
-      case 'unban': return c.note === 'Author banned' || c.note === 'Author banned · hidden by Nova' ? { status: c.messages.some(m => m.from !== 'them') ? 'auto' : 'draft', note: undefined } : {}
+      case 'spam': return { ...hideFrom(c), note: `Reported as spam by ${by === 'nova' ? 'Nova' : 'you'}`, reviewed: true, reviewedBy: by === 'nova' ? 'nova' : 'sam' }
+      case 'ban': return { ...hideFrom(c), note: 'Author banned', reviewed: true, reviewedBy: by === 'nova' ? 'nova' : 'sam' }
+      case 'unban': return c.note === 'Author banned' || c.note === 'Author banned · hidden by Nova' ? unhidden(c) : {}
       case 'delete': return { status: 'hidden', removed: true, draft: undefined, note: `Deleted by ${by === 'nova' ? 'Nova' : 'you'} · removed from ${NET_NAME[c.network]}`, reviewed: true, reviewedBy: by === 'nova' ? 'nova' : 'sam' }
     }
   }

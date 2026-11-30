@@ -532,3 +532,29 @@ describe('Rhythm: Nova doesn’t answer everything', () => {
     expect(String(b).split(',')[0]).not.toBe(a.split(',')[0])
   })
 })
+
+describe('hide keeps the status it hid', () => {
+  it('unhide and unban put back what it was, never an empty draft or a fake auto-reply', () => {
+    let s = reducer(initialState(), { type: 'inbox/hide', id: 'c-marc', hidden: true })
+    expect(conv(s, 'c-marc')).toMatchObject({ status: 'hidden', prevStatus: 'escalated' })
+    s = reducer(s, { type: 'inbox/hide', id: 'c-marc', hidden: false })
+    expect(conv(s, 'c-marc').status).toBe('escalated')
+    expect(conv(s, 'c-marc').prevStatus).toBeUndefined()
+    // Seed spam, hidden before prevStatus existed, never answered: back to New.
+    s = reducer(s, { type: 'inbox/bulk', ids: ['c-spam1'], op: 'unhide' })
+    expect(conv(s, 'c-spam1').status).toBe('new')
+    s = reducer(s, { type: 'inbox/moderate', ids: ['c-max'], op: 'ban' })
+    s = reducer(s, { type: 'inbox/moderate', ids: ['c-max'], op: 'unban' })
+    expect(conv(s, 'c-max').status).toBe('draft')
+  })
+
+  it('reviews are never hidden: not by hide, spam or a ban', () => {
+    const s0 = initialState()
+    expect(reducer(s0, { type: 'inbox/moderate', ids: ['c-thomas'], op: 'ban' })).toBe(s0)
+    expect(reducer(s0, { type: 'inbox/bulk', ids: ['c-thomas'], op: 'hide' })).toBe(s0)
+    expect(reducer(s0, { type: 'inbox/hide', id: 'c-thomas', hidden: true })).toBe(s0)
+    const s = reducer(s0, { type: 'inbox/moderate', ids: ['c-thomas', 'c-max'], op: 'ban' })
+    expect(conv(s, 'c-thomas').status).toBe('draft')
+    expect(s.inbox.banned).toEqual(['@maxoutside'])
+  })
+})
