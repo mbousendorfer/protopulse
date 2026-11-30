@@ -1,14 +1,14 @@
 // The media library screen (Juno's). Rendered today in Publishing › Media.
 import { useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { CalendarX, SquarePen, Upload, X } from 'lucide-react'
+import { CalendarX, ChevronDown, ChevronLeft, Folder as FolderIcon, FolderPlus, PenLine, SquarePen, Upload, X } from 'lucide-react'
 import { useNow, useStore } from '../../app/store'
 import { uid } from '../../app/core'
 import type { Media } from '../../data/library'
-import { Btn, Filters, Mark, Pill, Sheet, Tip } from '../../ui'
+import { Btn, Filters, Mark, Menu, Pill, Sheet, Tip } from '../../ui'
 import { Ask, ObjectBody, Props } from '../../ui/ObjectPanel'
 import Photo from '../../ui/Photo'
-import { creatorOf, expiring, fileSize, infoOf, libraryOf, readImage, search, sizeOf, toCheck } from './model'
+import { creatorOf, expiring, fileSize, folderOf, foldersOf, infoOf, libraryOf, placementOf, readImage, search, sizeOf, toCheck } from './model'
 import './library.css'
 
 export default function MediaLibrary() {
@@ -21,6 +21,9 @@ export default function MediaLibrary() {
   // Juno's notes to check (Draft): the line above the grid filters on them.
   const [checking, setChecking] = useState(params.get('check') === '1')
   const [tag, setTag] = useState('All')
+  // The open folder (null: the top of the library) and the folder being renamed.
+  const [folder, setFolder] = useState<string | null>(null)
+  const [naming, setNaming] = useState<string | null>(null)
   const [open, setOpen] = useState<Media | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [q, setQ] = useState('')
@@ -29,7 +32,28 @@ export default function MediaLibrary() {
   const library = libraryOf(s)
   const tags = useMemo(() => ['All', ...Array.from(new Set(library.flatMap(m => m.tags)))], [library])
   const check = toCheck(s)
-  const list = search(library.filter(m => (tag === 'All' || m.tags.includes(tag)) && (!checking || check.some(x => x.id === m.id))), q)
+  const folders = foldersOf(s)
+  const here = folders.find(f => f.id === folder)
+  // Searching, filtering or checking looks through every photo of where you are; the top lists folders, then what's in none.
+  const flat = !!q.trim() || tag !== 'All' || checking
+  const list = search(library.filter(m => (tag === 'All' || m.tags.includes(tag)) && (!checking || check.some(x => x.id === m.id)) && (here ? folderOf(s, m) === here.id : flat || !folderOf(s, m))), q)
+  const countIn = (id: string) => library.filter(m => folderOf(s, m) === id).length
+  const nameOf = (id?: string) => folders.find(f => f.id === id)?.name
+  const rename = (id: string, name: string) => {
+    const was = nameOf(id)
+    setNaming(null)
+    if (name.trim() && name.trim() !== was) d({ type: 'core/do', agent: 'juno', do: { type: 'library/folder', id, name }, undo: [{ type: 'library/folder', id, name: was! }], text: `Renamed the folder “${was}” to “${name.trim()}”`, link: '/publishing/media' })
+  }
+  const newFolder = () => {
+    const id = uid('f')
+    d({ type: 'core/do', agent: 'juno', do: { type: 'library/folder', id, name: 'New folder' }, undo: [{ type: 'library/folderRemove', id }], text: 'Added the folder “New folder”', link: '/publishing/media' })
+    setFolder(id); setNaming(id)
+  }
+  const move = (ids: string[], to?: string) => {
+    const prev = Object.fromEntries(ids.flatMap(id => { const m = library.find(x => x.id === id); const p = m && placementOf(s, m); return p ? [[id, p]] : [] }))
+    d({ type: 'core/do', agent: 'juno', do: { type: 'library/move', ids, folder: to }, undo: [{ type: 'library/place', placed: prev }], text: `Moved ${ids.length === 1 ? `“${library.find(m => m.id === ids[0])?.title}”` : `${ids.length} photos`} ${to ? `to ${nameOf(to)}` : 'out of its folder'}`, link: '/publishing/media' })
+  }
+  const checkWhat = [check.some(m => infoOf(s, m.id)?.status === 'check') && 'wrote the note and alt text', check.some(m => placementOf(s, m)?.status === 'check') && 'picked the folder'].filter(Boolean).join(' and ')
   const ending = expiring(s, now)
   const shownOpen = open && (library.find(m => m.id === open.id) ?? open)
   const endsOf = (m: Media) => { const e = ending.find(x => x.media.id === m.id); return e && new Date(e.ends).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) }
@@ -40,7 +64,10 @@ export default function MediaLibrary() {
     try {
       const name = await readImage(f)
       const title = f.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ').trim() || 'Your upload'
-      d({ type: 'publishing/upload', post: forPost, media: { id: uid('md'), name, title, tags: ['Upload'], rights: 'Fernway · uploaded by you', used: 0, added: new Date(now).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) } })
+      const id = uid('md')
+      d({ type: 'publishing/upload', post: forPost, media: { id, name, title, tags: ['Upload'], rights: 'Fernway · uploaded by you', used: 0, added: new Date(now).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) } })
+      // Uploaded inside a folder: it's yours to place, Juno doesn't refile it.
+      if (here) d({ type: 'library/move', ids: [id], folder: here.id })
     } catch { setError(`“${f.name}” isn’t an image Atlas can read. Try a JPG or a PNG.`) }
   }
 
@@ -51,14 +78,39 @@ export default function MediaLibrary() {
         <input className="input media-search" type="search" aria-label="Search media" placeholder="Search media" value={q} onChange={e => setQ(e.target.value)} />
         <div className="grow"><Filters label="Filter media" value={tag} onChange={setTag} items={tags.map(t => ({ value: t, label: t }))} /></div>
         {error && <span className="cmp-error" role="alert">{error}</span>}
+        {!here && !flat && <Btn variant="ghost" onClick={newFolder}><FolderPlus size={14} />New folder</Btn>}
         <Btn variant={forPost ? 'primary' : undefined} onClick={upload}><Upload size={14} />{forPost ? 'Upload the post’s visual' : 'Upload'}</Btn>
       </div>
       {check.length > 0 && (
-        <p className="media-check t-sm"><Mark agent="juno" />Juno wrote the note and alt text of {check.length} new photo{check.length === 1 ? '' : 's'}. They wait for your check.
+        <p className="media-check t-sm"><Mark agent="juno" />Juno {checkWhat} of {check.length} new photo{check.length === 1 ? '' : 's'}. They wait for your check.
           {checking ? <Btn size="sm" onClick={() => { d({ type: 'library/keep', ids: check.map(m => m.id) }); setChecking(false) }}>Keep all {check.length}</Btn> : <Btn size="sm" variant="ghost" onClick={() => setChecking(true)}>Show them</Btn>}
         </p>
       )}
       {checking && !check.length && <p className="media-check t-sm"><Mark agent="juno" />Nothing left to check. <Btn size="sm" variant="ghost" onClick={() => setChecking(false)}>Show all photos</Btn></p>}
+      {here && (
+        <div className="media-here">
+          <Btn size="sm" variant="ghost" onClick={() => { setFolder(null); setNaming(null) }}><ChevronLeft size={14} />All media</Btn>
+          {naming === here.id
+            ? <form onSubmit={e => { e.preventDefault(); rename(here.id, new FormData(e.currentTarget).get('name') as string) }}>
+                <input className="input" name="name" aria-label="Folder name" defaultValue={here.name} autoFocus onFocus={e => e.target.select()} onBlur={e => rename(here.id, e.target.value)} onKeyDown={e => e.key === 'Escape' && setNaming(null)} />
+              </form>
+            : <h2 className="media-here-name">{here.name}</h2>}
+          <span className="t-sm nowrap">{countIn(here.id)} photo{countIn(here.id) === 1 ? '' : 's'}</span>
+          {naming !== here.id && <Btn size="sm" variant="ghost" onClick={() => setNaming(here.id)}><PenLine size={14} />Rename</Btn>}
+        </div>
+      )}
+      {!here && !flat && (
+        <ul className="media-folders" aria-label="Folders">
+          {folders.map(f => (
+            <li key={f.id}>
+              <button className="media-folder" onClick={() => setFolder(f.id)}>
+                <FolderIcon size={18} aria-hidden /><span className="media-meta"><b className="ellipsis">{f.name}</b><span>{countIn(f.id)} photo{countIn(f.id) === 1 ? '' : 's'}</span></span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {here && !list.length && <p className="t-sm">No photos in this folder yet. Upload one here, or move one in from its panel.</p>}
       <ul className="media-grid">
         {list.map(m => (
           <li key={m.id}>
@@ -73,7 +125,10 @@ export default function MediaLibrary() {
         const ends = ending.find(x => x.media.id === open.id)
         const at = list.findIndex(m => m.id === open.id)
         const info = infoOf(s, open.id)
+        const place = placementOf(s, open)
         const applied = info && info.status !== 'suggested' ? info : undefined
+        const suggestsFolder = place?.status === 'suggested' && place.folder ? nameOf(place.folder) : undefined
+        const checkFolder = place?.status === 'check' ? nameOf(place.folder) : undefined
         const field = (key: 'note' | 'alt', label: string, hint: string) => (
           <textarea className="textarea media-field" rows={2} aria-label={label} placeholder={hint} defaultValue={applied?.[key] ?? ''} key={`${open.id}-${key}-${applied?.[key]}`}
             onBlur={e => { if (e.target.value.trim() !== (applied?.[key] ?? '')) d({ type: 'library/describe', id: open.id, [key]: e.target.value }) }} />
@@ -98,15 +153,16 @@ export default function MediaLibrary() {
                   <p>{ends.posts.length} scheduled post{ends.posts.length === 1 ? '' : 's'} still use{ends.posts.length === 1 ? 's' : ''} it after that date.</p>
                 </Ask>
               )}
-              {info?.status === 'check' && (
-                <Ask agents={['juno']} title="Juno wrote this note and alt text" actions={<Btn variant="primary" onClick={() => d({ type: 'library/keep', ids: [open.id] })}>Keep them</Btn>}>
-                  <p>Describe new assets is set to Draft: change a word below, or keep them as they are.</p>
+              {(info?.status === 'check' || checkFolder) && (
+                <Ask agents={['juno']} title={info?.status === 'check' && checkFolder ? `Juno described this photo and filed it in ${checkFolder}` : checkFolder ? `Juno filed this photo in ${checkFolder}` : 'Juno wrote this note and alt text'}
+                  actions={<Btn variant="primary" onClick={() => d({ type: 'library/keep', ids: [open.id] })}>Keep {info?.status === 'check' && checkFolder ? 'all' : checkFolder ? 'it there' : 'them'}</Btn>}>
+                  <p>Set to Draft: change a word or the folder below, or keep what she did.</p>
                 </Ask>
               )}
-              {info?.status === 'suggested' && (
-                <Ask agents={['juno']} title="Juno suggests a note and alt text" actions={<Btn variant="primary" onClick={() => d({ type: 'library/keep', ids: [open.id] })}>Use them</Btn>}>
-                  <p>{info.note}</p>
-                  <p className="muted">Alt text: {info.alt}</p>
+              {(info?.status === 'suggested' || suggestsFolder) && (
+                <Ask agents={['juno']} title={`Juno suggests ${[info?.status === 'suggested' && 'a note and alt text', suggestsFolder && `the folder ${suggestsFolder}`].filter(Boolean).join(' and ')}`}
+                  actions={<Btn variant="primary" onClick={() => d({ type: 'library/keep', ids: [open.id] })}>{suggestsFolder && info?.status !== 'suggested' ? `Move it to ${suggestsFolder}` : 'Use them'}</Btn>}>
+                  {info?.status === 'suggested' && <><p>{info.note}</p><p>Alt text: {info.alt}</p></>}
                 </Ask>
               )}
               <ObjectBody
@@ -114,6 +170,10 @@ export default function MediaLibrary() {
                 aside={<Props rows={[
                   { label: 'Note', value: field('note', 'Note', 'Who, where, which product') },
                   { label: 'Alt text', value: field('alt', 'Alt text', 'What a screen reader says about the photo') },
+                  { label: 'Folder', value: (
+                    <Menu align="start" trigger={<Btn size="sm" variant="ghost">{nameOf(folderOf(s, open)) ?? 'No folder'}<ChevronDown size={14} /></Btn>}
+                      items={[...folders.map(f => ({ label: f.name, onSelect: () => move([open.id], f.id) })), 'sep' as const, { label: 'No folder', onSelect: () => move([open.id]) }]} />
+                  ) },
                   { label: 'Type', value: 'Photo' },
                   { label: 'Size', value: <span className="num">{fileSize(sizeOf(open))}</span> },
                   { label: 'Creator', value: creatorOf(open) },
