@@ -26,3 +26,7 @@
 - 30/11/2026 · Brand · le Jour 1, `brandOf` lit le brief de l'onboarding tant que Sam ne l'a pas édité ; ensuite c'est la fiche de Sam · copier le brief dans le Playbook à la fin de l'onboarding (fichier d'Admin).
 - 30/11/2026 · Brand · pas de journal ni d'Undo sur les champs (un réglage se corrige en le rééditant, comme les curseurs de Voice) · journaliser chaque frappe.
 - 30/11/2026 · Brand · contrats livrés : `playbookGaps` (Admin, Finish your Playbook) et `ctaUrls` (Atlas, demande écrite).
+- 30/11/2026 · Pitch V2+V4 (Sage propose des candidats, invitation en un clic ou en lot, relance J+3) · **Go** (humain).
+- 30/11/2026 · Pitch A6 (« Share with advocates » sur un post d'Atlas, départ à la publication) · **Go** (humain).
+- 30/11/2026 · Pitch T2 (revue mensuelle du 1er) · **Drop** (humain, sans commentaire).
+- 30/11/2026 · Pitch P2+P3 (profil de voix et sa source, « Re-read the website » → règles proposées) · **Go** (humain).

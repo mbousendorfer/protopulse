@@ -39,8 +39,8 @@ Colonnes : `# · Zone · Capacité Agorapulse (EN) · État · Version agentique
 | A2 | Campaigns | New campaign (4 étapes) | Missing | Sage prépare tout ; carte « Advocacy campaign ready » (Draft), pas de wizard | 3 | M | done (Advocacy campaigns) |
 | A3 | Campaigns | Start campaign (irréversible : emails) | Missing | Draft = carte ; Act = envoi après 10 min d'Undo annoncées | 3 | S | done (Advocacy campaigns) |
 | A4 | Campaigns | Audience : diffusion lists, advocates, emails en bulk | Missing | Sage choisit la liste selon le pilier ; Sam retouche | 3 | S | done (Advocacy campaigns) |
-| A5 | Campaigns | Shared content Link + Suggested copies | Missing | Atlas rédige 2–3 copies par réseau dans la voix | 2 | S | à pitcher |
-| A6 | Campaigns | Shared content Post (« Create Advocacy campaign » sur un post publié) | Missing | Sur un post d'Atlas ; Active quand le post sort → demande à Atlas | 2 | M | à pitcher |
+| A5 | Campaigns | Shared content Link + Suggested copies | Missing | Atlas rédige 2–3 copies par réseau dans la voix | 2 | S | done (copies écrites par Sage en attendant Atlas, demande `atlas-from-sage-advocacy-copies.md`) |
+| A6 | Campaigns | Shared content Post (« Create Advocacy campaign » sur un post publié) | Missing | Sur un post d'Atlas ; Active quand le post sort → demande à Atlas | 2 | M | go |
 | A7 | Campaigns | Statuts Draft / Active / Archived, archivage à la date de fin | Missing | Réutilise `closeCampaigns` | 3 | S | done (Advocacy campaigns) |
 | A8 | Campaigns | Stop & archive, Delete draft, Edit | Missing | Mêmes chemins que les plans (journal, Undo) | 2 | S | à pitcher |
 | A9 | Campaigns | Send reminders | Missing | Sage relance à J+2 ceux qui n'ont pas partagé (Act, une fois) | 3 | S | done (Advocacy stats) |
@@ -54,9 +54,9 @@ Colonnes : `# · Zone · Capacité Agorapulse (EN) · État · Version agentique
 | S3 | Stats | Audience par advocate (opened, clicked, shared…), remove, tri | Missing | Table ; Sage marque les inactifs | 2 | S | done (Advocacy stats) |
 | S4 | Stats | Bilan de fin avec partages et visites | Partial (bilan Sage) | La leçon devient une proposition | 2 | S | à pitcher |
 | V1 | Advocates | Advocates table (email, locale, type, last contacted, participation, visits, shares, likes, comments) | Missing | Table dense §6.0 | 3 | M | done (Advocates) |
-| V2 | Advocates | Create advocate / in bulk (emails) | Missing | Sage propose des candidats (Suggest) ; Sam colle des emails | 2 | M | à pitcher |
+| V2 | Advocates | Create advocate / in bulk (emails) | Missing | Sage propose des candidats (Suggest) ; Sam colle des emails | 2 | M | go |
 | V3 | Advocates | Internal / External, transfer | Missing | Posé par Sage selon l'origine | 2 | S | done (Advocates) |
-| V4 | Advocates | Invitation Pending / Confirmed, Resend | Missing | Sage relance après 3 jours (Act) | 2 | S | à pitcher |
+| V4 | Advocates | Invitation Pending / Confirmed, Resend | Missing | Sage relance après 3 jours (Act) | 2 | S | go |
 | V5 | Advocates | Edit, bulk edit, delete, add to list | Missing | Lots de Sam, Undo | 2 | S | done (Advocates) |
 | V6 | Advocates | Diffusion lists (CRUD) | Missing | Listes tenues par Sage, ajouts en Act journalisés | 2 | M | done (Advocates) |
 | V7 | Advocates | Locale (en/fr/es/de) | Missing | Atlas écrit dans la langue de l'advocate (`r-german`) | 1 | S | à pitcher |
@@ -69,8 +69,8 @@ Colonnes : `# · Zone · Capacité Agorapulse (EN) · État · Version agentique
 | # | Zone | Capacité Agorapulse (EN) | État | Version agentique | V | T | Statut |
 |---|---|---|---|---|---|---|---|
 | P1 | Playbook | Audience and goals (business summary, audience, objective, content action, CTA URLs) | Partial : `setup.pb.brief` invisible après le Jour 1 | Section Brand dans Shared rules ; Atlas lit les CTA URLs ; débloque B3 | 3 | M | done (Brand) |
-| P2 | Playbook | Voice and style + profil de voix et source | Partial : curseurs (`SharedRules.tsx:286`) | Profil et source affichés ; corrections → règles proposées | 2 | S | à pitcher |
-| P3 | Playbook | Re-analyse (site, posts, document, texte) | Partial : Jour 1 (`onboarding/model.ts:166`) | « Re-read the website » : écarts → règles proposées (Suggest) | 2 | S | à pitcher |
+| P2 | Playbook | Voice and style + profil de voix et source | Partial : curseurs (`SharedRules.tsx:286`) | Profil et source affichés ; corrections → règles proposées | 2 | S | go |
+| P3 | Playbook | Re-analyse (site, posts, document, texte) | Partial : Jour 1 (`onboarding/model.ts:166`) | « Re-read the website » : écarts → règles proposées (Suggest) | 2 | S | go |
 | P4 | Playbook | Visual identity (couleurs, polices, logo, images) | Partial : Brand kit de Juno (`video/BrandKit.tsx`) | Le brand kit de Juno affiché dans le Playbook → demande à Juno | 1 | S | à pitcher |
 | P5 | Playbook | Language | Partial : `r-german` | Champ langue dans Brand | 1 | S | done (Brand) |
 | P6 | Playbook | Quality scores des contenus générés | Partial : Try a message | Score « Playbook check » sur chaque brouillon d'Atlas → contrat | 2 | S | à pitcher |
@@ -83,7 +83,7 @@ Colonnes : `# · Zone · Capacité Agorapulse (EN) · État · Version agentique
 | # | Zone | Capacité | État | Version agentique | V | T | Statut |
 |---|---|---|---|---|---|---|---|
 | T1 | Stratégie | Réallocation des tâches en Act | Missing | Livrée avec B2 | 2 | M | done (B2) |
-| T2 | Stratégie | Revue mensuelle du 1er | Missing (annoncée `data/agents.ts:379`) | Livrée le 1er, déclenchable au modérateur | 2 | M | à pitcher |
+| T2 | Stratégie | Revue mensuelle du 1er | Missing (annoncée `data/agents.ts:379`) | Livrée le 1er, déclenchable au modérateur | 2 | M | dropped — décision de l'humain au pitch (sans commentaire) |
 | T3 | Stratégie | Budget de campagne (dépensé, engagé, rythme) | Missing | Boosts d'Iris imputés à la campagne | 1 | M | à pitcher |
 
 ## Hors sujet (`out`)
