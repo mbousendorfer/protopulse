@@ -51,8 +51,8 @@ export type InboxAction =
   | ({ type: 'inbox/bulk'; ids: string[] } & BulkOp)
   | { type: 'inbox/note'; id: string; text: string }
   | { type: 'inbox/assignNote'; id: string; text: string }
-  | { type: 'inbox/ruleAdd'; rule: Pick<InboxRule, 'words' | 'network' | 'type' | 'then'>; applyNow?: boolean; origin?: string }
-  | { type: 'inbox/ruleEdit'; id: string; rule: Pick<InboxRule, 'words' | 'network' | 'type' | 'then'> }
+  | { type: 'inbox/ruleAdd'; rule: Pick<InboxRule, 'words' | 'network' | 'type' | 'then' | 'when'>; applyNow?: boolean; origin?: string }
+  | { type: 'inbox/ruleEdit'; id: string; rule: Pick<InboxRule, 'words' | 'network' | 'type' | 'then' | 'when'> }
   | { type: 'inbox/ruleToggle'; id: string }
   | { type: 'inbox/ruleDelete'; id: string }
   | { type: 'inbox/ruleRestore'; rule: InboxRule; index: number }
@@ -383,7 +383,7 @@ export function handledAlone(s: State, h: Omit<Handoff, 'id' | 'at'>, auto: { te
 export function onResolveInbox(s0: State, h: Handoff, d: Decision): State {
   if (h.inboxSpam) return d.kind === 'approve' ? moderate(s0, h.inboxSpam, 'spam', d.act ? 'nova' : 'sam') : s0
   if (h.compliments) return d.kind === 'approve' ? applyChoices(s0, h.compliments, h.id) : s0
-  if (h.inboxRule) return d.kind === 'approve' ? reduceRules(s0, { type: 'inbox/ruleAdd', rule: h.inboxRule, applyNow: true, origin: LEARNED }) : s0
+  if (h.inboxRule) return d.kind === 'approve' ? reduceRules(s0, { type: 'inbox/ruleAdd', rule: h.inboxRule, applyNow: true, origin: h.inboxRule.origin ?? LEARNED }) : s0
   const p = replyOf(h)
   let s = s0
   let c = convOf(s, h)
@@ -430,7 +430,7 @@ export function onUndoInbox(s: State, entry: LogEntry): State {
   // A learned rule approved from the Desk goes away with its card's Undo.
   for (const h of entry.restore ?? []) {
     const r = h.inboxRule
-    if (r) next = setRules(next, next.inbox.rules.filter(x => !(x.origin === LEARNED && x.words.join() === r.words.join() && thenText(x.then) === thenText(r.then))))
+    if (r) next = setRules(next, next.inbox.rules.filter(x => !(x.origin === (r.origin ?? LEARNED) && x.words.join() === r.words.join() && thenText(x.then) === thenText(r.then))))
   }
   for (const h of entry.restore ?? []) {
     const c = next.inbox.convs.find(x => x.settled?.card === h.id)
@@ -686,6 +686,26 @@ export function proposeRule(s: State, label: string, ids: string[]): State {
     why: `Same label added by hand ${convs.length} times. With a rule I’d do it as messages arrive.`,
     inboxRule: rule,
     preview: { type: 'evidence', lines: convs.map(c => `${c.author}: “${c.messages.find(m => m.from === 'them')?.text ?? ''}”`) },
+  })
+}
+
+/** A fake « account suspended » DM with a link, the kind Agorapulse's « scam DMs with links » template hides. */
+const SCAM = { author: '@meta.support.center', text: 'Your account will be suspended in 24h for copyright violation. Verify your identity here: meta-verify-center.com/appeal' }
+export const SCAM_RULE = { words: ['verify', 'suspended'], type: 'dm' as const, when: ['link' as const], then: { op: 'hide' as const }, origin: 'Nova suggested it after a scam DM' }
+
+/** The scam DM lands. A rule that already covers it hides it; otherwise Nova proposes the rule on the Desk (Suggest): approving it hides this one and the next. */
+export function scamDm(s: State): State {
+  const t = now(s), id = uid('c')
+  const conv: Conversation = { id, author: SCAM.author, network: 'instagram', type: 'dm', sentiment: 'neutral', at: t, status: 'new', labels: [], unread: true, messages: [{ id: uid('m'), from: 'them', text: SCAM.text, at: t }] }
+  const next = runRules({ ...s, inbox: { ...s.inbox, convs: [conv, ...s.inbox.convs] } }, id)
+  if (next.inbox.convs.find(c => c.id === id)?.status === 'hidden' || s.handoffs.some(h => h.inboxRule?.origin === SCAM_RULE.origin)) return next
+  return pushHandoff(next, {
+    agent: 'nova', kind: 'approval', urgency: 'today', topic: 'Inbox rule', action: 'nova-rules', link: `/inbox/${id}`, ref: id, confidence: 94,
+    title: `New Inbox rule? ${thenText(SCAM_RULE.then)} when a message ${whenText(SCAM_RULE)}`,
+    context: `${SCAM.author} sent a fake “account suspended” DM with a link.`,
+    why: 'Scam DMs with links: a link plus “verify” or “suspended” is phishing. With this rule I hide them as they arrive; you still see them under Hidden.',
+    inboxRule: SCAM_RULE,
+    preview: { type: 'evidence', lines: [`${SCAM.author}: “${SCAM.text}”`] },
   })
 }
 
