@@ -36,6 +36,9 @@ import { benchmarkRows } from './benchmark'
 import AudienceTab from './AudienceTab'
 import { ReportOut, ReportTitle, SaveTemplate, SectionTools, StudioAsk, StudioEdit } from './StudioPanels'
 import { sectionRecipe } from './studio'
+import { teamRows } from './team'
+import type { Recipe } from '../../data/insights'
+import type { AgentId } from '../../app/types'
 import './insights.css'
 
 type Tab = 'reports' | 'explore' | 'audience' | 'roi'
@@ -329,6 +332,7 @@ function ReportView() {
             {sec.chart === 'reach' && (r.recipe ? <ReachChart {...sectionRecipe(r.recipe, sec.kind ?? 'summary')} />
               : <div className="report-chart"><LineChart label="Daily reach, last 14 days" labels={dayLabels(14)} series={[{ name: 'Reach (k)', data: DAILY_REACH.slice(-14), color: 'var(--a-iris)' }]} h={160} format={v => `${Math.round(v)}k`} /></div>)}
             {sec.chart === 'benchmark' && <BenchTable />}
+            {sec.chart === 'team' && r.recipe && <TeamTable recipe={sectionRecipe(r.recipe, 'team')} />}
             {sec.chart === 'campaign' && <CampaignChart id={r.recipe?.campaign} />}
             {sec.chart === 'pillars' && <div className="report-chart"><HBars items={PILLAR_PERF.map(p => ({ label: p.pillar, value: p.er }))} format={v => `${v.toFixed(1)}%`} color="var(--a-iris)" /></div>}
             {sec.chart === 'tiktok' && <div className="report-chart"><LineChart label="TikTok views per video" labels={['#1', '#2', '#3', '#4', '#5', '#6', '#7', '#8', '#9', '#10', '#11']} series={[{ name: 'Views per video (k)', data: TIKTOK_VIEWS, color: 'var(--a-iris)' }]} h={140} format={v => `${v.toFixed(1)}k`} /></div>}
@@ -389,6 +393,18 @@ function BenchTable() {
     <div className="table-wrap report-chart"><table className="table">
       <thead><tr><th>Brand</th><th className="r">Followers</th><th className="r">Growth a week</th><th className="r">Engagement</th><th className="r">Posts a week</th><th className="r">Share of voice</th></tr></thead>
       <tbody>{benchmarkRows(s).map(r => <tr key={r.id}><td>{r.us ? <b>{r.name}</b> : r.name}</td><td className="r">{Math.round(r.followers / 1000)}k</td><td className="r">+{r.growth}%</td><td className="r">{r.er}%</td><td className="r">{r.cadence}</td><td className="r">{r.sov}%</td></tr>)}</tbody>
+    </table></div>
+  )
+}
+
+/** Team performance: Sam, the teammates and each agent over the section's window. */
+function TeamTable({ recipe }: { recipe: Recipe }) {
+  const { s } = useStore()
+  const n = (v: number) => (v ? Math.round(v).toLocaleString('en-GB') : '–')
+  return (
+    <div className="table-wrap report-chart"><table className="table">
+      <thead><tr><th>Who</th><th className="r">Posts</th><th className="r">Reach</th><th className="r">Replies</th><th className="r">Done alone</th><th className="r">Decisions</th></tr></thead>
+      <tbody>{teamRows(s, recipe).map(r => <tr key={r.who}><td><span className="row tight nowrap">{r.agent && <Mark agent={r.who as AgentId} />}{r.who === 'sam' ? <b>{r.name}</b> : r.name}</span></td><td className="r">{n(r.posts)}</td><td className="r">{r.reach ? `${Math.round(r.reach / 1000)}k` : '–'}</td><td className="r">{n(r.replies)}</td><td className="r">{n(r.alone)}</td><td className="r">{n(r.decisions)}</td></tr>)}</tbody>
     </table></div>
   )
 }
