@@ -9,3 +9,4 @@
 - 2026-11-30 · Pitch #11 Hidden by / spam / removed · Go (version complète) · — · réponse de l'humain.
 - 2026-11-30 · Pitch #12 Assign with a note · Go (version complète) · — · réponse de l'humain.
 - 2026-11-30 · Pitch #13 Conditions lien, email, emojis, mentions + proposition « scam DMs with links » · Go (version complète) · — · réponse de l'humain.
+- 2026-11-30 · #10 History · lu dans le journal (`historyOf`), acteur dit par `inboxBy` quand le texte ne suffit pas (règle, coéquipier, Echo), + la carte Desk encore ouverte · un historique stocké par conversation · une seule source, même Undo qu'Activity.
