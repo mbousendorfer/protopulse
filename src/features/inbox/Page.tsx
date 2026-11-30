@@ -178,8 +178,8 @@ export default function InboxPage() {
       items={[{ label: 'All networks', onSelect: () => setNetwork('all') }, ...(Object.keys(NETWORK_LABEL) as Network[]).map(n => ({ label: NETWORK_LABEL[n], icon: <Net n={n} />, onSelect: () => setNetwork(n) }))]} />
     <Menu align="start" trigger={<button className="select-btn">{type === 'all' ? 'All types' : TYPE_LABEL[type]}<ChevronDown size={14} /></button>}
       items={[{ label: 'All types', onSelect: () => setType('all') }, ...(Object.keys(TYPE_LABEL) as ConvType[]).map(t => ({ label: TYPE_LABEL[t], onSelect: () => setType(t) }))]} />
-    <Menu align="start" trigger={<button className="select-btn">{sentiment === 'all' ? 'Any sentiment' : SENT[sentiment]}<ChevronDown size={14} /></button>}
-      items={[{ label: 'Any sentiment', onSelect: () => setSentiment('all') }, ...(Object.keys(SENT) as Sentiment[]).map(t => ({ label: SENT[t], onSelect: () => setSentiment(t) }))]} />
+    <Menu align="start" trigger={<button className="select-btn">{sentiment === 'all' ? 'Any sentiment' : <Mood s={sentiment} />}<ChevronDown size={14} /></button>}
+      items={[{ label: 'Any sentiment', onSelect: () => setSentiment('all') }, ...(Object.keys(SENT) as Sentiment[]).map(t => ({ label: <Mood s={t} />, onSelect: () => setSentiment(t) }))]} />
     <Menu align="start" trigger={<button className="select-btn">{account ? accountLabel(accountById(account)) : 'All profiles'}<ChevronDown size={14} /></button>}
       items={[{ label: 'All profiles', onSelect: () => setAccount(undefined) }, ...ACCOUNTS.filter(a => all.some(c => (c.account ?? c.network) === a.id)).map(a => ({ label: accountLabel(a), icon: <Net n={a.network} />, hint: a.handle, onSelect: () => setAccount(a.id) }))]} />
     <Menu align="start" trigger={<button className="select-btn">{date ? DATES[date] : 'Any date'}<ChevronDown size={14} /></button>}
@@ -280,7 +280,7 @@ export default function InboxPage() {
               <Menu align="start" trigger={<Btn size="sm" variant="ghost"><UserRound size={14} />Assign<ChevronDown size={12} /></Btn>} items={assignItems(v2 => run({ op: 'assign', value: v2 }))} />
               <LabelMenu trigger={<Btn size="sm" variant="ghost"><Tag size={14} />Label<ChevronDown size={12} /></Btn>} labels={labels} onPick={l => run({ op: 'label', value: l })} />
               <Menu align="end" trigger={<Btn size="sm" variant="ghost" aria-label="More actions">More<ChevronDown size={12} /></Btn>} items={[
-                { heading: 'Sentiment' }, ...(Object.keys(SENT) as Sentiment[]).map(x => ({ label: `Mark ${SENT[x].toLowerCase()}`, onSelect: () => run({ op: 'sentiment', value: x }) })), 'sep',
+                { heading: 'Sentiment' }, ...(Object.keys(SENT) as Sentiment[]).map(x => ({ label: <Mood s={x} />, onSelect: () => run({ op: 'sentiment', value: x }) })), 'sep',
                 { label: allHidden ? 'Unhide' : 'Hide', icon: allHidden ? <Eye size={14} /> : <EyeOff size={14} />, onSelect: () => run({ op: allHidden ? 'unhide' : 'hide' }) },
                 { heading: 'Moderate' },
                 { label: 'Like', icon: <Heart size={14} />, onSelect: () => mod('like') },
@@ -601,7 +601,7 @@ function ConversationPanel({ c, labels, onClose, onSaveReply, onPost }: { c: Con
         {/* Sentiment, like and moderation: one menu (the sentiment is already in the header). */}
         <Menu align="start" trigger={<Btn size="sm" variant="ghost">More<ChevronDown size={12} /></Btn>} items={[
           { heading: 'Sentiment' },
-          ...(Object.keys(SENT) as Sentiment[]).map(x => ({ label: SENT[x], hint: c.sentiment === x ? <Check size={14} aria-label="Current" /> : undefined, onSelect: () => one({ op: 'sentiment', value: x }) })),
+          ...(Object.keys(SENT) as Sentiment[]).map(x => ({ label: <Mood s={x} />, hint: c.sentiment === x ? <Check size={14} aria-label="Current" /> : undefined, onSelect: () => one({ op: 'sentiment', value: x }) })),
           'sep',
           { label: c.liked ? 'Unlike' : 'Like', icon: <Heart size={14} fill={c.liked ? 'currentColor' : 'none'} />, onSelect: () => modOne(c.liked ? 'unlike' : 'like') },
           ...(c.type !== 'dm' && c.type !== 'review' ? [{ label: 'Reply in private', hint: 'Nova drafts the DM', icon: <Mail size={14} />, onSelect: () => { d({ type: 'inbox/private', id: c.id }); nav(`/inbox/${c.id}-dm`) } }] : []),
