@@ -6,6 +6,7 @@ import { hhmm } from '../../app/time'
 import type { Post } from '../../data/publishing'
 import { shorten } from './ideasModel'
 import { NEEDS_MEDIA, needsVideo } from './checks'
+import { CAP } from './guards'
 
 export type Comment = NonNullable<Post['comments']>[number]
 
@@ -57,6 +58,16 @@ export function waitsFor(s: State, p: Post): string | undefined {
   if (NEEDS_MEDIA.includes(p.network) && !p.media) return 'a visual'
   if (needsVideo(p.network, p.media)) return 'a video'
   if (card?.options?.length) return 'your answer on the Desk'
+}
+
+/** Why a post can't be published right now, or nothing: it waits for something, it's with Claire, or its network has had its 3 posts today. */
+export function cantPublishNow(s: State, p: Post): string | undefined {
+  if (!['scheduled', 'draft', 'needs'].includes(p.status)) return p.status === 'unapproved' ? 'it’s with Claire' : `it’s ${p.status}`
+  const w = waitsFor(s, p)
+  if (w) return `it still needs ${w}`
+  const t = now(s), day = new Date(t).setHours(0, 0, 0, 0)
+  const today = s.publishing.posts.filter(x => x.id !== p.id && x.network === p.network && (x.account ?? '') === (p.account ?? '') && x.status === 'published' && x.at >= day && x.at <= t).length
+  if (today >= CAP) return `${p.network === 'x' ? 'X' : p.network[0].toUpperCase() + p.network.slice(1)} already had ${CAP} posts today`
 }
 
 /** History lines are plain sentences: whoever they name first did it ("Approved by you", "Atlas sent it to Claire"). */

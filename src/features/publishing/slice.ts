@@ -13,7 +13,7 @@ import { libraryOf, licencesToRaise, pickVisual, tagsFor } from '../library/mode
 import { RETRY_OPTIONS, failureCardOf, retried, type Retry } from './failures'
 import { PAUSE_TOPIC, fitCap, overCap, pauseAll, pauseFor, resumeAll } from './guards'
 import { WINDOW_TOPIC, resolveWindow } from './window'
-import { approved, cardOfPost, forceDecision, sendToClaire, waitsFor } from './approvals'
+import { approved, cantPublishNow, cardOfPost, forceDecision, sendToClaire, waitsFor } from './approvals'
 import { ROSTER, type Assignee } from '../../data/inbox'
 import { FIRST_COMMENT, FORMATS } from './formats'
 import { approverOf } from '../settings/team'
@@ -66,6 +66,7 @@ export type PublishingAction =
   | { type: 'publishing/assign'; ids: string[]; to?: Assignee }
   | { type: 'publishing/moveDrafts'; ids: string[]; category?: string }
   | { type: 'publishing/force'; id: string; verdict: 'approve' | 'reject'; reason?: string }
+  | { type: 'publishing/publishNow'; ids: string[] }
   | { type: 'publishing/category'; op: 'add' | 'rename' | 'delete'; name: string; to?: string }
   | { type: 'publishing/ideaOpen'; id: string }
   | { type: 'publishing/ideaDraft'; id: string }
@@ -238,6 +239,26 @@ export function reducePublishing(s: State, a: PublishingAction): State {
     }
     case 'publishing/bulk':
       return bulk(s, a)
+    case 'publishing/publishNow': {
+      // Atlas checks first (what it waits for, Claire, today's 3 posts); it publishes the rest and says what it held.
+      const t = now(s)
+      let next = s
+      const done: Post[] = [], held: string[] = [], settled: Handoff[] = []
+      for (const id of a.ids) {
+        const p = next.publishing.posts.find(x => x.id === id)
+        if (!p) continue
+        const why = cantPublishNow(next, p)
+        if (why) { held.push(why); continue }
+        const card = cardOfPost(next, p)
+        if (card) { next = removeHandoff(next, card.id); settled.push(card) }
+        next = patchPost(next, p.id, note({ ...p, status: 'published', at: t, note: undefined, alone: undefined }, t, `Published now by you (was ${day(p.at)})`))
+        done.push(p)
+      }
+      if (!done.length) return held.length ? notify(s, `Atlas didn’t publish it: ${held[0]}.`) : s
+      const label = (done.length === 1 ? `Published on ${NET[done[0].network] ?? done[0].network}: “${done[0].text.slice(0, 48)}${done[0].text.length > 48 ? '…' : ''}”` : `${done.length} posts published now`)
+        + (held.length ? `; ${held.length} held: ${[...new Set(held)].join(', ')}` : '')
+      return undoable(s, track(next, 'publishing/publishNow', { n: done.length }), label, 'Your call from Publishing', [], undefined, settled)
+    }
     case 'publishing/force': {
       const p = s.publishing.posts.find(x => x.id === a.id)
       if (!p || p.status !== 'unapproved') return s
