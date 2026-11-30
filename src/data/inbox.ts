@@ -69,6 +69,8 @@ export type Conversation = {
   spam?: boolean
   /** Agorapulse's « Assign with a note »: Nova writes it when she, a rule or Sam assigns; Sam can rewrite it. Read with assignNoteOf. */
   assignNote?: { by: 'nova' | Assignee; text: string }
+  /** When Nova nudged Claire about it (waiting on Claire, response target close). */
+  nudged?: number
   /** Set when a Desk card settled this conversation: what it looked like before, so the card's Undo puts it back. */
   settled?: { card: string; created?: boolean; status: ConvStatus; draft?: Flagged[]; dm?: string; note?: string; unread?: boolean; reviewed?: boolean; reviewedBy?: Conversation['reviewedBy'] }
 }

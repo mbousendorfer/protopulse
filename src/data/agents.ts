@@ -41,6 +41,8 @@ export const AGENTS: Agent[] = [
         says: says('Nova shows which product they mean. You answer.', 'Nova drafts the public reply and the DM with the product link, and waits for your approval.', 'Nova answers in public and sends the link in DM on her own. You can undo for 10 minutes.') },
       { id: 'nova-holding', perWeek: 6, example: 'A customer threatens legal action in a comment under your reel', label: 'Send holding replies on escalations', risk: 'safe', autonomy: 'draft',
         says: says('Nova suggests a holding reply on each escalation. You send it.', 'Nova drafts the holding reply (in public, “we’ve sent you a DM”, then the DM) and waits for your approval.', 'Nova sends the holding reply herself as soon as she escalates. The answer itself stays yours.') },
+      { id: 'nova-nudge', perWeek: 3, example: 'Sophie’s refund reply waits on Claire and its target is in 15 minutes', label: 'Nudge Claire before a response target', risk: 'safe', autonomy: 'act',
+        says: says('Nova warns you when something waiting on Claire is about to miss its target. You nudge her.', 'Nova raises a response-time card on the Desk when something waiting on Claire is about to miss its target. You decide.', 'Nova nudges Claire herself 15 minutes before the target. One line in the journal, undo for 10 minutes.') },
       { id: 'nova-sensitive', perWeek: 1, example: 'A journalist asks about a hiker hurt on a trail', label: 'Reply to press, legal, safety or injuries', risk: 'destructive', autonomy: 'suggest', locked: true,
         lockReason: 'Press, legal and safety topics always go through a person.',
         says: says('Nova never replies. She routes the message to you with context and a suggested holding reply.', '', '') },
