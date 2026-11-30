@@ -325,7 +325,7 @@ function ReportView() {
         {r.recipe && !readOnly && s.insights.reports.some(x => x.id === r.id) ? <ReportTitle r={r} /> : <h1>{r.title}</h1>}
         <p className="lede">{r.summary}</p>
         {r.sections.map((sec, i) => (
-          <section key={sec.heading}>
+          <section key={`${sec.heading}-${i}`}>
             {r.recipe && !readOnly ? <div className="row nowrap in-sec-head"><h2>{sec.heading}</h2>{sec.scope && <span className="faint">{sec.scope}</span>}<span className="spacer" /><SectionTools r={r} i={i} sec={sec} /></div> : <h2>{sec.heading}{sec.scope && <span className="faint"> · {sec.scope}</span>}</h2>}
             {sec.paras.map((p, i) => <p key={i}><CitedText parts={p} /></p>)}
             {sec.chart === 'reach' && (r.recipe ? <ReachChart {...sectionRecipe(r.recipe, sec.kind ?? 'summary')} />

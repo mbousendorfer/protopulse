@@ -20,8 +20,10 @@ export const SECTION_LABEL: Record<SectionKind, string> = {
   campaign: 'Campaign vs goal', label: 'Labelled posts', roi: 'Website results', audience: 'Audience', benchmark: 'Benchmark', team: 'Team',
 }
 
+export const NOTE_HEADING = 'Note from Sam'
+
 /** What Iris can change in a report, naming every section she writes. */
-export const EDIT_HELP = `I can make it shorter or longer, set it or one section to a network or a window (“Instagram only, 30 days”), or add, drop or move a section: ${Object.values(SECTION_LABEL).map(x => x[0].toLowerCase() + x.slice(1)).join(', ')}.`
+export const EDIT_HELP = `I can make it shorter or longer, set it or one section to a network or a window (“Instagram only, 30 days”), add a note (“Add a note: …”), or add, drop or move a section: ${Object.values(SECTION_LABEL).map(x => x[0].toLowerCase() + x.slice(1)).join(', ')}.`
 
 /**
  * The parts of a request only the state can resolve: a campaign of Sage's named in it (its window and networks
@@ -207,10 +209,13 @@ export function writeStudio(s: State, recipe: Recipe, id: string, at: number): R
 export type StudioOp = { op: 'remove' | 'up' | 'down' | 'shorter' | 'longer'; i?: number } | { op: 'add'; kind: SectionKind }
   /** A new window or networks: for one section (`kind`), else for the whole report. */
   | { op: 'scope'; kind?: SectionKind; days?: number; networks?: Network[] }
+  /** Sam's own words, inserted as written; Iris never rewrites them. */
+  | { op: 'note'; text: string }
 
 /** Apply one edit; sections Iris rewrites are written again from the state. */
 export function applyOp(s: State, r: Report, o: StudioOp): Report {
   if (!r.recipe) return r
+  if (o.op === 'note') return { ...r, sections: [...r.sections, { heading: NOTE_HEADING, paras: [[o.text]] }] }
   if (o.op === 'scope') {
     const sc: Scope = { ...(o.days ? { days: o.days } : {}), ...(o.networks ? { networks: o.networks } : {}) }
     const recipe: Recipe = o.kind
@@ -274,6 +279,9 @@ export function parseScope(t: string): { days?: number; networks?: Network[]; re
  */
 export function parseEdits(text: string, r: Report): { ops: StudioOp[]; said: string[] } {
   const ops: StudioOp[] = [], said: string[] = []
+  // A note is taken whole, as Sam wrote it: its commas and “and”s are not edits.
+  const note = text.trim().match(/^(?:add (?:a )?(?:note|comment)(?: to (?:the|this|my) report)?|note)\s*[:,-]?\s*(.+)$/i)
+  if (note) return { ops: [{ op: 'note', text: note[1].replace(/^[“"']|[”"']$/g, '').trim() }], said: ['added your note'] }
   const at = (k?: SectionKind) => (k ? r.sections.findIndex(x => x.kind === k) : -1)
   const sc = parseScope(text.toLowerCase())
   let scope: StudioOp | undefined
