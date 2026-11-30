@@ -83,6 +83,39 @@ export function rangeKpis(r: Range, n: NetFilter) {
 }
 export const reachSeries = (r: Range) => windowOf(r)
 
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+const midnight = (t: number) => { const d = new Date(t); return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() }
+const daysBetween = (a: number, b: number) => Math.round((midnight(b) - midnight(a)) / (24 * 3600 * 1000))
+export type Calendar = 'yesterday' | 'this-month' | 'previous-month' | number
+/**
+ * A calendar period as a window of Iris's 90 days: yesterday, this month so far, the previous month, or a month by
+ * number (0 = January; the latest one not in the future). `period` names it; `clipped` when the 90 days cut its start.
+ */
+export function calendarRange(t: number, which: Calendar): (Range & { period: string; clipped?: boolean }) | undefined {
+  const d = new Date(t)
+  if (which === 'yesterday') return { days: 1, offset: 1, period: 'Yesterday' }
+  const m = which === 'this-month' ? d.getMonth() : which === 'previous-month' ? d.getMonth() - 1 : which
+  const y = d.getFullYear() - (m > d.getMonth() ? 1 : 0)
+  const start = new Date(y, m, 1).getTime(), end = Math.min(new Date(y, m + 1, 0).getTime(), midnight(t))
+  const offset = daysBetween(end, t)
+  let days = daysBetween(start, end) + 1
+  const clipped = offset + days > DAILY_REACH.length
+  if (clipped) days = DAILY_REACH.length - offset
+  if (days < 1) return
+  const name = new Date(y, m, 1).getMonth()
+  return { days, offset, period: which === 'this-month' ? `${MONTHS[name]} so far` : `${MONTHS[name]}${y !== d.getFullYear() ? ` ${y}` : ''}`, clipped }
+}
+/** “last month”, “October”, “yesterday” in a sentence. */
+export function calendarIn(text: string): Calendar | undefined {
+  const t = text.toLowerCase()
+  if (/\byesterday\b/.test(t)) return 'yesterday'
+  if (/\b(this|current) month\b|month to date/.test(t)) return 'this-month'
+  if (/\b(last|previous|past) month\b/.test(t)) return 'previous-month'
+  // “may” and “march” are words too: only “in May”, “for March”, “the May report”.
+  const i = MONTHS.findIndex(x => (/^(may|march)$/i.test(x) ? new RegExp(`\\b(in|for|of|during|on) ${x.toLowerCase()}\\b|\\b${x.toLowerCase()} report\\b`) : new RegExp(`\\b${x.toLowerCase()}\\b`)).test(t))
+  return i >= 0 ? i : undefined
+}
+
 export const kpi = (key: string, period: Period = 7, n: NetFilter = 'all') => kpis(period, n).find(k => k.key === key)!
 /** Change against the previous period: percent for counts, points for rates, minutes for times. */
 export const change = (k: { value: number; prev: number; fmt: string }) => (k.fmt === 'pct' || k.fmt === 'min' ? k.value - k.prev : ((k.value - k.prev) / k.prev) * 100)
