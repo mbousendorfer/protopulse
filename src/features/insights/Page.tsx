@@ -217,10 +217,11 @@ function ReportCard({ r, now }: { r: Report; now: number }) {
   return (
     <Link to={`/insights/reports/${r.id}`} className={`card in-report ${r.draft ? 'draft' : ''}`}>
       <div className="row tight">
-        <span className="t-sm">{KIND_LABEL[r.kind]}</span><span className="spacer" />
+        <span className="t-sm">{r.kind === 'brief' ? r.title : KIND_LABEL[r.kind]}</span><span className="spacer" />
         {r.draft ? <Pill tone="caution">To approve</Pill> : shared ? <Pill tone="ok"><Check size={12} />Sent to Claire</Pill> : null}
       </div>
-      <h3>{r.title}</h3>
+      {/* A brief comes every day: its day is what tells one from the next (weekly reports already show their period). */}
+      <h3>{r.kind === 'brief' ? dayLabel(r.writtenAt, now) : r.title}</h3>
       <Spark data={trend.data} w={480} h={r.draft ? 64 : 44} color="var(--a-iris)" label={`${trend.label}, ${r.period}`} />
       <span className="faint t-sm ellipsis">{trend.label} · {r.period}</span>
     </Link>
