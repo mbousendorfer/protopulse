@@ -88,7 +88,7 @@ Then every remaining `todo` row, lowest score first.
 | insights-audience | #/insights/audience | insights/AudienceTab.tsx | 1 | per tip | – | todo | |
 | insights-roi | #/insights/roi | insights/RoiTab.tsx | 1 | 1 | – | todo | |
 | alerts-tab | #/agents/iris?tab=alerts | insights/alerts.tsx | 1 | per rule | – | todo | |
-| listening-needs | #/listening | listening/Needs.tsx, Overview.tsx | 5 object kinds | ~15–20 | – | todo | |
+| listening-needs | #/listening | listening/Needs.tsx, Overview.tsx | 5 object kinds | list 46 rows → 11 (36 mentions = 1 batch row) | 2.5→3.5 | done pass 1 (mentions batch) — head CTA « Hand N trends » still acts on lower rows | listening-batch |
 | creator-sheet | ?c=:handle | listening/Needs.tsx | 1 | – | – | todo | |
 | listening-mentions | #/listening/mentions | listening/Page.tsx Mentions | 4 (browse, route, tag, configure) | ~12 + bulk 5 | – | todo | |
 | mention-sheet | mention author | listening/Page.tsx | 1 | ~5 | – | todo | |

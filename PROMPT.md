@@ -303,6 +303,8 @@ Onglets : **Reports** · **Explore** · **Audience** · **ROI** · **Anomalies**
 Onglets : **Competitors** · **Mentions** · **Creators** · **Trends** · **Searches**. Les badges veulent dire « needs you » :
 événements sans riposte, mentions non vues qui demandent un humain, créateurs à fit sans suite.
 
+- **Needs you** (arrivée) : les mentions à répondre forment **une seule ligne-lot** en tête (« 36 mentions waiting for a reply », à risque / négatives, « Ask Nova to reply to 36 » · « Read them ») ; « Read them » ouvre le filtre Mentions avec sélection. Un lot n'agit jamais sur des lignes cachées sous « Show more ».
+
 - **Gérer les concurrents** (« Manage competitors ») : site (lien réel), comptes par réseau, date de suivi, nombre
   d'événements ; ajouter (plafond du garde-fou), modifier, pause, retirer. Un concurrent ajouté est « lu » en 10 min
   (30 derniers jours) : ligne au Benchmark, fiche, part de voix, puis un premier événement dans l'heure.
