@@ -1,4 +1,5 @@
 import type { ScriptEvent } from '../../data/script'
+import { shootScript } from '../library/slice'
 import { captionsScript, moreMomentsScript, recutScript, trialScript, videoScript } from './slice'
 
 /** Juno's scripted events. `order` places each one in the shared feed (see the registry). */
@@ -11,5 +12,7 @@ export const SCRIPT: ScriptEvent[] = [
   { id: 'ev-video-trial', order: 87, label: 'Juno · hook trial results are in', agent: 'juno', ...trialScript },
   // Juno reads how her published clips did: “Fabric goes last” did worse than usual, so she recuts it (by her level).
   { id: 'ev-video-recut', order: 88, label: 'Juno · a clip did worse than usual', agent: 'juno', ...recutScript },
+  // Claire's Trail Week photos land in Media: Juno writes a note and alt text on each, by her level.
+  { id: 'ev-library-shoot', order: 82, label: 'Juno · 4 new photos from the Trail Week shoot', agent: 'juno', ...shootScript },
   { id: 'ev-video-captions', order: 80, label: 'Juno · product names misheard in captions', agent: 'juno', ...captionsScript },
 ]

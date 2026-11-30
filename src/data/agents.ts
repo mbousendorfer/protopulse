@@ -176,6 +176,8 @@ export const AGENTS: Agent[] = [
       { id: 'juno-overdub', perWeek: 1, example: 'Léa said “twenty-eight stitches” where she meant forty-two', label: 'Change words in someone’s voice', risk: 'destructive', autonomy: 'suggest', locked: true,
         lockReason: 'Putting words in someone’s voice always needs a person.',
         says: says('Juno points out a word that could be re-voiced. You decide and confirm.', '', '') },
+      { id: 'juno-describe', perWeek: 14, example: 'Claire uploaded 4 photos from the Trail Week shoot', label: 'Describe new assets (note and alt text)', risk: 'safe', autonomy: 'act', reviewed: 40, approvedUnchanged: 92,
+        says: says('Juno suggests a note and alt text for each new photo in Media. You use them or write your own.', 'Juno writes a note and alt text for each new photo and asks you to check them in Media.', 'Juno writes the note and alt text of each new photo on her own. You can undo for 10 minutes.') },
     ],
     guardrails: [
       { id: 'g1', label: 'Clip length', value: '15–60 s · 90 s on LinkedIn' },
