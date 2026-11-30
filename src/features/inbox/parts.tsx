@@ -49,6 +49,16 @@ export function leadOf(s: State, list: Conversation[], now: number) {
     .sort((a, b) => Number(needOf(b) === 'call') - Number(needOf(a) === 'call') || over(b) - over(a))[0]
 }
 
+/**
+ * The Needs you pile, as ids, front first. Kept ids keep their place (a skip is remembered); an id seen before that comes
+ * back (an Undo) goes to the front; a new one goes to the back.
+ */
+export function syncPile(prev: string[], ids: string[], seen: Set<string>) {
+  const kept = prev.filter(id => ids.includes(id))
+  const fresh = ids.filter(id => !prev.includes(id))
+  return [...fresh.filter(id => seen.has(id)), ...kept, ...fresh.filter(id => !seen.has(id))]
+}
+
 /** How long the customer has waited on the team, named in words, red once past the target for its type. */
 export function WaitTag({ c, fallback }: { c: Conversation; fallback?: boolean }) {
   const { s } = useStore()
@@ -185,7 +195,7 @@ export function FeaturedConv({ c, onOpen }: { c: Conversation; onOpen: (edit?: b
         )}
       </div>
       <div className="ib-feature-acts">
-        {c.draft?.length ? <>
+        {need === 'yours' ? <Btn variant="primary" onClick={() => onOpen()}><MessageSquare size={14} />Reply</Btn> : c.draft?.length ? <>
           <Btn variant="primary" onClick={send}><Send size={14} />{need === 'call' ? 'Send holding reply' : need === 'check' ? 'Send as is' : 'Send'}</Btn>
           <Btn onClick={() => onOpen(true)}>Edit</Btn>
           <Btn variant="ghost" onClick={takeOver}><Hand size={14} />Take over</Btn>

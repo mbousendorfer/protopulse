@@ -290,3 +290,30 @@
 @container (max-width: 420px) {
   .ib-sort-label { display: none; }
 }
+
+/* ---------- Needs you as a pile: one conversation on screen, the next ones peeking behind ---------- */
+.ib-stack-wrap { display: flex; flex-direction: column; gap: var(--s3); max-width: 880px; margin: 0 auto var(--s6); }
+.ib-stack-wrap[hidden] { display: none; }
+.ib-stack-top { display: flex; align-items: center; gap: var(--s3); min-height: 32px; }
+.ib-stack-count { font-weight: 600; color: var(--ink); white-space: nowrap; }
+.ib-stack-bar { width: 160px; height: 4px; border-radius: 2px; background: var(--lift-2); overflow: hidden; }
+.ib-stack-bar i { display: block; height: 100%; background: var(--ink); transform-origin: left; transition: transform var(--slow) var(--ease); }
+/* Every layer in one grid cell: the ghosts take the front card's height. */
+.ib-stack { display: grid; padding-bottom: 24px; }
+.ib-stack > * { grid-area: 1 / 1; }
+.ib-stack-ghost { pointer-events: none; transform-origin: bottom center; }
+.ib-stack-ghost.g1 { transform: translateY(12px) scale(0.96); }
+.ib-stack-ghost.g2 { transform: translateY(24px) scale(0.92); }
+.ib-stack-front { position: relative; touch-action: pan-y; cursor: grab; user-select: none; transition: transform var(--slow) var(--ease), opacity var(--slow) var(--ease); animation: ib-rise var(--slow) var(--ease); }
+.ib-stack-front.dragging { cursor: grabbing; transition: none; }
+.ib-stack-front.out-left { transform: translateX(-120%) rotate(-8deg); opacity: 0; }
+.ib-stack-front.out-right { transform: translateX(120%) rotate(8deg); opacity: 0; }
+.ib-stack-front .ib-feature { margin-bottom: 0; }
+.ib-stack-front .ib-bubble, .ib-stack-front h2 { user-select: text; }
+@keyframes ib-rise { from { transform: translateY(12px) scale(0.96); } to { transform: none; } }
+.ib-stack-nav { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s2); }
+.ib-stack-hint { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; }
+@media (prefers-reduced-motion: reduce) {
+  .ib-stack-front, .ib-stack-bar i { transition: none; animation: none; }
+}
+@media (max-width: 640px) { .ib-stack-hint { display: none; } }
