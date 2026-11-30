@@ -7,7 +7,7 @@ import { now } from '../../app/core'
 import { NETWORK_LABEL } from '../../data/agents'
 import { PERF_POSTS as POSTS } from '../../data/publishing'
 import { NETWORKS_SOCIAL, type Cited, type Recipe, type Report, type ReportSection, type Scope, type SectionKind } from '../../data/insights'
-import { bestTime, fmt, postPerf, rangeKpis } from './metrics'
+import { bestTime, calendarIn, calendarRange, fmt, postPerf, rangeKpis } from './metrics'
 import { roiByNetwork, roiTotals } from './roi'
 import { audienceOf } from './audience'
 import { benchmarkRead, benchmarkRows } from './benchmark'
@@ -37,6 +37,9 @@ export function enrich(s: State, raw: string, r: Recipe): Recipe {
     next = { ...next, campaign: c.id, days, networks: r.networks.length ? r.networks : nets, sections: ['campaign', ...r.sections.filter(k => k !== 'campaign')] }
   }
   if (l) next = { ...next, label: l[1].trim(), sections: ['label', ...next.sections.filter(k => k !== 'label')] }
+  const cal = calendarIn(t)
+  const w = cal !== undefined ? calendarRange(now(s), cal) : undefined
+  if (w && !c) next = { ...next, days: w.days, offset: w.offset, period: w.period }
   if (/\bteam\b/.test(t)) next = { ...next, sections: ['team', ...next.sections.filter(k => k !== 'team')] }
   return next
 }
@@ -71,15 +74,23 @@ function firstSentence(paras: Cited[][]): Cited[][] {
 }
 
 /** The recipe one section is written from: the report's, with the section's own window and networks over it. */
-export const sectionRecipe = (r: Recipe, kind: SectionKind): Recipe => ({ ...r, ...r.scopes?.[kind] })
+export const sectionRecipe = (r: Recipe, kind: SectionKind): Recipe => {
+  const sc = r.scopes?.[kind]
+  return { ...r, ...sc, ...(sc?.days ? { offset: 0, period: undefined } : {}) }
+}
+/** A recipe's window, as Explore's range. */
+export const rangeOf = (r: Recipe) => ({ days: r.days, offset: r.offset ?? 0 })
+/** How a section names its window: “October”, else “30 days”. */
+const windowName = (r: Recipe) => r.period ?? `${r.days} days`
 const scopeWords = (r: Recipe, sc?: Scope) => (sc ? [sc.networks && netNames({ ...r, networks: sc.networks }), sc.days && `${sc.days} days`].filter(Boolean).join(' · ') || undefined : undefined)
 
 /** One section, written now from the state. */
 export function writeSection(s: State, report: Recipe, kind: SectionKind, short = false): ReportSection {
   const r = sectionRecipe(report, kind)
   const nets = netsOf(r)
-  const range = { days: r.days, offset: 0 }
-  const window = `${r.days} days`
+  const range = rangeOf(r)
+  const window = windowName(r)
+  const end = now(s) - range.offset * DAY
   let paras: Cited[][] = []
   let chart: ReportSection['chart']
   if (kind === 'summary') {
@@ -88,13 +99,14 @@ export function writeSection(s: State, report: Recipe, kind: SectionKind, short 
     const reach = get('reach').reduce((t, k) => t + k.value, 0), prev = get('reach').reduce((t, k) => t + k.prev, 0)
     const er = get('er').reduce((t, k, i) => t + k.value * get('reach')[i].value, 0) / reach
     const followers = get('followers').reduce((t, k) => t + k.value, 0), clicks = get('clicks').reduce((t, k) => t + k.value, 0)
-    paras = [[`Reach on ${netNames(r)} was `, c(fmt.k(reach), `${netNames(r)} · unique reach · ${window}`), ', ', c(fmt.signed((reach - prev) / prev * 100), `vs. ${fmt.k(prev)} the ${window} before`), `. Engagement rate `, c(fmt.pct(er), `${netNames(r)} · reach-weighted · ${window}`), ', with ', c(`${fmt.int(followers)} new followers`, `${netNames(r)} · ${window}`), ' and ', c(`${fmt.int(clicks)} link clicks`, `${netNames(r)} · ${window}`), '.']]
+    paras = [[`Reach on ${netNames(r)} was `, c(fmt.k(reach), `${netNames(r)} · unique reach · ${window}`), ', ', c(fmt.signed((reach - prev) / prev * 100), `vs. ${fmt.k(prev)} ${r.period ? 'the period' : `the ${window}`} before`), `. Engagement rate `, c(fmt.pct(er), `${netNames(r)} · reach-weighted · ${window}`), ', with ', c(`${fmt.int(followers)} new followers`, `${netNames(r)} · ${window}`), ' and ', c(`${fmt.int(clicks)} link clicks`, `${netNames(r)} · ${window}`), '.']]
     chart = 'reach'
   }
   if (kind === 'top') {
-    const since = Math.max(...POSTS.map(p => p.date)) - r.days * DAY
-    const top = POSTS.filter(p => nets.includes(p.network) && p.date >= since).sort((a, b) => b.reach - a.reach).slice(0, 3)
-    paras = top.length ? top.map((p, i): Cited[] => [`${i + 1}. ${p.title} on ${NETWORK_LABEL[p.network]}: `, c(`${fmt.int(p.reach)} reach`, `${NETWORK_LABEL[p.network]} · post of ${new Date(p.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}`), ', ', c(`${p.er.toFixed(1)}% engagement`, `${NETWORK_LABEL[p.network]} · same post`), '.']) : [[`No posts on ${netNames(r)} in the last ${window}.`]]
+    // Seeded posts end on the last measured day: windows ending today read up to it.
+    const last = Math.min(end, range.offset ? end : Math.max(...POSTS.map(p => p.date)))
+    const top = POSTS.filter(p => nets.includes(p.network) && p.date > last - r.days * DAY && p.date <= last + DAY).sort((a, b) => b.reach - a.reach).slice(0, 3)
+    paras = top.length ? top.map((p, i): Cited[] => [`${i + 1}. ${p.title} on ${NETWORK_LABEL[p.network]}: `, c(`${fmt.int(p.reach)} reach`, `${NETWORK_LABEL[p.network]} · post of ${new Date(p.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}`), ', ', c(`${p.er.toFixed(1)}% engagement`, `${NETWORK_LABEL[p.network]} · same post`), '.']) : [[`No posts on ${netNames(r)} ${r.period ? `in ${window}` : `in the last ${window}`}.`]]
   }
   if (kind === 'dips') {
     const down = anomalyList(s).filter(a => a.down && nets.includes(a.network) && (a.open || a.detectedAt > now(s) - r.days * DAY))
@@ -148,7 +160,7 @@ export function writeSection(s: State, report: Recipe, kind: SectionKind, short 
     paras = [[c(`${fmt.int(a.followers)} followers`, `${netNames(r)} · native analytics · today`), `, ${a.under25}% under 25, mostly ${a.peak}. `, c(`${a.countries[0][0]} ${a.countries[0][1]}%`, `${netNames(r)} · followers by country`), `, then ${a.countries.slice(1, 3).map(([x, p]) => `${x} ${p}%`).join(', ')}. Top cities: ${a.cities.slice(0, 3).join(', ')}.`]]
   }
   if (kind === 'roi') {
-    const rows = roiByNetwork(r.days, nets), t = roiTotals(rows)
+    const rows = roiByNetwork(r.days, nets, false, range.offset), t = roiTotals(rows)
     const top = rows[0]
     paras = [
       ['Link clicks brought ', c(`${fmt.int(t.sessions)} sessions`, `GA4 · UTM source = social · ${window}`), ' to fernway.co, ', c(`${fmt.int(t.conversions)} orders`, `GA4 · purchases · ${window}`), ' and ', c(`€${fmt.int(t.revenue)}`, `GA4 · revenue · ${window}`), '.'],
@@ -175,13 +187,13 @@ const TITLE: Record<number, string> = { 7: 'Weekly', 30: 'Monthly', 90: 'Quarter
 /** A whole report from a recipe. */
 export function writeStudio(s: State, recipe: Recipe, id: string, at: number): Report {
   const sections = recipe.sections.map(k => writeSection(s, recipe, k))
-  const end = new Date(at), start = new Date(at - (recipe.days - 1) * DAY)
+  const end = new Date(at - (recipe.offset ?? 0) * DAY), start = new Date(end.getTime() - (recipe.days - 1) * DAY)
   const d = (x: Date) => x.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
   const about = recipe.campaign ? s.strategy.campaigns.find(x => x.id === recipe.campaign)?.name : recipe.label ? `Label “${recipe.label}”` : undefined
   return {
-    id, kind: 'custom', recipe, writtenAt: at, title: about ? `${about} report` : `${TITLE[recipe.days] ?? `${recipe.days}-day`} report · ${netNames(recipe)}`,
+    id, kind: 'custom', recipe, writtenAt: at, title: about ? `${about} report` : `${recipe.period ?? TITLE[recipe.days] ?? `${recipe.days}-day`} report · ${netNames(recipe)}`,
     period: `${d(start)} – ${d(end)}`,
-    summary: `${recipe.audience === 'claire' ? 'For Claire. ' : ''}${sections.length} sections on ${netNames(recipe)}, last ${recipe.days} days. Every number points to its source.`,
+    summary: `${recipe.audience === 'claire' ? 'For Claire. ' : ''}${sections.length} sections on ${netNames(recipe)}, ${recipe.period ?? `last ${recipe.days} days`}. Every number points to its source.`,
     sections,
   }
 }
@@ -197,7 +209,7 @@ export function applyOp(s: State, r: Report, o: StudioOp): Report {
     const sc: Scope = { ...(o.days ? { days: o.days } : {}), ...(o.networks ? { networks: o.networks } : {}) }
     const recipe: Recipe = o.kind
       ? { ...r.recipe, scopes: { ...r.recipe.scopes, [o.kind]: { ...r.recipe.scopes?.[o.kind], ...sc } } }
-      : { ...r.recipe, ...sc, scopes: undefined }
+      : { ...r.recipe, ...sc, ...(sc.days ? { offset: undefined, period: undefined } : {}), scopes: undefined }
     const sections = r.sections.map(x => (x.kind && (!o.kind || x.kind === o.kind) ? writeSection(s, recipe, x.kind, x.short) : x))
     if (o.kind) return { ...r, recipe, sections }
     const w = writeStudio(s, recipe, r.id, r.writtenAt)

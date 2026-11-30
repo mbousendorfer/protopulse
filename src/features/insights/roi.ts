@@ -17,8 +17,8 @@ const funnel = (network: Network, clicks: number): RoiRow => {
 }
 
 /** Per network over the last `days` days (or the `days` before, with `prev`): link clicks (Explore's) → sessions → conversions → revenue. Highest revenue first. */
-export function roiByNetwork(days: number, nets: Network[] = NETWORKS_SOCIAL, prev = false): RoiRow[] {
-  return nets.filter(n => n in GA4).map(n => { const k = rangeKpis({ days, offset: 0 }, n).find(k => k.key === 'clicks')!; return funnel(n, prev ? k.prev : k.value) }).sort((a, b) => b.revenue - a.revenue)
+export function roiByNetwork(days: number, nets: Network[] = NETWORKS_SOCIAL, prev = false, offset = 0): RoiRow[] {
+  return nets.filter(n => n in GA4).map(n => { const k = rangeKpis({ days, offset }, n).find(k => k.key === 'clicks')!; return funnel(n, prev ? k.prev : k.value) }).sort((a, b) => b.revenue - a.revenue)
 }
 
 export function roiTotals(rows: RoiRow[]) {
