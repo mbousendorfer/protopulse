@@ -5,6 +5,14 @@ import { DAY } from '../../app/time'
 import { DESCRIPTIONS, FOLDERS, MEDIA, type Folder, type Media } from '../../data/library'
 import { pillarFamily, type Pillar, type Post } from '../../data/publishing'
 import type { IdeaSeed } from '../../data/ideas'
+import type { LogEntry } from '../../app/types'
+
+declare module '../../app/types' {
+  interface LogEntry {
+    /** Library assets a journal line is about: their panel lists it in History. */
+    assets?: string[]
+  }
+}
 
 /** The library: what you uploaded first, then the seeded photos. */
 export const libraryOf = (s: State): Media[] =>
@@ -202,7 +210,9 @@ export function readVideo(f: File): Promise<{ poster: string; duration: number; 
 /* ---------- Sort, filters, never used ---------- */
 
 /** How many posts use it: past posts counted on the asset, plus the ones still to go out. */
-export const useCountOf = (s: State, m: Media) => m.used + s.publishing.posts.filter(p => p.media === m.name && p.status !== 'published').length
+/** Posts point at a photo by its name; two seeded photos can share one, and the first in the library owns the posts. */
+const owns = (s: State, m: Media) => assetsOf(s).find(x => x.name === m.name)?.id === m.id
+export const useCountOf = (s: State, m: Media) => m.used + (owns(s, m) ? s.publishing.posts.filter(p => p.media === m.name && p.status !== 'published').length : 0)
 /** When it was added, app time: "12 Nov" read in the demo's year. */
 export const addedAt = (m: Media, now: number) => new Date(`${m.added} ${new Date(now).getFullYear()}`).getTime() || 0
 
@@ -220,7 +230,7 @@ const FOLDER_PILLAR: Record<string, Pillar> = { 'f-trailweek': 'Trail stories', 
 /** Photos no post ever used that Atlas could publish (rights, a pillar), newest first: Juno's "worth a post". Two at most. */
 export function worthAPost(s: State, now: number): { media: Media; pillar: Pillar }[] {
   return sortAssets(libraryOf(s), 'newest', now)
-    .filter(m => useCountOf(s, m) === 0 && usable(m, now) && !/until/.test(m.rights) && !(s.library.sent ?? []).includes(m.id))
+    .filter(m => owns(s, m) && useCountOf(s, m) === 0 && usable(m, now) && !/until/.test(m.rights) && !(s.library.sent ?? []).includes(m.id))
     .flatMap(m => { const f = folderOf(s, m); return f && FOLDER_PILLAR[f] ? [{ media: m, pillar: FOLDER_PILLAR[f] }] : [] })
     .slice(0, 2)
 }
@@ -242,4 +252,18 @@ export function folderPick(s: State, ms: Media[]): string | undefined {
   const votes = new Map<string, number>()
   for (const m of ms) { const f = folderFor(m, fs, infoOf(s, m.id)?.note, postFor(s, m)); if (f) votes.set(f, (votes.get(f) ?? 0) + 1) }
   return [...votes].sort((a, b) => b[1] - a[1])[0]?.[0]
+}
+
+/* ---------- Used by and history (L8) ---------- */
+
+/** The posts that use an asset, next first then the most recent: what "Used in posts" counts, clickable. */
+export const postsUsing = (s: State, m: Media) => (owns(s, m) ? s.publishing.posts.filter(p => p.media === m.name).sort((a, b) => b.at - a.at) : [])
+
+/** Journal lines about an asset: Juno's (they name it) and Sam's moves and tags (their Undo names it). Newest first. */
+export function historyOf(s: State, id: string): LogEntry[] {
+  const touches = (a: unknown) => {
+    const x = a as { ids?: string[]; placed?: Record<string, unknown>; set?: Record<string, unknown> }
+    return !!x && (!!x.ids?.includes(id) || (!!x.placed && id in x.placed) || (!!x.set && id in x.set))
+  }
+  return s.log.filter(l => l.assets?.includes(id) || l.undoWith?.some(touches))
 }

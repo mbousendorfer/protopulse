@@ -30,3 +30,8 @@
 - 2026-11-30 · L6 Bulk · Move (choix de Juno en tête) et Add a tag, Undo du dock · Publish et Delete · Publish en lot demande que le composer d'Atlas prenne plusieurs photos (demande `atlas-from-juno-several-media.md`) ; Delete attend la corbeille (L7, pas encore pitchée). Pas de bouton mort.
 - 2026-11-30 · R1 courbe · Juno dessine la courbe qui colle aux chiffres d'Iris (moyenne = rétention), chute à la 1re phrase après l'accroche · une courbe stockée par clip · un seul chiffre source (Iris), la courbe se recalcule et reste cohérente partout (onglet Results, ⌘K).
 - 2026-11-30 · R1 recut · « Recut from 0:04 » à la demande, nouvelle coupe en Ready to review ; si ce qui suit fait moins de 15 s, la coupe va jusqu'à la fin de la phrase qui passe le seuil · cran automatique · le recut auto existe déjà pour les clips sous la moyenne (`juno-recut`) ; celui-ci est un choix de Sam éclairé par Juno.
+- 2026-11-30 · Pitch L10 Clips et vidéos dans le picker du composer · **Go** (humain) · — · —
+- 2026-11-30 · Pitch L7 Corbeille 30 jours + proposition de Juno · **Go** (humain) · — · —
+- 2026-11-30 · Pitch L8 Used by + historique · **Go** (humain) · — · —
+- 2026-11-30 · Pitch R3 Règle Playbook sur la longueur des clips · **Go** (humain) · — · —
+- 2026-11-30 · L8 noms partagés · deux photos seedées partagent une clé d'image (`workshop`, `snow`…) ; les posts appartiennent à la première de la médiathèque (`owns`) pour Used in posts, le compteur et « never used » · renommer les clés · `Photo` dessine la scène d'après la clé ; la renommer changerait l'image.
