@@ -61,6 +61,8 @@ export type InsightsState = {
   schedules: Schedule[]
   /** Audience recommendations, by network: spotted, briefed to Atlas, or set aside. */
   tips: Record<string, 'open' | 'briefed' | 'dismissed'>
+  /** Alert rules Iris proposed after two similar dips, by `subject:network`. Absent on old saved states. */
+  ruleTips?: Record<string, 'open' | 'added' | 'dismissed'>
 }
 
 /** A report Iris writes every week (Monday) or month (the 1st) at 08:00, for Sam or for Claire. */
@@ -68,6 +70,10 @@ export type Schedule = { id: string; name: string; recipe: Recipe; every: 'week'
 export type ScheduleEdit = Partial<Pick<Schedule, 'every' | 'to' | 'format'>>
 
 export type Template = { id: string; name: string; recipe: Recipe }
+
+/** The rule Iris proposes after two similar dips: that metric on that network, from a 20% drop. */
+export const tipRule = (t: { key: string; subject: string; network: Network }): Alert =>
+  ({ id: `ia-tip-${t.key.replace(':', '-')}`, subject: t.subject, network: t.network, condition: 'drops by more than', threshold: 20, unit: t.subject === 'views' ? '% over 3 posts' : '%', to: 'desk', on: true })
 
 const ALERTS: Alert[] = [
   { id: 'ia1', subject: 'views', condition: 'drops by more than', threshold: 30, unit: '% over 3 posts', to: 'desk', on: true },
@@ -456,6 +462,12 @@ export function onResolveInsights(s: State, h: Handoff, d: Decision): State {
     if (reply || h.lane === 'claire' || h.id.startsWith('h-share-')) return patch(s, { shared: { ...s.insights.shared, [report.id]: { at: s.insights.shared[report.id]?.at ?? now(s), reply } } })
     return shareWithClaire(s, report, d.act ? 'Sharing the weekly report is set to Act.' : 'You approved it on the Desk.')
   }
+  if (h.agent === 'iris' && h.topic === 'Alert rule' && h.ref?.startsWith('rule:')) {
+    const key = h.ref.slice(5), [subject, network] = key.split(':') as [string, Network]
+    const add = d.kind === 'option' && d.index === 0
+    const rule = tipRule({ key, subject, network })
+    return patch(s, { ruleTips: { ...(s.insights.ruleTips ?? {}), [key]: add ? 'added' : 'dismissed' }, alerts: add ? [...s.insights.alerts.filter(a => a.id !== rule.id), rule] : s.insights.alerts })
+  }
   if (h.agent === 'iris' && h.topic === 'Audience' && h.ref?.startsWith('aud:')) {
     const net = h.ref.slice(4) as Network
     return d.kind === 'option' && d.index === 0 ? briefAudience(s, net) : patch(s, { tips: { ...s.insights.tips, [net]: 'dismissed' } })
@@ -479,6 +491,11 @@ export function onUndoInsights(s: State, entry: LogEntry): State {
       alerts: alert && !i.alerts.some(x => x.id === alert.id) ? [...i.alerts, alert] : i.alerts,
       templates: template && !i.templates.some(x => x.id === template.id) ? [...i.templates, template] : i.templates,
     })
+  }
+  const tip = entry.restore?.find(h => h.agent === 'iris' && h.topic === 'Alert rule' && h.ref?.startsWith('rule:'))?.ref?.slice(5)
+  if (tip) {
+    const [subject, network] = tip.split(':') as [string, Network]
+    return patch(s, { ruleTips: { ...(s.insights.ruleTips ?? {}), [tip]: 'open' }, alerts: s.insights.alerts.filter(a => a.id !== tipRule({ key: tip, subject, network }).id) })
   }
   const aud = entry.audience ?? entry.restore?.find(h => h.topic === 'Audience' && h.ref?.startsWith('aud:'))?.ref?.slice(4)
   if (aud) return patch({ ...s, handoffs: s.handoffs.filter(h => h.ref !== `audience:${aud}`) }, { tips: { ...s.insights.tips, [aud]: 'open' } })

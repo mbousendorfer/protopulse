@@ -42,11 +42,11 @@
 | # | Zone | Capacité Agorapulse | État | Version agentique | V | T | Statut |
 |---|---|---|---|---|---|---|---|
 | 1 | Socle | Period picker calendaire (Yesterday, This month, Previous month, Last 12 months…) | 7/30/90 + Custom ≤ 90 j ; « monthly » = 30 j glissants (`studio.ts:46-53`) | Iris comprend « last month », « October » ; Explore gagne les presets dans la limite des 90 j | 3 | M | done (PR periods) |
-| 2 | Socle | Comparison period au choix | Période précédente seule (`metrics.ts:75-83`) | « Compare with the same week last year » : Iris réécrit les deltas | 2 | S | todo |
+| 2 | Socle | Comparison period au choix | Période précédente seule (`metrics.ts:75-83`) | « Compare with the same week last year » : Iris réécrit les deltas | 2 | S | later — décision de l’humain (pitch n°3, 30/11) |
 | 3 | Socle | Report selector par profil (Fernway Repair) | Réseau seulement (#14 later) | Filtre Profile dans Explore et la recette ; Iris signale un profil qui s'écarte | 2 | S | todo |
 | 4 | Socle | Chiffres vivants | Dropped (#1) | Changé de nature : seuls les posts publiés pendant la session s'ajoutent, le passé reste seedé | 2 | L | todo |
 | 5 | Profil | Post insights dans le panneau d'un post publié | Reach et ER (`publishing/Bulk.tsx`) | Clics et revenu du lien tracké lus chez Iris → demande à Atlas | 2 | S | todo |
-| 6 | Profil | Format performance | `formats()` en ⌘K/Chat seulement | Section « By format » au Studio et bloc dans Explore | 2 | S | todo |
+| 6 | Profil | Format performance | `formats()` en ⌘K/Chat seulement | Section « By format » au Studio et bloc dans Explore | 2 | S | later — décision de l’humain (pitch n°3, 30/11) |
 | 7 | Profil | Stories performance | Aucun objet story | Dépend d'Atlas ; sinon `out` | 1 | M | todo |
 | 8 | Profil | Community management tab | 3 KPI statiques ; #5 later | Lu dans `s.inbox` : temps de réponse, volumes, part traitée par Nova seule | 2 | M | done (PR community) |
 | 9 | Studio | Template aggregated by profile | Missing | « Compare Fernway and Fernway Repair » : une colonne par profil | 1 | S | todo |
@@ -57,13 +57,13 @@
 | 14 | Studio | Widgets Listening | Part de voix, sentiment cité | Section « Listening » lue chez Echo | 2 | S | todo |
 | 15 | Studio | Widgets Miscellaneous (text, title) | Missing | « Add a note: … » inséré tel quel, signé Sam | 2 | S | done (PR note) |
 | 16 | Studio | Rename / duplicate / delete un rapport | Undo 30 min seulement | Renommer, supprimer (Undo), « same report for LinkedIn » duplique | 3 | S | done (PR report manage) |
-| 17 | Studio | Éditer le rapport hebdo | Outils seulement si `r.recipe` | Le rapport hebdo reçoit une recette | 2 | S | todo |
+| 17 | Studio | Éditer le rapport hebdo | Outils seulement si `r.recipe` | Le rapport hebdo reçoit une recette | 2 | S | later — décision de l’humain (pitch n°3, 30/11) |
 | 18 | Export | Export PowerPoint | Missing | .pptx simulé ; utilité à trancher | 1 | M | todo |
 | 19 | Export | Export CSV d'un rapport | Missing | « Download data (.csv) » des chiffres cités | 2 | S | done (PR export) |
-| 20 | Export | Format de l'envoi programmé (PDF, CSV, PPTX) | Missing | « as a PDF every Monday » | 1 | S | todo |
+| 20 | Export | Format de l'envoi programmé (PDF, CSV, PPTX) | Missing | « as a PDF every Monday » | 1 | S | done (PR export, PDF/CSV ; PPTX suit #18) |
 | 21 | Export | Gérer les envois programmés (éditer) | Pause et suppression | « Make it monthly », « send it to me instead », Undo | 2 | S | done (PR export) |
 | 22 | Export | CSV Builder | Dropped (#11) | Changé de nature : « a CSV of every Instagram post since September with reach and clicks » → colonnes, aperçu, export sauvegardé | 2 | M | todo |
-| 23 | Indicators | Règle d'alerte par réseau / profil | Une règle couvre tout (`slice.ts:68-73`) | Champ réseau ; Iris propose une règle quand Sam traite deux fois le même cas | 2 | S | todo |
+| 23 | Indicators | Règle d'alerte par réseau / profil | Une règle couvre tout (`slice.ts:68-73`) | Champ réseau ; Iris propose une règle quand Sam traite deux fois le même cas | 2 | S | done (PR alerts per network) |
 | 24 | ROI | Goals / événements GA4 | Missing | Iris propose quels événements comptent comme conversion (Suggest), Sam valide | 1 | S | todo |
 | 25 | ROI | KPI goal completions, goal value, unique visitors, deltas | Partiel (`RoiTab.tsx:32-36`) | KPI manquants et deltas ; Iris dit ce qui a bougé | 2 | S | todo |
 | 26 | ROI | Funnel by profile | Par réseau | Lié au filtre Profile (#3) | 1 | S | todo |
