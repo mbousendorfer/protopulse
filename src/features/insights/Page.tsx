@@ -24,7 +24,8 @@ import '../listening/list.css'
 import { MoreInfo } from '../../ui/More'
 import { HBars, Heatmap, LineChart, Spark } from '../../ui/charts'
 import { bestTime, heat, rangeKpis, reachSeries, type Range } from './metrics'
-import { anomalyList } from './slice'
+import { anomalyList, boostBudget } from './slice'
+import { InlineConfirm } from '../../ui/Feedback'
 import { insightsNeeds } from './needs'
 import type { Anomaly } from '../../data/insights'
 import { reportList } from './reports'
@@ -230,11 +231,26 @@ function ReportCard({ r, now }: { r: Report; now: number }) {
   )
 }
 
+/** Iris's actions on an anomaly: a paid boost (an action with €) waits behind an inline confirmation; paid spend never goes out on one click. */
+function useAnomalyAct(a: Anomaly) {
+  const { s, d } = useStore()
+  const [confirm, setConfirm] = useState<string | null>(null)
+  const budget = boostBudget(s)
+  const run = (x: string) => d({ type: 'insights/anomaly', id: a.id, title: a.title, action: x })
+  const act = (x: string) => (/€/.test(x) ? setConfirm(x) : run(x))
+  const detail = confirm && (
+    <InlineConfirm confirm="Confirm boost" onCancel={() => setConfirm(null)} onConfirm={() => { run(confirm); setConfirm(null) }}>
+      {confirm}? This is paid ad spend, billed to Fernway’s ad account. {budget.cap !== undefined && <>€{budget.left.toLocaleString('en-GB')} of the €{budget.cap.toLocaleString('en-GB')} monthly cap is left.</>}
+    </InlineConfirm>
+  )
+  return { act, detail }
+}
+
 /** The anomaly to decide first, set apart: its number named, its curve, Iris's reason and her options. */
 function AnomalyFeature({ a, now }: { a: Anomaly; now: number }) {
   const { s, d } = useStore()
   const nav = useNavigate()
-  const act = (x: string) => d({ type: 'insights/anomaly', id: a.id, title: a.title, action: x })
+  const { act, detail } = useAnomalyAct(a)
   const desk = a.handoff && s.handoffs.some(h => h.id === a.handoff)
   return (
     <article className="card in-feature" aria-label={a.title}>
@@ -255,6 +271,7 @@ function AnomalyFeature({ a, now }: { a: Anomaly; now: number }) {
           { label: 'Snooze a week', onSelect: () => d({ type: 'insights/anomalies', ids: [a.id], op: 'snooze' }) },
         ]} />
       </div>
+      {detail}
     </article>
   )
 }
@@ -539,16 +556,17 @@ function AnomalyWhy({ a, now }: { a: Anomaly; now: number }) {
   )
 }
 
-/** An open anomaly: Iris's first action on the row, the others in the menu. */
+/** An open anomaly: Iris's first action on the row, the others in the menu, a paid boost behind an inline confirmation. */
 function AnomalyRow({ a, now }: { a: Anomaly; now: number }) {
   const { s, d } = useStore()
   const nav = useNavigate()
-  const act = (x: string) => d({ type: 'insights/anomaly', id: a.id, title: a.title, action: x })
+  const { act, detail } = useAnomalyAct(a)
   const desk = a.handoff && s.handoffs.some(h => h.id === a.handoff)
   return (
     <DecisionRow lead={<span className="in-row-spark"><Spark data={a.series} w={32} h={20} fill={false} tone={a.down ? 'alert' : 'ink'} color="var(--a-iris)" label={a.metric} /></span>} title={<><Net n={a.network} size={14} /> {a.title}</>}
       line={<><span className="sl-gist">{gist(a.cause)}</span><span>{a.confidence}% confident</span>
         <MoreInfo label="Why?" title={`Why Iris raised “${a.title}”`}><AnomalyWhy a={a} now={now} /></MoreInfo></>}
+      detail={detail}
       acts={<>
         {a.actions[0] && <Btn size="sm" onClick={() => act(a.actions[0])}>{a.actions[0]}</Btn>}
         <Menu trigger={<Btn size="sm" variant="ghost" aria-label={`More for ${a.title}`}>More<ChevronDown size={12} /></Btn>} items={[
