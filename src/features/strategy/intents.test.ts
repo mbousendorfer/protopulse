@@ -52,3 +52,11 @@ test('“Send Trail Week to our advocates” makes Sage prepare the kit, from Ch
   const after = a.effects.reduce((x, f) => f(x), s)
   expect(after.strategy.kits.find(k => k.campaignId === 'trail-week')?.status).toBe('draft')
 })
+
+test('“How did the Storm Jacket kit do?” quotes the kit page’s numbers', () => {
+  expect(kind('How did the Storm Jacket kit do?')).toBe('kitStats')
+  const s = initialState()
+  const a = intentDef('kitStats')!.chat({ kind: 'kitStats', name: 'storm jacket' } as never, { s } as never)
+  const k = s.strategy.kits.find(x => x.id === 'kit-storm')!
+  expect(a.replies[0].text).toContain(`${k.recipients.length} contacted`)
+})

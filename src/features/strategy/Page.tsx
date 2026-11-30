@@ -52,6 +52,7 @@ export default function StrategyPage() {
         <Route path="campaigns" element={<Campaigns />} />
         <Route path="campaigns/:id" element={<CampaignView />} />
         <Route path="advocacy/:id" element={<KitView />} />
+        <Route path="advocacy/:id/:tab" element={<KitView />} />
         <Route path="new" element={<NewBrief />} />
         <Route path="pillars" element={<Pillars />} />
         <Route path="advocates/*" element={<Advocates />} />

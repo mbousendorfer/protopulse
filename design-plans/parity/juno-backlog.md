@@ -28,8 +28,8 @@ this asset (une image) · picker du composer (photos) · options YouTube et TikT
 | L2 | **Folders**, rename, **Move to a folder** | Missing | Juno range par pilier / produit / campagne (Act, Undo) ; Sam renomme, déplace | 3 | M | done (Go) — un niveau ; déplacer en lot avec L6 |
 | L3 | **Upload** vidéos, **Video conversion**, **Upload errors** nommées | Partial : `accept="image/*"` (`Library.tsx:45`, `Composer.tsx:540`) | Juno reçoit tout, convertit (Act), nomme l'erreur et propose la correction ; une vidéo longue devient aussi une source | 3 | M | done (Go) |
 | L4 | Emplacement de l'écran (Publishing › Media ou Video › Library) | Publishing › Media | — | 2 | S | done — reste dans Publishing (humain) |
-| L5 | Filtres **Asset type, Creator, Used / Unused**, **Sort**, **List view** | Partial : tag seul, grille seule | Juno signale les médias jamais utilisés qui méritent un post (Suggest → Atlas) | 2 | S | à pitcher |
-| L6 | **Bulk** (Move, Add labels, Delete, Restore, Publish) | Missing | Motif §6.0 (`ui/Selection.tsx`) | 2 | M | à pitcher |
+| L5 | Filtres **Asset type, Creator, Used / Unused**, **Sort**, **List view** | Partial : tag seul, grille seule | Juno signale les médias jamais utilisés qui méritent un post (Suggest → Atlas) | 2 | S | done (Go) |
+| L6 | **Bulk** (Move, Add labels, Delete, Restore, Publish) | Missing | Motif §6.0 (`ui/Selection.tsx`) | 2 | M | done (Go) — Move, Add a tag ; Publish attend Atlas, Delete attend L7 |
 | L7 | **Recycle bin** 30 j, Restore, Delete permanently | Missing | Juno propose d'archiver l'expiré / l'inutilisé (Draft) ; définitif = humain | 2 | M | à pitcher |
 | L8 | **Asset used by… / View this post**, historique | Partial : compteur | Posts cliquables + journal de Juno | 2 | S | à pitcher |
 | L9 | **Publish** plusieurs images / une vidéo | Partial : une image | Plusieurs → carrousel ; un clip → post vidéo | 2 | S | à pitcher |
@@ -41,7 +41,7 @@ this asset (une image) · picker du composer (photos) · options YouTube et TikT
 ## Vidéo dans Publishing
 | # | Capacité | État | Version agentique | V | T | Statut |
 |---|---|---|---|---|---|---|
-| P1 | **Specs vidéo par réseau** (durée, ratio, fps, poids) | Partial : 15–60 s (`video/model.ts` `lengthSpec`) | Juno vérifie chaque version, corrige (Act), nomme l'impossible | 3 | M | à pitcher |
+| P1 | **Specs vidéo par réseau** (durée, ratio, fps, poids) | Partial : 15–60 s (`video/model.ts` `lengthSpec`) | Juno vérifie chaque version, corrige (Act), nomme l'impossible | 3 | M | later (humain) |
 | P2 | **Upload video** dans le composer | Missing (`Composer.tsx:540`) | Passe par Juno avant qu'Atlas programme (Draft) → Atlas | 3 | M | à pitcher |
 | P3 | **Cover / thumbnail** sur le post | Partial : clip seulement | Juno choisit ; Atlas l'affiche (lit `clip.cover` via `clip:<id>`) | 2 | S | à pitcher |
 | P4 | **Subtitles** `.srt` joints au post | Partial : téléchargeables | Un `.srt` par langue (Act) | 2 | S | à pitcher |
@@ -54,7 +54,7 @@ this asset (une image) · picker du composer (photos) · options YouTube et TikT
 ## Rapports vidéo
 | # | Capacité | État | Version agentique | V | T | Statut |
 |---|---|---|---|---|---|---|
-| R1 | TikTok **completion, watched fully, replays** | Partial : rétention seule (#208) | Juno montre où l'on décroche, propose un recut | 3 | M | à pitcher |
+| R1 | TikTok **completion, watched fully, replays** | Partial : rétention seule (#208) | Juno montre où l'on décroche, propose un recut | 3 | M | done (Go) |
 | R2 | YouTube **Views, Watch time, Average time watched** | Missing | Juno relie la chute au transcript | 2 | M | à pitcher |
 | R3 | **Recommendations** (complétion par type) | Missing | Règle Playbook proposée (Draft) | 2 | S | à pitcher |
 | R4 | TikTok **Views, Reach, Engagement, Likes, Comments, Shares** | Partial : vues, ER | Mêmes chiffres partout | 2 | S | à pitcher |

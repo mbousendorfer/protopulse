@@ -20,3 +20,13 @@
 - 2026-11-30 · L3 conversion · automatique, une ligne au journal, sans cran ni Undo · une action à trois crans · c'est une étape technique (Agorapulse convertit aussi seul) ; l'original n'est pas touché, rien à annuler.
 - 2026-11-30 · L3 compression · au-dessus de 512 MB (le plus bas des plafonds des réseaux où l'on publie, X) · le plafond de chaque réseau · la vérification par réseau est P1 (specs vidéo), à pitcher.
 - 2026-11-30 · L3 vidéo longue · > 90 s et « Clip new uploads » activé → source Video (`video/addUpload`, transcript d'exemple annoncé) ; le fichier GR20 de Claire réutilise la vraie source `gr20`, sans la recouper si elle existe déjà.
+- 2026-11-30 · Pitch P1 Specs vidéo par réseau · **Later** (humain) · — · —
+- 2026-11-30 · Pitch R1 Décrochage, complétion, recut · **Go** (humain) · — · —
+- 2026-11-30 · Pitch L5 Tri, vue liste, filtres, « never used » vers Atlas · **Go** (humain) · — · —
+- 2026-11-30 · Pitch L6 Bulk · **Go** (humain) · sans Delete tant que la corbeille (L7) n'a pas de Go · le pitch le disait.
+- 2026-11-30 · L5 relais vers Atlas · Juno crée des idées dans la liste d'Atlas avec son `makeIdea` · une carte Desk ; une demande à Atlas · l'idée est l'objet qu'Atlas sait déjà traiter (rédaction, créneau, crans) ; pas de fichier d'Atlas touché.
+- 2026-11-30 · L5 cran Act · une fois par semaine au plus (`sentAt`) · à chaque battement · sinon Juno viderait la médiathèque dans les idées.
+- 2026-11-30 · L5 filtres · menus Type, Creator, Usage, Tag + tri + Grid/List sur une 2e ligne ; les tags passent de puces à un menu · garder les puces · la barre débordait ; un filtre de plus = un menu, comme Agorapulse.
+- 2026-11-30 · L6 Bulk · Move (choix de Juno en tête) et Add a tag, Undo du dock · Publish et Delete · Publish en lot demande que le composer d'Atlas prenne plusieurs photos (demande `atlas-from-juno-several-media.md`) ; Delete attend la corbeille (L7, pas encore pitchée). Pas de bouton mort.
+- 2026-11-30 · R1 courbe · Juno dessine la courbe qui colle aux chiffres d'Iris (moyenne = rétention), chute à la 1re phrase après l'accroche · une courbe stockée par clip · un seul chiffre source (Iris), la courbe se recalcule et reste cohérente partout (onglet Results, ⌘K).
+- 2026-11-30 · R1 recut · « Recut from 0:04 » à la demande, nouvelle coupe en Ready to review ; si ce qui suit fait moins de 15 s, la coupe va jusqu'à la fin de la phrase qui passe le seuil · cran automatique · le recut auto existe déjà pour les clips sous la moyenne (`juno-recut`) ; celui-ci est un choix de Sam éclairé par Juno.

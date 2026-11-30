@@ -48,20 +48,20 @@
 | 5 | Profil | Post insights dans le panneau d'un post publié | Reach et ER (`publishing/Bulk.tsx`) | Clics et revenu du lien tracké lus chez Iris → demande à Atlas | 2 | S | todo |
 | 6 | Profil | Format performance | `formats()` en ⌘K/Chat seulement | Section « By format » au Studio et bloc dans Explore | 2 | S | todo |
 | 7 | Profil | Stories performance | Aucun objet story | Dépend d'Atlas ; sinon `out` | 1 | M | todo |
-| 8 | Profil | Community management tab | 3 KPI statiques ; #5 later | Lu dans `s.inbox` : temps de réponse, volumes, part traitée par Nova seule | 2 | M | todo |
+| 8 | Profil | Community management tab | 3 KPI statiques ; #5 later | Lu dans `s.inbox` : temps de réponse, volumes, part traitée par Nova seule | 2 | M | done (PR community) |
 | 9 | Studio | Template aggregated by profile | Missing | « Compare Fernway and Fernway Repair » : une colonne par profil | 1 | S | todo |
 | 10 | Studio | Template by label, plusieurs labels, all / any | Un label (`studio.ts:28`) | « labelled Sale or Repair » ; Iris dit la logique | 2 | S | todo |
 | 11 | Studio | Team performance | Colonne Author seulement | Section « Team » : Sam et chaque agent, lue dans le journal | 3 | M | done (PR team) |
 | 12 | Studio | Meta organic vs paid | Dropped (#10) | Changé de nature : section « Paid vs organic » qui lit les boosts d'Iris | 2 | S | todo |
 | 13 | Studio | Configurer une section (source, période, réseau) | Shorter / longer seulement | « Instagram only, 30 days » change une section ou tout le rapport | 3 | S | done (PR section scope) |
 | 14 | Studio | Widgets Listening | Part de voix, sentiment cité | Section « Listening » lue chez Echo | 2 | S | todo |
-| 15 | Studio | Widgets Miscellaneous (text, title) | Missing | « Add a note: … » inséré tel quel, signé Sam | 2 | S | todo |
+| 15 | Studio | Widgets Miscellaneous (text, title) | Missing | « Add a note: … » inséré tel quel, signé Sam | 2 | S | done (PR note) |
 | 16 | Studio | Rename / duplicate / delete un rapport | Undo 30 min seulement | Renommer, supprimer (Undo), « same report for LinkedIn » duplique | 3 | S | done (PR report manage) |
 | 17 | Studio | Éditer le rapport hebdo | Outils seulement si `r.recipe` | Le rapport hebdo reçoit une recette | 2 | S | todo |
 | 18 | Export | Export PowerPoint | Missing | .pptx simulé ; utilité à trancher | 1 | M | todo |
-| 19 | Export | Export CSV d'un rapport | Missing | « Download data (.csv) » des chiffres cités | 2 | S | todo |
+| 19 | Export | Export CSV d'un rapport | Missing | « Download data (.csv) » des chiffres cités | 2 | S | done (PR export) |
 | 20 | Export | Format de l'envoi programmé (PDF, CSV, PPTX) | Missing | « as a PDF every Monday » | 1 | S | todo |
-| 21 | Export | Gérer les envois programmés (éditer) | Pause et suppression | « Make it monthly », « send it to me instead », Undo | 2 | S | todo |
+| 21 | Export | Gérer les envois programmés (éditer) | Pause et suppression | « Make it monthly », « send it to me instead », Undo | 2 | S | done (PR export) |
 | 22 | Export | CSV Builder | Dropped (#11) | Changé de nature : « a CSV of every Instagram post since September with reach and clicks » → colonnes, aperçu, export sauvegardé | 2 | M | todo |
 | 23 | Indicators | Règle d'alerte par réseau / profil | Une règle couvre tout (`slice.ts:68-73`) | Champ réseau ; Iris propose une règle quand Sam traite deux fois le même cas | 2 | S | todo |
 | 24 | ROI | Goals / événements GA4 | Missing | Iris propose quels événements comptent comme conversion (Suggest), Sam valide | 1 | S | todo |

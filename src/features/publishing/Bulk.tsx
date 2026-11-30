@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { BookOpen, CalendarCheck, FolderInput, CalendarClock, Check, ChevronDown, Copy, Hand, ImageUp, MoreHorizontal, Pencil, Play, Plus, Recycle, RotateCw, Tag, Trash2, TriangleAlert, UserRound, X } from 'lucide-react'
+import { BookOpen, CalendarCheck, FolderInput, Zap, CalendarClock, Check, ChevronDown, Copy, Hand, ImageUp, MoreHorizontal, Pencil, Play, Plus, Recycle, RotateCw, Tag, Trash2, TriangleAlert, UserRound, X } from 'lucide-react'
 import type { AgentId, Decision, Flagged, Network } from '../../app/types'
 import { useNow, useStore } from '../../app/store'
 import { DAY, ago, hhmm } from '../../app/time'
@@ -17,7 +17,7 @@ import { RETRY_OPTIONS, failureCardOf, type Retry } from './failures'
 import { FORMAT_LABEL } from './formats'
 import { perfOf } from './perf'
 import { STATUS_LABEL, knownLabels } from './labels'
-import { actorOf, cardOfPost, waitsFor } from './approvals'
+import { actorOf, cantPublishNow, cardOfPost, waitsFor } from './approvals'
 import { ROSTER, type Assignee } from '../../data/inbox'
 import { UNCATEGORIZED, categoriesOf } from './drafts'
 import { approverOf } from '../settings/team'
@@ -148,12 +148,14 @@ export function PostsBulk({ sel, posts, drafts }: { sel: Selection; posts: Post[
   const held = [...new Set(open.map(p => waitsFor(s, p)).filter(Boolean))]
   const approvable = open.filter(p => !waitsFor(s, p)).length
   const ids = [...sel.selected]
+  const publishable = picked.filter(p => !cantPublishNow(s, p)).length
   const why = held.length ? `the rest still wait for ${held.join(' or ')}` : 'the rest are already scheduled or published'
   return (
     <>
       <BulkBar count={sel.count} noun={sel.count > 1 ? 'posts selected' : 'post selected'} onClear={sel.clear} actions={[
         { label: `Approve${approvable && approvable < sel.count ? ` ${approvable}` : ''}`, icon: <Check size={14} />, primary: true, disabled: !approvable, note: approvable < sel.count ? `${approvable} of ${sel.count} can be approved, ${why}` : undefined, onRun: () => { d({ type: 'publishing/bulk', ids, op: 'approve' }); sel.clear() } },
         { label: 'Reschedule', icon: <CalendarClock size={14} />, onRun: () => setDialog({ kind: 'reschedule', ids }) },
+        ...(publishable ? [{ label: `Publish now${publishable < sel.count ? ` ${publishable}` : ''}`, icon: <Zap size={14} />, onRun: () => { d({ type: 'publishing/publishNow', ids }); sel.clear() } }] : []),
         { label: 'Label', icon: <Tag size={14} />, onRun: () => setDialog({ kind: 'label', ids }) },
         ...(drafts ? [{ label: 'Move to category', icon: <FolderInput size={14} />, onRun: () => setDialog({ kind: 'move', ids }) }] : []),
         { label: 'Assign', icon: <UserRound size={14} />, onRun: () => setDialog({ kind: 'assign', ids }) },
@@ -229,6 +231,9 @@ export function PostPreview() {
 
   const more: MenuItem[] = p ? [
     ...(p.status !== 'published' ? [{ label: 'Reschedule', icon: <CalendarClock size={14} />, onSelect: () => setDialog({ kind: 'reschedule', ids: [p.id] }) }] : []),
+    ...(['scheduled', 'draft', 'needs'].includes(p.status) ? [cantPublishNow(s, p)
+      ? { label: 'Publish now', icon: <Zap size={14} />, hint: `Not yet: ${cantPublishNow(s, p)}`, disabled: true, onSelect: () => {} }
+      : { label: 'Publish now', icon: <Zap size={14} />, onSelect: () => d({ type: 'publishing/publishNow', ids: [p.id] }) }] : []),
     { label: 'Duplicate', icon: <Copy size={14} />, onSelect: () => setDialog({ kind: 'duplicate', ids: [p.id] }) },
     'sep',
     { label: 'Delete', icon: <Trash2 size={14} />, onSelect: () => setDialog({ kind: 'delete', ids: [p.id] }) },

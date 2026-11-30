@@ -164,9 +164,41 @@ export function alertValue(s: State, a: Alert): { value: number; ms: Mention[] }
     return { value: before ? Math.round(((day.length - before) / before) * 100) : day.length ? 100 : 0, ms: day }
   }
   const win = /press/.test(a.unit) ? DAY : 60 * MIN
-  const keep = (ms: Mention[]) => (/negative/.test(a.unit) ? ms.filter(m => sentimentOf(s, m) === 'negative') : /press/.test(a.unit) ? ms.filter(m => m.network === 'Web') : ms)
+  const keep = (ms: Mention[]) => (/negative/.test(a.unit) ? ms.filter(m => sentimentOf(s, m) === 'negative') : /positive/.test(a.unit) ? ms.filter(m => sentimentOf(s, m) === 'positive') : /press/.test(a.unit) ? ms.filter(m => m.network === 'Web') : ms)
   const ms = keep(between(win, 0))
   return { value: a.condition === 'grows faster than' ? ms.length - keep(between(2 * win, win)).length : ms.length, ms }
+}
+
+/* ---------- Alert sensitivity: thresholds from Echo's usual volume ---------- */
+
+export type Sensitivity = 'small' | 'medium' | 'large'
+export const SENSITIVITY: Record<Sensitivity, { label: string; factor: number }> = { small: { label: 'Small', factor: 1.5 }, medium: { label: 'Medium', factor: 2 }, large: { label: 'Large', factor: 3 } }
+
+/**
+ * What a rule usually measures, per its window (an hour, or a day for press). Weekly search volumes spread over 168 hours,
+ * split by the sentiment share Echo files; brand negatives use her spike baseline (8 an hour) so the guardrail and the rule agree.
+ */
+export function usualOf(s: State, a: Alert): number | undefined {
+  // Growth in % and press (one article is news) have no “usual” to multiply.
+  if (/% in a day|press/.test(a.unit)) return undefined
+  const x = a.subject === 'brand' ? s.listening.searches.find(y => y.id === 's1') : s.listening.searches.find(y => y.id === a.subject)
+  const weekly = a.subject === 'competitors' ? s.listening.searches.filter(y => ['s5', 's6', 's7', 's8'].includes(y.id) && !y.paused).reduce((n, y) => n + y.volume, 0) : x?.volume ?? 0
+  if (a.subject === 'brand' && /negative/.test(a.unit)) return USUAL_NEGATIVE_PER_HOUR
+  const sample = a.subject === 'competitors' || !x ? [] : searchMentions(s, x)
+  const c = moodCount(s, sample)
+  const part = /negative/.test(a.unit) ? c.negative / (c.total || 1) : /positive/.test(a.unit) ? c.positive / (c.total || 1) : 1
+  return (weekly / 168) * part
+}
+/** The threshold each sensitivity gives: “large” is 3× usual. For “grows faster than”, the increase over usual. */
+export function sensitivityThresholds(s: State, a: Alert): Record<Sensitivity, number> | undefined {
+  const u = usualOf(s, a)
+  if (u === undefined) return undefined
+  const f = (k: Sensitivity) => Math.max(1, Math.ceil(u * (a.condition === 'grows faster than' ? SENSITIVITY[k].factor - 1 : SENSITIVITY[k].factor)))
+  return { small: f('small'), medium: f('medium'), large: f('large') }
+}
+export const sensitivityOf = (s: State, a: Alert): Sensitivity | undefined => {
+  const t = sensitivityThresholds(s, a)
+  return t ? (Object.keys(t) as Sensitivity[]).find(k => t[k] === a.threshold) : undefined
 }
 
 /** What an Echo alert rule can watch, as the rule editor lists it. */
@@ -251,6 +283,62 @@ export function inSearch(x: Search, m: Mention) {
 export const searchMentions = (s: State, x: Search) => visibleMentions(s).filter(m => inSearch(x, m))
 /** Mentions filed during the session add to the search's weekly volume, so the table and the search page agree. */
 export const searchLive = (s: State, x: Search) => (x.startedAt ? 0 : s.listening.live.filter(m => inSearch(x, m)).length)
+
+/* ---------- Your searches: the 7-day numbers per search ---------- */
+
+/** Likes, comments and shares on a mention: 1 to 6% of its reach, the same every time for the same mention. */
+export const mentionEngagement = (m: Mention) => Math.round((m.reach * (10 + (hash(m.id) % 50))) / 1000)
+/** Sentiment score, 0 to 100: positive counts 1, neutral half, negative 0; undefined mentions are left out. */
+export function sentimentScore(c: MoodCount) {
+  const n = c.positive + c.neutral + c.negative
+  return n ? Math.round(((c.positive + c.neutral / 2) / n) * 100) : undefined
+}
+/** A search moves when its last 24 hours score 10 points or more away from the 6 days before, on 3 mentions or more. */
+export const MOVE_POINTS = 10
+export type SearchStats = { volume: number; collecting: boolean; engagement: number; score?: number; delta?: number; read?: string }
+export function searchStats(s: State, x: Search): SearchStats {
+  const t = now(s)
+  const v = searchVolume(x, t, searchLive(s, x))
+  const week = searchMentions(s, x).filter(m => m.at > t - WEEK && m.at <= t)
+  const day = week.filter(m => m.at > t - DAY)
+  const before = week.filter(m => m.at <= t - DAY)
+  // Engagement scales the filed mentions' average to the search's volume: Echo files a sample, the volume is the whole week.
+  const avg = week.length ? week.reduce((n, m) => n + mentionEngagement(m), 0) / week.length : 0
+  const score = sentimentScore(moodCount(s, week))
+  const now24 = sentimentScore(moodCount(s, day)), then = sentimentScore(moodCount(s, before))
+  const negDay = day.filter(m => sentimentOf(s, m) === 'negative')
+  // A drop needs 2 negative mentions or more: one grumpy review isn't a move.
+  const moved = day.length >= 3 && now24 !== undefined && then !== undefined && Math.abs(now24 - then) >= MOVE_POINTS && (now24 > then || negDay.length >= 2)
+  const delta = moved ? now24! - then! : undefined
+  const word = delta !== undefined && delta < 0 ? topWord(negDay, `${x.name} ${x.keywords} ${[...OWN].join(' ')}`)?.[0] ?? topComplaints(s, day)[0]?.[0] : undefined
+  return { volume: v.volume, collecting: v.collecting, engagement: week.length ? Math.round(avg * v.volume) : 0, score, delta,
+    read: delta === undefined ? undefined : `${delta < 0 ? 'Down' : 'Up'} ${Math.abs(delta)} points in 24 hours (${now24} against ${then} the 6 days before)${word ? `, mostly “${word}”` : ''}.` }
+}
+/** Active searches, the ones that move first (biggest change), then those Echo files mentions from, by volume. Same order on the page and in ⌘K. */
+export const yourSearches = (s: State) => s.listening.searches.filter(x => !x.paused).map(x => ({ x, st: searchStats(s, x) }))
+  .sort((a, b) => Math.abs(b.st.delta ?? 0) - Math.abs(a.st.delta ?? 0) || Number(!!b.st.engagement) - Number(!!a.st.engagement) || b.st.volume - a.st.volume)
+
+/* ---------- Export search: the Listening report Echo writes ---------- */
+
+export type ReportSection = 'volume' | 'sentiment' | 'topics' | 'mentions'
+export const REPORT_SECTIONS: { id: ReportSection; label: string }[] = [
+  { id: 'volume', label: 'Volume and engagement' }, { id: 'sentiment', label: 'Sentiment' }, { id: 'topics', label: 'Conversation trends' }, { id: 'mentions', label: 'Mentions that went furthest' },
+]
+/** Echo's report on one search, last 7 days, with the numbers of the screen (searchStats, moodCount, conversationTrends). */
+export function listeningReport(s: State, x: Search, sections: ReportSection[]) {
+  const st = searchStats(s, x)
+  const t0 = now(s)
+  const week = searchMentions(s, x).filter(m => m.at > t0 - WEEK && m.at <= t0)
+  const c = moodCount(s, week)
+  const title = `Listening report · ${x.name} · last 7 days`
+  const parts: string[] = [`# ${title}`, `Keywords: ${x.keywords}${x.exclude ? ` (excluding ${x.exclude})` : ''}.`]
+  if (sections.includes('volume')) parts.push(`## Volume and engagement`, `${st.volume.toLocaleString('en-GB')} mentions${st.engagement ? `, ${st.engagement.toLocaleString('en-GB')} engagements (likes, comments, shares)` : ''}.`)
+  if (sections.includes('sentiment')) parts.push(`## Sentiment`, `Sentiment score ${st.score ?? '–'} / 100: ${share(c.positive, c.total)} positive, ${share(c.neutral, c.total)} neutral, ${share(c.negative, c.total)} negative, on the ${c.total} mentions Echo filed.${st.read ? ` ${st.read}` : ''}`)
+  if (sections.includes('topics')) { const ts = conversationTrends(s, x); parts.push(`## Conversation trends`, ts.length ? ts.map(t => `- ${t.name}: ${t.ids.length} mentions`).join('\n') : 'No topic stands out this week.') }
+  if (sections.includes('mentions')) parts.push(`## Mentions that went furthest`, [...week].sort((a, b) => b.reach - a.reach).slice(0, 3).map(m => `- ${m.author} on ${m.network} (${m.reach.toLocaleString('en-GB')} reach, ${sentimentOf(s, m)}): “${m.text}”`).join('\n') || 'No mention this week.')
+  parts.push(`Written by Echo from Listening › Mentions · “${x.name}”.`)
+  return { title, text: parts.join('\n\n') }
+}
 
 /** Echo's one-paragraph read of a search: what dominates, what's rising, who's loudest, what's waiting. */
 export function searchRead(s: State, x: Search) {
@@ -386,6 +474,14 @@ export function topicMentions(s: State, id: string) {
   const from = now(s) - WEEK
   return searchMentions(s, x).filter(m => m.at > from && m.at <= now(s) && t.words.some(w => wordsOf(m.text).has(w)))
 }
+/** Conversation trends of a search: the topics its last 7 days talk about most (2 mentions or more), top 3. */
+export function conversationTrends(s: State, x: Search) {
+  const t0 = now(s)
+  const week = searchMentions(s, x).filter(m => m.at > t0 - WEEK && m.at <= t0)
+  return TOPIC_SEEDS.map(t => ({ id: t.id, name: t.name, ids: week.filter(m => t.words.some(w => wordsOf(m.text).has(w))).map(m => m.id) }))
+    .filter(t => t.ids.length >= 2).sort((a, b) => b.ids.length - a.ids.length).slice(0, 3)
+}
+
 /** A topic is born at 3 mentions; positive ones are a high fit, the rest a medium one. Negative topics go to the spike, not to Atlas. */
 export function searchTopics(s: State): Trend[] {
   return TOPIC_SEEDS.flatMap(t => {

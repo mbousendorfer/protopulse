@@ -4,7 +4,7 @@ import { actionOf, addRule, agentOf, now, pushHandoff, notify, pushLog, removeHa
 import { DEMO_START, hhmm, MIN } from '../../app/time'
 import { EVENTS, LAYER_MENTIONS, LESSONS, SEARCHES, type CompEvent, type Mention, type Move, type Search, type Sentiment } from '../../data/listening'
 import { acceptPending, deleteTag, saveTag, seedTags, TAG_BATCH, TAG_DEFS, tagNew, undoTags, type TagDef } from './tags'
-import { trendOf, trendsOf, learnCandidate, relearned, ruleTextFor, trendWithAtlas, netLabel, theirTop, creatorOf, competitorName, eventsOf, firstEvent, FIRST_EVENT_MS, activeSearches, alertSentence, alertValue, alertWindow, competitorCap, mentionOf, negativeLastHour, searchCap, sentimentOf, spikeFactor, spikeMentions, USUAL_NEGATIVE_PER_HOUR, watchedCount } from './model'
+import { listeningReport, type ReportSection, trendOf, trendsOf, learnCandidate, relearned, ruleTextFor, trendWithAtlas, netLabel, theirTop, creatorOf, competitorName, eventsOf, firstEvent, FIRST_EVENT_MS, activeSearches, alertSentence, alertValue, alertWindow, competitorCap, mentionOf, negativeLastHour, searchCap, sentimentOf, spikeFactor, spikeMentions, USUAL_NEGATIVE_PER_HOUR, watchedCount } from './model'
 import type { Alert } from '../insights/alerts'
 import { briefSage } from '../strategy/slice'
 
@@ -62,7 +62,8 @@ export type ListeningState = {
 }
 
 const ALERTS: Alert[] = [
-  { id: 'la1', subject: 'brand', condition: 'gets more than', threshold: 15, unit: ' negative mentions in 1 h', to: 'claire', on: true },
+  // Large sensitivity: 3× Echo's usual 8 negative mentions an hour, the same bar as her spike guardrail.
+  { id: 'la1', subject: 'brand', condition: 'gets more than', threshold: 24, unit: ' negative mentions in 1 h', to: 'claire', on: true },
   { id: 'la2', subject: 'competitors', condition: 'gets more than', threshold: 200, unit: ' mentions in 1 h', to: 'desk', on: true },
   { id: 'la3', subject: 's9', condition: 'gets more than', threshold: 1, unit: ' mention from press', to: 'claire', on: true },
 ]
@@ -104,6 +105,7 @@ export type ListeningAction =
   | { type: 'listening/learn'; word: string; sentiment: Sentiment }
   | { type: 'listening/learnSkip'; word: string }
   | { type: 'listening/suggestSkip'; id: string; back?: boolean }
+  | { type: 'listening/reportClaire'; search: string; sections: ReportSection[] }
 
 const patch = (s: State, p: Partial<ListeningState>): State => ({ ...s, listening: { ...s.listening, ...p } })
 const setEvent = (s: State, id: string, e: Omit<EventState, 'at'>): State => patch(s, { events: { ...s.listening.events, [id]: { ...e, at: now(s) } } })
@@ -272,6 +274,7 @@ function reduceListeningRaw(s: State, a: ListeningAction): State {
       if (a.back) delete skipSuggest[a.id]; else skipSuggest[a.id] = true
       return patch(s, { skipSuggest })
     }
+    case 'listening/reportClaire': return reportToClaire(s, a.search, a.sections)
     case 'listening/learn': return learn(s, a.word, a.sentiment, 'You approved it from Listening')
     case 'listening/learnSkip': return patch({ ...s, handoffs: s.handoffs.filter(h => h.ref !== `learn:${a.word}`) }, { skipLearn: { ...s.listening.skipLearn, [a.word]: true } })
     case 'listening/creator':
@@ -537,6 +540,7 @@ export function onUndoListening(s: State, entry: LogEntry): State {
   if (entry.creator) next = setCreator(next, entry.creator, undefined)
   if (entry.trend) next = unhandTrend(next, entry.trend)
   if (entry.learned) next = unlearn(next, entry.learned)
+  if (entry.reportCard) next = { ...next, handoffs: next.handoffs.filter(h => h.id !== entry.reportCard) }
   for (const h of entry.restore ?? []) {
     if (h.ref === SPIKE_REF) {
       if (next.listening.pausedAtlas === h.id) next = resumeAtlas(next, 'You undid the spike decision')
@@ -675,6 +679,8 @@ declare module '../../app/types' {
     trend?: string
     /** A word Echo learned: Undo takes its Playbook rule out. */
     learned?: string
+    /** A Listening report sent to Claire: Undo withdraws it from her lane. */
+    reportCard?: string
     /** A change of yours on many mentions: how they were, and the cards it raised. */
     mentionsBefore?: { ids: string[]; mentions: Record<string, 'replied' | 'hidden' | 'handed'>; tags: Record<string, string[]>; sentiment: Record<string, Sentiment>; cards: string[] }
   }
@@ -836,4 +842,22 @@ export function topicEvent(s: State, manual: boolean): State {
     why: 'A new topic was born in your searches. Handing trends to Atlas is set to Draft.', confidence: 78, link: '/listening?kind=trends',
     sources: [{ label: t.growth, from: 'Listening › Mentions · “Brand”' }],
   })
+}
+
+/* ---------- Export search: Echo's report, sent to Claire ---------- */
+
+/** The report goes to Claire's lane; she answers like any card sent to her. Undo withdraws it while she hasn't. */
+function reportToClaire(s: State, searchId: string, sections: ReportSection[]): State {
+  const x = s.listening.searches.find(y => y.id === searchId)
+  if (!x || !sections.length) return s
+  const r = listeningReport(s, x, sections)
+  const t = now(s), id = uid('h')
+  let next = pushHandoff(s, {
+    id, agent: 'echo', kind: 'approval', urgency: 'week', topic: 'Listening report', ref: `report:${x.id}`, lane: 'claire', claire: { askedAt: t, dueAt: t + 90_000 },
+    title: r.title, context: `${sections.length} section${sections.length > 1 ? 's' : ''}, written by Echo from the “${x.name}” search.`,
+    why: 'You sent it to Claire from Listening.', confidence: 90, link: `/listening/mentions?search=${x.id}`,
+    preview: { type: 'text', label: r.title, body: r.text },
+  })
+  next = pushLog(next, { agent: 'echo', text: `Sent the “${x.name}” Listening report to Claire`, status: 'done', reason: 'Your call from Listening', link: `/listening/mentions?search=${x.id}`, undoMinutes: 10, reportCard: id })
+  return notify(next, `Echo sent the “${x.name}” report to Claire.`, { undo: next.log[0].id })
 }

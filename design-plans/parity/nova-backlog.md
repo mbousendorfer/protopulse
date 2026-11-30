@@ -29,9 +29,9 @@ au 30/11/2026. Valeur = poids pour le test (3 = un SMM d'Agorapulse le cherche d
 | 10 | Conversation | **Show history** de l'item | Missing (journal global seul) | Onglet History : Nova, règle, Echo, Sam, coéquipier ; carte Desk ouverte ; Undo des lignes encore annulables | 3 | S | done |
 | 11 | Filtres | **Hidden by / Removed by / Marked as spam** | Missing (`note` texte) | Filtre « Hidden by Nova / an Inbox rule / you », « Marked as spam », « Deleted » ; statut « Spam · Nova » ; ⌘K « what did Nova hide today » | 3 | S | done |
 | 12 | Modération | **Assign with a note** | Missing | Nova écrit la note de passation (commande ouverte, relances, humeur, brouillon prêt, sinon ses mots) quand elle, une règle ou Sam assigne ; Sam la réécrit | 3 | S | done |
-| 13 | Rules | Conditions **contains a link, contains an email, only emojis, only mentions, word count, language, post is labelled** | Missing | Conditions + seed qui les déclenche ; Nova propose « scam DMs with links » au premier cas (Suggest) | 3 | M | todo |
-| 14 | Vues | Preset **To approve** + filtre **Approval workflow** | Partial (`Page.tsx:42` « With the team ») | Vue « Waiting on Claire » ; Nova relance Claire avant le SLA (Act) | 3 | S | todo |
-| 15 | Rules | **Templates** (swear words, only mentions, only emojis, scam DMs) | Missing | Modèles préremplis à la création (Suggest) | 2 | S | todo |
+| 13 | Rules | Conditions **contains a link, contains an email, only emojis, only mentions, word count, language, post is labelled** | Missing | Conditions lien, email, emojis seuls, mentions seules (ET avec les mots, mots optionnels) ; ⇧D « scam DM » : Nova propose la règle sur le Desk (Suggest) ; ⌘K « hide DMs with links » | 3 | M | done — word count, language, post is labelled : later (pas de cas dans le seed) |
+| 14 | Vues | Preset **To approve** + filtre **Approval workflow** | Partial (`Page.tsx:42` « With the team ») | Vue « Waiting on Claire », filtre du même nom ; action `nova-nudge` (Act) : Nova relance Claire 15 min avant la cible, Claire répond dans la minute ; sur Draft/Suggest, la carte de temps de réponse va à Sam | 3 | S | done |
+| 15 | Rules | **Templates** (swear words, only mentions, only emojis, scam DMs) | Missing | Quatre modèles au-dessus du formulaire, chacun avec ce qu'il aurait attrapé aujourd'hui (compté par Nova) ; seed : 2 commentaires emoji, 1 tag d'amis, 1 juron | 2 | S | done |
 | 16 | Rules | Actions **ban, remove** | Missing (`rules.ts:7`) | Toujours en Draft (destructif) | 2 | S | todo |
 | 17 | Rules | **AND/OR, priorité, plusieurs actions** | Missing | Ordre d'application ; le journal dit quelle règle a gagné | 2 | M | todo |
 | 18 | Rules | Règle ciblée sur un **profil** | Partial (réseau) | Condition `account` (Fernway Repair) | 2 | S | todo |
@@ -53,7 +53,7 @@ au 30/11/2026. Valeur = poids pour le test (3 = un SMM d'Agorapulse le cherche d
 | 34 | Approbation | Approve / Request changes **depuis l'Inbox** | Partial (Desk seulement) | Verdict et commentaire de Claire sur la conversation | 2 | S | todo |
 | 35 | Approbation | **Ignore saved replies** | Missing | « Sent as approved » | 1 | S | todo |
 | 36 | Saved replies | Filtre **Only my replies** | Missing | Mine / Team | 1 | S | todo |
-| 37 | Export | **Export items to CSV** | Later (log 25/11) | Export de la vue ; ⌘K « export negative reviews » | 2 | S | todo |
+| 37 | Export | **Export items to CSV** | Later (log 25/11) | Export de la vue ; ⌘K « export negative reviews » | 2 | S | later — l'humain, 30/11 |
 | 38 | Auteur | **User view** | Partial (`Page.tsx:790`) | Clic sur l'auteur = ses items tous réseaux | 2 | S | todo |
 | 39 | Auteur | **Author notes** | Missing (`contact.notes` lecture seule) | Notes datées ; Nova en ajoute (Act) | 2 | S | todo |
 | 40 | Auteur | **CRM contact** | Later (log 25/11) | Nova crée et complète la fiche (Act), fusion (Draft) | 1 | L | todo |

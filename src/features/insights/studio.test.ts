@@ -141,4 +141,20 @@ describe('Report Studio, agentic', () => {
     expect(JSON.stringify(r.sections[0].paras)).toContain(fmt.k(reach))
     expect(JSON.stringify(r.sections[1].paras)).toContain(fmt.int(roiByNetwork(w.days, ['instagram'], false, w.offset)[0].sessions))
   })
+
+  it('“Add a note: …” inserts Sam’s words as written, kept when Iris rewrites the rest; Undo removes it', () => {
+    let s = reducer(initialState(), { type: 'insights/studio', id: 'r1', recipe: ask('a weekly report'), via: 'test' })
+    const text = 'The drop is the Black Friday pause, on purpose, and it ends Monday.'
+    const e = parseEdits(`Add a note: ${text}`, s.insights.reports[0])
+    expect(e.ops).toEqual([{ op: 'note', text }])
+    s = reducer(s, { type: 'insights/studioEdit', id: 'r1', ops: e.ops, said: e.said.join(', ') })
+    const note = () => s.insights.reports[0].sections.find(x => x.heading === 'Note from Sam')
+    expect(note()!.paras).toEqual([[text]])
+    const sh = parseEdits('make it shorter', s.insights.reports[0])
+    s = reducer(s, { type: 'insights/studioEdit', id: 'r1', ops: sh.ops, said: 'shorter' })
+    s = reducer(s, { type: 'insights/studioEdit', id: 'r1', ops: parseEdits('Instagram only', s.insights.reports[0]).ops, said: 'ig' })
+    expect(note()!.paras).toEqual([[text]])
+    expect(s.insights.reports[0].recipe!.sections).not.toContain(undefined)
+    expect(parse('Iris, add a note to the report: We paused ads on Friday.').intent).toMatchObject({ kind: 'reportEdit', raw: 'add a note to the report: We paused ads on Friday.' })
+  })
 })

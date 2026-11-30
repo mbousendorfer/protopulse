@@ -51,8 +51,8 @@ export type InboxAction =
   | ({ type: 'inbox/bulk'; ids: string[] } & BulkOp)
   | { type: 'inbox/note'; id: string; text: string }
   | { type: 'inbox/assignNote'; id: string; text: string }
-  | { type: 'inbox/ruleAdd'; rule: Pick<InboxRule, 'words' | 'network' | 'type' | 'then'>; applyNow?: boolean; origin?: string }
-  | { type: 'inbox/ruleEdit'; id: string; rule: Pick<InboxRule, 'words' | 'network' | 'type' | 'then'> }
+  | { type: 'inbox/ruleAdd'; rule: Pick<InboxRule, 'words' | 'network' | 'type' | 'then' | 'when'>; applyNow?: boolean; origin?: string }
+  | { type: 'inbox/ruleEdit'; id: string; rule: Pick<InboxRule, 'words' | 'network' | 'type' | 'then' | 'when'> }
   | { type: 'inbox/ruleToggle'; id: string }
   | { type: 'inbox/ruleDelete'; id: string }
   | { type: 'inbox/ruleRestore'; rule: InboxRule; index: number }
@@ -383,7 +383,7 @@ export function handledAlone(s: State, h: Omit<Handoff, 'id' | 'at'>, auto: { te
 export function onResolveInbox(s0: State, h: Handoff, d: Decision): State {
   if (h.inboxSpam) return d.kind === 'approve' ? moderate(s0, h.inboxSpam, 'spam', d.act ? 'nova' : 'sam') : s0
   if (h.compliments) return d.kind === 'approve' ? applyChoices(s0, h.compliments, h.id) : s0
-  if (h.inboxRule) return d.kind === 'approve' ? reduceRules(s0, { type: 'inbox/ruleAdd', rule: h.inboxRule, applyNow: true, origin: LEARNED }) : s0
+  if (h.inboxRule) return d.kind === 'approve' ? reduceRules(s0, { type: 'inbox/ruleAdd', rule: h.inboxRule, applyNow: true, origin: h.inboxRule.origin ?? LEARNED }) : s0
   const p = replyOf(h)
   let s = s0
   let c = convOf(s, h)
@@ -430,7 +430,7 @@ export function onUndoInbox(s: State, entry: LogEntry): State {
   // A learned rule approved from the Desk goes away with its card's Undo.
   for (const h of entry.restore ?? []) {
     const r = h.inboxRule
-    if (r) next = setRules(next, next.inbox.rules.filter(x => !(x.origin === LEARNED && x.words.join() === r.words.join() && thenText(x.then) === thenText(r.then))))
+    if (r) next = setRules(next, next.inbox.rules.filter(x => !(x.origin === (r.origin ?? LEARNED) && x.words.join() === r.words.join() && thenText(x.then) === thenText(r.then))))
   }
   for (const h of entry.restore ?? []) {
     const c = next.inbox.convs.find(x => x.settled?.card === h.id)
@@ -689,6 +689,26 @@ export function proposeRule(s: State, label: string, ids: string[]): State {
   })
 }
 
+/** A fake « account suspended » DM with a link, the kind Agorapulse's « scam DMs with links » template hides. */
+const SCAM = { author: '@meta.support.center', text: 'Your account will be suspended in 24h for copyright violation. Verify your identity here: meta-verify-center.com/appeal' }
+export const SCAM_RULE = { words: ['verify', 'suspended'], type: 'dm' as const, when: ['link' as const], then: { op: 'hide' as const }, origin: 'Nova suggested it after a scam DM' }
+
+/** The scam DM lands. A rule that already covers it hides it; otherwise Nova proposes the rule on the Desk (Suggest): approving it hides this one and the next. */
+export function scamDm(s: State): State {
+  const t = now(s), id = uid('c')
+  const conv: Conversation = { id, author: SCAM.author, network: 'instagram', type: 'dm', sentiment: 'neutral', at: t, status: 'new', labels: [], unread: true, messages: [{ id: uid('m'), from: 'them', text: SCAM.text, at: t }] }
+  const next = runRules({ ...s, inbox: { ...s.inbox, convs: [conv, ...s.inbox.convs] } }, id)
+  if (next.inbox.convs.find(c => c.id === id)?.status === 'hidden' || s.handoffs.some(h => h.inboxRule?.origin === SCAM_RULE.origin)) return next
+  return pushHandoff(next, {
+    agent: 'nova', kind: 'approval', urgency: 'today', topic: 'Inbox rule', action: 'nova-rules', link: `/inbox/${id}`, ref: id, confidence: 94,
+    title: `New Inbox rule? ${thenText(SCAM_RULE.then)} when a message ${whenText(SCAM_RULE)}`,
+    context: `${SCAM.author} sent a fake “account suspended” DM with a link.`,
+    why: 'Scam DMs with links: a link plus “verify” or “suspended” is phishing. With this rule I hide them as they arrive; you still see them under Hidden.',
+    inboxRule: SCAM_RULE,
+    preview: { type: 'evidence', lines: [`${SCAM.author}: “${SCAM.text}”`] },
+  })
+}
+
 /** Count Sam's hand labels that no rule covers; the third one makes Nova propose a rule. */
 function teach(s: State, label: string, ids: string[]): State {
   const covered = (c: Conversation) => s.inbox.rules.some(r => r.then.op === 'label' && r.then.value === label && matches(r, withTeam(c)))
@@ -776,7 +796,27 @@ export function responseStats(s: State, t: number) {
 
 const SOON = 15 * MIN
 /** About to miss its target and on Sam or Claire (Léo and Yanis answer their own). */
-const soon = (s: State, t: number) => waitingList(s, t).filter(x => !x.w.over && x.w.due - t <= SOON && !s.inbox.warned?.includes(x.c.id) && !onTeammate(x.c))
+const soon = (s: State, t: number) => waitingList(s, t).filter(x => !x.w.over && x.w.due - t <= SOON && !s.inbox.warned?.includes(x.c.id) && !onTeammate(x.c) && !(x.c.status === 'claire' && nudgeOn(s)))
+
+/* ---------- Waiting on Claire: Nova nudges her before the target ---------- */
+
+const nudgeOn = (s: State) => (actionOf(s, 'nova', 'nova-nudge')?.autonomy ?? 'act') === 'act' && claireOn(s)
+/** Waiting on Claire, target in 15 minutes or past, not nudged yet. */
+const toNudge = (s: State, t: number) => s.inbox.convs.filter(c => c.status === 'claire' && !c.nudged && !s.inbox.warned?.includes(c.id)).map(c => ({ c, w: waitOf(s, c, t)! })).filter(x => x.w && x.w.due - t <= SOON)
+/** On Act, Nova nudges Claire (one journal line each, Undo); Claire then answers within the minute. On Suggest or Draft, Sam's response-time card says it instead. */
+export function nudgeClaire(s: State, t: number): State {
+  if (!nudgeOn(s)) return s
+  return toNudge(s, t).reduce((next, { c, w }) => {
+    const card = c.handoff ? next.handoffs.find(h => h.id === c.handoff && h.claire && !h.claire.reply) : undefined
+    // Listed as warned too, so an undone nudge doesn't come back on the next beat.
+    let out = patch({ ...next, inbox: { ...next.inbox, warned: [...(next.inbox.warned ?? []), c.id] } }, c.id, { nudged: t })
+    if (card?.claire) out = updateHandoff(out, card.id, { claire: { ...card.claire, dueAt: Math.min(card.claire.dueAt, t + 20_000) } })
+    return pushLog(out, {
+      agent: 'nova', text: `Nudged Claire about ${c.author}: ${w.over ? `past its ${dur(w.target)} target` : `target at ${hhmm(w.due)}`}`, status: 'done',
+      reason: 'Nudge Claire before a response target, set to Act', undoMinutes: 10, link: `/inbox/${c.id}`, inboxBefore: [c],
+    })
+  }, s)
+}
 const onTeammate = (c: Conversation) => !!c.assignee && TEAMMATES.includes(c.assignee)
 /** Nova's warning cards whose conversations were all answered since. */
 const staleWarnings = (s: State, t: number) => {
@@ -801,9 +841,9 @@ export function warnLate(s: State, t: number, items: { c: Conversation; w: Wait 
   })
 }
 
-export const dueInbox = (s: State, t: number) => s.inbox.convs.some(c => c.queued && c.queued.at <= t) || soon(s, t).length > 0 || staleWarnings(s, t).length > 0 || teamDue(s, t).length > 0
+export const dueInbox = (s: State, t: number) => s.inbox.convs.some(c => c.queued && c.queued.at <= t) || (nudgeOn(s) && toNudge(s, t).length > 0) || soon(s, t).length > 0 || staleWarnings(s, t).length > 0 || teamDue(s, t).length > 0
 export function tickInbox(s: State, t: number): State {
-  let next = sendQueued(teamReplies(s, t), t)
+  let next = nudgeClaire(sendQueued(teamReplies(s, t), t), t)
   next = staleWarnings(next, t).reduce((x, h) => removeHandoff(x, h.id), next)
   next = warnLate(next, t, soon(next, t))
   return next

@@ -13,14 +13,16 @@ import { libraryOf, licencesToRaise, pickVisual, tagsFor } from '../library/mode
 import { RETRY_OPTIONS, failureCardOf, retried, type Retry } from './failures'
 import { PAUSE_TOPIC, fitCap, overCap, pauseAll, pauseFor, resumeAll } from './guards'
 import { WINDOW_TOPIC, resolveWindow } from './window'
-import { approved, cardOfPost, forceDecision, sendToClaire, waitsFor } from './approvals'
+import { approved, cantPublishNow, cardOfPost, forceDecision, sendToClaire, waitsFor } from './approvals'
 import { ROSTER, type Assignee } from '../../data/inbox'
 import { FIRST_COMMENT, FORMATS } from './formats'
 import { approverOf } from '../settings/team'
 import { SORT_TOPIC, UNCATEGORIZED, deleteCategory, moveDrafts, renameCategory, resolveSort } from './drafts'
 import { withFormat } from './formats'
-import { fillQueues } from './queues'
-import { perfOf, recycleSeed } from './perf'
+import { addSlot, fillQueues, removeSlot } from './queues'
+
+const WEEKDAY = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
+import { METRIC_LABEL, perfOf, recycleSeed, reuseSeeds, type TopMetric } from './perf'
 import { editLabels, withLabels } from './labels'
 import { NOTES, avoidQuiet, onQuietDays, quietCardText, startOfDay, type DayNote } from './notes'
 import {
@@ -37,7 +39,7 @@ export type PlanState = {
   request?: string
 }
 /** What one Desk card changed in Publishing, so its Undo restores exactly that (posts and ideas as they were, posts it added, the plan). */
-export type CardUndo = { posts: Post[]; added: string[]; ideas: Idea[]; plan?: PlanState; hold?: { at: number } | 'none'; handoffs?: string[]; categories?: string[] }
+export type CardUndo = { posts: Post[]; added: string[]; ideas: Idea[]; plan?: PlanState; hold?: { at: number } | 'none'; handoffs?: string[]; categories?: string[]; queues?: Queue[] }
 export type PublishingState = { posts: Post[]; plan: PlanState; ideas: Idea[]; learned: Record<string, number>; byCard: Record<string, CardUndo>; uploads: Media[]; queues: Queue[]; notes: DayNote[]; mediaTags: Record<string, string[]>; hold?: { at: number }; categories?: string[] }
 const ATLAS_LEVELS = Object.fromEntries(AGENTS.find(a => a.id === 'atlas')!.actions.map(x => [x.id, x.autonomy]))
 export const initialPublishing = (): PublishingState => ({
@@ -64,6 +66,7 @@ export type PublishingAction =
   | { type: 'publishing/assign'; ids: string[]; to?: Assignee }
   | { type: 'publishing/moveDrafts'; ids: string[]; category?: string }
   | { type: 'publishing/force'; id: string; verdict: 'approve' | 'reject'; reason?: string }
+  | { type: 'publishing/publishNow'; ids: string[] }
   | { type: 'publishing/category'; op: 'add' | 'rename' | 'delete'; name: string; to?: string }
   | { type: 'publishing/ideaOpen'; id: string }
   | { type: 'publishing/ideaDraft'; id: string }
@@ -87,8 +90,11 @@ export type PublishingAction =
   | { type: 'publishing/firstComment'; id: string; text: string }
   | { type: 'publishing/comment'; id: string; text: string }
   | { type: 'publishing/queueSlot'; queue: string; index: number; weekday?: number; time?: string }
+  | { type: 'publishing/queueSlotAdd'; queue: string; weekday: number; time: string }
+  | { type: 'publishing/queueSlotRemove'; queue: string; index: number }
   | { type: 'publishing/fillQueue'; queue?: string; days?: number; from?: number }
   | { type: 'publishing/recycle'; id: string }
+  | { type: 'publishing/reuseTop'; metric: TopMetric; days: number }
   | { type: 'publishing/labels'; ids: string[]; add?: string[]; remove?: string[] }
   | { type: 'publishing/noteAdd'; day: number; text: string; quiet: boolean }
   | { type: 'publishing/noteRemove'; id: string }
@@ -233,6 +239,26 @@ export function reducePublishing(s: State, a: PublishingAction): State {
     }
     case 'publishing/bulk':
       return bulk(s, a)
+    case 'publishing/publishNow': {
+      // Atlas checks first (what it waits for, Claire, today's 3 posts); it publishes the rest and says what it held.
+      const t = now(s)
+      let next = s
+      const done: Post[] = [], held: string[] = [], settled: Handoff[] = []
+      for (const id of a.ids) {
+        const p = next.publishing.posts.find(x => x.id === id)
+        if (!p) continue
+        const why = cantPublishNow(next, p)
+        if (why) { held.push(why); continue }
+        const card = cardOfPost(next, p)
+        if (card) { next = removeHandoff(next, card.id); settled.push(card) }
+        next = patchPost(next, p.id, note({ ...p, status: 'published', at: t, note: undefined, alone: undefined }, t, `Published now by you (was ${day(p.at)})`))
+        done.push(p)
+      }
+      if (!done.length) return held.length ? notify(s, `Atlas didn’t publish it: ${held[0]}.`) : s
+      const label = (done.length === 1 ? `Published on ${NET[done[0].network] ?? done[0].network}: “${done[0].text.slice(0, 48)}${done[0].text.length > 48 ? '…' : ''}”` : `${done.length} posts published now`)
+        + (held.length ? `; ${held.length} held: ${[...new Set(held)].join(', ')}` : '')
+      return undoable(s, track(next, 'publishing/publishNow', { n: done.length }), label, 'Your call from Publishing', [], undefined, settled)
+    }
     case 'publishing/force': {
       const p = s.publishing.posts.find(x => x.id === a.id)
       if (!p || p.status !== 'unapproved') return s
@@ -298,6 +324,22 @@ export function reducePublishing(s: State, a: PublishingAction): State {
       const queues = s.publishing.queues.map(q => (q.id !== a.queue ? q : { ...q, slots: q.slots.map((sl, i) => (i === a.index ? { weekday: a.weekday ?? sl.weekday, time: a.time ?? sl.time } : sl)) }))
       return { ...s, publishing: { ...s.publishing, queues } }
     }
+    case 'publishing/queueSlotAdd': {
+      const next = addSlot(s, a.queue, a.weekday, a.time)
+      if (next === s) return s
+      const q = s.publishing.queues.find(x => x.id === a.queue)!
+      const filled = next.publishing.posts.length - s.publishing.posts.length
+      const cards = next.handoffs.filter(h => !s.handoffs.some(x => x.id === h.id)).map(h => h.id)
+      const lvl = actionOf(s, 'atlas', 'atlas-fill')?.autonomy
+      return undoable(s, next, `Added ${WEEKDAY[a.weekday]} ${a.time} to ${q.name}${filled ? `; Atlas ${lvl === 'act' ? 'scheduled' : 'drafted'} ${filled} post${filled > 1 ? 's' : ''} for the queue` : ''}`, 'Your call from Queues', cards, { to: '/publishing/queues', label: 'See the queue' })
+    }
+    case 'publishing/queueSlotRemove': {
+      const q = s.publishing.queues.find(x => x.id === a.queue)
+      const sl = q?.slots[a.index]
+      const r = removeSlot(s, a.queue, a.index)
+      if (!q || !sl || r.s === s) return s
+      return undoable(s, r.s, `Removed ${WEEKDAY[sl.weekday]} ${sl.time} from ${q.name}${r.kept ? `; ${r.kept} post${r.kept > 1 ? 's' : ''} already planned on it stay${r.kept > 1 ? '' : 's'} in the calendar` : ''}`, 'Your call from Queues', [], { to: '/publishing/queues', label: 'See the queue' })
+    }
     case 'publishing/fillQueue':
       return fillQueues(s, { queue: a.queue, days: a.days, from: a.from, why: 'You asked Atlas to fill the queue.' })
     case 'publishing/noteAdd': {
@@ -329,6 +371,13 @@ export function reducePublishing(s: State, a: PublishingAction): State {
       const next = setPosts(s, s.publishing.posts.map(p => (a.ids.includes(p.id) ? editLabels(p, a.add, a.remove) : p)))
       if (a.ids.length < 2) return next
       return pushLog(next, { agent: 'atlas', text: `Labelled ${a.ids.length} posts${a.add?.length ? ` “${a.add.join('”, “')}”` : ''}`, status: 'approved', reason: 'Your call from Publishing', link: '/publishing/calendar' })
+    }
+    case 'publishing/reuseTop': {
+      const seeds = reuseSeeds(s, a.metric, a.days, now(s))
+      if (!seeds.length) return notify(s, `Atlas already reused your top posts by ${METRIC_LABEL[a.metric]} of the last ${a.days} days. They’re in Ideas.`, { link: { to: '/publishing', label: 'Open Ideas' } })
+      const next = track(arriveIdeas(s, seeds, 'continuous', 'atlas'), 'ideas/reuseTop', { metric: a.metric, days: a.days })
+      const n = seeds.filter(x => next.publishing.ideas.some(i => i.key === x.key)).length
+      return notify(next, `Atlas ranked your posts by ${METRIC_LABEL[a.metric]} over ${a.days} days and wrote ${n} reprise${n > 1 ? 's' : ''} in Ideas.`, { link: { to: '/publishing', label: 'Review them' } })
     }
     case 'publishing/recycle': {
       const p = s.publishing.posts.find(x => x.id === a.id)
@@ -381,6 +430,7 @@ function diffPub(a: PublishingState, b: PublishingState): CardUndo {
     plan: a.plan !== b.plan ? a.plan : undefined,
     ...(a.hold !== b.hold ? { hold: a.hold ?? 'none' } : {}),
     ...(a.categories !== b.categories ? { categories: a.categories ?? [] } : {}),
+    ...(a.queues !== b.queues ? { queues: a.queues } : {}),
   }
 }
 
@@ -393,7 +443,7 @@ export function applyPubUndo(s: State, u: CardUndo): State {
   const ideasBack = new Map(u.ideas.map(i => [i.id, i]))
   const hold = u.hold === 'none' ? undefined : u.hold ?? P.hold
   const handoffs = u.handoffs?.length ? s.handoffs.filter(h => !u.handoffs!.includes(h.id)) : s.handoffs
-  return { ...s, handoffs, publishing: { ...P, posts, ideas: P.ideas.map(i => ideasBack.get(i.id) ?? i), plan: u.plan ?? P.plan, hold, categories: u.categories ?? P.categories } }
+  return { ...s, handoffs, publishing: { ...P, posts, ideas: P.ideas.map(i => ideasBack.get(i.id) ?? i), plan: u.plan ?? P.plan, hold, categories: u.categories ?? P.categories, queues: u.queues ?? P.queues } }
 }
 
 function bulk(s: State, a: Extract<PublishingAction, { type: 'publishing/bulk' }>): State {

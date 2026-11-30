@@ -13,14 +13,21 @@ import { audienceOf } from './audience'
 import { benchmarkRead, benchmarkRows } from './benchmark'
 import { anomalyList } from './slice'
 import { teamRows } from './team'
+import { communityOf } from './community'
 
 export const SECTION_LABEL: Record<SectionKind, string> = {
   summary: 'Results', top: 'Top 3 posts', dips: 'What didn’t work', besttime: 'Best times to post', pillars: 'By pillar', community: 'Community',
   campaign: 'Campaign vs goal', label: 'Labelled posts', roi: 'Website results', audience: 'Audience', benchmark: 'Benchmark', team: 'Team',
 }
 
+export const NOTE_HEADING = 'Note from Sam'
+
+/** A report's data as CSV rows: every number it cites, with its section and source. */
+export const reportCsv = (r: Report): string[][] => [['Section', 'Number', 'Source'],
+  ...r.sections.flatMap(sec => sec.paras.flat().filter((x): x is { n: string; source: string } => typeof x !== 'string').map(x => [sec.heading, x.n, x.source]))]
+
 /** What Iris can change in a report, naming every section she writes. */
-export const EDIT_HELP = `I can make it shorter or longer, set it or one section to a network or a window (“Instagram only, 30 days”), or add, drop or move a section: ${Object.values(SECTION_LABEL).map(x => x[0].toLowerCase() + x.slice(1)).join(', ')}.`
+export const EDIT_HELP = `I can make it shorter or longer, set it or one section to a network or a window (“Instagram only, 30 days”), add a note (“Add a note: …”), or add, drop or move a section: ${Object.values(SECTION_LABEL).map(x => x[0].toLowerCase() + x.slice(1)).join(', ')}.`
 
 /**
  * The parts of a request only the state can resolve: a campaign of Sage's named in it (its window and networks
@@ -122,7 +129,12 @@ export function writeSection(s: State, report: Recipe, kind: SectionKind, short 
   if (kind === 'community') {
     const k = rangeKpis(range, 'all')
     const replies = k.find(x => x.key === 'replies')!, reply = k.find(x => x.key === 'reply')!, sentiment = k.find(x => x.key === 'sentiment')!
-    paras = [[c(`${fmt.int(replies.value)} replies`, `Inbox · all networks · ${window}`), ' handled, with a median reply time of ', c(`${reply.value} minutes`, `Inbox · median first reply · ${window}`), '. Positive sentiment held at ', c(`${sentiment.value}%`, `Listening · brand mentions · ${window}`), '.']]
+    const cm = communityOf(s, r)
+    paras = [
+      [c(`${fmt.int(replies.value)} replies`, `Inbox · all networks · ${window}`), ' handled, with a median reply time of ', c(`${reply.value} minutes`, `Inbox · median first reply · ${window}`), '. Nova settled ', c(`${cm.alonePct}% of conversations on her own`, `Inbox · conversations Nova settled without a person · ${netNames(r)}`), '. Positive sentiment held at ', c(`${sentiment.value}%`, `Listening · brand mentions · ${window}`), '.'],
+      [...(cm.types.length ? ['What comes in: ', ...cm.types.slice(0, 4).flatMap((x, i): Cited[] => [i ? ', ' : '', `${x.label.toLowerCase()} `, c(`${x.pct}%`, `Inbox · ${netNames(r)} · conversations by type`)]), '. '] : []),
+        ...(cm.waiting ? [c(`${cm.waiting} conversations`, 'Inbox · waiting for a person'), ' wait for you or the team right now.'] : ['Nothing waits for a person right now.'])],
+    ]
   }
   if (kind === 'campaign') {
     const cp = s.strategy.campaigns.find(x => x.id === r.campaign)
@@ -201,10 +213,13 @@ export function writeStudio(s: State, recipe: Recipe, id: string, at: number): R
 export type StudioOp = { op: 'remove' | 'up' | 'down' | 'shorter' | 'longer'; i?: number } | { op: 'add'; kind: SectionKind }
   /** A new window or networks: for one section (`kind`), else for the whole report. */
   | { op: 'scope'; kind?: SectionKind; days?: number; networks?: Network[] }
+  /** Sam's own words, inserted as written; Iris never rewrites them. */
+  | { op: 'note'; text: string }
 
 /** Apply one edit; sections Iris rewrites are written again from the state. */
 export function applyOp(s: State, r: Report, o: StudioOp): Report {
   if (!r.recipe) return r
+  if (o.op === 'note') return { ...r, sections: [...r.sections, { heading: NOTE_HEADING, paras: [[o.text]] }] }
   if (o.op === 'scope') {
     const sc: Scope = { ...(o.days ? { days: o.days } : {}), ...(o.networks ? { networks: o.networks } : {}) }
     const recipe: Recipe = o.kind
@@ -268,6 +283,9 @@ export function parseScope(t: string): { days?: number; networks?: Network[]; re
  */
 export function parseEdits(text: string, r: Report): { ops: StudioOp[]; said: string[] } {
   const ops: StudioOp[] = [], said: string[] = []
+  // A note is taken whole, as Sam wrote it: its commas and “and”s are not edits.
+  const note = text.trim().match(/^(?:add (?:a )?(?:note|comment)(?: to (?:the|this|my) report)?|note)\s*[:,-]?\s*(.+)$/i)
+  if (note) return { ops: [{ op: 'note', text: note[1].replace(/^[“"']|[”"']$/g, '').trim() }], said: ['added your note'] }
   const at = (k?: SectionKind) => (k ? r.sections.findIndex(x => x.kind === k) : -1)
   const sc = parseScope(text.toLowerCase())
   let scope: StudioOp | undefined

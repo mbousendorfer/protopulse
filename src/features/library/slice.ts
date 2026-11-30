@@ -1,11 +1,14 @@
 // Juno's media library state: what she wrote on each asset. Atlas's `s.publishing.uploads` / `mediaTags` stay where they are for now.
 import type { State } from '../../app/state'
 import { actionOf, agentOf, now, pushLog } from '../../app/core'
+import { DAY } from '../../app/time'
 import { SHOOT } from '../../data/library'
-import { LONG_VIDEO, assetsOf, conversionOf, describe, fileSize, folderFor, foldersOf, infoOf, lengthOf, placementOf, postFor, tagsFor, toDescribe, toFile, type AssetInfo, type Placement } from './model'
+import { LONG_VIDEO, unusedIdea, worthAPost, assetsOf, conversionOf, describe, fileSize, folderFor, foldersOf, infoOf, lengthOf, placementOf, postFor, tagsFor, toDescribe, toFile, type AssetInfo, type Placement } from './model'
 import { RAW_VIDEO, type Folder, type Media } from '../../data/library'
 import { TRANSCRIPT } from '../../data/video'
 import { reduceVideo, videoEvent } from '../video/slice'
+import { makeIdea } from '../publishing/ideasModel'
+import { reducePublishing } from '../publishing/slice'
 
 export type LibraryState = {
   info: Record<string, AssetInfo>
@@ -15,6 +18,10 @@ export type LibraryState = {
   placed?: Record<string, Placement>
   /** Videos added to the library, newest first. */
   videos?: Media[]
+  /** Unused photos Juno already sent to Atlas's ideas: she doesn't send them twice. */
+  sent?: string[]
+  /** When Juno last sent some on her own (Act): once a week at most. */
+  sentAt?: number
 }
 export const initialLibrary = (): LibraryState => ({ info: {} })
 
@@ -37,6 +44,12 @@ export type LibraryAction =
   | { type: 'library/folderRemove'; id: string }
   /** A video lands in the library (`blob`: the file, playable this session). Juno converts it and, if long, cuts it in Video. */
   | { type: 'library/addVideo'; media: Media; blob?: string }
+  /** Unused photos go to Atlas's ideas (Sam's click on Suggest, Juno's on Act). */
+  | { type: 'library/toAtlas'; ids: string[]; by: 'juno' | 'you' }
+  /** Tags on several assets at once (bulk Add tag, and its Undo). */
+  | { type: 'library/tags'; set: Record<string, string[]> }
+  /** Undo: the ideas leave Atlas's list while nobody touched them. */
+  | { type: 'library/unsend'; ids: string[] }
 
 const setInfo = (s: State, patch: Record<string, AssetInfo>): State => ({ ...s, library: { ...s.library, info: { ...(s.library.info ?? {}), ...patch } } })
 
@@ -68,6 +81,14 @@ export function reduceLibrary(s: State, a: LibraryAction): State {
       if (!name || fs.some(f => f.id === a.id && f.name === name)) return s
       return { ...s, library: { ...s.library, folders: fs.some(f => f.id === a.id) ? fs.map(f => (f.id === a.id ? { ...f, name } : f)) : [...fs, { id: a.id, name }] } }
     }
+    case 'library/tags':
+      return Object.entries(a.set).reduce((x, [id, tags]) => reducePublishing(x, { type: 'publishing/mediaTags', id, tags }), s)
+    case 'library/toAtlas':
+      return toAtlas(s, a.ids, a.by)
+    case 'library/unsend': {
+      const keys = new Set(a.ids.map(id => `unused-${id}`))
+      return { ...s, library: { ...s.library, sent: (s.library.sent ?? []).filter(id => !a.ids.includes(id)) }, publishing: { ...s.publishing, ideas: s.publishing.ideas.filter(i => !(keys.has(i.key) && i.status === 'new')) } }
+    }
     case 'library/addVideo':
       return addVideo(s, a.media, a.blob)
     case 'library/folderRemove':
@@ -80,8 +101,25 @@ const setPlaced = (s: State, patch: Record<string, Placement>): State => (Object
 const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`
 
 /** Juno's heartbeat on the library: every new asset gets a note and alt text, as her level says. */
-export const libraryDue = (s: State) => toDescribe(s).length > 0 || toFile(s).length > 0
-export const tickLibrary = (s: State): State => fileNew(describeNew(s))
+export const libraryDue = (s: State) => toDescribe(s).length > 0 || toFile(s).length > 0 || unusedDue(s)
+export const tickLibrary = (s: State): State => sendUnused(fileNew(describeNew(s)))
+
+/** On Act, Juno sends the photos worth a post to Atlas herself. */
+const unusedDue = (s: State) => actionOf(s, 'juno', 'juno-unused')?.autonomy === 'act' && now(s) - (s.library.sentAt ?? -Infinity) >= 7 * DAY && worthAPost(s, now(s)).length > 0
+const sendUnused = (s: State) => (unusedDue(s) ? toAtlas(s, worthAPost(s, now(s)).map(x => x.media.id), 'juno') : s)
+
+/** Ideas for Atlas, one per unused photo, in his list as any other idea; one journal line with Undo. */
+function toAtlas(s: State, ids: string[], by: 'juno' | 'you'): State {
+  const picks = worthAPost(s, now(s)).filter(x => ids.includes(x.media.id))
+  if (!picks.length) return s
+  const ideas = picks.map(x => makeIdea(unusedIdea(s, x.media, x.pillar), 'continuous', now(s), `idea-unused-${x.media.id}`))
+  const next: State = { ...s, library: { ...s.library, sent: [...(s.library.sent ?? []), ...picks.map(x => x.media.id)], sentAt: by === 'juno' ? now(s) : s.library.sentAt }, publishing: { ...s.publishing, ideas: [...ideas, ...s.publishing.ideas] } }
+  return pushLog(next, {
+    agent: 'juno', status: 'done', link: '/publishing/ideas', undoMinutes: 10, undoWith: [{ type: 'library/unsend', ids: picks.map(x => x.media.id) }],
+    text: `Sent ${picks.length === 1 ? `“${picks[0].media.title}”` : `${picks.length} unused photos`} to Atlas’s ideas`,
+    reason: by === 'juno' ? 'Suggest unused photos is set to Act' : 'Your call from Media',
+  })
+}
 
 const statusAt = (level: string): Placement['status'] => (level === 'act' ? 'done' : level === 'draft' ? 'check' : 'suggested')
 

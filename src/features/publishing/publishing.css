@@ -715,3 +715,11 @@ button.dq-name { padding: 0; border: 0; background: none; font: inherit; font-we
 .day-tl-posts .cal-post-text { -webkit-line-clamp: 3; }
 .day-tl-notes .cal-day-h { padding: 0; }
 .day-tl-notes .cal-addnote { opacity: 1; }
+
+/* ---------- Topics from Echo (Ideas › Topics) ---------- */
+.topics-list { list-style: none; margin: 0; padding: 0; }
+.topic-row { display: flex; gap: var(--s3); align-items: flex-start; padding: var(--s3) var(--s4); border-top: 1px solid var(--line); flex-wrap: wrap; }
+.topic-row:first-child { border-top: 0; }
+.topic-row .grow { flex: 1 1 260px; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.topic-name { display: flex; align-items: center; gap: var(--s2); }
+.q-reserve { padding: 0 var(--s4); }
