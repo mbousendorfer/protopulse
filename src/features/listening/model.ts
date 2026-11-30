@@ -442,6 +442,14 @@ export function topicMentions(s: State, id: string) {
   const from = now(s) - WEEK
   return searchMentions(s, x).filter(m => m.at > from && m.at <= now(s) && t.words.some(w => wordsOf(m.text).has(w)))
 }
+/** Conversation trends of a search: the topics its last 7 days talk about most (2 mentions or more), top 3. */
+export function conversationTrends(s: State, x: Search) {
+  const t0 = now(s)
+  const week = searchMentions(s, x).filter(m => m.at > t0 - WEEK && m.at <= t0)
+  return TOPIC_SEEDS.map(t => ({ id: t.id, name: t.name, ids: week.filter(m => t.words.some(w => wordsOf(m.text).has(w))).map(m => m.id) }))
+    .filter(t => t.ids.length >= 2).sort((a, b) => b.ids.length - a.ids.length).slice(0, 3)
+}
+
 /** A topic is born at 3 mentions; positive ones are a high fit, the rest a medium one. Negative topics go to the spike, not to Atlas. */
 export function searchTopics(s: State): Trend[] {
   return TOPIC_SEEDS.flatMap(t => {

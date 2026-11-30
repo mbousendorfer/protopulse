@@ -621,3 +621,18 @@ describe('Echo · your searches', () => {
     expect(bar.text).toMatch(/^1 of your \d+ searches moves: Brand/)
   })
 })
+
+describe('Echo · conversation trends', () => {
+  it('names the 3 topics a search talks about most, with the mentions behind each', async () => {
+    const { conversationTrends, searchMentions } = await import('./model')
+    const s = s0()
+    const brand = s.listening.searches.find(x => x.id === 's1')!
+    const ts = conversationTrends(s, brand)
+    expect(ts.length).toBeGreaterThan(0)
+    expect(ts.length).toBeLessThanOrEqual(3)
+    expect(ts.map(t => t.ids.length)).toEqual([...ts.map(t => t.ids.length)].sort((a, b) => b - a))
+    const inBrand = new Set(searchMentions(s, brand).map(m => m.id))
+    expect(ts.every(t => t.ids.every(id => inBrand.has(id)))).toBe(true)
+    expect(conversationTrends(s, s.listening.searches.find(x => x.id === 's9')!)).toEqual([])
+  })
+})
