@@ -286,6 +286,28 @@ export function searchStats(s: State, x: Search): SearchStats {
 export const yourSearches = (s: State) => s.listening.searches.filter(x => !x.paused).map(x => ({ x, st: searchStats(s, x) }))
   .sort((a, b) => Math.abs(b.st.delta ?? 0) - Math.abs(a.st.delta ?? 0) || Number(!!b.st.engagement) - Number(!!a.st.engagement) || b.st.volume - a.st.volume)
 
+/* ---------- Export search: the Listening report Echo writes ---------- */
+
+export type ReportSection = 'volume' | 'sentiment' | 'topics' | 'mentions'
+export const REPORT_SECTIONS: { id: ReportSection; label: string }[] = [
+  { id: 'volume', label: 'Volume and engagement' }, { id: 'sentiment', label: 'Sentiment' }, { id: 'topics', label: 'Conversation trends' }, { id: 'mentions', label: 'Mentions that went furthest' },
+]
+/** Echo's report on one search, last 7 days, with the numbers of the screen (searchStats, moodCount, conversationTrends). */
+export function listeningReport(s: State, x: Search, sections: ReportSection[]) {
+  const st = searchStats(s, x)
+  const t0 = now(s)
+  const week = searchMentions(s, x).filter(m => m.at > t0 - WEEK && m.at <= t0)
+  const c = moodCount(s, week)
+  const title = `Listening report · ${x.name} · last 7 days`
+  const parts: string[] = [`# ${title}`, `Keywords: ${x.keywords}${x.exclude ? ` (excluding ${x.exclude})` : ''}.`]
+  if (sections.includes('volume')) parts.push(`## Volume and engagement`, `${st.volume.toLocaleString('en-GB')} mentions${st.engagement ? `, ${st.engagement.toLocaleString('en-GB')} engagements (likes, comments, shares)` : ''}.`)
+  if (sections.includes('sentiment')) parts.push(`## Sentiment`, `Sentiment score ${st.score ?? '–'} / 100: ${share(c.positive, c.total)} positive, ${share(c.neutral, c.total)} neutral, ${share(c.negative, c.total)} negative, on the ${c.total} mentions Echo filed.${st.read ? ` ${st.read}` : ''}`)
+  if (sections.includes('topics')) { const ts = conversationTrends(s, x); parts.push(`## Conversation trends`, ts.length ? ts.map(t => `- ${t.name}: ${t.ids.length} mentions`).join('\n') : 'No topic stands out this week.') }
+  if (sections.includes('mentions')) parts.push(`## Mentions that went furthest`, [...week].sort((a, b) => b.reach - a.reach).slice(0, 3).map(m => `- ${m.author} on ${m.network} (${m.reach.toLocaleString('en-GB')} reach, ${sentimentOf(s, m)}): “${m.text}”`).join('\n') || 'No mention this week.')
+  parts.push(`Written by Echo from Listening › Mentions · “${x.name}”.`)
+  return { title, text: parts.join('\n\n') }
+}
+
 /** Echo's one-paragraph read of a search: what dominates, what's rising, who's loudest, what's waiting. */
 export function searchRead(s: State, x: Search) {
   const ms = searchMentions(s, x)

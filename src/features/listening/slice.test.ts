@@ -636,3 +636,27 @@ describe('Echo · conversation trends', () => {
     expect(conversationTrends(s, s.listening.searches.find(x => x.id === 's9')!)).toEqual([])
   })
 })
+
+describe('Echo · Listening report (Export search)', () => {
+  it('writes the screen’s numbers, sends to Claire, and Undo withdraws it', async () => {
+    const { listeningReport, searchStats } = await import('./model')
+    let s = s0()
+    const x = s.listening.searches.find(y => y.id === 's1')!
+    const r = listeningReport(s, x, ['volume', 'sentiment'])
+    expect(r.text).toContain(`${searchStats(s, x).volume.toLocaleString('en-GB')} mentions`)
+    expect(r.text).toContain(`Sentiment score ${searchStats(s, x).score} / 100`)
+    expect(r.text).not.toContain('Conversation trends')
+    s = reducer(s, { type: 'listening/reportClaire', search: 's1', sections: ['volume'] })
+    const h = s.handoffs.find(y => y.ref === 'report:s1')!
+    expect(h.lane).toBe('claire')
+    s = reducer(s, { type: 'core/undo', id: s.log.find(l => l.reportCard === h.id)!.id })
+    expect(s.handoffs.some(y => y.ref === 'report:s1')).toBe(false)
+  })
+
+  it('⌘K finds the search named in the query', () => {
+    const def = intentDef('listeningReport')!
+    const i = def.parse('listening report on storm jacket', {} as never)!
+    const bar = def.bar(i, { s: s0(), d: () => {}, go: () => {} } as never)
+    expect(bar.text).toMatch(/^Listening report · Storm Jacket/)
+  })
+})
