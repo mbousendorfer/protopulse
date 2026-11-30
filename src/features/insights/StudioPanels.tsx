@@ -67,7 +67,7 @@ export function StudioEdit({ r }: { r: Report }) {
     <div className="stack in-studio-edit">
       <form className="row nowrap" onSubmit={e => { e.preventDefault(); if (text.trim()) change(text) }}>
         <label htmlFor="studio-edit" className="sr-only">Tell Iris what to change</label>
-        <input id="studio-edit" className="input grow" placeholder="Make it shorter and add the top 3 posts" value={text} onChange={e => { setText(e.target.value); setMiss(false) }} />
+        <input id="studio-edit" className="input grow" placeholder="Make it shorter, add the top 3 posts, or Instagram only for 30 days" value={text} onChange={e => { setText(e.target.value); setMiss(false) }} />
         <Btn type="submit" disabled={!text.trim()}>Change it</Btn>
         {missing.length > 0 && <Menu trigger={<Btn><Plus size={14} />Add a section</Btn>} items={missing.map(k => ({ label: SECTION_LABEL[k], onSelect: () => d({ type: 'insights/studioEdit', id: r.id, ops: [{ op: 'add', kind: k }], said: `added “${SECTION_LABEL[k]}”` }) }))} />}
       </form>
