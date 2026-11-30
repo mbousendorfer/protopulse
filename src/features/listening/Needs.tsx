@@ -81,6 +81,8 @@ export default function NeedsYou() {
   const ids = useMemo(() => mentions.map(m => m.id), [mentions.map(m => m.id).join()]) // eslint-disable-line react-hooks/exhaustive-deps
   const sel = useSelection(ids, `${show}-${kind}`)
   const trends = on('trends') && show === 'needs' ? needs.trends : []
+  // The list head's bulk verb only when the list shows one kind: under « Everything » each row carries its own verb.
+  const bulkTrends = kind === 'trends' && trends.length > 1
 
   // Set apart: the spike if Echo raised one, else the strongest competitor move. It leaves the queue below.
   const top = show !== 'needs' ? undefined : on('urgent') && needs.urgent[0] ? needs.urgent[0] : on('events') ? strongestEvent(s) : undefined
@@ -109,7 +111,7 @@ export default function NeedsYou() {
         { label: `Ask Nova to reply to ${sel.count}`, icon: <MessageSquareReply size={14} />, primary: true, onRun: () => { d({ type: 'listening/mentions', ids: [...sel.selected], op: 'nova' }); sel.clear() } },
         { label: 'Mark seen', onRun: () => { d({ type: 'listening/seen', ids: [...sel.selected] }); sel.clear() } },
       ]} />
-    : mentions.length > 0 || trends.length > 1 ? (
+    : mentions.length > 0 || bulkTrends ? (
       <div className="sl-head">
         {mentions.length > 0 && <SelectAll sel={sel} label="Select every mention to answer" />}
         <span className="spacer" />
