@@ -22,3 +22,10 @@
   .adv-board > li { grid-template-columns: 24px minmax(0, 1fr) 90px; }
   .adv-board-n:nth-child(n + 4) { display: none; }
 }
+.kit-row { display: flex; align-items: center; gap: var(--s3); padding: 12px var(--s4); color: inherit; text-decoration: none; }
+.kit-row:hover { background: var(--row-hover); }
+.kit-main { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.kit-nums { display: flex; gap: var(--s4); white-space: nowrap; }
+.kit-copy { align-items: flex-start; }
+.kit-copy-text { flex: 1; }
+@media (max-width: 600px) { .kit-row { flex-wrap: wrap; } }

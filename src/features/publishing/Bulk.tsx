@@ -20,6 +20,7 @@ import { STATUS_LABEL, knownLabels } from './labels'
 import { actorOf, cardOfPost, waitsFor } from './approvals'
 import { ROSTER, type Assignee } from '../../data/inbox'
 import { UNCATEGORIZED, categoriesOf } from './drafts'
+import { approverOf } from '../settings/team'
 import { WINDOW_TOPIC } from './window'
 import { captionOf, commentOf, query, shown as shownLink } from './links'
 import { accountOf } from './accounts'
@@ -156,7 +157,7 @@ export function PostsBulk({ sel, posts, drafts }: { sel: Selection; posts: Post[
         { label: 'Label', icon: <Tag size={14} />, onRun: () => setDialog({ kind: 'label', ids }) },
         ...(drafts ? [{ label: 'Move to category', icon: <FolderInput size={14} />, onRun: () => setDialog({ kind: 'move', ids }) }] : []),
         { label: 'Assign', icon: <UserRound size={14} />, onRun: () => setDialog({ kind: 'assign', ids }) },
-        { label: 'Ask Claire', icon: <UserRound size={14} />, onRun: () => { d({ type: 'publishing/bulk', ids, op: 'claire' }); sel.clear() } },
+        ...(approverOf(s).status === 'active' ? [{ label: 'Ask Claire', icon: <UserRound size={14} />, onRun: () => { d({ type: 'publishing/bulk', ids, op: 'claire' }); sel.clear() } }] : []),
         { label: 'Duplicate', icon: <Copy size={14} />, onRun: () => setDialog({ kind: 'duplicate', ids }) },
         { label: 'Delete', icon: <Trash2 size={14} />, danger: true, onRun: () => setDialog({ kind: 'delete', ids }) },
       ]} />

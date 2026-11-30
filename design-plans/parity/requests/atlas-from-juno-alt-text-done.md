@@ -10,3 +10,5 @@ même phrase que dans le panneau de la photo.
 appliqué (Act, Draft gardé, ou écrit par Sam), `undefined` tant que ce n'est qu'une suggestion de Juno.
 
 **En attendant :** le composer garde son champ vide comme aujourd'hui ; rien de cassé.
+
+**Fait :** https://github.com/mbousendorfer/protopulse/pull/236

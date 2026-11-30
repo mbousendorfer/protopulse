@@ -4,6 +4,7 @@ import { actionOf, pushHandoff } from '../../app/core'
 import { endCampaign, nextMoment, onResolveStrategy, raiseMoment, trackCampaigns } from './slice'
 import { now } from '../../app/core'
 import { keepLists, reduceAdvocacy } from '../advocacy/slice'
+import { addKit, buildKit } from '../advocacy/campaigns'
 
 /** Community under target: Sage proposes 2 more Instagram posts a week and 1 fewer on Facebook. At Act, it changes the cadence itself. */
 const PILLAR_CARD: Omit<Handoff, 'id' | 'at'> = {
@@ -67,6 +68,14 @@ export const SCRIPT: ScriptEvent[] = [
     run: s => {
       const x = s.strategy.advocates.find(a => a.invite === 'pending')
       return x ? keepLists(reduceAdvocacy(s, { type: 'strategy/adv/confirm', id: x.id })) : s
+    },
+  },
+  {
+    // A live campaign without a kit: Sage prepares one for the advocates (Desk card on Draft, started on Act).
+    id: 'ev-adv-ready', order: 152, agent: 'sage', label: 'Sage · An advocacy campaign is ready', history: true,
+    run: s => {
+      const c = s.strategy.campaigns.find(x => x.status === 'live' && !s.strategy.kits.some(k => k.campaignId === x.id))
+      return c ? addKit(s, buildKit(s, { about: c.messages[0] ?? c.name, campaignId: c.id })) : s
     },
   },
 ]

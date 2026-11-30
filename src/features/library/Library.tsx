@@ -1,6 +1,6 @@
 // The media library screen (Juno's). Rendered today in Publishing › Media.
 import { useMemo, useRef, useState } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { CalendarX, ChevronDown, ChevronLeft, Folder as FolderIcon, FolderPlus, PenLine, SquarePen, Upload, X } from 'lucide-react'
 import { useNow, useStore } from '../../app/store'
 import { uid } from '../../app/core'
@@ -8,7 +8,7 @@ import type { Media } from '../../data/library'
 import { Btn, Filters, Mark, Menu, Pill, Sheet, Tip } from '../../ui'
 import { Ask, ObjectBody, Props } from '../../ui/ObjectPanel'
 import Photo from '../../ui/Photo'
-import { creatorOf, expiring, fileSize, folderOf, foldersOf, infoOf, libraryOf, placementOf, readImage, search, sizeOf, toCheck } from './model'
+import { assetsOf, creatorOf, expiring, fileSize, folderOf, foldersOf, infoOf, kindOfFile, lengthOf, placementOf, readImage, readVideo, search, sizeOf, toCheck } from './model'
 import './library.css'
 
 export default function MediaLibrary() {
@@ -29,7 +29,7 @@ export default function MediaLibrary() {
   const [q, setQ] = useState('')
   const [newTag, setNewTag] = useState('')
   const file = useRef<HTMLInputElement>(null)
-  const library = libraryOf(s)
+  const library = assetsOf(s)
   const tags = useMemo(() => ['All', ...Array.from(new Set(library.flatMap(m => m.tags)))], [library])
   const check = toCheck(s)
   const folders = foldersOf(s)
@@ -53,6 +53,7 @@ export default function MediaLibrary() {
     const prev = Object.fromEntries(ids.flatMap(id => { const m = library.find(x => x.id === id); const p = m && placementOf(s, m); return p ? [[id, p]] : [] }))
     d({ type: 'core/do', agent: 'juno', do: { type: 'library/move', ids, folder: to }, undo: [{ type: 'library/place', placed: prev }], text: `Moved ${ids.length === 1 ? `“${library.find(m => m.id === ids[0])?.title}”` : `${ids.length} photos`} ${to ? `to ${nameOf(to)}` : 'out of its folder'}`, link: '/publishing/media' })
   }
+  const clipsOf = (source: string) => s.video.clips.filter(c => c.source === source && c.status !== 'dismissed').length
   const checkWhat = [check.some(m => infoOf(s, m.id)?.status === 'check') && 'wrote the note and alt text', check.some(m => placementOf(s, m)?.status === 'check') && 'picked the folder'].filter(Boolean).join(' and ')
   const ending = expiring(s, now)
   const shownOpen = open && (library.find(m => m.id === open.id) ?? open)
@@ -61,11 +62,23 @@ export default function MediaLibrary() {
   const upload = () => { setError(null); file.current?.click() }
   const picked = async (f?: File) => {
     if (!f) return
+    const kind = kindOfFile(f)
+    if ('error' in kind) { setError(kind.error); return }
+    const title = f.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ').trim() || 'Your upload'
+    const added = new Date(now).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
+    if (kind.kind === 'video') {
+      try {
+        const v = await readVideo(f)
+        const id = uid('md')
+        d({ type: 'library/addVideo', blob: v.blob, media: { id, name: `video:${id}`, title, tags: ['Upload'], rights: 'Fernway · uploaded by you', used: 0, added, kind: 'video', duration: Math.round(v.duration), poster: v.poster, size: Math.round(f.size / 1024), from: f.name.match(/\.(\w+)$/)?.[1]?.toUpperCase() } })
+        if (here) d({ type: 'library/move', ids: [id], folder: here.id })
+      } catch { setError(`Juno couldn’t read “${f.name}”. It may be damaged: export it again as MP4 and drop it here.`) }
+      return
+    }
     try {
       const name = await readImage(f)
-      const title = f.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ').trim() || 'Your upload'
       const id = uid('md')
-      d({ type: 'publishing/upload', post: forPost, media: { id, name, title, tags: ['Upload'], rights: 'Fernway · uploaded by you', used: 0, added: new Date(now).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) } })
+      d({ type: 'publishing/upload', post: forPost, media: { id, name, title, tags: ['Upload'], rights: 'Fernway · uploaded by you', used: 0, added } })
       // Uploaded inside a folder: it's yours to place, Juno doesn't refile it.
       if (here) d({ type: 'library/move', ids: [id], folder: here.id })
     } catch { setError(`“${f.name}” isn’t an image Atlas can read. Try a JPG or a PNG.`) }
@@ -73,7 +86,7 @@ export default function MediaLibrary() {
 
   return (
     <div className="stack">
-      <input ref={file} type="file" accept="image/*" hidden onChange={e => { picked(e.target.files?.[0]); e.target.value = '' }} />
+      <input ref={file} type="file" accept="image/*,video/*,.mov,.mkv" hidden onChange={e => { picked(e.target.files?.[0]); e.target.value = '' }} />
       <div className="media-bar">
         <input className="input media-search" type="search" aria-label="Search media" placeholder="Search media" value={q} onChange={e => setQ(e.target.value)} />
         <div className="grow"><Filters label="Filter media" value={tag} onChange={setTag} items={tags.map(t => ({ value: t, label: t }))} /></div>
@@ -95,7 +108,7 @@ export default function MediaLibrary() {
                 <input className="input" name="name" aria-label="Folder name" defaultValue={here.name} autoFocus onFocus={e => e.target.select()} onBlur={e => rename(here.id, e.target.value)} onKeyDown={e => e.key === 'Escape' && setNaming(null)} />
               </form>
             : <h2 className="media-here-name">{here.name}</h2>}
-          <span className="t-sm nowrap">{countIn(here.id)} photo{countIn(here.id) === 1 ? '' : 's'}</span>
+          <span className="t-sm nowrap">{countIn(here.id)} file{countIn(here.id) === 1 ? '' : 's'}</span>
           {naming !== here.id && <Btn size="sm" variant="ghost" onClick={() => setNaming(here.id)}><PenLine size={14} />Rename</Btn>}
         </div>
       )}
@@ -104,7 +117,7 @@ export default function MediaLibrary() {
           {folders.map(f => (
             <li key={f.id}>
               <button className="media-folder" onClick={() => setFolder(f.id)}>
-                <FolderIcon size={18} aria-hidden /><span className="media-meta"><b className="ellipsis">{f.name}</b><span>{countIn(f.id)} photo{countIn(f.id) === 1 ? '' : 's'}</span></span>
+                <FolderIcon size={18} aria-hidden /><span className="media-meta"><b className="ellipsis">{f.name}</b><span>{countIn(f.id)} file{countIn(f.id) === 1 ? '' : 's'}</span></span>
               </button>
             </li>
           ))}
@@ -115,8 +128,8 @@ export default function MediaLibrary() {
         {list.map(m => (
           <li key={m.id}>
             <button className="media-tile" onClick={() => setOpen(m)}>
-              <span className="media-photo"><Photo name={m.name} alt={m.title} /></span>
-              <span className="media-meta"><b className="ellipsis">{m.title}</b><span className="nowrap">Used {useCount(m)} time{useCount(m) === 1 ? '' : 's'}</span>{endsOf(m) && <span className="media-ends"><CalendarX size={12} aria-hidden />Licence ends {endsOf(m)}</span>}</span>
+              <span className="media-photo"><Thumb m={m} /></span>
+              <span className="media-meta"><b className="ellipsis">{m.title}</b>{m.kind === 'video' && <span className="nowrap">Video · {lengthOf(m)}</span>}<span className="nowrap">Used {useCount(m)} time{useCount(m) === 1 ? '' : 's'}</span>{endsOf(m) && <span className="media-ends"><CalendarX size={12} aria-hidden />Licence ends {endsOf(m)}</span>}</span>
             </button>
           </li>
         ))}
@@ -140,11 +153,11 @@ export default function MediaLibrary() {
         )
         return (
           <Sheet open onOpenChange={o => !o && setOpen(null)}
-            head={<span className="obj-thumb"><Photo name={open.name} alt="" /></span>}
+            head={<span className="obj-thumb"><Thumb m={open} alt="" /></span>}
             title={open.title} meta={[`Added ${open.added}`, `Used ${useCount(open)} time${useCount(open) === 1 ? '' : 's'}`]}
             status={ends ? <Pill tone="caution">Licence ends {endsOf(open)}</Pill> : undefined}
-            nav={at >= 0 ? { noun: 'photo', prev: at > 0 ? () => setOpen(list[at - 1]) : undefined, next: at < list.length - 1 ? () => setOpen(list[at + 1]) : undefined } : undefined}
-            tools={<Tip label="Use in a new post"><Btn variant="ghost" icon size="sm" aria-label="Use in a new post" onClick={() => { nav(`/publishing/new?media=${open.name}`); setOpen(null) }}><SquarePen size={16} /></Btn></Tip>}>
+            nav={at >= 0 ? { noun: open.kind === 'video' ? 'video' : 'photo', prev: at > 0 ? () => setOpen(list[at - 1]) : undefined, next: at < list.length - 1 ? () => setOpen(list[at + 1]) : undefined } : undefined}
+            tools={open.kind !== 'video' && <Tip label="Use in a new post"><Btn variant="ghost" icon size="sm" aria-label="Use in a new post" onClick={() => { nav(`/publishing/new?media=${open.name}`); setOpen(null) }}><SquarePen size={16} /></Btn></Tip>}>
             <div className="obj-panel">
               {ends && (
                 <Ask agents={['atlas']} title={`Its licence ends ${endsOf(open)}`} actions={ends.swap && (
@@ -166,7 +179,7 @@ export default function MediaLibrary() {
                 </Ask>
               )}
               <ObjectBody
-                main={<span className="media-big"><Photo name={open.name} alt={open.title} /></span>}
+                main={<span className="media-big"><Thumb m={open} alt={open.title} /></span>}
                 aside={<Props rows={[
                   { label: 'Note', value: field('note', 'Note', 'Who, where, which product') },
                   { label: 'Alt text', value: field('alt', 'Alt text', 'What a screen reader says about the photo') },
@@ -174,7 +187,9 @@ export default function MediaLibrary() {
                     <Menu align="start" trigger={<Btn size="sm" variant="ghost">{nameOf(folderOf(s, open)) ?? 'No folder'}<ChevronDown size={14} /></Btn>}
                       items={[...folders.map(f => ({ label: f.name, onSelect: () => move([open.id], f.id) })), 'sep' as const, { label: 'No folder', onSelect: () => move([open.id]) }]} />
                   ) },
-                  { label: 'Type', value: 'Photo' },
+                  { label: 'Type', value: open.kind === 'video' ? `Video · MP4${open.from ? `, converted from ${open.from}` : ''}` : 'Photo' },
+                  open.kind === 'video' && { label: 'Length', value: <span className="num">{lengthOf(open)}</span> },
+                  open.kind === 'video' && { label: 'Clips', value: open.source ? <Link className="link-btn" to="/video/sources">{clipsOf(open.source) ? `${clipsOf(open.source)} clips in Video` : 'Juno is cutting it in Video'}</Link> : (open.duration ?? 0) <= 90 ? 'Short enough to post as it is' : undefined },
                   { label: 'Size', value: <span className="num">{fileSize(sizeOf(open))}</span> },
                   { label: 'Creator', value: creatorOf(open) },
                   { label: 'Rights', value: open.rights },
@@ -188,5 +203,17 @@ export default function MediaLibrary() {
         )
       })()}
     </div>
+  )
+}
+
+/** A photo, or a video's poster with a play mark. */
+function Thumb({ m, alt = m.title }: { m: Media; alt?: string }) {
+  if (m.kind !== 'video') return <Photo name={m.name} alt={alt} />
+  const src = m.poster?.startsWith('data:') ? m.poster : `${import.meta.env.BASE_URL}${m.poster ?? ''}`
+  return (
+    <span className="media-video" role={alt ? 'img' : undefined} aria-label={alt || undefined}>
+      {m.poster && <img src={src} alt="" />}
+      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden><path d="M8 5v14l11-7z" fill="#fff" /></svg>
+    </span>
   )
 }

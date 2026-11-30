@@ -15,3 +15,5 @@ are the goal. » (ou lit le fait `f-trailweek` dans `s.playbook.rules`). Rien à
 raison, et Try a message signale tout code collé.
 
 **En attendant.** Le bouton marche toujours, mais écrit un code que le Playbook signale. Pas de bouton mort.
+
+**Fait :** https://github.com/mbousendorfer/protopulse/pull/236

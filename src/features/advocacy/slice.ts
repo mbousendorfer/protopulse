@@ -1,11 +1,12 @@
 // Advocacy: advocates and diffusion lists. State lives in Sage's strategy slice (`s.strategy.advocates`, `.lists`).
 import type { State } from '../../app/state'
 import type { Handoff } from '../../app/types'
-import { actionOf, logAndNotify, pushHandoff, pushLog, track, uid } from '../../app/core'
-import { ADVOCATES, LISTS, missingFrom, type Advocate, type AdvocateType, type DList, type Locale } from '../../data/advocacy'
+import { actionOf, logAndNotify, notify, pushHandoff, pushLog, track, uid } from '../../app/core'
+import { ADVOCATES, KITS, LISTS, missingFrom, type Advocate, type AdvocateType, type DList, type Kit, type Locale } from '../../data/advocacy'
+import { addKit, buildKit, discardKit, startKit, archiveKit, type KitInput } from './campaigns'
 
-export type AdvocacyState = { advocates: Advocate[]; lists: DList[] }
-export const initialAdvocacy = (): AdvocacyState => ({ advocates: structuredClone(ADVOCATES), lists: structuredClone(LISTS) })
+export type AdvocacyState = { advocates: Advocate[]; lists: DList[]; kits: Kit[] }
+export const initialAdvocacy = (): AdvocacyState => ({ advocates: structuredClone(ADVOCATES), lists: structuredClone(LISTS), kits: structuredClone(KITS) })
 
 export type AdvocacyAction =
   | { type: 'strategy/adv/edit'; ids: string[]; locale?: Locale; kind?: AdvocateType; name?: string; email?: string }
@@ -16,15 +17,19 @@ export type AdvocacyAction =
   | { type: 'strategy/adv/listRename'; list: string; name: string }
   | { type: 'strategy/adv/listDelete'; list: string }
   | { type: 'strategy/adv/confirm'; id: string }
+  | { type: 'strategy/adv/prepare'; input: KitInput }
+  | { type: 'strategy/adv/start'; id: string }
+  | { type: 'strategy/adv/discard'; id: string }
+  | { type: 'strategy/adv/kitLists'; id: string; lists: string[] }
 
 /** What Undo puts back: the advocates and lists as they were. `filed`: list:advocate pairs Sage filed (never refiled once undone). */
 export type AdvUndo = { adv?: AdvocacyState; filed?: string[] }
 declare module '../../app/types' {
-  interface Handoff { adv?: { file: string[] } }
+  interface Handoff { adv?: { file?: string[]; kit?: string } }
 }
 
 const patch = (s: State, p: Partial<AdvocacyState>): State => ({ ...s, strategy: { ...s.strategy, ...p } })
-const snap = (s: State): AdvocacyState => ({ advocates: s.strategy.advocates, lists: s.strategy.lists })
+const snap = (s: State): AdvocacyState => ({ advocates: s.strategy.advocates, lists: s.strategy.lists, kits: s.strategy.kits })
 const names = (s: State, ids: string[]) => {
   const xs = s.strategy.advocates.filter(a => ids.includes(a.id)).map(a => a.name.split(' ')[0])
   return xs.length > 3 ? `${xs.length} advocates` : xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`
@@ -78,6 +83,17 @@ export function reduceAdvocacy(s: State, a: AdvocacyAction): State {
       const l = lists.find(x => x.id === a.list)
       if (!l) return s
       return mine(patch(s, { lists: lists.filter(x => x.id !== a.list) }), s, `Deleted the list ${l.name}`)
+    }
+    case 'strategy/adv/prepare':
+      return addKit(s, buildKit(s, a.input), { asked: true })
+    case 'strategy/adv/start':
+      return notifyLast(startKit(s, a.id), s)
+    case 'strategy/adv/discard':
+      return notifyLast(discardKit(s, a.id), s)
+    case 'strategy/adv/kitLists': {
+      const k = s.strategy.kits.find(x => x.id === a.id)
+      if (!k || k.status !== 'draft' || !a.lists.length) return s
+      return mine(patch(s, { kits: s.strategy.kits.map(x => (x.id === a.id ? { ...x, lists: a.lists } : x)) }), s, `${k.name}: audience set to ${s.strategy.lists.filter(l => a.lists.includes(l.id)).map(l => l.name).join(' and ')}`)
     }
     case 'strategy/adv/confirm': {
       const x = advocates.find(y => y.id === a.id)
@@ -139,6 +155,10 @@ export function keepLists(s: State): State {
   })
 }
 
-export function onResolveAdvocacy(s: State, h: Handoff, approved: boolean): State {
-  return h.adv && h.kind === 'approval' && approved ? file(s, h.adv.file, { card: h }) : s
+export function onResolveAdvocacy(s: State, h: Handoff, approved: boolean, rejected: boolean): State {
+  if (h.adv?.kit && h.kind === 'approval') return approved ? startKit(s, h.adv.kit, { card: h }) : rejected ? discardKit(s, h.adv.kit, h) : s
+  return h.adv?.file && h.kind === 'approval' && approved ? file(s, h.adv.file, { card: h }) : s
 }
+/** Sam's own start or delete from the page: confirmed in the dock with its Undo. */
+const notifyLast = (next: State, s: State): State => (next === s ? s : notify(next, `${next.log[0].text}.`, next.log[0].undoUntil ? { undo: next.log[0].id } : {}))
+export { archiveKit }

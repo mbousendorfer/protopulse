@@ -12,3 +12,5 @@ que `approverOf(s).status !== 'active'`.
 **Scénario de test.** ⇧D › Day 1 Desk (sans valideur) : la sélection de posts ne propose pas Ask Claire.
 
 **En attendant.** Rien ne casse : l'action reste visible chez toi.
+
+**Fait :** https://github.com/mbousendorfer/protopulse/pull/236

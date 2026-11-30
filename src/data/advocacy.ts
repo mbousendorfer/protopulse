@@ -100,3 +100,49 @@ export function leaderboard(advocates: Advocate[]) {
   return advocates.filter(x => x.stats.received > 0)
     .sort((p, q) => participation(q) - participation(p) || q.stats.shares - p.stats.shares || q.stats.visits - p.stats.visits)
 }
+
+/* ---------- Advocacy campaigns ("kits": Agorapulse's Advocacy campaigns) ---------- */
+
+export type Share = 'linkedin' | 'facebook' | 'x'
+export type KitCopy = { network: Share; text: string; by: 'atlas' | 'sage' }
+/** One advocate who got the email: when they opened, clicked, what they shared, the visits it brought. */
+export type Recipient = { id: string; opened?: number; clicked?: number; shared?: Share[]; visits: number; reminded?: number }
+export type Kit = {
+  id: string; name: string; status: 'draft' | 'active' | 'archived'
+  /** The pillar, used as Agorapulse's Topic. */
+  topic: string
+  url: string; about: string; copies: KitCopy[]; lists: string[]
+  start: number; end: number; createdAt: number
+  /** Sage's reason, shown on the card and the page. */
+  why: string
+  /** Sage's campaign it belongs to, if any. */
+  campaignId?: string
+  /** When the emails leave (start + the 10-minute Undo window), and when they left. */
+  sendAt?: number; sent?: number
+  recipients: Recipient[]
+  /** Left out at send time: contacted this week (guardrail) or invitation pending. */
+  left?: string[]
+}
+
+const hash = (x: string) => ([...x].reduce((n, ch) => (n * 31 + ch.charCodeAt(0)) % 10007, 7) % 1000) / 1000
+/** Seeded results for a past kit: each person opens, clicks and shares according to their own history. */
+function pastRecipients(kit: string, lists: string[], sent: number): Recipient[] {
+  const ids = [...new Set(LISTS.filter(l => lists.includes(l.id)).flatMap(l => l.members))]
+  return ADVOCATES.filter(x => ids.includes(x.id) && x.invitedAt < sent && x.stats.received > 0).map(x => {
+    const r = hash(kit + x.id), p = participation(x) / 100
+    const shared = r < p ? (['linkedin', 'facebook', 'x'] as Share[]).filter((_, i) => hash(kit + x.id + i) < 0.6 || i === 0) : undefined
+    return { id: x.id, opened: sent + Math.round(r * 6) * 3600_000, clicked: r < Math.min(1, p + 0.2) ? sent + 8 * 3600_000 : undefined, shared, visits: shared ? Math.round(x.stats.visits / Math.max(1, x.stats.shared) * (0.7 + r * 0.6)) : 0 }
+  })
+}
+const pastKit = (id: string, name: string, topic: string, url: string, lists: string[], day: number, days: number, why: string, copies: [Share, string][]): Kit => ({
+  id, name, status: 'archived', topic, url, about: name, lists, start: T(9, 0, day), end: T(23, 59, day + days), createdAt: T(8, 0, day - 1), sendAt: T(9, 10, day), sent: T(9, 10, day),
+  why, copies: copies.map(([network, text]) => ({ network, text, by: 'atlas' as const })), recipients: pastRecipients(id, lists, T(9, 10, day)),
+})
+export const KITS: Kit[] = [
+  pastKit('kit-repair', 'Repair Friday kit', 'Repair & care', 'fernway.co/repair-friday?utm_campaign=repair-friday', ['l-team', 'l-fans'], -33, 8,
+    'Repair Friday needed reach beyond your followers.',
+    [['linkedin', 'We don’t do Black Friday. We repair. Free repairs for any Fernway bag, forever. fernway.co/repair-friday'], ['facebook', 'The greenest bag is the one you already own. Free repairs, forever. fernway.co/repair-friday'], ['x', 'Repair instead of buy: free repairs for any Fernway bag. fernway.co/repair-friday']]),
+  pastKit('kit-storm', 'Storm Jacket rain test', 'Gear that lasts', 'fernway.co/storm?utm_campaign=storm-jacket', ['l-guides', 'l-workshop'], -15, 7,
+    'The guides tested the Storm Jacket on the GR20; their word carries.',
+    [['linkedin', 'Three days of GR20 rain in the Storm Jacket. PFC-free, still dry. fernway.co/storm'], ['facebook', 'Our guides wore the Storm Jacket through three days of rain. fernway.co/storm']]),
+]

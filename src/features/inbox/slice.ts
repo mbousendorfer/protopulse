@@ -4,6 +4,7 @@ import { hhmm, MIN } from '../../app/time'
 import { notify, now, pushHandoff, pushLog, removeHandoff, uid, updateHandoff } from '../../app/core'
 import type { Escalation } from '../../data/playbook'
 import { actionOf } from '../../app/core'
+import { approverOf } from '../settings/team'
 import type { SavedView } from './filters'
 import { fill, firstName, SAVED, type SavedReply } from './saved'
 import { didText, effect, matches, RULES, TEAM_DELAY, thenText, whenText, type InboxRule, type RuleOp } from './rules'
@@ -76,6 +77,9 @@ export type InboxAction =
   | { type: 'inbox/viewRestore'; view: SavedView; index: number }
 
 const plain = (p?: Flagged[]) => (p ?? []).map(x => (typeof x === 'string' ? x : x.text)).join('')
+
+/** Claire approves only once she has joined (Admin's contract: Day 1 without an approver has no Claire). */
+export const claireOn = (s: State) => approverOf(s).status === 'active'
 
 /** What waits on Sam in the Inbox. Shared by the Needs you view and the rail badge so they always agree. */
 export const NEEDS_YOU: Conversation['status'][] = ['draft', 'escalated', 'takeover']
@@ -274,7 +278,8 @@ export function reduceInbox(s0: State, a: InboxAction): State {
   if (a.type === 'inbox/answerThis') return answerThis(s0, a.id)
   if (a.type === 'inbox/labelAdd' || a.type === 'inbox/labelRename' || a.type === 'inbox/labelDelete') return reduceLabels(s0, a)
   if (a.type === 'inbox/target') return { ...s0, inbox: { ...s0.inbox, targets: { ...s0.inbox.targets, [a.kind]: a.minutes } } }
-  if (a.type === 'inbox/bulk') return bulk(s0, a)
+  if (a.type === 'inbox/bulk') return a.op === 'assign' && a.value === 'claire' && !claireOn(s0) ? s0 : bulk(s0, a)
+  if (a.type === 'inbox/claire' && !claireOn(s0)) return s0
   const [s, c] = materialize(s0, a.id)
   if (!c) return s0
   const t = now(s)
@@ -592,7 +597,7 @@ export function runRules(s: State, id: string): State {
   if (s.inbox.banned?.includes(c.author) && canModerate(c)) {
     return pushLog(patch(s, id, { ...hideFrom(c, 'nova'), note: 'Author banned · hidden by Nova', reviewed: true, reviewedBy: 'nova' }), { agent: 'nova', text: `Hid ${c.author}’s new ${c.type === 'dm' ? 'message' : c.type}: author banned`, status: 'done', reason: 'You banned this author', undoMinutes: 30, link: `/inbox/${id}`, inboxBefore: [c] })
   }
-  const fits = s.inbox.rules.filter(r => matches(r, withTeam(c)) && effect(r.then, withTeam(c)))
+  const fits = s.inbox.rules.filter(r => matches(r, withTeam(c)) && effect(r.then, withTeam(c)) && !(r.then.op === 'assign' && r.then.value === 'claire' && !claireOn(s)))
   if (!fits.length) return s
   if (rulesLevel(s) !== 'act') return patch(s, id, { suggested: fits.map(r => r.id) })
   return fits.reduce((next, r) => applyRule(next, r, [id], 'nova', 'Inbox rule, set to Act'), s)
