@@ -213,6 +213,8 @@ export function buildDay1(base: State, setup: Setup, t: number): State {
     log: log.sort((a, b) => b.at - a.at).map((e, i) => ({ ...e, id: `l-d1-${i}` })),
     desk: { done: [] },
     brief: { read: false, since: t },
+    // Who signed up: the name everywhere (rail, Settings › Profile), not the seed's Sam.
+    admin: { ...base.admin, me: { ...base.admin.me, name: [setup.first, setup.last].filter(Boolean).join(' ') || base.admin.me.name } },
     engine: { ...base.engine, live: true, cursor: 0, nextAt: t + 60_000 },
     inbox: { ...base.inbox, convs },
     // No plan, no idea yet: Atlas proposes the first ones once it has read the imported posts.

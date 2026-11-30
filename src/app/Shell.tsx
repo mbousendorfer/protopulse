@@ -12,7 +12,8 @@ import { reportList } from '../features/insights/reports'
 import { useTheme } from './theme'
 import type { AgentId } from './types'
 import { Btn, Kbd, Mark, Modal, Pop } from '../ui'
-import { ago } from './time'
+import { ago, hhmm } from './time'
+import { approverOf } from '../features/settings/team'
 import CommandBar from '../features/command/CommandBar'
 import Boundary from './Boundary'
 import { SocialAvatar } from '../ui/SocialAvatar'
@@ -126,10 +127,10 @@ export default function Shell() {
 
         <div className="rail-foot">
           <RailLink to="/settings" icon={<Settings size={16} />} label="Settings" />
-          <div className="rail-link cursor-default">
-            <SocialAvatar name="Sam Rivera" size={24} />
-            <span className="hide-collapsed">Sam Rivera</span>
-          </div>
+          <Link to="/settings?tab=profile" className="rail-link" title={`${s.admin.me.name} · your profile`}>
+            <SocialAvatar name={s.admin.me.name} size={24} />
+            <span className="hide-collapsed">{s.admin.me.name}</span>
+          </Link>
           {/* The phone drawer closes on its own: collapsing it would only shrink it. */}
           {!mobileOpen && (
             <button className="rail-link bare" onClick={() => setCollapsed(c => !c)} aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}>
@@ -192,17 +193,32 @@ function RailLink({ to, icon, label, count, hot, end }: { to: string; icon: Reac
 
 function ClaireStatus() {
   const { s } = useStore()
+  useNow()
+  const ap = approverOf(s)
   const waiting = s.handoffs.filter(h => h.lane === 'claire').length
+  const label = ap.status === 'none' ? 'No approver' : ap.status === 'pending' ? 'Claire · invited' : waiting ? `${waiting} with Claire` : 'Claire'
   return (
     <Pop trigger={
-      <button className="btn sm ghost" aria-label="Claire Dubois, approver">
-        <Mark agent="claire" />
-        <span className="hide-sm">{waiting ? `${waiting} with Claire` : 'Claire'}</span>
+      <button className="btn sm ghost" aria-label={ap.status === 'none' ? 'No approver yet' : `Claire Dubois, approver${ap.status === 'pending' ? ', invitation pending' : ''}`}>
+        <Mark agent="claire" state={ap.status === 'active' ? 'on' : 'paused'} />
+        <span className="hide-sm">{label}</span>
       </button>
     }>
       <div className="stack w-280">
-        <div className="row nowrap"><Mark agent="claire" size="md" /><div><b>Claire Dubois</b><div className="muted t-xs">Head of Brand · approves what you send her</div></div></div>
-        <div className="muted">Usually replies in about a minute. {waiting ? `${waiting} card${waiting > 1 ? 's' : ''} waiting on her decision.` : 'Nothing waiting on her right now.'}</div>
+        {ap.status === 'none' ? (
+          <>
+            <b>No approver yet</b>
+            <div className="muted">You didn’t invite one when you signed up. Press, legal and budget stay on your Desk: you decide them yourself.</div>
+          </>
+        ) : (
+          <>
+            <div className="row nowrap"><Mark agent="claire" size="md" /><div><b>Claire Dubois</b><div className="muted t-xs">Head of Brand · approves what you send her</div></div></div>
+            <div className="muted">
+              {ap.status === 'pending' ? `Invitation sent to ${ap.email}. Until she joins (about ${hhmm(ap.joinsAt!)}), press, legal and budget stay on your Desk.`
+                : <>Usually replies in about a minute. {waiting ? `${waiting} card${waiting > 1 ? 's' : ''} waiting on her decision.` : 'Nothing waiting on her right now.'}</>}
+            </div>
+          </>
+        )}
         <Link to="/agents/escalation" className="link-btn t-sm">What goes to Claire</Link>
       </div>
     </Pop>

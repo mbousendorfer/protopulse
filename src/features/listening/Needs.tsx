@@ -17,7 +17,7 @@ import { BulkBar, SelectAll, SelectBox, useSelection } from '../../ui/Selection'
 import { SocialAvatar } from '../../ui/SocialAvatar'
 import { gist } from '../../ui/gist'
 import { InfoPop, MoreInfo } from '../../ui/More'
-import { MENTION_NET } from './slice'
+import { canReply, MENTION_NET } from './slice'
 import { COLLAB_MIN_REACH, strongestEvent, competitorName, competitorOf, creatorsOf, eventState, eventsOf, listeningNeeds, sentimentOf, watchedCount, type Creator } from './model'
 import { Status, plural } from './list'
 import { CompetitorsAside, FeaturedMove, FeaturedUrgent, Overview } from './Overview'
@@ -104,8 +104,10 @@ export default function NeedsYou() {
   ]
   const kinds = (Object.keys(KIND_LABEL) as Kind[]).filter(k => [needs, watching, done].some(o => ((o as Partial<Record<Kind, unknown[]>>)[k]?.length ?? 0) > 0))
 
+  const answerable = mentions.filter(m => canReply(m) && sel.has(m.id)).map(m => m.id)
+  const replyAll = mentions.filter(canReply).map(m => m.id)
   const bar = <BulkBar count={sel.count} noun={sel.count > 1 ? 'mentions selected' : 'mention selected'} onClear={sel.clear} actions={[
-        { label: `Ask Nova to reply to ${sel.count}`, icon: <MessageSquareReply size={14} />, primary: true, onRun: () => { d({ type: 'listening/mentions', ids: [...sel.selected], op: 'nova' }); sel.clear() } },
+        ...(answerable.length ? [{ label: `Ask Nova to reply to ${answerable.length}`, icon: <MessageSquareReply size={14} />, primary: true, onRun: () => { d({ type: 'listening/mentions', ids: answerable, op: 'nova' }); sel.clear() } }] : []),
         { label: 'Mark seen', onRun: () => { const ids = [...sel.selected]; d({ type: 'core/do', agent: 'echo', do: { type: 'listening/seen', ids }, undo: [{ type: 'listening/unseen', ids }], text: `Marked ${ids.length} mention${ids.length > 1 ? 's' : ''} as seen. They stay in Mentions.` }); sel.clear() } },
       ]} />
   const head = mentions.length > 0 || bulkTrends ? (
@@ -113,7 +115,7 @@ export default function NeedsYou() {
         {mentions.length > 0 && <SelectAll sel={sel} label="Select every mention to answer" />}
         <span className="spacer" />
         {sel.count > 0 ? null : mentions.length > 0
-          ? <Btn size="sm" variant="primary" onClick={() => d({ type: 'listening/mentions', ids, op: 'nova' })}><MessageSquareReply size={14} />Ask Nova to reply to {mentions.length}</Btn>
+          ? replyAll.length > 0 && <Btn size="sm" variant="primary" onClick={() => d({ type: 'listening/mentions', ids: replyAll, op: 'nova' })}><MessageSquareReply size={14} />Ask Nova to reply to {replyAll.length}</Btn>
           : <Btn size="sm" variant="primary" onClick={() => d({ type: 'listening/trends', ids: trends.map(t => t.id) })}><Mark agent="atlas" />Hand {trends.length} trends to Atlas</Btn>}
       </div>
     ) : null
@@ -226,12 +228,13 @@ function MentionsBatch({ ms, onOpen }: { ms: ReturnType<typeof listeningNeeds>['
   const risk = ms.filter(m => m.risk).length
   const negative = ms.filter(m => sentimentOf(s, m) === 'negative').length
   const who = [...new Set(ms.map(m => m.author))].slice(0, 3).join(', ')
+  const answerable = ms.filter(canReply)
   return (
     <DecisionRow lead={<span className="sl-lead-icon" aria-hidden><MessageSquareReply size={14} /></span>}
-      title={`${ms.length} mentions waiting for a reply`}
+      title={answerable.length === ms.length ? `${ms.length} mentions waiting for a reply` : `${ms.length} mentions need you`}
       line={<>{risk > 0 && <Pill tone="alert">{risk} at risk</Pill>}{negative > 0 && <Pill tone="caution">{negative} negative</Pill>}<span className="sl-gist">{who}{ms.length > 3 ? ` and ${ms.length - 3} more` : ''}</span><span>newest {ago(ms[0].at, now)}</span></>}
       acts={<>
-        <Btn size="sm" onClick={() => d({ type: 'listening/mentions', ids: ms.map(m => m.id), op: 'nova' })}><Mark agent="nova" />Ask Nova to reply to {ms.length}</Btn>
+        {answerable.length > 0 && <Btn size="sm" onClick={() => d({ type: 'listening/mentions', ids: answerable.map(m => m.id), op: 'nova' })}><Mark agent="nova" />Ask Nova to reply to {answerable.length}</Btn>}
         <Btn size="sm" variant="ghost" onClick={onOpen}>Read them</Btn>
       </>} />
   )
@@ -251,9 +254,10 @@ function MentionRow({ m, check }: { m: ReturnType<typeof listeningNeeds>['mentio
         <span>Reach {m.reach.toLocaleString('en-GB')}</span><span>{ago(m.at, now)}</span>
       </>}
       acts={<>
-        <Btn size="sm" onClick={() => d({ type: 'listening/mentions', ids: [m.id], op: 'nova' })} aria-label={`Ask Nova to reply to ${m.author}`}><Mark agent="nova" />Reply</Btn>
+        {canReply(m) ? <Btn size="sm" onClick={() => d({ type: 'listening/mentions', ids: [m.id], op: 'nova' })} aria-label={`Ask Nova to reply to ${m.author}`}><Mark agent="nova" />Reply</Btn>
+          : <Btn size="sm" onClick={seen} title={`Nova can’t answer on ${m.network} from here`}><Check size={14} />Mark seen</Btn>}
         <Menu trigger={<Btn size="sm" variant="ghost" aria-label={`More for ${m.author}’s mention`}>More<ChevronDown size={12} /></Btn>} items={[
-          { label: 'Mark seen', onSelect: seen },
+          ...(canReply(m) ? [{ label: 'Mark seen', onSelect: seen }] : []),
           { label: 'Hand to Atlas', onSelect: () => d({ type: 'listening/mentions', ids: [m.id], op: 'atlas' }) },
           { label: 'Hide', onSelect: () => d({ type: 'listening/mentions', ids: [m.id], op: 'hide' }) },
         ]} />

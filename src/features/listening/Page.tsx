@@ -10,7 +10,7 @@ import type { Network } from '../../app/types'
 import { ago, dayLabel } from '../../app/time'
 import { NETWORK_LABEL } from '../../data/agents'
 import { FERNWAY_ROW, LESSONS, TOP_POSTS, type Mention, type Search, type Sentiment } from '../../data/listening'
-import { MENTION_NET, type MentionOp } from './slice'
+import { canReply, MENTION_NET, type MentionOp } from './slice'
 import { RULE_LABEL, ruleText, type TagDef, type TagRule } from './tags'
 import { eventState, listeningNeedsCount, seenOf, unseenNeeds, benchNetworks, networkRead, networkRows, ourTop, theirTop, inSearch, searchLive, searchMentions, searchRead, moodCount, share, BACKFILL_MS, competitorName, competitorOf, competitorReady, competitorsOf, eventsOf, shareOfVoice, activeSearches, allMentions, searchCap, searchVolume, sentimentOf, sovTrend, competitorMood } from './model'
 import { BulkBar, SelectAll, SelectBox, useSelection } from '../../ui/Selection'
@@ -308,12 +308,16 @@ function Mentions() {
   const { s, d } = useStore()
   const now = useNow()
   const [params, setParams] = useSearchParams()
-  const [show, setShow] = useState<MShow>(() => (params.get('sentiment') as Sentiment) || 'all')
-  const [product, setProduct] = useState(() => params.get('product') || 'all')
+  // Show and product live in the address: ⌘K, the Desk and the spike link change them even when you're already here.
+  const show = ((params.get('sentiment') ?? 'all') in MSHOW_LABEL ? params.get('sentiment') ?? 'all' : 'all') as MShow
+  const product = params.get('product') || 'all'
   const [tag, setTag] = useState('all')
   const [managing, setManaging] = useState(false)
   const [openId, setOpenId] = useState<string | null>(null)
-  const setParam = (k: string, v?: string) => { const p = new URLSearchParams(params); if (v) p.set(k, v); else p.delete(k); setParams(p, { replace: true }) }
+  const setAll = (o: Record<string, string | undefined>) => { const p = new URLSearchParams(params); for (const [k, v] of Object.entries(o)) { if (v) p.set(k, v); else p.delete(k) } setParams(p, { replace: true }) }
+  const setParam = (k: string, v?: string) => setAll({ [k]: v })
+  const setShow = (v: MShow) => setParam('sentiment', v === 'all' ? undefined : v)
+  const setProduct = (v: string) => setParam('product', v === 'all' ? undefined : v)
   const search = s.listening.searches.find(x => x.id === params.get('search'))
   const TAGS = s.listening.tagDefs.map(t => t.name)
   const mood = (m: Mention) => sentimentOf(s, m)
@@ -332,6 +336,7 @@ function Mentions() {
   const ids = useMemo(() => shown.map(m => m.id), [shown.map(m => m.id).join()]) // eslint-disable-line react-hooks/exhaustive-deps
   const sel = useSelection(ids, `${show}-${product}-${tag}-${search?.id}`)
   const run = (op: MentionOp, extra: { tag?: string; sentiment?: Sentiment } = {}, which = [...sel.selected]) => { d({ type: 'listening/mentions', ids: which, op, ...extra }); sel.clear() }
+  const answerable = [...sel.selected].filter(id => { const m = feed.find(x => x.id === id); return m && canReply(m) })
   const exportCSV = () => downloadFile(`fernway-mentions-${new Date(now).toISOString().slice(0, 10)}.csv`, toCSV([
     ['Date', 'Author', 'Network', 'Sentiment', 'Reach', 'Product', 'At risk', 'Tags', 'Text'],
     ...list.map(m => [new Date(m.at).toISOString(), m.author, m.network, mood(m), m.reach, m.product ?? '', m.risk ? 'yes' : '', (s.listening.tags[m.id] ?? []).join('; '), m.text]),
@@ -367,10 +372,10 @@ function Mentions() {
         </p>
       )}
       {!list.length ? <Empty title={sv?.collecting ? 'Echo is still collecting' : hidden ? 'Nothing hidden' : 'No mentions match'} body={sv?.collecting ? 'Mentions show up here as Echo reads the last 7 days.' : undefined}
-        action={product !== 'all' || tag !== 'all' || show !== 'all' ? <Btn onClick={() => { setShow('all'); setProduct('all'); setTag('all') }}>Clear filters</Btn> : undefined} /> : (
+        action={product !== 'all' || tag !== 'all' || show !== 'all' ? <Btn onClick={() => { setAll({ sentiment: undefined, product: undefined }); setTag('all') }}>Clear filters</Btn> : undefined} /> : (
         <section className="card sl-list" aria-label="Mentions">
           <BulkBar count={sel.count} noun={sel.count > 1 ? 'mentions selected' : 'mention selected'} onClear={sel.clear} actions={[
-            { label: 'Ask Nova to reply', icon: <MessageSquareReply size={14} />, primary: true, onRun: () => run('nova') },
+            ...(answerable.length ? [{ label: answerable.length === sel.count ? 'Ask Nova to reply' : `Ask Nova to reply to ${answerable.length}`, icon: <MessageSquareReply size={14} />, primary: true, onRun: () => run('nova', {}, answerable) }] : []),
             hidden ? { label: 'Unhide', icon: <Eye size={14} />, onRun: () => run('unhide') } : { label: 'Hide', icon: <EyeOff size={14} />, onRun: () => run('hide') },
             { label: 'Hand to Atlas', icon: <Send size={14} />, onRun: () => run('atlas') },
             { label: 'Tag', icon: <Tag size={14} />, items: TAGS.map(t => ({ label: t, onSelect: () => run('tag', { tag: t }) })) },
@@ -412,11 +417,12 @@ function Mentions() {
                   </div>
                   <div className="ls-item-acts">
                     {st === 'replied' ? <Pill tone="ok"><Check size={12} />Reply on your Desk</Pill> : st === 'handed' ? <Pill>With Atlas</Pill>
-                      : <Btn size="sm" onClick={() => run('nova', {}, [m.id])} aria-label={`Ask Nova to reply to ${m.author}`}><Mark agent="nova" />Reply</Btn>}
+                      : canReply(m) ? <Btn size="sm" onClick={() => run('nova', {}, [m.id])} aria-label={`Ask Nova to reply to ${m.author}`}><Mark agent="nova" />Reply</Btn>
+                      : <Btn size="sm" onClick={() => run('atlas', {}, [m.id])} aria-label={`Hand ${m.author}’s mention to Atlas`}><Mark agent="atlas" />Hand to Atlas</Btn>}
                     <Menu trigger={<Btn size="sm" variant="ghost" aria-label={`More for ${m.author}’s mention`}>More<ChevronDown size={12} /></Btn>} items={[
                       { label: 'Open', onSelect: openIt },
                       { label: hidden ? 'Unhide' : 'Hide', onSelect: () => run(hidden ? 'unhide' : 'hide', {}, [m.id]) },
-                      ...(st ? [] : [{ label: 'Hand to Atlas', onSelect: () => run('atlas', {}, [m.id]) }]),
+                      ...(st || !canReply(m) ? [] : [{ label: 'Hand to Atlas', onSelect: () => run('atlas', {}, [m.id]) }]),
                     ]} />
                   </div>
                 </li>
@@ -447,7 +453,12 @@ function Mentions() {
               state === 'hidden' ? { label: 'Unhide', icon: <Eye size={14} />, onSelect: () => run('unhide', {}, [open.id]) } : { label: 'Hide', icon: <EyeOff size={14} />, onSelect: () => { run('hide', {}, [open.id]); setOpenId(null) } },
             ]} />}>
             <div className="obj-panel">
-              {!state && !withAtlas && (
+              {!state && !withAtlas && !canReply(open) && (
+                <Ask agents={['echo']} title="Worth a post?" actions={<Btn variant="primary" onClick={toAtlas}><Send size={14} />Hand to Atlas</Btn>}>
+                  <p>Nova can’t answer on {open.network} from here. If it’s worth sharing, Atlas turns it into a post for your approval.</p>
+                </Ask>
+              )}
+              {!state && !withAtlas && canReply(open) && (
                 <Ask agents={['echo']} title={`Reply to ${open.author}?`} actions={<>
                   <Btn variant="primary" onClick={() => run('nova', {}, [open.id])}><MessageSquareReply size={14} />Ask Nova to reply</Btn>
                   <Btn onClick={toAtlas}><Send size={14} />Hand to Atlas</Btn>
