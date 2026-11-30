@@ -46,4 +46,30 @@ describe('Scheduled reports', () => {
     expect(on.insights.reports.filter(r => r.title === 'Monthly for Claire')).toHaveLength(1)
     expect(reducer(on, { type: 'core/heartbeat' }).insights.reports.filter(r => r.title === 'Monthly for Claire')).toHaveLength(1)
   })
+
+  it('deleting a schedule, an alert rule or a template is undone from the dock', () => {
+    let s = plan(initialState())
+    const sc = s.insights.schedules[0]
+    s = reducer(s, { type: 'insights/scheduleDelete', id: sc.id })
+    expect(s.insights.schedules).toHaveLength(0)
+    expect(s.notice?.undo).toBe(s.log[0].id)
+    s = reducer(s, { type: 'core/undo', id: s.log[0].id })
+    expect(s.insights.schedules).toEqual([sc])
+    const n = s.insights.alerts.length
+    s = reducer(s, { type: 'insights/alertDelete', id: 'ia1' })
+    expect(s.insights.alerts).toHaveLength(n - 1)
+    s = reducer(s, { type: 'core/undo', id: s.log[0].id })
+    expect(s.insights.alerts.some(a => a.id === 'ia1')).toBe(true)
+  })
+
+  it('on Act, Monday’s weekly report goes to Claire with an Undo that takes it back', () => {
+    let s = initialState()
+    s = reducer(s, { type: 'core/autonomy', agent: 'iris', action: 'iris-report', level: 'act' })
+    for (let i = 0; i < 6; i++) s = reducer(reducer(s, { type: 'core/skipDay' }), { type: 'core/heartbeat' })
+    const line = s.log.find(l => /Shared the weekly report/.test(l.text))!
+    expect(line.undoUntil).toBeDefined()
+    expect(s.insights.shared[line.unshare!]).toBeDefined()
+    s = reducer(s, { type: 'core/undo', id: line.id })
+    expect(s.insights.shared[line.unshare!]).toBeUndefined()
+  })
 })
