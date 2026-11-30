@@ -1,0 +1,6 @@
+# Juno — journal de décisions (parité)
+
+`date · capacité · choisi · écarté · pourquoi`
+
+- 2026-11-30 · Transfert médiathèque · données, règles, écran et CSS déplacés vers `features/library` + `data/library.ts` ; `data/publishing.ts` ré-exporte `MEDIA`/`Media` · déplacer aussi l'état `uploads`/`mediaTags` et les actions `publishing/*` · ces actions planifient des posts et ferment la carte Licence d'Atlas, et changer la forme de l'état persisté pendant qu'Atlas édite `slice.ts` crée conflit et migration ; ça bougera avec la première feature Library qui en a besoin.
+- 2026-11-30 · Transfert médiathèque · PR de transfert d'abord, backlog `juno-backlog.md` dans la PR suivante · backlog dans la même PR · Atlas travaille sur les fichiers voisins, le transfert devait merger vite.

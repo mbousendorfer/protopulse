@@ -1,0 +1,36 @@
+// The media library's seeded assets (Juno's contract: Atlas, Iris and Sage read it).
+
+export type Media = { id: string; name: string; title: string; tags: string[]; rights: string; used: number; added: string }
+
+export const MEDIA: Media[] = [
+  { id: 'md-01', name: 'mountain', title: 'Aiguilles Rouges at dusk', tags: ['Landscape', 'Trail Week'], rights: 'Fernway', used: 4, added: '12 Nov' },
+  { id: 'md-02', name: 'lake', title: 'Lac Blanc, sunrise', tags: ['Landscape', 'UGC'], rights: 'UGC · @julien_trail, permission granted', used: 2, added: '20 Nov' },
+  { id: 'md-03', name: 'pack', title: 'Ridge 28L · Moss, studio', tags: ['Product', 'Ridge'], rights: 'Fernway', used: 9, added: '3 Sep' },
+  { id: 'md-04', name: 'bottle', title: 'Summit Bottle · Slate, studio', tags: ['Product', 'Bottle'], rights: 'Fernway', used: 7, added: '3 Sep' },
+  { id: 'md-05', name: 'jacket', title: 'Storm Jacket · Ember, studio', tags: ['Product', 'Storm'], rights: 'Fernway', used: 6, added: '10 Oct' },
+  { id: 'md-06', name: 'fleece', title: 'Ember Fleece · Ember, studio', tags: ['Product', 'Fleece'], rights: 'Fernway', used: 3, added: '10 Oct' },
+  { id: 'md-07', name: 'workshop', title: 'Annecy repair workshop', tags: ['Repair', 'Behind the scenes'], rights: 'Fernway', used: 3, added: '14 Oct' },
+  { id: 'md-08', name: 'sunrise', title: 'Col de la Forclaz, 6am', tags: ['Landscape'], rights: 'Fernway', used: 2, added: '2 Nov' },
+  { id: 'md-09', name: 'trail', title: 'GR5 forest section', tags: ['Landscape', 'Trail'], rights: 'Fernway', used: 1, added: '18 Oct' },
+  { id: 'md-10', name: 'tent', title: 'Bivouac above Chamonix', tags: ['Camp'], rights: 'Creator · @camille.outdoors, licensed until Dec 2025', used: 1, added: '6 Nov' },
+  { id: 'md-11', name: 'camp', title: 'Camp at golden hour', tags: ['Camp', 'Landscape'], rights: 'Fernway', used: 0, added: '21 Nov' },
+  { id: 'md-12', name: 'ridge', title: 'GR20 ridge line', tags: ['Landscape', 'UGC'], rights: 'UGC · @lea.hikes, permission granted', used: 1, added: '15 Nov' },
+  { id: 'md-13', name: 'snow', title: 'First snow on the Semnoz', tags: ['Landscape', 'Winter'], rights: 'Fernway', used: 1, added: '19 Nov' },
+  { id: 'md-14', name: 'river', title: 'Gorges du Fier', tags: ['Landscape'], rights: 'Fernway', used: 0, added: '8 Nov' },
+  { id: 'md-15', name: 'forest', title: 'Bauges forest trail', tags: ['Landscape', 'Trail'], rights: 'Fernway', used: 2, added: '30 Sep' },
+  { id: 'md-16', name: 'rain', title: 'Rain test, GR5', tags: ['Product', 'Storm'], rights: 'Fernway', used: 3, added: '12 Oct' },
+  { id: 'md-17', name: 'valley', title: 'Vallée de Chamonix', tags: ['Landscape'], rights: 'Fernway', used: 1, added: '1 Oct' },
+  { id: 'md-18', name: 'boots', title: 'Boots drying by the hut', tags: ['Lifestyle'], rights: 'Fernway', used: 0, added: '22 Oct' },
+  { id: 'md-19', name: 'stove', title: 'Morning stove, studio', tags: ['Product', 'Lifestyle'], rights: 'Fernway', used: 1, added: '25 Sep' },
+  { id: 'md-20', name: 'map', title: 'Route planning, IGN map', tags: ['Lifestyle'], rights: 'Fernway', used: 2, added: '17 Sep' },
+  { id: 'md-21', name: 'mug', title: 'Coffee at 2,000 m', tags: ['Lifestyle'], rights: 'Fernway', used: 1, added: '20 Nov' },
+  { id: 'md-22', name: 'team', title: 'Team meeting, Annecy office', tags: ['Behind the scenes'], rights: 'Fernway', used: 2, added: '4 Nov' },
+  { id: 'md-23', name: 'night', title: 'Stars over the Aravis', tags: ['Landscape'], rights: 'Creator · @theo.wild, licensed until Jan 2026', used: 0, added: '9 Nov' },
+  { id: 'md-24', name: 'coast', title: 'Coastal path, Brittany', tags: ['Landscape'], rights: 'Fernway', used: 0, added: '28 Aug' },
+  { id: 'md-25', name: 'desert', title: 'Wadi Rum trek', tags: ['Landscape', 'UGC'], rights: 'UGC · @ana.climbs, permission granted', used: 1, added: '2 Oct' },
+  { id: 'md-26', name: 'city', title: 'Storm Jacket in Lyon', tags: ['Lifestyle', 'Storm'], rights: 'Fernway', used: 1, added: '14 Nov' },
+  { id: 'md-27', name: 'snow', title: 'Snowshoe tracks', tags: ['Winter'], rights: 'Fernway', used: 0, added: '22 Nov' },
+  { id: 'md-28', name: 'mountain', title: 'Mont Blanc from Brévent', tags: ['Landscape'], rights: 'Fernway', used: 3, added: '11 Sep' },
+  { id: 'md-29', name: 'pack', title: 'Ridge 28L · Glacier, on trail', tags: ['Product', 'Ridge', 'UGC'], rights: 'UGC · @camille.outdoors, permission granted', used: 2, added: '19 Nov' },
+  { id: 'md-30', name: 'workshop', title: 'Zip repair, close-up (October)', tags: ['Repair'], rights: 'Fernway', used: 0, added: '16 Oct' },
+]

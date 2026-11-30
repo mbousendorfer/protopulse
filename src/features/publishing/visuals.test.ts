@@ -5,7 +5,8 @@ import { now } from '../../app/core'
 import { MEDIA } from '../../data/publishing'
 import atlas from './agent'
 import { reducePublishing } from './slice'
-import { pickVisual, usable, waitingForVisual } from './visuals'
+import { waitingForVisual } from './visuals'
+import { pickVisual, usable } from '../library/model'
 
 const repair = (s = initialState()) => s.publishing.posts.find(p => p.id === 'p-repair')!
 
