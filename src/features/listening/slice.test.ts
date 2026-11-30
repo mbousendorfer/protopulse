@@ -173,6 +173,26 @@ describe('Echo · searches, alert rules and guardrails', () => {
     expect(spikeCard(s)).toBeUndefined()
   })
 
+  it('a rule on a search Sam created fires on the mentions that search catches', () => {
+    let s = reducer(s0(), { type: 'listening/searchSave', search: { id: '', name: 'Seams', keywords: 'seams', exclude: '', volume: 0 } })
+    const id = s.listening.searches[0].id
+    s = reducer(s, { type: 'listening/alertSave', alert: { id: '', subject: id, condition: 'gets more than', threshold: 5, unit: ' mentions in 1 h', to: 'desk', on: true } })
+    s = fire(level(s, 'draft'))
+    expect(s.handoffs.some(x => x.ref?.startsWith('alert:') && /Seams/.test(x.title))).toBe(true)
+  })
+
+  it('“grows faster than” counts the increase on the hour before, not the volume', async () => {
+    const { alertValue } = await import('./model')
+    const s = fire(level(s0(), 'draft'))
+    const rule = { id: 'x', subject: 's3', threshold: 5, unit: ' mentions in 1 h', to: 'desk' as const, on: true }
+    const more = alertValue(s, { ...rule, condition: 'gets more than' }).value
+    const grows = alertValue(s, { ...rule, condition: 'grows faster than' }).value
+    expect(more).toBeGreaterThan(5)
+    expect(grows).toBeLessThanOrEqual(more)
+    const quiet = alertValue(s0(), { ...rule, condition: 'grows faster than' }).value
+    expect(quiet).toBeLessThan(5)
+  })
+
   it('nothing fires on a fresh workspace', () => {
     const s = reducer(s0(), { type: 'core/heartbeat' })
     expect(s.handoffs.some(x => x.ref?.startsWith('alert:'))).toBe(false)
@@ -404,5 +424,65 @@ describe('Listening overview (matrix §15)', () => {
   })
   it('sets apart the highest-impact open move', () => {
     expect(strongestEvent(s0())?.impact).toBe('High')
+  })
+})
+
+describe('Echo · trends follow her level on “Hand a trend to Atlas”', () => {
+  const trend = (s: State, l: 'suggest' | 'draft' | 'act') => reducer(s, { type: 'core/autonomy', agent: 'echo', action: 'echo-trend', level: l })
+  const fireTrend = (s: State) => reducer(s, { type: 'core/fire', eventId: 'ev-trend-repair' })
+  const atlasCard = (s: State, id: string) => s.handoffs.find(h => h.ref === `trend:${id}`)
+
+  it('Suggest notes it, Draft asks, Act hands it to Atlas', () => {
+    let s = fireTrend(trend(s0(), 'suggest'))
+    expect(s.handoffs.some(h => h.ref === 'ev-trend-repair' || h.ref === 'trend:t3')).toBe(false)
+    expect(s.log[0].text).toMatch(/digest/)
+    s = fireTrend(trend(s0(), 'draft'))
+    const card = s.handoffs.find(h => h.ref === 'ev-trend-repair')!
+    s = reducer(s, { type: 'core/resolve', id: card.id, decision: { kind: 'approve' } })
+    expect(atlasCard(s, 't3')?.agent).toBe('atlas')
+    s = fireTrend(trend(s0(), 'act'))
+    expect(atlasCard(s, 't3')).toBeTruthy()
+    expect(s.listening.trends.t3).toBe('handed')
+  })
+
+  it('on Act the heartbeat hands the next high-fit trend, and Undo withdraws Atlas’s draft', () => {
+    let s = reducer(trend(s0(), 'act'), { type: 'core/heartbeat' })
+    const id = Object.keys(s.listening.trends)[0]
+    expect(atlasCard(s, id)).toBeTruthy()
+    expect(id).not.toBe('t1') // already with Atlas on the Desk (h-trend)
+    s = reducer(s, { type: 'core/undo', id: s.log.find(l => l.trend === id)!.id })
+    expect(atlasCard(s, id)).toBeUndefined()
+    expect(s.listening.trends[id]).toBeUndefined()
+    expect(reducer(trend(s0(), 'draft'), { type: 'core/heartbeat' }).listening.trends).toEqual({})
+  })
+})
+
+describe('Echo · fixes', () => {
+  it('⌘K and Chat count the same open competitor moves, and Atlas’s draft is the Desk’s', async () => {
+    const { openEvents } = await import('./model')
+    const { counterDraft } = await import('./slice')
+    const s = s0()
+    const def = intentDef('competitor')!
+    const ctx = { s, go: () => {} } as never
+    const chat = def.chat!({ kind: 'competitor', name: 'competitors' } as never, ctx) as { replies: { from: string; text: string; card?: { items?: unknown[]; text?: string } }[] }
+    const n = openEvents(s).length
+    expect(chat.replies[0].card?.items).toHaveLength(n)
+    expect((def.bar!({ kind: 'competitor', name: 'competitors' } as never, ctx) as { text: string }).text).toMatch(new RegExp(`^${n} competitor move`))
+    const atlas = chat.replies.find(r => r.from === 'atlas')
+    const { strongestEvent } = await import('./model')
+    expect(atlas?.card?.text).toBe(counterDraft(strongestEvent(s)!).text)
+  })
+
+  it('Nova’s reply is never offered where she can’t answer (Web, Reddit)', async () => {
+    const { canReply } = await import('./slice')
+    expect(canReply({ network: 'Reddit' } as never)).toBe(false)
+    expect(canReply({ network: 'Web' } as never)).toBe(false)
+    expect(canReply({ network: 'Instagram' } as never)).toBe(true)
+    // The overnight press alert (la3, Web only) carries no Nova option.
+    let s = reducer(s0(), { type: 'listening/alertSave', alert: { id: 'la3', subject: 's9', condition: 'gets more than', threshold: 1, unit: ' mention from press', to: 'desk', on: true } })
+    s = reducer({ ...s, listening: { ...s.listening, fired: {} } }, { type: 'core/heartbeat' })
+    const h = s.handoffs.find(x => x.ref === 'alert:la3')!
+    expect(h.options).toBeUndefined()
+    expect(h.cta?.to).toBe('/listening/mentions?search=s9')
   })
 })

@@ -4,7 +4,7 @@ import { actionOf, agentOf, now, pushHandoff, notify, pushLog, removeHandoff, ui
 import { DEMO_START, hhmm, MIN } from '../../app/time'
 import { EVENTS, LESSONS, SEARCHES, TRENDS, type CompEvent, type Mention, type Move, type Search, type Sentiment } from '../../data/listening'
 import { acceptPending, deleteTag, saveTag, seedTags, TAG_BATCH, TAG_DEFS, tagNew, undoTags, type TagDef } from './tags'
-import { netLabel, theirTop, creatorOf, competitorName, eventsOf, firstEvent, FIRST_EVENT_MS, activeSearches, alertSentence, alertValue, alertWindow, competitorCap, mentionOf, negativeLastHour, searchCap, sentimentOf, spikeFactor, spikeMentions, USUAL_NEGATIVE_PER_HOUR, watchedCount } from './model'
+import { trendWithAtlas, netLabel, theirTop, creatorOf, competitorName, eventsOf, firstEvent, FIRST_EVENT_MS, activeSearches, alertSentence, alertValue, alertWindow, competitorCap, mentionOf, negativeLastHour, searchCap, sentimentOf, spikeFactor, spikeMentions, USUAL_NEGATIVE_PER_HOUR, watchedCount } from './model'
 import type { Alert } from '../insights/alerts'
 import { briefSage } from '../strategy/slice'
 
@@ -67,6 +67,8 @@ export const initialListening = (): ListeningState => ({ events: {}, lessons: {}
   fired: { la3: DEMO_START }, hits: {}, customEvents: [], creators: {} })
 
 export const MENTION_NET: Record<string, Network | undefined> = { Instagram: 'instagram', TikTok: 'tiktok', X: 'x', LinkedIn: 'linkedin', Facebook: 'facebook', YouTube: 'youtube' }
+/** Nova answers on the social networks Fernway is connected to; Web and Reddit mentions can't be answered from here. */
+export const canReply = (m: Mention) => !!MENTION_NET[m.network]
 export type MentionOp = 'nova' | 'hide' | 'unhide' | 'tag' | 'sentiment' | 'atlas'
 
 export type ListeningAction =
@@ -107,11 +109,14 @@ const COUNTER: Record<string, { network: Network; text: string }> = {
   'e-peak-tiktok': { network: 'tiktok', text: 'What’s in your Ridge? Episode 1 with @sarah.hikes, 3 days on the GR20.' },
 }
 
+/** Atlas's counter-post for an event: the written one, else a first draft. Chat shows the same text as the Desk card. */
+export const counterDraft = (ev: CompEvent) => COUNTER[ev.id] ?? { network: 'instagram' as Network, text: `Our answer to ${ev.title.toLowerCase()}, without naming anyone. Draft v1.` }
+
 /** Apply a counter-move: hand it to the right agent and record the follow-up. */
 export function applyMove(s: State, ev: CompEvent, move: Move): State {
   switch (move.kind) {
     case 'counter': {
-      const c = COUNTER[ev.id] ?? { network: 'instagram' as Network, text: `Our answer to ${ev.title.toLowerCase()}, without naming anyone. Draft v1.` }
+      const c = counterDraft(ev)
       const next = pushHandoff(s, {
         agent: 'atlas', kind: 'approval', urgency: 'today', topic: 'Counter-post', action: 'atlas-competitor', chain: ['echo', 'atlas'], ref: ev.id,
         title: `Counter-post: ${move.label.replace(/^Counter-post by Atlas: /, '').replace(/^Atlas /, '')}`,
@@ -138,13 +143,14 @@ export function applyMove(s: State, ev: CompEvent, move: Move): State {
   }
 }
 
-function handTrend(s: State, id: string): State {
+
+function handTrend(s: State, id: string, why = 'You handed this trend to Atlas from Listening.'): State {
   const t = TRENDS.find(x => x.id === id)
-  if (!t || s.listening.trends[id] === 'handed') return s
+  if (!t || trendWithAtlas(s, id)) return s
   const next = pushHandoff(s, {
-    agent: 'atlas', kind: 'approval', urgency: 'today', topic: 'Trend post', action: 'atlas-trend', chain: ['echo', 'atlas'],
+    agent: 'atlas', kind: 'approval', urgency: 'today', topic: 'Trend post', action: 'atlas-trend', chain: ['echo', 'atlas'], ref: `trend:${id}`,
     title: `Trend post: ${t.name}`, context: `${t.networks} · ${t.growth}. ${t.fitWhy}`,
-    why: 'You handed this trend to Atlas from Listening.', confidence: 70, link: '/publishing/calendar',
+    why, confidence: 70, link: '/publishing/calendar',
     preview: { type: 'post', network: /tiktok/i.test(t.networks) ? 'tiktok' : /linkedin/i.test(t.networks) ? 'linkedin' : 'instagram', slot: 'Tomorrow, 18:00', text: [`Our take on ${t.name.toLowerCase()}, the Fernway way. Draft v1: edit before approving.`] },
   })
   return patch(next, { trends: { ...next.listening.trends, [id]: 'handed' } })
@@ -208,7 +214,7 @@ function reduceListeningRaw(s: State, a: ListeningAction): State {
     case 'listening/trend':
       return a.hand ? told(s, handTrend(s, a.id), 1) : patch(s, { trends: { ...s.listening.trends, [a.id]: 'dismissed' } })
     case 'listening/trends': {
-      const next = a.ids.reduce(handTrend, s)
+      const next = a.ids.reduce((x, id) => handTrend(x, id), s)
       return told(s, next, a.ids.length)
     }
     case 'listening/mention': {
@@ -395,7 +401,7 @@ export function onResolveListening(s: State, h: Handoff, d: Decision): State {
         : { label: d.option, agent: 'echo', kind: 'none' } as Move)
     return applyMove(s, ev, move)
   }
-  if (h.topic === 'Trend' && d.kind === 'approve') return handTrend(s, 't3')
+  if (h.topic === 'Trend' && d.kind === 'approve') return handTrend(s, 't3', 'You approved Echo’s trend card.')
   if (h.id === 'h-trend' && d.kind === 'approve') return patch(s, { trends: { ...s.listening.trends, t1: 'handed' } })
   if (h.id === 'h-creator' && d.kind === 'option') {
     return d.index === 0 ? pushLog(s, { agent: 'nova', text: 'Sent a thank-you DM to @camille.outdoors', status: 'approved', reason: 'Your call on Echo’s creator alert', undoMinutes: 10 })
@@ -506,6 +512,7 @@ export function onUndoListening(s: State, entry: LogEntry): State {
     next = patch(undoTags(next, b.before), { pendingTags: b.pending, lastBatch: undefined })
   }
   if (entry.creator) next = setCreator(next, entry.creator, undefined)
+  if (entry.trend) next = unhandTrend(next, entry.trend)
   for (const h of entry.restore ?? []) {
     if (h.ref === SPIKE_REF) {
       if (next.listening.pausedAtlas === h.id) next = resumeAtlas(next, 'You undid the spike decision')
@@ -526,7 +533,7 @@ export function onUndoListening(s: State, entry: LogEntry): State {
 /** Every minute Echo checks her alert rules; two hours after “Monitor”, she reports what the thread did. */
 export const listeningDue = (s: State, t: number) => t >= (s.listening.checkedAt ?? 0) + MIN || (!!s.listening.watchSpike && s.listening.watchSpike.until <= t)
 export function tickListening(s: State, t: number): State {
-  const checked = t >= (s.listening.checkedAt ?? 0) + MIN ? tagNew(newcomers(checkAlerts(patch(s, { checkedAt: t })), t)) : s
+  const checked = t >= (s.listening.checkedAt ?? 0) + MIN ? trendTick(tagNew(newcomers(checkAlerts(patch(s, { checkedAt: t })), t))) : s
   return watchTick(checked, t)
 }
 
@@ -596,6 +603,7 @@ export function checkAlerts(s: State): State {
     const { value, ms } = alertValue(next, a)
     if (value < a.threshold) continue
     const sentence = alertSentence(next, a)
+    const x = next.listening.searches.some(y => y.id === a.subject) ? a.subject : undefined
     next = patch(next, { fired: { ...next.listening.fired, [a.id]: t }, hits: { ...next.listening.hits, [a.id]: ms.map(m => m.id) } })
     const claire = a.to === 'claire' ? ' Claire is copied.' : ''
     const spike = next.handoffs.find(h => h.ref === SPIKE_REF)
@@ -604,12 +612,15 @@ export function checkAlerts(s: State): State {
       continue
     }
     const top = [...ms].sort((x, y) => y.reach - x.reach).slice(0, 2)
+    const answerable = ms.filter(canReply).length
     next = pushHandoff(next, {
       agent: 'echo', kind: 'alert', urgency: 'today', topic: 'Alert', action: 'echo-file', ref: `alert:${a.id}`,
       title: `${sentence.replace(/^“|”/g, '')}: ${value}${/%/.test(a.unit) ? '%' : ''} now`,
       context: top.length ? top.map(m => `${m.author}: “${m.text}”`).join(' · ') : 'Read from the searches’ hourly volume.',
-      why: `Your alert rule: “${sentence}”.${claire}`, confidence: 90, link: a.subject === 'brand' || a.subject === 'competitors' ? '/listening/mentions' : '/listening/mentions',
-      options: ms.length ? [{ label: `Nova drafts replies to ${ms.length === 1 ? 'this mention' : `these ${ms.length} mentions`}`, recommended: true }, { label: 'Nothing to do' }] : undefined,
+      why: `Your alert rule: “${sentence}”.${claire}`, confidence: 90, link: x ? `/listening/mentions?search=${x}` : '/listening/mentions',
+      // Press and Reddit can't be answered from here: Sam reads them in Mentions instead.
+      options: answerable ? [{ label: `Nova drafts replies to ${answerable === 1 ? 'this mention' : `these ${answerable} mentions`}`, recommended: true }, { label: 'Nothing to do' }] : undefined,
+      cta: answerable || !ms.length ? undefined : { label: 'Read the mentions', to: x ? `/listening/mentions?search=${x}` : '/listening/mentions' },
     })
     if (claire) next = pushLog(next, { agent: 'echo', text: `Copied Claire on your alert: ${sentence} (${value})`, status: 'done', reason: 'Alert rule' })
   }
@@ -636,6 +647,8 @@ declare module '../../app/types' {
   interface LogEntry {
     /** A creator Echo shortlisted on her own: Undo takes them off the list. */
     creator?: string
+    /** A trend Echo handed to Atlas on her own: Undo withdraws Atlas's draft. */
+    trend?: string
     /** A change of yours on many mentions: how they were, and the cards it raised. */
     mentionsBefore?: { ids: string[]; mentions: Record<string, 'replied' | 'hidden' | 'handed'>; tags: Record<string, string[]>; sentiment: Record<string, Sentiment>; cards: string[] }
   }
@@ -698,4 +711,42 @@ function testFormat(s: State, n: Network, id: string): State {
     preview: { type: 'post', network: n, slot: 'This week', text: [top ? `Our take on “${top.title.toLowerCase()}”, with the Ridge 28L and a real customer. Draft v1.` : `Our version of what works on ${netLabel(n)} right now. Draft v1.`] },
   })
   return notify(next, `Atlas is drafting a ${format} for ${netLabel(n)}. It’s on your Desk.`, { link: { to: '/', label: 'Review on Desk' } })
+}
+
+/* ---------- Trends to Atlas, by Echo's level on “Hand a trend to Atlas” ---------- */
+
+function unhandTrend(s: State, id: string): State {
+  const trends = { ...s.listening.trends }
+  delete trends[id]
+  return patch({ ...s, handoffs: s.handoffs.filter(h => h.ref !== `trend:${id}`) }, { trends })
+}
+
+/** Act: Echo hands a high-fit trend to Atlas herself, one per check, with an Undo. Suggest and Draft wait for Sam. */
+function trendTick(s: State): State {
+  if (agentOf(s, 'echo').status !== 'on' || actionOf(s, 'echo', 'echo-trend')?.autonomy !== 'act') return s
+  const t = TRENDS.find(x => x.fit === 'High' && !s.listening.trends[x.id] && !trendWithAtlas(s, x.id))
+  return t ? autoTrend(s, t.id) : s
+}
+
+function autoTrend(s: State, id: string): State {
+  const t = TRENDS.find(x => x.id === id)!
+  const next = handTrend(s, id, 'Trends are set to Act: Echo handed it to Atlas. You still approve the post.')
+  return next === s ? s : pushLog(next, { agent: 'echo', text: `Handed “${t.name}” to Atlas`, status: 'done', reason: 'Trends, set to Act', link: '/listening?kind=trends&show=done', undoMinutes: 30, trend: id })
+}
+
+/**
+ * Script event: “repair over replace” is rising. Suggest notes it for the digest (the trend waits in Needs you),
+ * Draft asks on the Desk, Act hands it to Atlas.
+ */
+export function trendEvent(s: State, manual: boolean): State {
+  if (!manual && agentOf(s, 'echo').status !== 'on') return s
+  if (trendWithAtlas(s, 't3') || s.listening.trends.t3 || s.handoffs.some(h => h.ref === 'ev-trend-repair')) return s
+  const level = actionOf(s, 'echo', 'echo-trend')?.autonomy ?? 'draft'
+  if (level === 'act') return autoTrend(s, 't3')
+  if (level === 'suggest') return pushLog(s, { agent: 'echo', text: '“Repair over replace” is up 60% this month: worth a post. In tonight’s digest.', status: 'done', reason: 'Trends, set to Suggest', link: '/listening?kind=trends' })
+  return pushHandoff(s, {
+    agent: 'echo', kind: 'approval', urgency: 'week', topic: 'Trend', action: 'echo-trend', chain: ['echo'], ref: 'ev-trend-repair',
+    title: 'Hand “repair over replace” to Atlas?', context: '+60% this month on LinkedIn and Instagram. Matches your repair pillar.',
+    why: 'Handing trends to Atlas is set to Draft.', confidence: 82, link: '/listening?kind=trends',
+  })
 }
