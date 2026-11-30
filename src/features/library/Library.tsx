@@ -5,17 +5,20 @@ import { CalendarX, ChevronDown, FolderInput, Tag as TagIcon, ChevronLeft, Folde
 import { useNow, useStore } from '../../app/store'
 import { uid } from '../../app/core'
 import type { Media } from '../../data/library'
-import { Btn, Mark, Menu, Pill, Seg, Sheet, Tip } from '../../ui'
+import { Btn, Mark, Menu, Net, Pill, Seg, Sheet, Tip } from '../../ui'
+import { useOpenPost } from '../publishing/Bulk'
+import { STATUS_LABEL } from '../publishing/labels'
 import { actionOf } from '../../app/core'
 import { BulkBar, SelectAll, SelectBox, useSelection } from '../../ui/Selection'
 import { Ask, ObjectBody, Props } from '../../ui/ObjectPanel'
 import Photo from '../../ui/Photo'
-import { folderPick, SORT_LABEL, sortAssets, useCountOf, worthAPost, type Sort, assetsOf, creatorOf, expiring, fileSize, folderOf, foldersOf, infoOf, kindOfFile, lengthOf, placementOf, readImage, readVideo, search, sizeOf, toCheck } from './model'
+import { historyOf, postsUsing, folderPick, SORT_LABEL, sortAssets, useCountOf, worthAPost, type Sort, assetsOf, creatorOf, expiring, fileSize, folderOf, foldersOf, infoOf, kindOfFile, lengthOf, placementOf, readImage, readVideo, search, sizeOf, toCheck } from './model'
 import './library.css'
 
 export default function MediaLibrary() {
   const { s, d } = useStore()
   const nav = useNavigate()
+  const openPost = useOpenPost()
   const now = useNow(60000)
   // « Upload it in Media » from a post waiting for a visual: the upload goes to that post.
   const params = new URLSearchParams(useLocation().search)
@@ -265,7 +268,7 @@ export default function MediaLibrary() {
               )}
               <ObjectBody
                 main={<span className="media-big"><Thumb m={open} alt={open.title} /></span>}
-                aside={<Props rows={[
+                aside={<><Props rows={[
                   { label: 'Note', value: field('note', 'Note', 'Who, where, which product') },
                   { label: 'Alt text', value: field('alt', 'Alt text', 'What a screen reader says about the photo') },
                   { label: 'Folder', value: (
@@ -281,7 +284,31 @@ export default function MediaLibrary() {
                   { label: 'Used in posts', value: <span className="num">{useCount(open)}</span> },
                   { label: 'Added', value: open.added },
                   { label: 'Tags', value: shownOpen.tags.length ? <>{shownOpen.tags.map(t => <span key={t} className="chip">{t}<Btn size="xs" variant="ghost" icon aria-label={`Remove the tag ${t}`} onClick={() => d({ type: 'publishing/mediaTags', id: open.id, tags: shownOpen.tags.filter(x => x !== t) })}><X size={12} /></Btn></span>)}{addTag}</> : undefined, empty: addTag },
-                ]} />}
+                ]} />
+                <section className="obj-sec" aria-label="Used in posts">
+                  <h3 className="obj-sec-h">Used in posts</h3>
+                  {postsUsing(s, open).length ? (
+                    <ul className="media-uses">
+                      {postsUsing(s, open).map(p => (
+                        <li key={p.id}><button className="media-row" onClick={() => { setOpen(null); openPost(p.id) }}>
+                          <Net n={p.network} /><span className="ellipsis">{p.text}</span>
+                        </button><span className="t-sm nowrap">{STATUS_LABEL[p.status]} · {new Date(p.at).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}</span></li>
+                      ))}
+                    </ul>
+                  ) : <p className="t-sm">{open.used ? `Used ${open.used} time${open.used === 1 ? '' : 's'} before the calendar you see here.` : 'No post uses it yet.'}</p>}
+                </section>
+                <section className="obj-sec" aria-label="History">
+                  <h3 className="obj-sec-h">History</h3>
+                  <ul className="media-history t-sm">
+                    {historyOf(s, open.id).map(l => (
+                      <li key={l.id}><Mark agent={l.agent} /><span>{l.text}{l.status === 'undone' ? ' (undone)' : ''}</span><span className="nowrap">{new Date(l.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</span></li>
+                    ))}
+                    {!historyOf(s, open.id).some(l => l.agent === 'juno' && /^Described|^Filed/.test(l.text)) && infoOf(s, open.id)?.by === 'juno' && (
+                      <li><Mark agent="juno" /><span>Described{placementOf(s, open)?.by === 'juno' && folderOf(s, open) ? ` and filed in ${nameOf(folderOf(s, open))}` : ''} by Juno when it came in</span><span className="nowrap">{open.added}</span></li>
+                    )}
+                    <li><span className="media-history-dot" aria-hidden /><span>Added by {creatorOf(open)}</span><span className="nowrap">{open.added}</span></li>
+                  </ul>
+                </section></>}
               />
             </div>
           </Sheet>

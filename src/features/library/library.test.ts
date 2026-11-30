@@ -4,7 +4,7 @@ import { initialState, type State } from '../../app/state'
 import type { Autonomy } from '../../app/types'
 import juno from '../video/agent'
 import { now } from '../../app/core'
-import { folderPick, sortAssets, worthAPost, MAX_VIDEO_KB, altOf, conversionOf, kindOfFile, creatorOf, describe, folderOf, foldersOf, infoOf, libraryOf, placementOf, sizeOf, toCheck, toDescribe, toFile } from './model'
+import { historyOf, postsUsing, folderPick, sortAssets, worthAPost, MAX_VIDEO_KB, altOf, conversionOf, kindOfFile, creatorOf, describe, folderOf, foldersOf, infoOf, libraryOf, placementOf, sizeOf, toCheck, toDescribe, toFile } from './model'
 import { rawVideoScript, shootScript } from './slice'
 import { MEDIA } from '../../data/library'
 
@@ -155,4 +155,14 @@ test('bulk: Juno’s folder pick for a selection; tags on several files undo tog
   expect(lib(s).find(m => m.id === 'md-32')!.tags).toEqual(['Trail Week'])
   s = reducer(s, { type: 'core/undo', id: s.log[0].id })
   expect(lib(s).find(m => m.id === 'md-32')!.tags).toEqual([])
+})
+
+test('used by and history: the posts using a photo; Juno’s and Sam’s journal lines about it', () => {
+  let s = shoot(levels('act'))
+  expect(historyOf(s, 'md-31').map(l => l.text)).toEqual(expect.arrayContaining([expect.stringMatching(/^Described 4/), expect.stringMatching(/^Filed 4/)]))
+  s = reducer(s, { type: 'core/do', agent: 'juno', do: { type: 'library/move', ids: ['md-31'], folder: 'f-life' }, undo: [{ type: 'library/place', placed: { 'md-31': { folder: 'f-trailweek', by: 'juno', status: 'done' } } }], text: 'Moved “IMG_4102” to Lifestyle and team' })
+  expect(historyOf(s, 'md-31')[0].text).toMatch(/^Moved/)
+  expect(historyOf(s, 'md-32').some(l => /^Moved/.test(l.text))).toBe(false)
+  const workshop = lib(s).find(m => m.id === 'md-07')!
+  expect(postsUsing(s, workshop).every(p => p.media === 'workshop')).toBe(true)
 })

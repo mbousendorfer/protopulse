@@ -136,7 +136,7 @@ function fileNew(s: State): State {
   const names = [...new Set(filed.map(m => fs.find(f => f.id === placed[m.id].folder)!.name))]
   return pushLog(next, {
     agent: 'juno', text: `Filed ${plural(filed.length, 'new photo')} in ${names.join(' and ')}`, status: 'done', reason: 'File new assets is set to Act',
-    undoMinutes: 10, undoWith: [{ type: 'library/unfile', ids: filed.map(m => m.id) }], link: '/publishing/media',
+    undoMinutes: 10, undoWith: [{ type: 'library/unfile', ids: filed.map(m => m.id) }], link: '/publishing/media', assets: filed.map(m => m.id),
   })
 }
 
@@ -150,7 +150,7 @@ function describeNew(s: State): State {
   const ids = ms.map(m => m.id)
   return pushLog(next, {
     agent: 'juno', text: `Described ${plural(ms.length, 'new photo')}: a note and alt text on each`, status: 'done', reason: 'Describe new assets is set to Act',
-    undoMinutes: 10, undoWith: [{ type: 'library/unwrite', ids }], link: '/publishing/media',
+    undoMinutes: 10, undoWith: [{ type: 'library/unwrite', ids }], link: '/publishing/media', assets: ids,
   })
 }
 
@@ -185,7 +185,7 @@ export function addVideo(s: State, media: Media, blob?: string): State {
   const did = [conv.from && `converted it from ${conv.from} to MP4`, conv.size < (media.size ?? 0) && `compressed it from ${fileSize(media.size!)} to ${fileSize(conv.size)}`].filter(Boolean)
   if (did.length || clipIt) {
     next = pushLog(next, {
-      agent: 'juno', status: 'done', link: clipIt || known ? '/video/sources' : '/publishing/media',
+      agent: 'juno', status: 'done', link: clipIt || known ? '/video/sources' : '/publishing/media', assets: [m.id],
       text: `“${m.title}”: ${did.length ? `${did.join(' and ')}, so every network takes it` : 'added to Media'}${clipIt ? `. It’s ${lengthOf(m)} long: I’m cutting clips from it in Video` : known ? '. Its clips are already in Video' : ''}`,
       reason: did.length ? 'Networks take MP4 videos under 512 MB' : 'Clip new uploads is on',
     })

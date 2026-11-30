@@ -30,10 +30,10 @@ this asset (une image) · picker du composer (photos) · options YouTube et TikT
 | L4 | Emplacement de l'écran (Publishing › Media ou Video › Library) | Publishing › Media | — | 2 | S | done — reste dans Publishing (humain) |
 | L5 | Filtres **Asset type, Creator, Used / Unused**, **Sort**, **List view** | Partial : tag seul, grille seule | Juno signale les médias jamais utilisés qui méritent un post (Suggest → Atlas) | 2 | S | done (Go) |
 | L6 | **Bulk** (Move, Add labels, Delete, Restore, Publish) | Missing | Motif §6.0 (`ui/Selection.tsx`) | 2 | M | done (Go) — Move, Add a tag ; Publish attend Atlas, Delete attend L7 |
-| L7 | **Recycle bin** 30 j, Restore, Delete permanently | Missing | Juno propose d'archiver l'expiré / l'inutilisé (Draft) ; définitif = humain | 2 | M | à pitcher |
-| L8 | **Asset used by… / View this post**, historique | Partial : compteur | Posts cliquables + journal de Juno | 2 | S | à pitcher |
+| L7 | **Recycle bin** 30 j, Restore, Delete permanently | Missing | Juno propose d'archiver l'expiré / l'inutilisé (Draft) ; définitif = humain | 2 | M | go |
+| L8 | **Asset used by… / View this post**, historique | Partial : compteur | Posts cliquables + journal de Juno | 2 | S | done (Go) |
 | L9 | **Publish** plusieurs images / une vidéo | Partial : une image | Plusieurs → carrousel ; un clip → post vidéo | 2 | S | à pitcher |
-| L10 | Clips et vidéos dans le **picker du composer** | Missing | Version par réseau → contrat Atlas | 3 | S | à pitcher |
+| L10 | Clips et vidéos dans le **picker du composer** | Missing | Version par réseau → contrat Atlas | 3 | S | go |
 | L11 | **Edit image (crop)** | Missing | Juno recadre par réseau au post ; Sam ajuste | 1 | M | à pitcher |
 | L12 | **Download** | Missing | — | 1 | S | à pitcher |
 | L13 | **Canva, Google Drive** | Dropped #179 | Re-pitch changé de nature : Juno importe, tague, range | 1 | M | à pitcher |
@@ -56,7 +56,7 @@ this asset (une image) · picker du composer (photos) · options YouTube et TikT
 |---|---|---|---|---|---|---|
 | R1 | TikTok **completion, watched fully, replays** | Partial : rétention seule (#208) | Juno montre où l'on décroche, propose un recut | 3 | M | done (Go) |
 | R2 | YouTube **Views, Watch time, Average time watched** | Missing | Juno relie la chute au transcript | 2 | M | à pitcher |
-| R3 | **Recommendations** (complétion par type) | Missing | Règle Playbook proposée (Draft) | 2 | S | à pitcher |
+| R3 | **Recommendations** (complétion par type) | Missing | Règle Playbook proposée (Draft) | 2 | S | go |
 | R4 | TikTok **Views, Reach, Engagement, Likes, Comments, Shares** | Partial : vues, ER | Mêmes chiffres partout | 2 | S | à pitcher |
 | R5 | **Reels** | Partial | Longueur idéale | 1 | S | à pitcher |
 | R6 | Section **Video** d'un rapport d'Iris | Missing (`insights/studio.ts`) | Juno l'écrit → Iris | 2 | S | à pitcher |
