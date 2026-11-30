@@ -17,6 +17,7 @@ import { reducePlaybook, type PlaybookAction } from '../features/playbook/slice'
 import { deliverFollowUps, reduceChats, type ChatsAction } from '../features/chats/slice'
 import { reduceVideo, type VideoAction } from '../features/video/slice'
 import { reduceSetup, type SetupAction } from '../features/onboarding/slice'
+import { reduceAdmin, type AdminAction } from '../features/settings/slice'
 import { deliverDue } from '../features/onboarding/day1'
 
 export type CoreAction =
@@ -66,7 +67,7 @@ declare module './types' {
   }
 }
 
-export type Action = CoreAction | InboxAction | PublishingAction | InsightsAction | ListeningAction | StrategyAction | PlaybookAction | ChatsAction | SetupAction | VideoAction
+export type Action = CoreAction | InboxAction | PublishingAction | InsightsAction | ListeningAction | StrategyAction | PlaybookAction | ChatsAction | SetupAction | VideoAction | AdminAction
 
 const QUIET = new Set(['core/heartbeat', 'core/track', 'core/dropNotice', 'core/holdNotice', 'core/unfresh', 'core/hydrate', 'core/clearTracker'])
 
@@ -87,6 +88,7 @@ function reduceAll(s: State, a: Action): State {
   if (a.type.startsWith('video/')) return reduceVideo(s, a as VideoAction)
   if (a.type.startsWith('chats/')) return reduceChats(s, a as ChatsAction, resolve)
   if (a.type.startsWith('setup/')) return reduceSetup(s, a as SetupAction, initialState)
+  if (a.type.startsWith('admin/')) return reduceAdmin(s, a as AdminAction)
   return reduceCore(s, a as CoreAction)
 }
 
@@ -410,7 +412,7 @@ function reduceCore(s: State, a: CoreAction): State {
           const msg: ThreadMsg = { id: uid('m'), from: 'claire', text: r.text, at: t }
           if (r.verdict === 'approve') {
             next = resolve(updateHandoff(next, h.id, { thread: [...(h.thread ?? []), msg] }), h.id, { kind: 'approve' })
-            next = pushLog(next, { agent: h.agent, text: `Claire approved: ${h.title}`, status: 'approved', reason: r.text })
+            next = pushLog(next, { agent: h.agent, text: `Claire approved: ${h.title}`, status: 'approved', reason: r.text, bell: 'claire' })
           } else {
             next = updateHandoff(next, h.id, { lane: undefined, urgency: r.verdict === 'changes' ? 'urgent' : h.urgency, claire: { ...h.claire, reply: r.text, verdict: r.verdict }, thread: [...(h.thread ?? []), msg], fresh: true })
           }
