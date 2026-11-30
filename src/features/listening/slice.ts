@@ -57,6 +57,8 @@ export type ListeningState = {
   /** Words Echo learned from your corrections, each backed by a Playbook rule; words you said no to. */
   learned?: { word: string; sentiment: Sentiment; rule: string }[]
   skipLearn?: Record<string, true>
+  /** Suggested competitors you dismissed. */
+  skipSuggest?: Record<string, true>
 }
 
 const ALERTS: Alert[] = [
@@ -65,7 +67,7 @@ const ALERTS: Alert[] = [
   { id: 'la3', subject: 's9', condition: 'gets more than', threshold: 1, unit: ' mention from press', to: 'claire', on: true },
 ]
 
-export const initialListening = (): ListeningState => ({ events: {}, lessons: {}, trends: {}, mentions: {}, searches: structuredClone(SEARCHES), sentiment: {}, tags: seedTags({ listening: { watch: WATCH } as ListeningState }), tagDefs: structuredClone(TAG_DEFS), filed: {}, seen: {}, pendingTags: {}, learned: [], skipLearn: {}, alerts: structuredClone(ALERTS), watch: structuredClone(WATCH), live: [],
+export const initialListening = (): ListeningState => ({ events: {}, lessons: {}, trends: {}, mentions: {}, searches: structuredClone(SEARCHES), sentiment: {}, tags: seedTags({ listening: { watch: WATCH } as ListeningState }), tagDefs: structuredClone(TAG_DEFS), filed: {}, seen: {}, pendingTags: {}, learned: [], skipLearn: {}, skipSuggest: {}, alerts: structuredClone(ALERTS), watch: structuredClone(WATCH), live: [],
   // The press mention on “PFAS rainwear” came in overnight: Echo already raised it (Nova's PFAS card).
   fired: { la3: DEMO_START }, hits: {}, customEvents: [], creators: {} })
 
@@ -101,6 +103,7 @@ export type ListeningAction =
   | { type: 'listening/tagAccept'; id?: string; tag?: string }
   | { type: 'listening/learn'; word: string; sentiment: Sentiment }
   | { type: 'listening/learnSkip'; word: string }
+  | { type: 'listening/suggestSkip'; id: string; back?: boolean }
 
 const patch = (s: State, p: Partial<ListeningState>): State => ({ ...s, listening: { ...s.listening, ...p } })
 const setEvent = (s: State, id: string, e: Omit<EventState, 'at'>): State => patch(s, { events: { ...s.listening.events, [id]: { ...e, at: now(s) } } })
@@ -263,6 +266,11 @@ function reduceListeningRaw(s: State, a: ListeningAction): State {
     case 'listening/tagSave': return saveTag(s, a.def)
     case 'listening/tagDelete': return deleteTag(s, a.id)
     case 'listening/tagAccept': return acceptPending(s, a.id && a.tag ? { id: a.id, tag: a.tag } : undefined)
+    case 'listening/suggestSkip': {
+      const skipSuggest = { ...s.listening.skipSuggest }
+      if (a.back) delete skipSuggest[a.id]; else skipSuggest[a.id] = true
+      return patch(s, { skipSuggest })
+    }
     case 'listening/learn': return learn(s, a.word, a.sentiment, 'You approved it from Listening')
     case 'listening/learnSkip': return patch({ ...s, handoffs: s.handoffs.filter(h => h.ref !== `learn:${a.word}`) }, { skipLearn: { ...s.listening.skipLearn, [a.word]: true } })
     case 'listening/creator':

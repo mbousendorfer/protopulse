@@ -230,7 +230,25 @@ const SLANG: [string, string, string, string?][] = [
   ['@noe.outdoor', 'TikTok', 'That hose test is sick, my old jacket would have drowned.', 'Storm Jacket'],
 ]
 
+/** Brands people compare Fernway with that Echo doesn't watch yet (see suggestedCompetitors). Mentions below name them. */
+export type Candidate = { id: string; name: string; website: string; accounts: { network: Network; handle: string }[] }
+export const CANDIDATES: Candidate[] = [
+  { id: 'c-wildroot', name: 'Wildroot', website: 'wildroot.eu', accounts: [{ network: 'instagram', handle: '@wildroot' }, { network: 'tiktok', handle: '@wildroot' }] },
+  { id: 'c-alpenfox', name: 'Alpenfox', website: 'alpenfox.de', accounts: [{ network: 'instagram', handle: '@alpenfox' }, { network: 'youtube', handle: '@alpenfoxgear' }] },
+]
+const COMPARE: [string, string, string, Sentiment, string?][] = [
+  ['@eva.bivouac', 'Instagram', 'Storm Jacket or the Wildroot Gale for Scotland. Same price, tough call.', 'neutral', 'Storm Jacket'],
+  ['r/ultralight', 'Reddit', 'Switched from Wildroot to Fernway: the Ridge straps are way better.', 'positive', 'Ridge 28L'],
+  ['@matteo.trek', 'TikTok', 'Wildroot shell vs Fernway Storm Jacket, hose test round 2.', 'neutral', 'Storm Jacket'],
+  ['@laura.peaks', 'X', 'Wildroot is cheaper but Fernway repairs for free. Hard choice.', 'neutral'],
+  ['@ben_hikes', 'Instagram', 'Got the Wildroot Gale after the Storm Jacket seam thread. Sorry Fernway.', 'negative', 'Storm Jacket'],
+  ['@jonas.alpin', 'Instagram', 'Torn between Alpenfox and Fernway for my first winter pack.', 'neutral', 'Ridge 28L'],
+  ['r/CampingGear', 'Reddit', 'Alpenfox bottle vs Summit Bottle: the Fernway one keeps cold longer.', 'positive', 'Summit Bottle'],
+  ['@greta.ski', 'YouTube', 'Comparing Alpenfox and Fernway fleeces in my next video.', 'neutral', 'Ember Fleece'],
+]
+
 export const MENTIONS: Mention[] = [
+  ...COMPARE.map(([author, network, text, sentiment, product], i) => ({ id: `m-cmp-${i + 1}`, author, network, text, sentiment, product, reach: 900 + ((i * 731) % 5200), at: T(8, 0) - (i * 290 + 140) * MIN })),
   ...SLANG.map(([author, network, text, product], i) => ({ id: `m-slang-${i + 1}`, author, network, text, sentiment: 'negative' as const, product, reach: 600 + i * 450, at: T(8, 0) - (i * 61 + 25) * MIN })),
   ...M.map(([author, network, text, sentiment, reach, product, risk], i) => ({ id: `m${i + 1}`, author, network, text, sentiment, reach, product, risk, search: SEARCH_OF[i + 1], at: T(8, 0) - (i * 47 + 12) * MIN })),
   ...NAMES.map((author, i) => {
