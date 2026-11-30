@@ -5,8 +5,10 @@ import { actionOf, logAndNotify, notify, pushHandoff, pushLog, track, uid } from
 import { ADVOCATES, KITS, LISTS, missingFrom, type Advocate, type AdvocateType, type DList, type Kit, type Locale } from '../../data/advocacy'
 import { addKit, buildKit, discardKit, startKit, archiveKit, type KitInput } from './campaigns'
 import { remind, removeFromKit } from './stats'
+import { invite, inviteEmails, onCandidates, resend, turnDown } from './recruit'
 
-export type AdvocacyState = { advocates: Advocate[]; lists: DList[]; kits: Kit[] }
+/** `notInvited`: candidates Sam turned down; Sage doesn't propose them again. */
+export type AdvocacyState = { advocates: Advocate[]; lists: DList[]; kits: Kit[]; notInvited?: string[] }
 export const initialAdvocacy = (): AdvocacyState => ({ advocates: structuredClone(ADVOCATES), lists: structuredClone(LISTS), kits: structuredClone(KITS) })
 
 export type AdvocacyAction =
@@ -24,11 +26,15 @@ export type AdvocacyAction =
   | { type: 'strategy/adv/kitLists'; id: string; lists: string[] }
   | { type: 'strategy/adv/remind'; id: string; ids?: string[] }
   | { type: 'strategy/adv/removeFromKit'; id: string; ids: string[] }
+  | { type: 'strategy/adv/invite'; keys: string[] }
+  | { type: 'strategy/adv/inviteEmails'; text: string }
+  | { type: 'strategy/adv/notNow'; keys: string[] }
+  | { type: 'strategy/adv/resend'; ids: string[] }
 
 /** What Undo puts back: the advocates and lists as they were. `filed`: list:advocate pairs Sage filed (never refiled once undone). */
 export type AdvUndo = { adv?: AdvocacyState; filed?: string[] }
 declare module '../../app/types' {
-  interface Handoff { adv?: { file?: string[]; kit?: string; remind?: string } }
+  interface Handoff { adv?: { file?: string[]; kit?: string; remind?: string; candidates?: string[]; resend?: string[] } }
 }
 
 const patch = (s: State, p: Partial<AdvocacyState>): State => ({ ...s, strategy: { ...s.strategy, ...p } })
@@ -105,6 +111,16 @@ export function reduceAdvocacy(s: State, a: AdvocacyAction): State {
       if (!k || !a.ids.length) return s
       return mine(removeFromKit(s, a.id, a.ids), s, `Took ${names(s, a.ids)} out of ${k.name}’s audience`)
     }
+    case 'strategy/adv/invite':
+      return notifyLast(track(invite(s, a.keys), 'advocacy/invite', { n: a.keys.length }), s)
+    case 'strategy/adv/inviteEmails':
+      return notifyLast(track(inviteEmails(s, a.text), 'advocacy/invite', { bulk: true }), s)
+    case 'strategy/adv/notNow': {
+      const cards = s.handoffs.filter(h => h.adv?.candidates?.some(k => a.keys.includes(k)))
+      return { ...turnDown(s, a.keys), handoffs: s.handoffs.filter(h => !cards.includes(h)) }
+    }
+    case 'strategy/adv/resend':
+      return notifyLast(resend(s, a.ids), s)
     case 'strategy/adv/confirm': {
       const x = advocates.find(y => y.id === a.id)
       if (!x || x.invite === 'confirmed') return s
@@ -165,7 +181,9 @@ export function keepLists(s: State): State {
   })
 }
 
-export function onResolveAdvocacy(s: State, h: Handoff, approved: boolean, rejected: boolean): State {
+export function onResolveAdvocacy(s: State, h: Handoff, approved: boolean, rejected: boolean, option?: number): State {
+  if (h.adv?.candidates) return onCandidates(s, h, option, rejected)
+  if (h.adv?.resend && h.kind === 'approval') return approved ? resend(s, h.adv.resend, { card: h }) : s
   if (h.adv?.remind && h.kind === 'approval') return approved ? remind(s, h.adv.remind, undefined, { card: h }) : s
   if (h.adv?.kit && h.kind === 'approval') return approved ? startKit(s, h.adv.kit, { card: h }) : rejected ? discardKit(s, h.adv.kit, h) : s
   return h.adv?.file && h.kind === 'approval' && approved ? file(s, h.adv.file, { card: h }) : s

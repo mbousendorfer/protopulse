@@ -216,8 +216,8 @@ const sage: AgentModule = {
   due: campaignsDue,
   tick: closeCampaigns,
   intents: [campaign, campaignStatusIntent, pillars, pillarChange, advocates, kit, kitStatsIntent, brand],
-  testerStats: ev => [['Advocacy changes', ev.filter(e => e.kind === 'advocacy/edit').length], ['Advocacy reminders sent', ev.filter(e => e.kind === 'advocacy/remind').length]],
+  testerStats: ev => [['Advocacy changes', ev.filter(e => e.kind === 'advocacy/edit').length], ['Advocacy reminders sent', ev.filter(e => e.kind === 'advocacy/remind').length], ['Advocate invitations', ev.filter(e => e.kind === 'advocacy/invite').length]],
   // Moderator › Hard to see: what a tester rarely stumbles on (⇧D).
-  triggers: [{ event: 'ev-trajectory', to: '/strategy/campaigns/trail-week' }, { event: 'ev-campaign-end', to: '/strategy/campaigns/trail-week' }, { event: 'ev-moment', to: '/' }, { event: 'ev-adv-confirm', to: '/strategy/advocates/lists' }, { event: 'ev-adv-ready', to: '/strategy' }, { event: 'ev-adv-results', to: '/strategy' }],
+  triggers: [{ event: 'ev-trajectory', to: '/strategy/campaigns/trail-week' }, { event: 'ev-campaign-end', to: '/strategy/campaigns/trail-week' }, { event: 'ev-moment', to: '/' }, { event: 'ev-adv-confirm', to: '/strategy/advocates/lists' }, { event: 'ev-adv-ready', to: '/strategy' }, { event: 'ev-adv-results', to: '/strategy' }, { event: 'ev-adv-candidates', to: '/strategy/advocates' }],
 }
 export default sage

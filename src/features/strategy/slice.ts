@@ -11,6 +11,7 @@ import type { IdeaSeed } from '../../data/ideas'
 import { T } from '../../app/time'
 import { kitsDue, kitsToSend, tickKits } from '../advocacy/campaigns'
 import { autoRemind, remindDue, trackKits } from '../advocacy/stats'
+import { autoResend, resendDue } from '../advocacy/recruit'
 import { initialAdvocacy, keepLists, onResolveAdvocacy, reduceAdvocacy, toFile, type AdvocacyAction, type AdvocacyState, type AdvUndo } from '../advocacy/slice'
 import { DAY, dayLabel } from '../../app/time'
 
@@ -274,9 +275,9 @@ export function trackCampaigns(s: State, t: number, force?: { id: string; ratio:
 }
 
 /** Campaigns past their end date close themselves. */
-export const campaignsDue = (s: State, t: number) => s.strategy.campaigns.some(c => (c.status === 'live' && c.end < t) || resultsDue(c, t)) || pausedTasks(s).some(r => !raised(s, r)) || toFile(s).length > 0 || kitsDue(s, t) || remindDue(s, t) || s.strategy.kits.some(k => k.status === 'active' && !!k.sent && !k.seeded)
+export const campaignsDue = (s: State, t: number) => s.strategy.campaigns.some(c => (c.status === 'live' && c.end < t) || resultsDue(c, t)) || pausedTasks(s).some(r => !raised(s, r)) || toFile(s).length > 0 || kitsDue(s, t) || remindDue(s, t) || resendDue(s, t) || s.strategy.kits.some(k => k.status === 'active' && !!k.sent && !k.seeded)
 export function closeCampaigns(s: State, t: number): State {
-  let next = autoRemind(trackKits(tickKits(keepLists(coverPaused(trackCampaigns(s, t))), t), t), t)
+  let next = autoResend(autoRemind(trackKits(tickKits(keepLists(coverPaused(trackCampaigns(s, t))), t), t), t), t)
   for (const c of next.strategy.campaigns.filter(x => x.status === 'live' && x.end < t)) next = endCampaign(next, c.id)
   return next
 }
@@ -492,7 +493,7 @@ export function onResolveStrategy(s: State, h: Handoff, d: Decision): State {
     if (d.kind === 'reject') return discardPlan(s, h.ref, h)
   }
   if (k?.reassign) return yes ? reassignTasks(s, k.reassign, { card: h }) : s
-  if (h.adv) return onResolveAdvocacy(s, h, yes, d.kind === 'reject')
+  if (h.adv) return onResolveAdvocacy(s, h, yes, d.kind === 'reject', d.kind === 'option' ? d.index : undefined)
   return s
 }
 

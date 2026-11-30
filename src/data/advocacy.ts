@@ -12,6 +12,10 @@ export type Advocate = {
   /** One line on where they come from (« Thanked by Nova for a photo on 12 Nov »). */
   origin: string
   stats: AdvStats
+  /** Social handle, for people Nova or Echo met. */
+  handle?: string
+  /** Sage resent the invitation (once); -1 = raised on the Desk, not sent. */
+  resentAt?: number
 }
 /**
  * A diffusion list. `teams`: the advocates Sage files in it once their invitation is confirmed.

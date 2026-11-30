@@ -1,6 +1,6 @@
 // Strategy › Advocates: the people who share Fernway's posts (Agorapulse's Advocacy › Advocates), kept by Sage.
 import { useMemo, useState } from 'react'
-import { Route, Routes, useLocation, useNavigate } from 'react-router-dom'
+import { Route, Routes, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react'
 import { useNow, useStore } from '../../app/store'
 import { ago } from '../../app/time'
@@ -10,6 +10,7 @@ import { SelectAll, SelectBox, BulkBar, useSelection, type BulkAction } from '..
 import { DecisionRow, CardActs } from '../../ui/Decisions'
 import { Metrics, Props, Section } from '../../ui/ObjectPanel'
 import { SocialAvatar } from '../../ui/SocialAvatar'
+import { parseEmails } from './recruit'
 import './advocacy.css'
 
 const LOCALES = Object.keys(LOCALE_LABEL) as Locale[]
@@ -61,13 +62,13 @@ function AdvOverview() {
 /** Sage's list cards at Draft / Suggest: decided here as on the Desk. */
 function ListNeeds() {
   const { s } = useStore()
-  const cards = s.handoffs.filter(h => h.action === 'sage-lists' && !h.lane)
+  const cards = s.handoffs.filter(h => (h.action === 'sage-lists' || h.action === 'sage-invite' || h.action === 'sage-resend') && !h.lane)
   if (!cards.length) return null
   return (
     <section className="stack" aria-labelledby="adv-needs">
       <h2 id="adv-needs" className="section-title flush">Needs you <span className="faint num">{cards.length}</span></h2>
       <section className="card sl-list"><ul className="rows">
-        {cards.map(h => <DecisionRow key={h.id} lead={<Mark agent="sage" />} title={h.title} line={h.why} acts={<CardActs h={h} />} />)}
+        {cards.map(h => <DecisionRow key={h.id} lead={<Mark agent="sage" />} title={h.title} line={h.adv?.candidates ? h.context : h.why} acts={<CardActs h={h} />} />)}
       </ul></section>
     </section>
   )
@@ -81,7 +82,10 @@ const sortVal = (a: Advocate, k: SortKey) => (k === 'name' ? a.name : k === 'las
 function Table() {
   const { s, d } = useStore()
   const now = useNow()
-  const [show, setShow] = useState<Show>('all')
+  const [params] = useSearchParams()
+  const [show, setShow] = useState<Show>(params.get('show') === 'pending' ? 'pending' : 'all')
+  const [emails, setEmails] = useState('')
+  const [inviting, setInviting] = useState(false)
   const [list, setList] = useState<string | null>(null)
   const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 }>({ key: 'name', dir: 1 })
   const [open, setOpen] = useState<string | null>(null)
@@ -106,6 +110,7 @@ function Table() {
     ...(inList ? [{ label: `Remove from ${inList.name}`, onRun: () => { d({ type: 'strategy/adv/removeFrom', ids: picked, list: inList.id }); sel.clear() } }] : []),
     { label: 'Move to', items: (['internal', 'external'] as AdvocateType[]).map(k => ({ label: k === 'internal' ? 'Internal' : 'External', onSelect: () => { d({ type: 'strategy/adv/edit', ids: picked, kind: k }); sel.clear() } })) },
     { label: 'Language', items: LOCALES.map(l => ({ label: LOCALE_LABEL[l], onSelect: () => { d({ type: 'strategy/adv/edit', ids: picked, locale: l }); sel.clear() } })) },
+    ...(all.some(a => picked.includes(a.id) && a.invite === 'pending') ? [{ label: 'Resend invitation', onRun: () => { d({ type: 'strategy/adv/resend', ids: picked }); sel.clear() } }] : []),
     { label: 'Delete', danger: true, icon: <Trash2 size={14} />, onRun: () => setDel(true) },
   ]
   const idx = open ? ids.indexOf(open) : -1
@@ -113,7 +118,17 @@ function Table() {
     <section className="stack" aria-label="Advocates">
       <div className="row between wrap">
         <Filters label="Show" value={show} onChange={setShow} items={counts.filter(c => c.value === 'all' || c.count).map(c => ({ value: c.value, label: LABEL[c.value], count: c.count }))} />
+        <span className="row tight">
+        <Pop open={inviting} onOpenChange={setInviting} trigger={<Btn size="sm" variant="ghost"><Plus size={14} />Invite advocates</Btn>}>
+          <form className="stack" onSubmit={e => { e.preventDefault(); d({ type: 'strategy/adv/inviteEmails', text: emails }); setEmails(''); setInviting(false) }}>
+            <label className="stack tight"><span className="t-sm">Emails, one per line or separated by commas</span>
+              <textarea className="textarea" rows={4} autoFocus value={emails} onChange={e => setEmails(e.target.value)} placeholder="lea@fernway.co, tom.r@gmail.com" /></label>
+            <p className="t-sm muted">{parseEmails(emails).length ? `${parseEmails(emails).length} to invite. @fernway.co addresses are internal.` : 'Each gets an invitation email from Fernway.'}</p>
+            <span className="row"><span className="spacer" /><Btn size="sm" variant="primary" className="blue" type="submit" disabled={!parseEmails(emails).length}>Invite {parseEmails(emails).length || ''}</Btn></span>
+          </form>
+        </Pop>
         <Menu trigger={<Btn variant="ghost" size="sm">{inList?.name ?? 'All lists'} ▾</Btn>} items={[{ label: 'All lists', onSelect: () => setList(null) }, 'sep', ...s.strategy.lists.map(l => ({ label: l.name, onSelect: () => setList(l.id) }))]} />
+        </span>
       </div>
       {!rows.length ? <Empty title="No advocate here" body="Clear the filters to see everyone." /> : (
         <div className="card table-wrap">
@@ -128,7 +143,7 @@ function Table() {
                 <tr key={a.id} className={sel.has(a.id) ? 'adv-picked' : ''} onClick={e => (e.shiftKey ? sel.toggle(a.id, true) : setOpen(a.id))}>
                   <td onClick={e => e.stopPropagation()}><SelectBox checked={sel.has(a.id)} visible onToggle={sh => sel.toggle(a.id, sh)} label={`Select ${a.name}`} /></td>
                   <td><span className="adv-who"><SocialAvatar name={a.name} size={24} /><span><b>{a.name}</b><span className="t-sm muted ellipsis">{a.email}</span></span></span></td>
-                  <td><span className="nowrap">{a.type === 'internal' ? 'Internal' : 'External'}</span>{a.invite === 'pending' && <> <Pill tone="caution">Pending</Pill></>}</td>
+                  <td><span className="nowrap">{a.type === 'internal' ? 'Internal' : 'External'}</span>{a.invite === 'pending' && <> <Pill tone="caution">Pending</Pill>{a.resentAt && a.resentAt > 0 ? <span className="t-sm muted nowrap"> resent {ago(a.resentAt, now)}</span> : null}</>}</td>
                   <td className="adv-col-lists t-sm">{s.strategy.lists.filter(l => l.members.includes(a.id)).map(l => l.name).join(', ') || <span className="muted">None</span>}</td>
                   <td className="adv-col-lang">{LOCALE_LABEL[a.locale]}</td>
                   <td className="adv-col-last nowrap">{a.lastContacted ? ago(a.lastContacted, now) : <span className="muted">Never</span>}</td>
