@@ -9,3 +9,7 @@
 - 30/11 · B4 Web / Reddit · flux : « Hand to Atlas » remplace Reply ; Needs you : « Mark seen » · « View on network » · View on network est une ligne de checklist (V7) : elle se pitche.
 - 30/11 · B4 alerte presse · plus d'option Nova, CTA « Read the mentions » vers la recherche · bouton qui ne fait rien.
 - 30/11 · B5 Chat concurrents · Atlas ne parle que si le premier coup d'Echo sur l'événement le plus fort est sa contre-publication, avec le texte de la carte Desk · réplique écrite en dur sur Peakline.
+- 30/11 · Pitch C4 Topic Feed · Go · — · réponse de l'humain.
+- 30/11 · Pitch A11 Search Screening · Drop · — · réponse de l'humain (sans commentaire).
+- 30/11 · Pitch C1 Suggested competitors · Go · — · réponse de l'humain.
+- 30/11 · Pitch V8 Correction de sentiment qui apprend (+ Undefined) · Go · — · réponse de l'humain.

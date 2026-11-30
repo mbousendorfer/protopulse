@@ -41,7 +41,7 @@
 | A8 | Recherches | **Advanced query** (AND / OR / NOT) | Missing (F3 later) | Echo écrit la requête depuis une phrase ; Sam valide (Draft) | 2 | M | todo |
 | A9 | Recherches | **Sources** (réseaux, News, Blog, Forum) | Missing, l'InfoPop les annonce (`Page.tsx:491`) | Sources par défaut choisies et expliquées ; Sam coche | 2 | S | todo |
 | A10 | Recherches | Filtres **country & language** | Missing (F3 later) | Echo les déduit des mentions (Suggest) | 1 | S | todo |
-| A11 | Recherches | **Search Screening / Topic focus** (Include, Screen this item) | Partial : Hide manuel (`Page.tsx:383`) | Echo écarte le hors-sujet (Act), « 30% screened » ; Include avec Undo | 3 | M | todo |
+| A11 | Recherches | **Search Screening / Topic focus** (Include, Screen this item) | Partial : Hide manuel (`Page.tsx:383`) | Echo écarte le hors-sujet (Act), « 30% screened » ; Include avec Undo | 3 | M | dropped — refusé au pitch (sans commentaire) |
 | V1 | Search view | Edit search, Manage alerts, Export depuis la vue | Partial : ligne de portée + InfoPop (`Page.tsx:363`) | Lecture d'Echo + quatre chiffres nommés ; Edit et alerte à un clic | 3 | S | todo |
 | V2 | Search view | Filtre **période** | Missing | Echo choisit la fenêtre utile (24 h en pic, 7 j sinon) ; Sam la change | 2 | S | todo |
 | V3 | Search view | Filtres **Networks**, **Competitors** | Missing | — | 2 | S | todo |
@@ -49,7 +49,7 @@
 | V5 | Search view | **Mark as unseen** | Partial : via Undo | — | 1 | S | todo |
 | V6 | Search view | **See translation** | Missing | Echo traduit d'office (Act), l'original à un clic | 2 | S | todo |
 | V7 | Search view | **View on network** | Missing | — | 1 | S | todo |
-| V8 | Search view | Change sentiment → apprentissage, **Undefined** | Partial : le journal dit « Echo learns », rien n'apprend | La correction devient une règle du Playbook (Sage, `addRule`) | 3 | S | todo |
+| V8 | Search view | Change sentiment → apprentissage, **Undefined** | Partial : le journal dit « Echo learns », rien n'apprend | La correction devient une règle du Playbook (Sage, `addRule`) | 3 | S | pitched — Go 30/11 |
 | V9 | Search view | Mentions X : **Like, Repost** | Missing | Echo aime les mentions positives (Act, Undo) ; Repost en Draft | 2 | S | todo |
 | V10 | Search view | **Review / Reviewed** | Partial : replied / handed / seen | Ce qu'Echo classe seule compte comme traité (Act) | 1 | S | todo |
 | V11 | Search view | Clic sur un point / un mot pour filtrer | Dropped-avant (séries refusées) | Re-pitchable seulement changé de nature | 1 | — | dropped — séries refusées (F2) |
@@ -63,10 +63,10 @@
 | L2 | Alertes | **Sensitivity** small / medium / large | Missing : seuils absolus | Echo propose le seuil depuis l'historique (« 3× your average ») (Suggest) | 2 | S | todo |
 | L3 | Alertes | Alertes levées, **N unseen alerts**, See metrics | Partial : une alerte = une carte Desk | Historique sur la recherche, avec ce qu'Echo a fait | 2 | S | todo |
 | L4 | Export | **Export search** (PDF, sections) | Missing (F9 later) | Echo rédige le rapport Listening (Draft) ; Sam télécharge ou le partage à Claire | 2 | M | todo |
-| C1 | Competitors | **Suggested competitors** | Missing | Echo propose les marques que l'audience cite avec Fernway (Suggest → Start watching) | 3 | S | todo |
+| C1 | Competitors | **Suggested competitors** | Missing | Echo propose les marques que l'audience cite avec Fernway (Suggest → Start watching) | 3 | S | pitched — Go 30/11 |
 | C2 | Competitors | Période et comparaison du benchmark | Missing : 30 j fixes | — | 1 | S | todo |
 | C3 | Competitors | Rapport concurrents CSV / planifié | Partial : section Benchmark chez Iris | Echo fournit, Iris écrit → demande à Iris | 1 | S | todo |
-| C4 | Archie | **Topic Feed** né des recherches | Partial : TRENDS seedées | Les sujets naissent des recherches, passent à Atlas selon `echo-trend` ; Atlas les affiche dans Ideas | 3 | M | todo |
+| C4 | Archie | **Topic Feed** né des recherches | Partial : TRENDS seedées | Les sujets naissent des recherches, passent à Atlas selon `echo-trend` ; Atlas les affiche dans Ideas | 3 | M | pitched — Go 30/11 |
 | C5 | Report Studio | Widgets Listening | Partial : sentiment et SOV chez Iris | Section « Listening » lue dans `model.ts` → demande à Iris | 1 | S | todo |
 | C6 | Inbox | Mention → Inbox | Partial (F6 later) | Contrat `inbox/ingest` de Nova | 2 | M | todo |
 
