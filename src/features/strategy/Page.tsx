@@ -18,6 +18,7 @@ import { InfoPop, MoreInfo } from '../../ui/More'
 import './strategy.css'
 import { Status } from '../listening/list'
 import '../insights/insights.css'
+import Advocates from '../advocacy/Advocates'
 
 const STATUS: Record<CampaignStatus, { label: string; tone?: 'ok' | 'caution' }> = {
   brief: { label: 'Brief' }, review: { label: 'Plan to review', tone: 'caution' }, live: { label: 'Live', tone: 'ok' }, done: { label: 'Done' },
@@ -37,20 +38,21 @@ export default function StrategyPage() {
   const loc = useLocation()
   const nav = useNavigate()
   const seg = loc.pathname.split('/')[2] ?? ''
-  const tab = seg === 'pillars' ? 'pillars' : 'campaigns'
+  const tab = seg === 'pillars' ? 'pillars' : seg === 'advocates' ? 'advocates' : 'campaigns'
   return (
     <div className="page strategy">
       <PageHead agent="sage" title="Strategy">
         {/* Only on the lists: on the brief it would point to itself, in a campaign it would compete with Approve. */}
         {(seg === '' || seg === 'pillars') && <Btn variant="primary" onClick={() => nav('/strategy/new')}><Sparkles size={14} />New campaign brief</Btn>}
       </PageHead>
-      {seg !== 'new' && <Tabs value={tab} onChange={v => nav(v === 'campaigns' ? '/strategy' : '/strategy/pillars')} items={[{ value: 'campaigns', label: 'Campaigns' }, { value: 'pillars', label: 'Pillars and cadence' }]} />}
+      {seg !== 'new' && <Tabs value={tab} onChange={v => nav(v === 'campaigns' ? '/strategy' : `/strategy/${v}`)} items={[{ value: 'campaigns', label: 'Campaigns' }, { value: 'advocates', label: 'Advocates' }, { value: 'pillars', label: 'Pillars and cadence' }]} />}
       <Routes>
         <Route index element={<Campaigns />} />
         <Route path="campaigns" element={<Campaigns />} />
         <Route path="campaigns/:id" element={<CampaignView />} />
         <Route path="new" element={<NewBrief />} />
         <Route path="pillars" element={<Pillars />} />
+        <Route path="advocates/*" element={<Advocates />} />
         <Route path="*" element={<Campaigns />} />
       </Routes>
     </div>

@@ -9,16 +9,18 @@ import { reduceInbox } from '../inbox/slice'
 import { writeCampaignReport } from '../insights/slice'
 import type { IdeaSeed } from '../../data/ideas'
 import { T } from '../../app/time'
+import { initialAdvocacy, keepLists, onResolveAdvocacy, reduceAdvocacy, toFile, type AdvocacyAction, type AdvocacyState, type AdvUndo } from '../advocacy/slice'
 import { DAY, dayLabel } from '../../app/time'
 
 /** `moments`: calendar moments Sage watches; added ones show in Atlas's calendar (`themesOf`). */
-export type StrategyState = { campaigns: Campaign[]; pillars: Pillar[]; cadence: Cadence[]; proposals: Proposal[]; moments: Moment[] }
+export type StrategyState = { campaigns: Campaign[]; pillars: Pillar[]; cadence: Cadence[]; proposals: Proposal[]; moments: Moment[] } & AdvocacyState
 
 export const initialStrategy = (): StrategyState => ({
-  campaigns: structuredClone(CAMPAIGNS), pillars: structuredClone(PILLARS), cadence: structuredClone(CADENCE), proposals: structuredClone(PROPOSALS), moments: structuredClone(MOMENTS),
+  campaigns: structuredClone(CAMPAIGNS), pillars: structuredClone(PILLARS), cadence: structuredClone(CADENCE), proposals: structuredClone(PROPOSALS), moments: structuredClone(MOMENTS), ...initialAdvocacy(),
 })
 
 export type StrategyAction =
+  | AdvocacyAction
   | { type: 'strategy/create'; id: string; brief: string; budget?: number; input?: Omit<BriefInput, 'text'> }
   | { type: 'strategy/approve'; id: string }
   | { type: 'strategy/changes'; id: string; feedback: string }
@@ -52,7 +54,7 @@ declare module '../../app/types' {
     sage?: SageUndo
   }
 }
-export type SageUndo = { card?: string; campaigns?: Campaign[]; posts?: { added: string[]; before: Post[] }; targets?: Pick<StrategyState, 'pillars' | 'cadence'>; proposals?: Proposal[]; moments?: Moment[]; ideas?: string[]; novaRule?: string; reassigned?: string }
+export type SageUndo = { card?: string; campaigns?: Campaign[]; posts?: { added: string[]; before: Post[] }; targets?: Pick<StrategyState, 'pillars' | 'cadence'>; proposals?: Proposal[]; moments?: Moment[]; ideas?: string[]; novaRule?: string; reassigned?: string } & AdvUndo
 
 /** What a Sage Desk card changes when it's approved (or its first option picked). */
 export type SageCard = { campaign?: string; goal?: number; adjust?: string; change?: TargetsChange; moment?: string; reassign?: Reassign }
@@ -168,6 +170,7 @@ function reverse(s: State, u: SageUndo): State {
   if (u.targets) next = patch(next, u.targets)
   if (u.proposals) next = patch(next, { proposals: u.proposals })
   if (u.moments) next = patch(next, { moments: u.moments })
+  if (u.adv) next = patch(next, u.adv)
   if (u.novaRule) next = reduceInbox(next, { type: 'inbox/ruleDelete', id: u.novaRule })
   // ponytail: Atlas's ideas from a moment leave his list by key; swap for an Atlas withdraw when he exposes one.
   if (u.ideas) next = { ...next, publishing: { ...next.publishing, ideas: next.publishing.ideas.filter(i => !u.ideas!.includes(i.key)) } }
@@ -269,9 +272,9 @@ export function trackCampaigns(s: State, t: number, force?: { id: string; ratio:
 }
 
 /** Campaigns past their end date close themselves. */
-export const campaignsDue = (s: State, t: number) => s.strategy.campaigns.some(c => (c.status === 'live' && c.end < t) || resultsDue(c, t)) || pausedTasks(s).some(r => !raised(s, r))
+export const campaignsDue = (s: State, t: number) => s.strategy.campaigns.some(c => (c.status === 'live' && c.end < t) || resultsDue(c, t)) || pausedTasks(s).some(r => !raised(s, r)) || toFile(s).length > 0
 export function closeCampaigns(s: State, t: number): State {
-  let next = coverPaused(trackCampaigns(s, t))
+  let next = keepLists(coverPaused(trackCampaigns(s, t)))
   for (const c of next.strategy.campaigns.filter(x => x.status === 'live' && x.end < t)) next = endCampaign(next, c.id)
   return next
 }
@@ -335,7 +338,9 @@ export function reduceStrategy(s: State, a: StrategyAction): State {
   return notify(next, `${l.text}.`, l.undoUntil ? { undo: l.id } : {})
 }
 
+const isAdv = (a: StrategyAction): a is AdvocacyAction => a.type.startsWith('strategy/adv/')
 function reduceStrategyRaw(s: State, a: StrategyAction): State {
+  if (isAdv(a)) return reduceAdvocacy(s, a)
   switch (a.type) {
     case 'strategy/create':
       return addPlan(s, generatePlan(a.id, { ...a.input, text: a.brief }, now(s), { budget: a.budget, cadence: targetsOf(s).cadence }), { brief: a.brief })
@@ -485,6 +490,7 @@ export function onResolveStrategy(s: State, h: Handoff, d: Decision): State {
     if (d.kind === 'reject') return discardPlan(s, h.ref, h)
   }
   if (k?.reassign) return yes ? reassignTasks(s, k.reassign, { card: h }) : s
+  if (h.adv) return onResolveAdvocacy(s, h, yes)
   return s
 }
 
