@@ -1,17 +1,17 @@
-import { useEffect, useMemo, useState, type MouseEvent, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type MouseEvent } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { ArrowUpRight, BookOpen, CalendarDays, ChartLine, Check, ChevronDown, ChevronRight, Flame, Layers, Lightbulb, MessageCircle, Radar, Sparkles, TriangleAlert, X } from 'lucide-react'
 import type { AgentId, Network } from '../../app/types'
 import { useNow, useStore } from '../../app/store'
 import { DAY, T, ago, hhmm } from '../../app/time'
 import { NETWORK_LABEL, agentName } from '../../data/agents'
-import { MEDIA, type Post } from '../../data/publishing'
+import { MEDIA } from '../../data/publishing'
 import { BANNED } from '../../data/playbook'
 import type { Idea, IdeaSource } from '../../data/ideas'
 import { Btn, Empty, Filters, Mark, Menu, Net, Pill, Seg, Thinking } from '../../ui'
 import { BulkBar, SelectAll, SelectBox, useSelection } from '../../ui/Selection'
 import { Reopen } from '../../ui/Feedback'
-import { InfoPop, MoreInfo } from '../../ui/More'
+import { MoreInfo } from '../../ui/More'
 import Photo from '../../ui/Photo'
 import { mixOf, targetsOf } from '../strategy/slice'
 import { NetworkPreview } from './Previews'
@@ -19,7 +19,7 @@ import { checkPost } from './checks'
 import { ANGLES, diffWords, sentences, freshness, isOpen, mixVariants, variantText, variantsOf, type Angle, type Variant } from './ideasModel'
 import { slotComment } from './slice'
 import { NeedRow, atlasNeeds, gestureOf } from './Needs'
-import { PostsBulk, useOpenPost } from './Bulk'
+import DraftsList from './DraftsList'
 
 /*
  * Publishing's landing (matrix §15): an overview of the week, Needs you as a short queue (§14, the rail badge), then
@@ -265,29 +265,6 @@ function Settled({ i }: { i: Idea }) {
 }
 
 /** A post without a slot yet, in the same shape as an idea: its visual, its words, Schedule. The rest is in its panel. */
-function DraftCard({ p, check, now }: { p: Post; check: ReactNode; now: number }) {
-  const { d } = useStore()
-  const open = useOpenPost()
-  const later = p.at > now
-  return (
-    <article className="card hoverable idea-card" onClick={e => { if (!isInteractive(e)) open(p.id) }}>
-      <div className="idea-visual">
-        {/* No picture: the network alone (the words are the card's title). */}
-        {p.media ? <><Photo name={p.media} /><span className="idea-nets"><Net n={p.network} size={18} /></span></> : <span className="idea-noart"><Net n={p.network} size={32} /></span>}
-        <span className="idea-check">{check}</span>
-      </div>
-      <div className="idea-body">
-        <h3 className="idea-angle"><button className="dq-name" onClick={() => open(p.id)}>{p.text}</button></h3>
-        <p className="idea-meta"><span>{slot(p.at)} · {p.pillar} · by {p.author === 'atlas' ? 'Atlas' : 'you'}</span>{p.note && <InfoPop label="Why?">{p.note}</InfoPop>}</p>
-      </div>
-      <div className="idea-acts">
-        {later ? <Btn size="sm" onClick={() => d({ type: 'publishing/bulk', ids: [p.id], op: 'approve' })}>Schedule</Btn>
-          : <Btn size="sm" onClick={() => open(p.id)}>Pick a new time</Btn>}
-      </div>
-    </article>
-  )
-}
-
 type Show = 'ideas' | 'drafts'
 /** Written ideas (ready) before new ones; an idea keeps its drafts when you put it away, so it keeps its place. */
 const written = (i: Idea) => (i.drafts?.length ? 0 : 1)
@@ -332,7 +309,6 @@ export default function Ideas({ id }: { id?: string }) {
   const [pick, setPick] = useState<Show>(new URLSearchParams(loc.search).get('show') === 'drafts' ? 'drafts' : 'ideas')
   const show: Show = current || !drafts.length ? 'ideas' : pick
   const choose = (v: Show) => { setPick(v); nav(v === 'ideas' ? '/publishing' : `/publishing?show=${v}`, { replace: true }) }
-  const draftBox = (p: Post) => <SelectBox checked={draftSel.has(p.id)} visible onToggle={sh => draftSel.toggle(p.id, sh)} label={`Select: ${p.text}`} />
 
   return (
     <div className={`ideas-layout ${current || id ? 'has-current' : ''}`}>
@@ -367,8 +343,7 @@ export default function Ideas({ id }: { id?: string }) {
 
         {show === 'drafts' ? (
           <>
-            <PostsBulk sel={draftSel} posts={drafts} />
-            <div className="idea-grid">{drafts.map(p => <DraftCard key={p.id} p={p} now={now} check={draftBox(p)} />)}</div>
+            <DraftsList drafts={drafts} sel={draftSel} now={now} />
           </>
         ) : (
           <>
