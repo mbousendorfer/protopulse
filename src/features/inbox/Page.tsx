@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import {
-  Settings2,   ArrowUpDown, Check, CheckCheck, ChevronDown, ListFilter, EyeOff, Eye, Hand, Inbox as InboxIcon, Mail, MessageSquare, MoreHorizontal, Pencil,
+  Settings2,   ArrowUpDown, Check, CheckCheck, ChevronDown, ListFilter, EyeOff, Eye, Hand, Mail, MessageSquare, MoreHorizontal, Pencil,
   Ban, Heart, ListChecks, MessageSquareText, OctagonAlert, Trash2, Paperclip, Plus, Search, Sparkles, Send, ShoppingBag, StickyNote, Tag, Undo2, UserRound, X,
 } from 'lucide-react'
 import type { Network } from '../../app/types'
@@ -24,6 +24,7 @@ import { LabelsSheet } from './LabelsSheet'
 import { fill, toTemplate } from './saved'
 import { thenText, whenText } from './rules'
 import { historyOf, type Actor, type HistoryLine } from './history'
+import { itemsOf, personOf } from './person'
 import './inbox.css'
 import { InfoPop, MoreInfo } from '../../ui/More'
 import { gist } from '../../ui/gist'
@@ -525,7 +526,6 @@ function ConversationPanel({ c, labels, onClose, onSaveReply, onPost }: { c: Con
   const [picked, setPicked] = useState<string>()
   const savedFrom = s.inbox.saved.find(r => r.id === c.savedFrom)
   const contact = CONTACTS.find(k => k.id === c.contact)
-  const others = s.inbox.convs.filter(x => x.contact && x.contact === c.contact && x.id !== c.id)
   const card = c.handoff ? s.handoffs.find(h => h.id === c.handoff) : undefined
   const draftPlain = (c.draft ?? []).map(x => (typeof x === 'string' ? x : x.text)).join('')
   const one = (op: BulkOp) => d({ type: 'inbox/bulk', ids: [c.id], ...op })
@@ -534,6 +534,7 @@ function ConversationPanel({ c, labels, onClose, onSaveReply, onPost }: { c: Con
   const [deleting, setDeleting] = useState(false)
   const banned = !!s.inbox.banned?.includes(c.author)
   const history = historyOf(s, c, now)
+  const items = itemsOf(s, c)
 
   const loc = useLocation()
   const wantsEdit = !!(loc.state as { edit?: boolean } | null)?.edit
@@ -575,7 +576,7 @@ function ConversationPanel({ c, labels, onClose, onSaveReply, onPost }: { c: Con
       <header className="ib-panel-head">
         <SocialAvatar name={c.author} network={c.network} size={40} />
         <div className="ib-panel-title">
-          <h2 className="ellipsis">{c.author}</h2>
+          <h2 className="ellipsis"><button className="ib-author-btn" onClick={() => setTab('contact')} title={`Everything from ${c.author}`}>{c.author}</button></h2>
           <p className="ib-meta-line"><Kind t={c.type} /><Mood s={c.sentiment} /><span>{NETWORK_LABEL[c.network]}{c.account && c.account !== c.network ? ` · ${accountById(c.account).name}` : ''}</span><span>{ago(c.at, now)}</span></p>
           {/* The contact in one line; the Contact tab keeps the orders. */}
           {contact && (
@@ -627,11 +628,11 @@ function ConversationPanel({ c, labels, onClose, onSaveReply, onPost }: { c: Con
       )}
       <Tabs value={tab} onChange={setTab} items={[
         { value: 'conversation', label: 'Conversation', count: c.messages.length },
-        { value: 'contact', label: 'Contact' },
+        { value: 'contact', label: 'Contact', count: items.length },
         { value: 'history', label: 'History', count: history.length },
       ]} />
 
-      {tab === 'history' ? <HistoryTab c={c} lines={history} /> : tab === 'contact' ? <ContactTab c={c} others={others} /> : (
+      {tab === 'history' ? <HistoryTab c={c} lines={history} /> : tab === 'contact' ? <ContactTab c={c} items={items} /> : (
         <div className="ib-panel-body" ref={body}>
           <div className="ib-thread">
             {c.post && <div className="ib-post"><span className="faint">On</span> <button className="link-btn" onClick={() => onPost(postKey(c)!)} title="See every comment on this post">{c.post}</button></div>}
@@ -835,18 +836,40 @@ function HistoryTab({ c, lines }: { c: Conversation; lines: HistoryLine[] }) {
   )
 }
 
-function ContactTab({ c, others }: { c: Conversation; others: Conversation[] }) {
+/** Agorapulse's « User view »: Nova's line on who they are, then everything they sent, on every network. */
+function PersonItems({ c, items }: { c: Conversation; items: Conversation[] }) {
+  const { s } = useStore()
+  const now = useNow(30000)
+  return (
+    <>
+      <p className="ib-person"><Mark agent="nova" /><span>{personOf(s, c)}</span></p>
+      <div>
+        <div className="section-title">Everything from them <span className="faint num">· {items.length}</span></div>
+        <ul className="rows">{items.map(o => (
+          <li className="py-6" key={o.id}>
+            {o.id === c.id ? <div className="row nowrap tight"><Net n={o.network} /><Kind t={o.type} /><span className="ellipsis grow">{lastText(o)}</span><span className="faint">This one</span></div>
+              : <Link to={`/inbox/${o.id}`} className="row nowrap tight"><Net n={o.network} /><Kind t={o.type} /><span className="ellipsis grow">{lastText(o)}</span><span className="faint">{ago(o.at, now)}</span></Link>}
+          </li>
+        ))}</ul>
+      </div>
+    </>
+  )
+}
+
+function ContactTab({ c, items }: { c: Conversation; items: Conversation[] }) {
   const contact = CONTACTS.find(k => k.id === c.contact)
   if (!contact) return (
     <div className="ib-panel-body ib-contact">
       <div className="row nowrap"><SocialAvatar name={c.author} network={c.network} size={40} /><div><h3>{c.author}</h3><div className="faint">{NETWORK_LABEL[c.network]}</div></div></div>
-      <Empty icon={<InboxIcon size={18} />} title="No customer record" body="Nova matches profiles by handle and order email. Nothing matched this person yet." />
+      <PersonItems c={c} items={items} />
+      <p className="faint t-sm">No customer record: Nova matches profiles by handle and order email, and nothing matched this person yet.</p>
     </div>
   )
   return (
     <div className="ib-panel-body ib-contact">
       <div className="row nowrap"><SocialAvatar name={contact.name} network={contact.handles[0]?.network} size={40} /><div><h3>{contact.name}</h3><div className="faint">{contact.location}</div></div></div>
       <ul className="ib-handles">{contact.handles.map(h => <li key={h.handle + h.network}><Net n={h.network} />{h.handle}</li>)}</ul>
+      <PersonItems c={c} items={items} />
       <dl className="ib-facts">
         {contact.followers && <div><dt>Followers</dt><dd className="num">{contact.followers}</dd></div>}
         <div><dt>Customer since</dt><dd>{contact.since ?? 'Not a customer'}</dd></div>
@@ -868,12 +891,6 @@ function ContactTab({ c, others }: { c: Conversation; others: Conversation[] }) 
         ) : <p className="faint">No orders yet.</p>}
       </div>
       {contact.notes && <div><div className="section-title">About</div><p className="muted">{contact.notes}</p></div>}
-      {!!others.length && (
-        <div>
-          <div className="section-title">Other conversations</div>
-          <ul className="rows">{others.map(o => <li className="py-6" key={o.id}><Link to={`/inbox/${o.id}`} className="row nowrap tight"><Net n={o.network} /><span className="ellipsis">{o.messages[0]?.text}</span></Link></li>)}</ul>
-        </div>
-      )}
     </div>
   )
 }

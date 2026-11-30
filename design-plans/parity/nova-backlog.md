@@ -54,7 +54,7 @@ au 30/11/2026. Valeur = poids pour le test (3 = un SMM d'Agorapulse le cherche d
 | 35 | Approbation | **Ignore saved replies** | Missing | « Sent as approved » | 1 | S | todo |
 | 36 | Saved replies | Filtre **Only my replies** | Missing | Mine / Team | 1 | S | todo |
 | 37 | Export | **Export items to CSV** | Later (log 25/11) | Export de la vue ; ⌘K « export negative reviews » | 2 | S | later — l'humain, 30/11 |
-| 38 | Auteur | **User view** | Partial (`Page.tsx:790`) | Clic sur l'auteur = ses items tous réseaux | 2 | S | todo |
+| 38 | Auteur | **User view** | Partial (`Page.tsx:790`) | Clic sur l'auteur → onglet Contact : ligne de Nova (fiche, commandes, réseaux, humeur, demande précédente) + « Everything from them » tous réseaux, même sans fiche client | 2 | S | done |
 | 39 | Auteur | **Author notes** | Missing (`contact.notes` lecture seule) | Notes datées ; Nova en ajoute (Act) | 2 | S | todo |
 | 40 | Auteur | **CRM contact** | Later (log 25/11) | Nova crée et complète la fiche (Act), fusion (Draft) | 1 | L | todo |
 | 41 | Auteur | **Follow state** | Missing | Affiché | 1 | S | todo |
