@@ -109,7 +109,7 @@ test('free instruction: applies what it can, refuses plainly, never pastes the n
   }
   expect(text(applyInstruction(storm, 'add the price', ctx).idea)).toMatch(/Storm Jacket is €220/)
   expect(applyInstruction(ready('founder-repair'), 'add the price', ctx).reply).toMatch(/isn’t about one product/)
-  expect(text(applyInstruction(ready('dawn-patrol'), 'add the discount code', ctx).idea)).toMatch(/TRAIL10/)
+  expect(applyInstruction(ready('dawn-patrol'), 'add the discount code', ctx)).toMatchObject({ changed: false, reply: expect.stringMatching(/Trail Week has no promo code/) })
 })
 
 test('variants: three different hooks, and a mix takes the hook of one and the body of another', () => {

@@ -13,7 +13,7 @@ import Photo from '../../ui/Photo'
 import { NetworkPreview } from './Previews'
 import { slotComment } from './slice'
 import { EMOJI, LIMIT, NEEDS_MEDIA, checkPost, isVideo, needsVideo, type Check as PlaybookCheck } from './checks'
-import { libraryOf, readImage } from '../library/model'
+import { altOf, libraryOf, readImage } from '../library/model'
 import { criticalAlert, nextRoom, overCap } from './guards'
 import { variantsOf, type Variant } from './copilot'
 import { ROUTE_REASON, accountById, accountLabel } from './accounts'
@@ -79,7 +79,7 @@ export default function Composer({ open, onClose, post, initial }: { open: boole
   const [accounts, setAccounts] = useState<string[]>(post ? [home!] : [initial?.network ?? 'instagram'])
   const [text, setText] = useState(post?.text ?? initial?.text ?? '')
   const [variants, setVariants] = useState<Partial<Record<string, string>>>({})
-  const [assets, setAssets] = useState<Asset[]>(() => (post ? assetsOf(post) : initial?.media ? [{ src: initial.media }] : []))
+  const [assets, setAssets] = useState<Asset[]>(() => (post ? assetsOf(post) : initial?.media ? [{ src: initial.media, alt: altOf(s, initial.media) }] : []))
   const media = mediaOf(assets)
   const [pillar, setPillar] = useState<Pillar>(post?.pillar ?? 'Trail stories')
   // One network switch for the whole sheet: the caption on screen, that network's settings and the preview.
@@ -453,7 +453,7 @@ export default function Composer({ open, onClose, post, initial }: { open: boole
 
           <section className="cmp-sec" id="cmp-visual" aria-labelledby="cmp-h-visual">
             <h3 className="section-title flush" id="cmp-h-visual">Visuals{assets.length > 0 && <span className="muted t-sm">{assets.length > maxPics ? assets.length : `${assets.length} of ${maxPics}`}</span>}</h3>
-            <Visuals value={assets} onChange={setAssets} library={libraryOf(s)} onUpload={() => file.current?.click()} max={maxPics} />
+            <Visuals value={assets} onChange={setAssets} library={libraryOf(s)} onUpload={() => file.current?.click()} max={maxPics} altOf={n => altOf(s, n)} />
             {needVisual.length > 0 && <p className="cmp-hint bad"><AlertTriangle size={14} aria-hidden />{names(needVisual)} only publish{needVisual.length > 1 ? '' : 'es'} with a visual.</p>}
             {needVideo.length > 0 && <p className="cmp-hint bad"><AlertTriangle size={14} aria-hidden />{names(needVideo)} only publishes videos: a photo is refused.</p>}
             {clip && (
