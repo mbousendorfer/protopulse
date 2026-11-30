@@ -30,7 +30,7 @@ import { WINDOW_TOPIC } from './window'
 import './publishing.css'
 
 type Tab = 'ideas' | 'calendar' | 'media'
-const STATUS: Record<PostStatus, { label: string; tone?: 'alert' | 'caution' | 'ok' | 'signal' }> = {
+const STATUS: Record<PostStatus, { label: string; tone?: 'alert' | 'caution' | 'ok' }> = {
   scheduled: { label: 'Scheduled' }, published: { label: 'Published', tone: 'ok' }, draft: { label: 'Draft' }, needs: { label: 'Needs you', tone: 'caution' }, failed: { label: 'Failed', tone: 'alert' }, paused: { label: 'Paused', tone: 'caution' }, unapproved: { label: 'To approve' },
 }
 const MONDAY_THIS_WEEK = T(0, 0, -1)

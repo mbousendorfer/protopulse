@@ -19,7 +19,7 @@ import './strategy.css'
 import { Status } from '../listening/list'
 import '../insights/insights.css'
 
-const STATUS: Record<CampaignStatus, { label: string; tone?: 'ok' | 'caution' | 'signal' }> = {
+const STATUS: Record<CampaignStatus, { label: string; tone?: 'ok' | 'caution' }> = {
   brief: { label: 'Brief' }, review: { label: 'Plan to review', tone: 'caution' }, live: { label: 'Live', tone: 'ok' }, done: { label: 'Done' },
 }
 const fmtDate = (t: number) => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })

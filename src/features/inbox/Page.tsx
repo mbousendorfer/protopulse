@@ -65,9 +65,9 @@ type Sort = 'newest' | 'oldest' | 'urgent' | 'intent' | 'waiting'
 const SORTS: { id: Sort; label: string }[] = [{ id: 'waiting', label: 'Waiting longest' }, { id: 'newest', label: 'Newest first' }, { id: 'oldest', label: 'Oldest first' }, { id: 'urgent', label: 'Most urgent' }, { id: 'intent', label: 'Buying intent' }]
 const URGENCY: Record<ConvStatus, number> = { escalated: 0, draft: 1, claire: 2, takeover: 3, new: 4, you: 5, auto: 6, hidden: 7 }
 
-const STATUS: Record<ConvStatus, { label: string; tone?: 'alert' | 'caution' | 'ok' | 'signal' }> = {
+const STATUS: Record<ConvStatus, { label: string; tone?: 'alert' | 'caution' | 'ok' }> = {
   auto: { label: 'Auto-replied', tone: 'ok' }, draft: { label: 'Draft ready', tone: 'caution' }, escalated: { label: 'Escalated', tone: 'alert' },
-  hidden: { label: 'Hidden' }, new: { label: 'New' }, you: { label: 'You replied' }, claire: { label: 'Waiting on Claire', tone: 'signal' }, takeover: { label: 'You took over' },
+  hidden: { label: 'Hidden' }, new: { label: 'New' }, you: { label: 'You replied' }, claire: { label: 'Waiting on Claire' }, takeover: { label: 'You took over' },
 }
 function AssigneeFace({ who, size = 24 }: { who?: Assignee; size?: 16 | 24 }) {
   if (!who) return null
@@ -433,8 +433,8 @@ function NeedRow({ c, need, sel, current, onOpen }: { c: Conversation; need: Nee
           <Kind t={c.type} /><Mood s={c.sentiment} />
           {need === 'call' && <span className="ib-need-status"><Pill tone="alert">Your call</Pill>{reasonOf(c)}<InfoPop label="Why?">{c.trigger ? <WhyEscalated c={c} fan={fanOf(s, c)} /> : cap(c.note ?? 'A topic Nova never answers herself')}</InfoPop></span>}
           {need === 'check' && <span className="ib-need-status"><Pill tone="caution">Check a passage</Pill></span>}
-          {need === 'yours' && <span className="ib-need-status"><Pill tone="signal">You’re replying</Pill></span>}
-          {need === 'claire' && <span className="ib-need-status"><Pill tone="signal">Waiting on Claire</Pill></span>}
+          {need === 'yours' && <span className="ib-need-status"><Pill>You’re replying</Pill></span>}
+          {need === 'claire' && <span className="ib-need-status"><Pill>Waiting on Claire</Pill></span>}
           {need === 'team' && <span className="ib-need-status"><Pill>With {ROSTER[c.assignee!].short}</Pill></span>}
         </p>
         <p className="ib-need-quote">{said}{translate(said) && <span className="faint"> · {translate(said)!.lang}</span>}</p>
@@ -794,7 +794,7 @@ function ContactTab({ c, others }: { c: Conversation; others: Conversation[] }) 
         <div><dt>Lifetime value</dt><dd className="num">€{contact.orders.reduce((a, o) => a + o.total, 0)}</dd></div>
         <div><dt>Orders</dt><dd className="num">{contact.orders.length}</dd></div>
       </dl>
-      {!!contact.tags.length && <div className="row tight">{contact.tags.map(t => <Pill key={t} tone={t === 'At risk' ? 'caution' : t === 'VIP' || t === 'Creator' ? 'signal' : undefined}>{t}</Pill>)}</div>}
+      {!!contact.tags.length && <div className="row tight">{contact.tags.map(t => <Pill key={t} tone={t === 'At risk' ? 'caution' : undefined}>{t}</Pill>)}</div>}
       <div>
         <div className="section-title">Orders <span className="faint">· Shopify</span></div>
         {contact.orders.length ? (

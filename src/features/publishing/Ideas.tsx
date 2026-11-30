@@ -483,7 +483,7 @@ function IdeaPanel({ i, onClose }: { i: Idea; onClose: () => void }) {
         <div className="grow">
           <h2>{i.title}</h2>
           <p className="row tight t-sm faint">
-            <Pill tone={i.status === 'ready' ? 'ok' : i.status === 'new' ? 'signal' : undefined}>{status}</Pill>
+            <Pill tone={i.status === 'ready' ? 'ok' : undefined}>{status}</Pill>
             {fresh.soon && <Pill tone="caution">{fresh.label}</Pill>}
             {i.kind === 'series' ? <>{i.steps?.length} posts · {i.networks.map(n => NETWORK_LABEL[n]).join(', ')}</> : <>{NETWORK_LABEL[shownNet]}{fmt ? ` ${fmt.split(' ·')[0].toLowerCase()}` : ''}{draft && ` · ${slot(draft.at)}`}</>}
           </p>

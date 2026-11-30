@@ -33,7 +33,7 @@ export function Slip({ h }: { h: Handoff }) {
 }
 
 export function UrgencyPill({ h }: { h: Handoff }) {
-  if (h.lane === 'claire') return <Pill tone="signal" dot>With Claire</Pill>
+  if (h.lane === 'claire') return <Pill dot>With Claire</Pill>
   if (h.lane === 'snoozed') return <Pill>Snoozed</Pill>
   if (h.urgency === 'urgent') return <Pill tone="alert" dot>Urgent</Pill>
   if (h.urgency === 'today') return <Pill tone="caution">Today</Pill>

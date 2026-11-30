@@ -69,7 +69,7 @@ export const Avatar = ({ name, size }: { name: string; size?: 'lg' }) => (
 )
 
 /* ---------- Status ---------- */
-export const Pill = ({ tone, dot, children }: { tone?: 'alert' | 'caution' | 'ok' | 'signal'; dot?: boolean; children: ReactNode }) => (
+export const Pill = ({ tone, dot, children }: { tone?: 'alert' | 'caution' | 'ok'; dot?: boolean; children: ReactNode }) => (
   <span className={`pill ${tone ?? ''}`}>{dot && <span className="dot" aria-hidden />}{children}</span>
 )
 

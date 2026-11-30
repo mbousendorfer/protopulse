@@ -5,7 +5,7 @@ import { InfoPop } from '../../ui/More'
 import './list.css'
 
 /** A status that isn't the filter's own, and its reason one click away (matrix §13–14). */
-export const Status = ({ label, tone, why }: { label: ReactNode; tone?: 'alert' | 'caution' | 'ok' | 'signal'; why?: ReactNode }) =>
+export const Status = ({ label, tone, why }: { label: ReactNode; tone?: 'alert' | 'caution' | 'ok'; why?: ReactNode }) =>
   <><Pill tone={tone}>{label}</Pill>{why && <InfoPop label="Why?">{why}</InfoPop>}</>
 
 /** Row buttons sit inside a clickable row: they act, the row doesn't open. */
