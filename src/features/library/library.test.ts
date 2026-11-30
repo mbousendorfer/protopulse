@@ -3,7 +3,8 @@ import { reducer } from '../../app/reducer'
 import { initialState, type State } from '../../app/state'
 import type { Autonomy } from '../../app/types'
 import juno from '../video/agent'
-import { MAX_VIDEO_KB, altOf, conversionOf, kindOfFile, creatorOf, describe, folderOf, foldersOf, infoOf, libraryOf, placementOf, sizeOf, toCheck, toDescribe, toFile } from './model'
+import { now } from '../../app/core'
+import { sortAssets, worthAPost, MAX_VIDEO_KB, altOf, conversionOf, kindOfFile, creatorOf, describe, folderOf, foldersOf, infoOf, libraryOf, placementOf, sizeOf, toCheck, toDescribe, toFile } from './model'
 import { rawVideoScript, shootScript } from './slice'
 import { MEDIA } from '../../data/library'
 
@@ -123,4 +124,25 @@ test('a short video of yours is just converted; no Video source', () => {
   expect(s.library.videos![0].source).toBeUndefined()
   expect(s.video.sources).toHaveLength(initialState().video.sources.length)
   expect(s.log[0].text).toMatch(/converted it from WEBM to MP4/)
+})
+
+test('sort and never used: newest first; Juno’s two unused photos worth a post', () => {
+  const s = initialState()
+  const t = now(s)
+  expect(sortAssets(libraryOf(s), 'newest', t)[0].added).toBe('22 Nov')
+  expect(sortAssets(libraryOf(s), 'name', t)[0].title).toBe('Aiguilles Rouges at dusk')
+  expect(worthAPost(s, t).map(x => [x.media.id, x.pillar])).toEqual([['md-11', 'Trail stories'], ['md-14', 'Trail stories']])
+})
+
+test('send unused photos to Atlas: two ideas in his list, one journal line; Undo takes them back; Act sends alone', () => {
+  let s = reducer(initialState(), { type: 'library/toAtlas', ids: ['md-11', 'md-14'], by: 'you' })
+  expect(s.publishing.ideas.filter(i => i.key.startsWith('unused-')).map(i => i.media)).toEqual(['camp', 'river'])
+  expect(worthAPost(s, now(s)).map(x => x.media.id)).not.toContain('md-11')
+  s = reducer(s, { type: 'core/undo', id: s.log.find(l => /^Sent 2 unused photos/.test(l.text))!.id })
+  expect(s.publishing.ideas.some(i => i.key.startsWith('unused-'))).toBe(false)
+  let a = reducer(initialState(), { type: 'core/autonomy', agent: 'juno', action: 'juno-unused', level: 'act' })
+  expect(juno.due!(a, now(a))).toBe(true)
+  a = juno.tick!(a, now(a))
+  expect(a.publishing.ideas.filter(i => i.key.startsWith('unused-'))).toHaveLength(2)
+  expect(juno.due!(a, now(a))).toBe(false)
 })
