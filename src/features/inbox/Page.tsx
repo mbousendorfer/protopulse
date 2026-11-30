@@ -15,6 +15,7 @@ import { SocialAvatar } from '../../ui/SocialAvatar'
 import { SelectAll, SelectBox, useSelection } from '../../ui/Selection'
 import { canModerate, deleteWarning, dmId, fanOf, PUBLIC, needsYou, type ModOp, virtualConvs, waitOf, waitSince, waitingOn, type BulkOp } from './slice'
 import { RulesSheet } from './RulesSheet'
+import { NeedsStack } from './Stack'
 import { translate } from './translate'
 import { ACCOUNTS, accountById, accountLabel } from '../publishing/accounts'
 import { DATES, describe, fromSearch, isEmpty, matchFilters, postKey, toSearch, type Filters, type SavedView } from './filters'
@@ -25,7 +26,7 @@ import { thenText, whenText } from './rules'
 import './inbox.css'
 import { InfoPop, MoreInfo } from '../../ui/More'
 import { gist } from '../../ui/gist'
-import { cap, FeaturedConv, flagsOf, InboxOverview, Kind, lastAnswer, lastText, leadOf, Mood, NEED_RANK, needOf, plainDraft, reasonOf, ReplyLine, SENT, Trigger, TYPE_LABEL, WaitTag, WhyEscalated, type Need } from './parts'
+import { cap, flagsOf, InboxOverview, Kind, lastAnswer, lastText, leadOf, Mood, NEED_RANK, needOf, plainDraft, reasonOf, ReplyLine, SENT, Trigger, TYPE_LABEL, WaitTag, WhyEscalated, type Need } from './parts'
 
 type View = 'needs' | 'team' | 'review' | 'leo' | 'yanis' | 'handled' | 'hidden' | 'all' | 'claire' | 'mine' | 'negative'
 /** Views that are one person's work. */
@@ -222,10 +223,9 @@ export default function InboxPage() {
   const states = STATES.filter(x => x === 'needs' || count(x) > 0)
   const pickState = (x: View) => { setView(x); setLabel(null); setPost(undefined); setSavedId(null) }
   const postTitle = (k: string) => k.replace(/^[^“]*“|”$/g, '')
-  // Needs you, landing: the conversation to answer first is set apart (matrix §15); the rest is grouped by gesture.
+  // Needs you, landing: a pile, one conversation at a time, the one to answer first on top (matrix §14 exception).
   const landing = view === 'needs' && !label && !post
-  const lead = landing && !current && !sel.count ? leadOf(s, list, now) : undefined
-  const queue = lead ? list.filter(c => c.id !== lead.id) : list
+  const stack = landing && list.length > 0
   const open = (c: Conversation) => (edit?: boolean) => nav(`/inbox/${c.id}`, { state: edit ? { edit: true } : undefined })
   // Everything that isn't a state: one menu (matrix §14 second criterion).
   const viewItems: MenuItem[] = [
@@ -263,7 +263,8 @@ export default function InboxPage() {
         <Menu align="end" trigger={<Btn size="sm" variant="ghost" aria-label="Team, saved views, posts and labels"><span className="ellipsis">{viewName ?? 'Views'}</span><ChevronDown size={12} /></Btn>} items={viewItems} />
       </div>
       {dropped && <UndoBar className="mb-2" onUndo={() => { d({ type: 'inbox/viewRestore', ...dropped }); setDropped(null) }} onDismiss={() => setDropped(null)}>Deleted “{dropped.view.name}”</UndoBar>}
-      {lead && <FeaturedConv c={lead} onOpen={open(lead)} />}
+      {stack && <NeedsStack list={list} lead={leadOf(s, list, now)} hidden={!!current} onOpen={(c, edit) => open(c)(edit)} />}
+      {(!stack || current) && (
       <div className={`ib-layout ${current ? 'has-current' : ''}`}>
         <section className="ib-list card" aria-label="Conversations">
           {sel.count > 0 ? (
@@ -344,7 +345,7 @@ export default function InboxPage() {
           ) : landing ? (
             // Grouped by gesture, a short header each; Ready to send carries the group's one primary.
             GROUPS.map(g => {
-              const rows = queue.filter(c => g.needs.includes(needOf(c)))
+              const rows = list.filter(c => g.needs.includes(needOf(c)))
               if (!rows.length) return null
               return (
                 <section key={g.label} className="ib-group" aria-label={g.label}>
@@ -397,6 +398,7 @@ export default function InboxPage() {
 
         {current ? <ConversationPanel c={current} labels={labels} onClose={() => nav('/inbox')} onSaveReply={t => { setSavedSeed(t); setSaved(true) }} onPost={p => apply({ post: p })} /> : null}
       </div>
+      )}
     </div>
   )
 }
