@@ -19,7 +19,8 @@ import { isOpen, recommendNetwork } from './ideasModel'
 import { targetsOf, themesOf } from '../strategy/slice'
 import { NOBODY, NO_LABEL, STATUS_LABEL, activeCount, knownLabels, passes, type CalFilters, type Facet } from './labels'
 import { ROSTER, type Assignee } from '../../data/inbox'
-import { QUIET_WORDS, isQuiet, notesOn } from './notes'
+import { QUIET_WORDS, isQuiet, notesOn, startOfDay } from './notes'
+import { dayReading, postsOn } from './day'
 import { ACCOUNTS, accountById, accountLabel } from './accounts'
 import { CountBadge } from '../../ui/Feedback'
 import { atlasNeeds } from './Needs'
@@ -118,6 +119,7 @@ function Calendar() {
     : new Date(anchor).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })
   const shift = (dir: number) => setAnchor(a => (view !== 'month' ? a + dir * 7 * DAY : new Date(new Date(a).getFullYear(), new Date(a).getMonth() + dir, 1).getTime()))
   const openWeek = (day: number) => { setAnchor(mondayOf(day)); setView('week') }
+  const openDay = useOpenDay()
 
   /** For a future day with fewer than 2 posts: the network Atlas recommends (cadence first, then the pillar behind target). */
   const recommend = (day: number): Network | null => (view !== 'week' || isQuiet(s.publishing.notes ?? [], day) ? null : recommendNetwork(s.publishing.posts, day, now, targetsOf(s)))
@@ -175,7 +177,7 @@ function Calendar() {
               <section key={day} className={`cal-day ${today ? 'today' : ''} ${past ? 'past' : ''} ${over === day ? 'over' : ''}`} aria-label={`${dayLong(day)}${today ? ', today' : ''}`}
                 onDragOver={e => { if (!past) { e.preventDefault(); setOver(day) } }} onDragLeave={() => setOver(o => (o === day ? null : o))} onDrop={e => drop(e, day)}>
                 <DayNotes day={day} past={past} head={
-                  <h3><span>{new Date(day).toLocaleDateString('en-GB', { weekday: 'short' })}</span> <b className="num">{new Date(day).getDate()}</b>{today && <span className="sr-only">, today</span>}{items.length > 0 && <span className="sr-only">, {items.length} post{items.length > 1 ? 's' : ''}</span>}</h3>
+                  <h3><button className="pub-cell-day cal-day-open" onClick={() => openDay(day)}><span>{new Date(day).toLocaleDateString('en-GB', { weekday: 'short' })}</span> <b className="num">{new Date(day).getDate()}</b>{today && <span className="sr-only">, today</span>}<span className="sr-only">, open the day{items.length > 0 ? `, ${items.length} post${items.length > 1 ? 's' : ''}` : ''}</span></button></h3>
                 }>
                   <Themes day={day} />
                 </DayNotes>
@@ -216,8 +218,8 @@ function Calendar() {
             const shown = items.length <= 3 ? items : [...items].sort((a, b) => Number(NAMED.includes(b.status)) - Number(NAMED.includes(a.status)) || a.at - b.at).slice(0, 3).sort((a, b) => a.at - b.at)
             return (
               <div key={day} className={`cal-cell ${other ? 'other' : ''} ${day === todayStart ? 'today' : ''} ${slim ? 'slim' : ''}`}>
-                <button className="pub-cell-day num" onClick={() => openWeek(day)}
-                  aria-label={`Open the week of ${dayLong(day)}, ${items.length} post${items.length === 1 ? '' : 's'}`}>{new Date(day).getDate()}{n === 0 || new Date(day).getDate() === 1 ? <span className="cal-cell-m"> {new Date(day).toLocaleDateString('en-GB', { month: 'short' })}</span> : null}</button>
+                <button className="pub-cell-day num" onClick={() => openDay(day)}
+                  aria-label={`Open ${dayLong(day)}, ${items.length} post${items.length === 1 ? '' : 's'}`}>{new Date(day).getDate()}{n === 0 || new Date(day).getDate() === 1 ? <span className="cal-cell-m"> {new Date(day).toLocaleDateString('en-GB', { month: 'short' })}</span> : null}</button>
                 <Themes day={day} compact />
                 {shown.map(p => {
                   const I = STATUS_ICON[p.status]
@@ -227,13 +229,64 @@ function Calendar() {
                     </button>
                   )
                 })}
-                {items.length > shown.length && <button className="link-btn cal-more" onClick={() => openWeek(day)} aria-label={`Open the week of ${dayLong(day)}: ${items.length - shown.length} more posts`}>+{items.length - shown.length} more</button>}
+                {items.length > shown.length && <button className="link-btn cal-more" onClick={() => openDay(day)} aria-label={`Open ${dayLong(day)}: ${items.length - shown.length} more posts`}>+{items.length - shown.length} more</button>}
               </div>
             )
           })}
         </div>
       ) : <PostTable posts={visible} sel={sel} onOpen={open} now={now} filtered={f} />}
+      <DayTimeline onWeek={openWeek} />
     </div>
+  )
+}
+
+/** Open a day's timeline: kept in the URL (?day=start of day), next to ?post= when a post opens from it. */
+function useOpenDay() {
+  const nav = useNavigate()
+  const loc = useLocation()
+  return (day: number) => { const q = new URLSearchParams(loc.search); q.set('day', String(startOfDay(day))); q.delete('post'); nav(`${loc.pathname}?${q}`) }
+}
+
+/**
+ * Day timeline (Agorapulse: Day timeline): one day's posts and notes, Sage's moments, and Atlas's reading of the day.
+ * It steps aside while a post opened from it is showing, and comes back when that post closes.
+ */
+function DayTimeline({ onWeek }: { onWeek: (day: number) => void }) {
+  const { s, d } = useStore()
+  const now = useNow(60_000)
+  const nav = useNavigate()
+  const loc = useLocation()
+  const openDay = useOpenDay()
+  const open = useOpenPost()
+  const q = new URLSearchParams(loc.search)
+  const day = Number(q.get('day'))
+  const shown = !!day && !q.get('post')
+  const close = () => { q.delete('day'); nav(`${loc.pathname}${q.size ? `?${q}` : ''}`) }
+  if (!day) return null
+  const posts = postsOn(s, day)
+  const reading = dayReading(s, day, now)
+  const past = day + DAY <= now
+  const asked = reading.idea && s.publishing.ideas.some(i => isOpen(i) && i.origin === 'gap' && i.key.startsWith(`gap-${Math.round((day - T(0, 0, 0)) / DAY)}-`))
+  return (
+    <Sheet open={shown} onOpenChange={o => !o && close()} title={dayLong(day)} head={<Mark agent="atlas" />}
+      meta={[day === startOfDay(now) ? 'Today' : past ? 'Past' : `In ${Math.round((day - startOfDay(now)) / DAY)} day${Math.round((day - startOfDay(now)) / DAY) > 1 ? 's' : ''}`, `${posts.length} post${posts.length === 1 ? '' : 's'}`]}
+      nav={{ noun: 'day', prev: () => openDay(day - DAY), next: () => openDay(day + DAY) }}
+      tools={<Btn size="sm" variant="ghost" onClick={() => { onWeek(day); close() }}>See the week</Btn>}>
+      <div className="stack day-tl">
+        <div className="obj-note day-tl-read"><Mark agent="atlas" /><p><b>Atlas:</b> {reading.text}</p>
+          {reading.idea && !asked && <Btn size="sm" onClick={() => d({ type: 'publishing/askFill', day: Math.round((day - T(0, 0, 0)) / DAY), network: reading.idea! })}><Sparkles size={14} />Ask Atlas for a {NETWORK_LABEL[reading.idea]} idea</Btn>}
+          {asked && <Link className="btn sm" to="/publishing">Its idea is in Ideas</Link>}
+        </div>
+        <Themes day={day} />
+        <section className="stack day-tl-posts" aria-label="Posts">
+          {posts.length ? posts.map(p => <PostChip key={p.id} p={p} onOpen={() => open(p.id)} />) : <p className="muted">{past ? 'Nothing went out.' : 'Nothing planned yet.'}</p>}
+        </section>
+        <section className="day-tl-notes" aria-label="Notes">
+          <DayNotes day={day} past={past} head={<h3 className="section-title flush">Notes</h3>} />
+          {!notesOn(s.publishing.notes ?? [], day).length && <p className="muted t-sm">{past ? 'No note on this day.' : 'No note yet. A quiet day keeps Atlas from posting.'}</p>}
+        </section>
+      </div>
+    </Sheet>
   )
 }
 
@@ -331,7 +384,7 @@ function postLine(p: Post): { text: string; kind: 'reason' | 'stats' | 'atlas' }
 }
 
 /** A post in the week: when and where, the words, then one line only if there's something to know. */
-function PostChip({ p, onOpen, checked, anySelected, onToggle }: { p: Post; onOpen: () => void; checked: boolean; anySelected: boolean; onToggle: (shift: boolean) => void }) {
+function PostChip({ p, onOpen, checked = false, anySelected = false, onToggle }: { p: Post; onOpen: () => void; checked?: boolean; anySelected?: boolean; onToggle?: (shift: boolean) => void }) {
   const { s } = useStore()
   const going = s.handoffs.find(h => h.topic === WINDOW_TOPIC && h.ref === p.id)
   const draggable = p.status !== 'published'
@@ -340,8 +393,8 @@ function PostChip({ p, onOpen, checked, anySelected, onToggle }: { p: Post; onOp
   return (
     <article className={`cal-post ${p.status} ${checked ? 'pub-picked' : ''}`} draggable={draggable} title={draggable ? 'Drag it to another day to move it' : undefined}
       onDragStart={e => { e.dataTransfer.setData('text/post', p.id); e.dataTransfer.effectAllowed = 'move' }}>
-      <span className="pub-chip-check"><SelectBox checked={checked} visible={anySelected} onToggle={onToggle} label={`Select the ${NETWORK_LABEL[p.network]} post at ${hhmm(p.at)}`} /></span>
-      <button className="cal-post-btn" onClick={e => (e.shiftKey || anySelected ? onToggle(e.shiftKey) : onOpen())} aria-label={`Preview ${NETWORK_LABEL[p.network]} ${hhmm(p.at)}, ${STATUS_LABEL[p.status].toLowerCase()}: ${p.text}`}>
+      {onToggle && <span className="pub-chip-check"><SelectBox checked={checked} visible={anySelected} onToggle={onToggle} label={`Select the ${NETWORK_LABEL[p.network]} post at ${hhmm(p.at)}`} /></span>}
+      <button className="cal-post-btn" onClick={e => (onToggle && (e.shiftKey || anySelected) ? onToggle(e.shiftKey) : onOpen())} aria-label={`Preview ${NETWORK_LABEL[p.network]} ${hhmm(p.at)}, ${STATUS_LABEL[p.status].toLowerCase()}: ${p.text}`}>
         <span className="cal-post-top">
           <Net n={p.network} /><span className="mono">{hhmm(p.at)}</span>
           {p.account && <span className="cal-acc">{accountById(p.account).name.replace(/^Fernway /, '')}</span>}

@@ -8,3 +8,4 @@
 - 30/11/2026 · F4 Retour du composer · `location.state.from`, le composer s'ouvre au-dessus de la page d'origine · `navigate(-1)` · un lien direct vers le composer n'a pas d'historique.
 - 30/11/2026 · F6 YouTube · une vidéo = un clip de Juno (`clip:`) ; le composer propose le clip envoyé en premier ; p-22 devient un Reel Instagram, n-07 / n-b07 reprennent des clips existants · bloquer sans proposer · la consigne dit « proposer un clip de Juno ».
 - 30/11/2026 · Pitch n°1 · C1 Day timeline : Go · D1+D2 Drafts groupés par catégorie, Atlas classe et trie : Go · A2 Force approve / reject + filtre Rejected : Go · AR1 Reuse top posts (métrique + période, 3 idées) : Go.
+- 30/11/2026 · C1 Day timeline · panneau en URL (?day=), ouvert par l'en-tête du jour (semaine) et la date (mois, qui ouvrait la semaine : « See the week » dans le panneau) ; le panneau s'efface pendant qu'un post ouvert depuis lui est affiché · deux feuilles empilées · Radix gère mal deux modales sœurs.

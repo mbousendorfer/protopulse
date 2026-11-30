@@ -35,7 +35,7 @@ Revérifié dans `main` le 30/11/2026. Valeur pour le test : 3 = un SMM Agorapul
 
 | # | Zone | Capacité Agorapulse | État | Version agentique | V | T | Statut |
 |---|---|---|---|---|---|---|---|
-| C1 | Calendrier | **Day timeline** | Missing : clic jour → semaine (`Page.tsx` openWeek) | Panneau du jour : posts, notes, lecture d'Atlas de la journée | 3 | S | go |
+| C1 | Calendrier | **Day timeline** | Missing : clic jour → semaine (`Page.tsx` openWeek) | Panneau du jour : posts, notes, lecture d'Atlas de la journée | 3 | S | done |
 | D1 | Brouillons | **Drafts** en table groupée | Partial : cartes dans Ideas (`Ideas.tsx`) | Atlas trie : prêts / à compléter / créneau passé (Draft) | 3 | S | go |
 | D2 | Brouillons | **Draft categories** + bulk **Move to category** | Missing | Atlas range par pilier ou campagne (Act) ; Sam renomme | 3 | S | go |
 | A2 | Approbation | **Force approve / force reject** + filtre **Rejected** | Missing / Partial | Sam tranche un post chez Claire ; journal, Undo | 3 | S | go |
