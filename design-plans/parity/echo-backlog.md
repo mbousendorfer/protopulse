@@ -66,7 +66,7 @@
 | C1 | Competitors | **Suggested competitors** | Missing | Echo compte les marques citées avec Fernway (≥ 3 mentions) dans Manage competitors (Suggest) ; Start watching = même ajout que la main (plafond, backfill, premier événement) ; Dismiss avec Undo ; ⌘K / Chat « which competitors should we watch » | 3 | S | done (PR suggested) |
 | C2 | Competitors | Période et comparaison du benchmark | Missing : 30 j fixes | — | 1 | S | todo |
 | C3 | Competitors | Rapport concurrents CSV / planifié | Partial : section Benchmark chez Iris | Echo fournit, Iris écrit → demande à Iris | 1 | S | todo |
-| C4 | Archie | **Topic Feed** né des recherches | Partial : TRENDS seedées | Les sujets naissent des recherches, passent à Atlas selon `echo-trend` ; Atlas les affiche dans Ideas | 3 | M | pitched — Go 30/11 |
+| C4 | Archie | **Topic Feed** né des recherches | Partial : TRENDS seedées | Sujets nommés écoutés dans chaque recherche (`TOPIC_SEEDS`), nés à 3 mentions sur 7 j, jamais négatifs ; mêmes rangées que les tendances (Needs you / Watching / Done) avec « From “recherche” » ; `echo-trend` : Suggest note, Draft carte Desk, Act passe à Atlas (Undo) ; contrat `topicsOf(s)` ; événement `ev-topic-layer` ; affichage dans Ideas → demande à Atlas | 3 | M | done (PR topics) — Ideas : demande `atlas-from-echo-topic-feed` |
 | C5 | Report Studio | Widgets Listening | Partial : sentiment et SOV chez Iris | Section « Listening » lue dans `model.ts` → demande à Iris | 1 | S | todo |
 | C6 | Inbox | Mention → Inbox | Partial (F6 later) | Contrat `inbox/ingest` de Nova | 2 | M | todo |
 

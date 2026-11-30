@@ -9,3 +9,7 @@
 - 30/11/2026 · Pitch A1–A4+A7 (Sage prépare la campagne d'ambassadeurs, carte Desk, envoi après 10 min d'Undo) · **Go** (humain).
 - 30/11/2026 · Pitch S1–S3+A9 (stats de campagne et relance J+2) · **Go** (humain).
 - 30/11/2026 · Pitch P1+P5+P7 (section Brand du Playbook) · **Go** (humain).
+- 30/11/2026 · Advocates · état d'Advocacy rangé dans la slice de Sage (`s.strategy.advocates`, `.lists`), réducteur à part dans `features/advocacy/` · nouvelle slice `advocacy` · une slice de plus touche `state.ts`, `store.tsx`, `reducer.ts` (partagés) pour rien ; la fusion de sauvegarde donne déjà leurs défauts aux champs neufs.
+- 30/11/2026 · Advocates · Sage range un advocate confirmé dans les listes de son équipe (`teams` de la liste) ; quelqu'un que Sam retire reste dehors (`out`) ; un Undo de Sage n'est jamais refait · règle par critères libres · l'équipe d'origine suffit pour les quatre listes du seed.
+- 30/11/2026 · Advocates · Leaderboard classé au % de campagnes partagées, puis partages, puis visites (comme Agorapulse, sans points) ; sans bascule on/off, qui appartient à l'Advocate space (V8, pas pitché).
+- 30/11/2026 · Advocates · Create advocate / in bulk (V2) et Resend invitation (V4) hors du Go : pas construits, à pitcher.

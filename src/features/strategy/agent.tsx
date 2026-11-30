@@ -4,6 +4,8 @@ import { defineIntent, type AgentModule } from '../../app/agent-module'
 import { HBars, LineChart } from '../../ui/charts'
 import { campaignStatus, campaignsDue, closeCampaigns, findCampaign, onResolveStrategy, onUndoStrategy, pillarProposal, pillarStatus } from './slice'
 import { SCRIPT } from './script'
+import { leaderboard, participation } from '../../data/advocacy'
+import type { State } from '../../app/state'
 
 declare module '../../data/command' {
   interface IntentTypes {
@@ -11,6 +13,7 @@ declare module '../../data/command' {
     campaignStatus: { name?: string }
     pillars: { pillar?: string }
     pillarChange: { pillar: string; more: boolean }
+    advocates: { list?: string }
   }
 }
 
@@ -111,6 +114,34 @@ const pillarChange = defineIntent({
   },
 })
 
+/** “How many advocates do we have?”, “Who shares the most?”: the Advocates tab's numbers, read from the state. */
+function advocatesAnswer(s: State, list?: string) {
+  const l = list ? s.strategy.lists.find(x => x.name.toLowerCase().includes(list)) : undefined
+  const xs = l ? s.strategy.advocates.filter(a => l.members.includes(a.id)) : s.strategy.advocates
+  const internal = xs.filter(a => a.type === 'internal').length
+  const pending = xs.filter(a => a.invite === 'pending').length
+  const top = leaderboard(xs).slice(0, 3)
+  const text = `${l ? `${l.name} has` : 'You have'} ${xs.length} advocates: ${internal} internal and ${xs.length - internal} external${pending ? `, ${pending} with a pending invitation` : ''}. ${top.length ? `Top sharers: ${top.map(a => `${a.name} (${participation(a)}% of campaigns shared, ${a.stats.visits} visits)`).join(', ')}.` : ''}`.trim()
+  return { text, top, to: l ? '/strategy/advocates/lists' : '/strategy/advocates' }
+}
+const advocates = defineIntent({
+  kind: 'advocates', owner: 'sage', order: 47,
+  parse: t => (/\badvocates?\b|ambassadors?|diffusion list|leaderboard|who shares/.test(t) ? { kind: 'advocates', list: t.match(/(workshop|guides|whole team|customers|creators)/)?.[1] } : undefined),
+  bar: (i, { s, go }) => {
+    const a = advocatesAnswer(s, i.list)
+    return {
+      text: a.text,
+      visual: a.top.length ? <HBars items={leaderboard(s.strategy.advocates).slice(0, 5).map(x => ({ label: x.name, value: participation(x), sub: `${x.stats.shares} shares` }))} format={v => `${v}%`} color="var(--a-sage)" /> : undefined,
+      sources: ['Strategy › Advocates', 'Leaderboard: campaigns shared ÷ received'],
+      ctas: [{ label: 'Open Advocates', primary: true, run: () => go(a.to) }],
+    }
+  },
+  chat: (i, { s }) => {
+    const a = advocatesAnswer(s, i.list)
+    return { replies: [{ from: 'sage', text: a.text, ...(a.top.length ? { card: { type: 'list' as const, items: a.top.map(x => ({ title: x.name, agent: 'sage' as const, meta: `${participation(x)}% shared · ${x.stats.visits} visits`, link: '/strategy/advocates/leaderboard' })) } } : {}) }], effects: [] }
+  },
+})
+
 const sage: AgentModule = {
   needs: strategyNeedsCount,
   id: 'sage',
@@ -119,8 +150,9 @@ const sage: AgentModule = {
   onUndo: onUndoStrategy,
   due: campaignsDue,
   tick: closeCampaigns,
-  intents: [campaign, campaignStatusIntent, pillars, pillarChange],
+  intents: [campaign, campaignStatusIntent, pillars, pillarChange, advocates],
+  testerStats: ev => [['Advocacy changes', ev.filter(e => e.kind === 'advocacy/edit').length]],
   // Moderator › Hard to see: what a tester rarely stumbles on (⇧D).
-  triggers: [{ event: 'ev-trajectory', to: '/strategy/campaigns/trail-week' }, { event: 'ev-campaign-end', to: '/strategy/campaigns/trail-week' }, { event: 'ev-moment', to: '/' }],
+  triggers: [{ event: 'ev-trajectory', to: '/strategy/campaigns/trail-week' }, { event: 'ev-campaign-end', to: '/strategy/campaigns/trail-week' }, { event: 'ev-moment', to: '/' }, { event: 'ev-adv-confirm', to: '/strategy/advocates/lists' }],
 }
 export default sage

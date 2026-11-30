@@ -69,6 +69,8 @@ export const AGENTS: Agent[] = [
         says: says('Atlas tells you a slot is empty.', 'Atlas drafts a post for the empty slot.', 'Atlas fills empty slots on its own from the approved pillars.') },
       { id: 'atlas-retry', perWeek: 1, example: 'X refused a post: its short link looked like a redirect', label: 'Retry a failed post with a safe fix', risk: 'safe', autonomy: 'draft', reviewed: 3, approvedUnchanged: 100,
         says: says('Atlas tells you a post failed and why. You fix it.', 'Atlas prepares the fix and asks before retrying.', 'Atlas retries with the fix on its own and tells you. Fixes that need you, like a reconnection, still come to you.') },
+      { id: 'atlas-sort', perWeek: 3, example: 'Two new drafts for Trail Week', label: 'File drafts into categories', risk: 'safe', autonomy: 'act', reviewed: 12, approvedUnchanged: 92,
+        says: says('Atlas shows where each new draft would go. You move it.', 'Atlas proposes where to file new drafts, in one card.', 'Atlas files new drafts by campaign or pillar on its own.') },
       { id: 'atlas-competitor', perWeek: 1, example: 'Peakline cuts its prices and a reply is tempting', label: 'Publish anything that mentions a competitor', risk: 'destructive', autonomy: 'suggest', locked: true,
         lockReason: 'Naming a competitor in public is always your call.',
         says: says('Atlas drafts it as a suggestion only. You publish it yourself.', '', '') },
@@ -149,6 +151,8 @@ export const AGENTS: Agent[] = [
         says: says('Sage suggests pillar changes with data. You decide.', '', '') },
       { id: 'sage-moments', perWeek: 1, example: 'First snow is due in 3 weeks', label: 'Plan for calendar moments', risk: 'safe', autonomy: 'suggest', reviewed: 0, approvedUnchanged: 0,
         says: says('Sage points out moments worth planning for. You add them.', 'Sage prepares the moment and its ideas, and asks you to add them.', 'Sage adds moments to the calendar and gives Atlas the ideas on its own.') },
+      { id: 'sage-lists', perWeek: 2, example: 'Nina from the Annecy office accepts her invitation', label: 'Keep diffusion lists up to date', risk: 'safe', autonomy: 'act', reviewed: 11, approvedUnchanged: 100,
+        says: says('Sage tells you who should join which list. You add them.', 'Sage asks before adding a confirmed advocate to the lists of their team.', 'Sage adds confirmed advocates to the lists of their team on its own. Someone you take out stays out. You can undo for 30 minutes.') },
     ],
     guardrails: [
       { id: 'g1', label: 'Every campaign has', value: 'One number goal' },

@@ -36,9 +36,9 @@ Revérifié dans `main` le 30/11/2026. Valeur pour le test : 3 = un SMM Agorapul
 | # | Zone | Capacité Agorapulse | État | Version agentique | V | T | Statut |
 |---|---|---|---|---|---|---|---|
 | C1 | Calendrier | **Day timeline** | Missing : clic jour → semaine (`Page.tsx` openWeek) | Panneau du jour : posts, notes, lecture d'Atlas de la journée | 3 | S | done |
-| D1 | Brouillons | **Drafts** en table groupée | Partial : cartes dans Ideas (`Ideas.tsx`) | Atlas trie : prêts / à compléter / créneau passé (Draft) | 3 | S | go |
-| D2 | Brouillons | **Draft categories** + bulk **Move to category** | Missing | Atlas range par pilier ou campagne (Act) ; Sam renomme | 3 | S | go |
-| A2 | Approbation | **Force approve / force reject** + filtre **Rejected** | Missing / Partial | Sam tranche un post chez Claire ; journal, Undo | 3 | S | go |
+| D1 | Brouillons | **Drafts** en table groupée | Partial : cartes dans Ideas (`Ideas.tsx`) | Atlas trie : prêts / à compléter / créneau passé (Draft) | 3 | S | done |
+| D2 | Brouillons | **Draft categories** + bulk **Move to category** | Missing | Atlas range par pilier ou campagne (Act) ; Sam renomme | 3 | S | done |
+| A2 | Approbation | **Force approve / force reject** + filtre **Rejected** | Missing / Partial | Sam tranche un post chez Claire ; journal, Undo | 3 | S | done |
 | Q2 | Queues | **Ajouter / retirer un créneau** | Missing (`QueuesTab.tsx`) | — | 3 | S | to pitch |
 | P4 | Publiés | **Publish now** depuis la liste ou le panneau | Partial (composer seul) | — | 3 | S | to pitch |
 | P1 | Publiés | Post publié → **ses commentaires dans l'Inbox** | Missing | Lien vers la vue By post de Nova ; Atlas résume | 3 | S | to pitch |
