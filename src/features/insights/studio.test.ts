@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { initialState } from '../../app/state'
 import { reducer } from '../../app/reducer'
 import { parse } from '../../data/command'
-import { applyOp, DEFAULT_SECTIONS, enrich, parseEdits, parseRecipe, writeStudio } from './studio'
+import { applyOp, DEFAULT_SECTIONS, enrich, parseEdits, parseManage, parseRecipe, writeStudio } from './studio'
 import { fmt, rangeKpis } from './metrics'
 
 const ask = (t: string) => ({ ...parseRecipe(t)!, sections: DEFAULT_SECTIONS })
@@ -89,5 +89,31 @@ describe('Report Studio, agentic', () => {
 
     expect(parseEdits('add the audience', r).ops).toEqual([{ op: 'add', kind: 'audience' }])
     expect(parse('Change the report to LinkedIn only').intent.kind).toBe('reportEdit')
+  })
+
+  it('rename, duplicate for LinkedIn and delete a report, each undone', () => {
+    let s = reducer(initialState(), { type: 'insights/studio', id: 'r1', recipe: ask('a monthly report on instagram'), via: 'test' })
+    expect(parseManage('same report for LinkedIn')).toEqual({ op: 'copy', networks: ['linkedin'] })
+    expect(parseManage('Rename it to “Claire’s November”')).toEqual({ op: 'rename', title: 'Claire’s November' })
+    expect(parseManage('delete this report')).toEqual({ op: 'delete' })
+    expect(parse('Same report for LinkedIn').intent).toMatchObject({ kind: 'reportCopy', networks: ['linkedin'] })
+
+    s = reducer(s, { type: 'insights/reportRename', id: 'r1', title: 'Claire’s November' })
+    expect(s.insights.reports[0]).toMatchObject({ title: 'Claire’s November', named: true })
+    // A named report keeps its name when Iris rewrites it.
+    const one = parseEdits('TikTok only', s.insights.reports[0])
+    expect(applyOp(s, s.insights.reports[0], one.ops[0]).title).toBe('Claire’s November')
+
+    s = reducer(s, { type: 'insights/reportCopy', id: 'r1', newId: 'r2', networks: ['linkedin'], via: 'test' })
+    const copy = s.insights.reports.find(x => x.id === 'r2')!
+    expect(copy.title).toBe('Claire’s November · LinkedIn')
+    expect(copy.recipe!.networks).toEqual(['linkedin'])
+    s = reducer(s, { type: 'core/undo', id: s.log[0].id })
+    expect(s.insights.reports.some(x => x.id === 'r2')).toBe(false)
+
+    s = reducer(s, { type: 'insights/reportDelete', id: 'r1' })
+    expect(s.insights.reports.some(x => x.id === 'r1')).toBe(false)
+    s = reducer(s, { type: 'core/undo', id: s.log[0].id })
+    expect(s.insights.reports.find(x => x.id === 'r1')!.title).toBe('Claire’s November')
   })
 })

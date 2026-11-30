@@ -5,10 +5,10 @@ import { CalendarX, SquarePen, Upload, X } from 'lucide-react'
 import { useNow, useStore } from '../../app/store'
 import { uid } from '../../app/core'
 import type { Media } from '../../data/library'
-import { Btn, Filters, Pill, Sheet, Tip } from '../../ui'
+import { Btn, Filters, Mark, Pill, Sheet, Tip } from '../../ui'
 import { Ask, ObjectBody, Props } from '../../ui/ObjectPanel'
 import Photo from '../../ui/Photo'
-import { expiring, libraryOf, readImage, search } from './model'
+import { creatorOf, expiring, fileSize, infoOf, libraryOf, readImage, search, sizeOf, toCheck } from './model'
 import './library.css'
 
 export default function MediaLibrary() {
@@ -16,7 +16,10 @@ export default function MediaLibrary() {
   const nav = useNavigate()
   const now = useNow(60000)
   // « Upload it in Media » from a post waiting for a visual: the upload goes to that post.
-  const forPost = new URLSearchParams(useLocation().search).get('for') ?? undefined
+  const params = new URLSearchParams(useLocation().search)
+  const forPost = params.get('for') ?? undefined
+  // Juno's notes to check (Draft): the line above the grid filters on them.
+  const [checking, setChecking] = useState(params.get('check') === '1')
   const [tag, setTag] = useState('All')
   const [open, setOpen] = useState<Media | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -25,7 +28,8 @@ export default function MediaLibrary() {
   const file = useRef<HTMLInputElement>(null)
   const library = libraryOf(s)
   const tags = useMemo(() => ['All', ...Array.from(new Set(library.flatMap(m => m.tags)))], [library])
-  const list = search(library.filter(m => tag === 'All' || m.tags.includes(tag)), q)
+  const check = toCheck(s)
+  const list = search(library.filter(m => (tag === 'All' || m.tags.includes(tag)) && (!checking || check.some(x => x.id === m.id))), q)
   const ending = expiring(s, now)
   const shownOpen = open && (library.find(m => m.id === open.id) ?? open)
   const endsOf = (m: Media) => { const e = ending.find(x => x.media.id === m.id); return e && new Date(e.ends).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) }
@@ -49,6 +53,12 @@ export default function MediaLibrary() {
         {error && <span className="cmp-error" role="alert">{error}</span>}
         <Btn variant={forPost ? 'primary' : undefined} onClick={upload}><Upload size={14} />{forPost ? 'Upload the post’s visual' : 'Upload'}</Btn>
       </div>
+      {check.length > 0 && (
+        <p className="media-check t-sm"><Mark agent="juno" />Juno wrote the note and alt text of {check.length} new photo{check.length === 1 ? '' : 's'}. They wait for your check.
+          {checking ? <Btn size="sm" onClick={() => { d({ type: 'library/keep', ids: check.map(m => m.id) }); setChecking(false) }}>Keep all {check.length}</Btn> : <Btn size="sm" variant="ghost" onClick={() => setChecking(true)}>Show them</Btn>}
+        </p>
+      )}
+      {checking && !check.length && <p className="media-check t-sm"><Mark agent="juno" />Nothing left to check. <Btn size="sm" variant="ghost" onClick={() => setChecking(false)}>Show all photos</Btn></p>}
       <ul className="media-grid">
         {list.map(m => (
           <li key={m.id}>
@@ -62,6 +72,12 @@ export default function MediaLibrary() {
       {open && shownOpen && (() => {
         const ends = ending.find(x => x.media.id === open.id)
         const at = list.findIndex(m => m.id === open.id)
+        const info = infoOf(s, open.id)
+        const applied = info && info.status !== 'suggested' ? info : undefined
+        const field = (key: 'note' | 'alt', label: string, hint: string) => (
+          <textarea className="textarea media-field" rows={2} aria-label={label} placeholder={hint} defaultValue={applied?.[key] ?? ''} key={`${open.id}-${key}-${applied?.[key]}`}
+            onBlur={e => { if (e.target.value.trim() !== (applied?.[key] ?? '')) d({ type: 'library/describe', id: open.id, [key]: e.target.value }) }} />
+        )
         const addTag = (
           <form onSubmit={e => { e.preventDefault(); if (newTag.trim()) d({ type: 'publishing/mediaTags', id: open.id, tags: [...shownOpen.tags, newTag] }); setNewTag('') }}>
             <input className="input" aria-label="Add a tag" placeholder="Add a tag" value={newTag} onChange={e => setNewTag(e.target.value)} />
@@ -82,9 +98,25 @@ export default function MediaLibrary() {
                   <p>{ends.posts.length} scheduled post{ends.posts.length === 1 ? '' : 's'} still use{ends.posts.length === 1 ? 's' : ''} it after that date.</p>
                 </Ask>
               )}
+              {info?.status === 'check' && (
+                <Ask agents={['juno']} title="Juno wrote this note and alt text" actions={<Btn variant="primary" onClick={() => d({ type: 'library/keep', ids: [open.id] })}>Keep them</Btn>}>
+                  <p>Describe new assets is set to Draft: change a word below, or keep them as they are.</p>
+                </Ask>
+              )}
+              {info?.status === 'suggested' && (
+                <Ask agents={['juno']} title="Juno suggests a note and alt text" actions={<Btn variant="primary" onClick={() => d({ type: 'library/keep', ids: [open.id] })}>Use them</Btn>}>
+                  <p>{info.note}</p>
+                  <p className="muted">Alt text: {info.alt}</p>
+                </Ask>
+              )}
               <ObjectBody
                 main={<span className="media-big"><Photo name={open.name} alt={open.title} /></span>}
                 aside={<Props rows={[
+                  { label: 'Note', value: field('note', 'Note', 'Who, where, which product') },
+                  { label: 'Alt text', value: field('alt', 'Alt text', 'What a screen reader says about the photo') },
+                  { label: 'Type', value: 'Photo' },
+                  { label: 'Size', value: <span className="num">{fileSize(sizeOf(open))}</span> },
+                  { label: 'Creator', value: creatorOf(open) },
                   { label: 'Rights', value: open.rights },
                   { label: 'Used in posts', value: <span className="num">{useCount(open)}</span> },
                   { label: 'Added', value: open.added },

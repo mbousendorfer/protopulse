@@ -10,3 +10,4 @@
 - 2026-11-30 · Pitch #12 Assign with a note · Go (version complète) · — · réponse de l'humain.
 - 2026-11-30 · Pitch #13 Conditions lien, email, emojis, mentions + proposition « scam DMs with links » · Go (version complète) · — · réponse de l'humain.
 - 2026-11-30 · #10 History · lu dans le journal (`historyOf`), acteur dit par `inboxBy` quand le texte ne suffit pas (règle, coéquipier, Echo), + la carte Desk encore ouverte · un historique stocké par conversation · une seule source, même Undo qu'Activity.
+- 2026-11-30 · #11 Hidden by · `hiddenBy` (nova, rule, sam) + `spam` posés par `hideFrom`, repli lu dans la note pour les états sauvegardés ; « Removed by » = filtre Deleted combiné à Hidden by · un filtre Removed by séparé · seuls Nova et Sam suppriment, la combinaison suffit.

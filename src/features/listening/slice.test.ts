@@ -3,7 +3,7 @@ import { initialState, type State } from '../../app/state'
 import { reducer } from '../../app/reducer'
 import { intentDef } from '../../app/agents-registry'
 import { MIN } from '../../app/time'
-import { allMentions, brandWeek, listeningNeeds, listeningNeedsCount, moodCount, recent, shareOfVoice, sovTrend, strongestEvent, visibleMentions, WEEK } from './model'
+import { sentimentOf, allMentions, brandWeek, listeningNeeds, listeningNeedsCount, moodCount, recent, shareOfVoice, sovTrend, strongestEvent, visibleMentions, WEEK } from './model'
 
 const s0 = () => initialState()
 const fire = (s: State) => reducer(s, { type: 'core/fire', eventId: 'ev-spike' })
@@ -484,5 +484,56 @@ describe('Echo · fixes', () => {
     const h = s.handoffs.find(x => x.ref === 'alert:la3')!
     expect(h.options).toBeUndefined()
     expect(h.cta?.to).toBe('/listening/mentions?search=s9')
+  })
+})
+
+describe('Echo · learns from your sentiment corrections', () => {
+  const lv = (s: State, l: 'suggest' | 'draft' | 'act') => reducer(s, { type: 'core/autonomy', agent: 'echo', action: 'echo-learn', level: l })
+  const correct = (s: State, ids: string[]) => ids.reduce((x, id) => reducer(x, { type: 'listening/mentions', ids: [id], op: 'sentiment', sentiment: 'positive' }), s)
+  const three = ['m-slang-1', 'm-slang-2', 'm-slang-3']
+
+  it('three corrections of “sick” make a candidate; product words never do', async () => {
+    const { learnCandidate } = await import('./model')
+    const s = correct(lv(s0(), 'suggest'), three)
+    const c = learnCandidate(s)!
+    expect(c.word).toBe('sick')
+    expect(c.sentiment).toBe('positive')
+    expect(s.handoffs.some(h => h.ref === 'learn:sick')).toBe(false)
+    expect(learnCandidate(correct(s0(), ['m-slang-1', 'm-slang-2']))).toBeUndefined()
+  })
+
+  it('Draft asks on the Desk; approving adds a rule that re-reads the 4th mention', async () => {
+    const { mentionOf } = await import('./model')
+    let s = correct(lv(s0(), 'draft'), three)
+    const h = s.handoffs.find(x => x.ref === 'learn:sick')!
+    expect(sentimentOf(s, mentionOf(s, 'm-slang-4')!)).toBe('negative')
+    s = reducer(s, { type: 'core/resolve', id: h.id, decision: { kind: 'approve' } })
+    expect(s.playbook.rules[0].text).toMatch(/“sick” reads as positive/)
+    expect(sentimentOf(s, mentionOf(s, 'm-slang-4')!)).toBe('positive')
+    // Pausing the rule in the Playbook really stops it.
+    const paused = { ...s, playbook: { ...s.playbook, rules: s.playbook.rules.map((r, i) => (i === 0 ? { ...r, paused: true } : r)) } }
+    expect(sentimentOf(paused, mentionOf(s, 'm-slang-4')!)).toBe('negative')
+  })
+
+  it('Act adds it herself, and Undo takes the rule out', async () => {
+    const { mentionOf } = await import('./model')
+    const before = s0().playbook.rules.length
+    let s = correct(lv(s0(), 'act'), three)
+    expect(s.playbook.rules.length).toBe(before + 1)
+    expect(sentimentOf(s, mentionOf(s, 'm-slang-4')!)).toBe('positive')
+    s = reducer(s, { type: 'core/undo', id: s.log.find(l => l.learned === 'sick')!.id })
+    expect(s.playbook.rules.length).toBe(before)
+    expect(sentimentOf(s, mentionOf(s, 'm-slang-4')!)).toBe('negative')
+  })
+
+  it('“Not now” stops the proposal; Chat adds the same rule', () => {
+    let s = correct(lv(s0(), 'draft'), three)
+    s = reducer(s, { type: 'listening/learnSkip', word: 'sick' })
+    expect(s.handoffs.some(h => h.ref === 'learn:sick')).toBe(false)
+    const def = intentDef('sentimentWord')!
+    const i = def.parse('read “sick” as positive', {} as never)!
+    const ans = def.chat(i, { s: s0() } as never)
+    const after = ans.effects.reduce((x, f) => f(x), s0())
+    expect(after.listening.learned?.[0].word).toBe('sick')
   })
 })
