@@ -26,6 +26,8 @@ export type Report = {
   draft?: boolean
   /** Asked for by Sam: Iris can rewrite each section. */
   recipe?: Recipe
+  /** Sam named it: Iris keeps the title when she rewrites it. */
+  named?: boolean
 }
 
 const c = (n: string, source: string) => ({ n, source })
