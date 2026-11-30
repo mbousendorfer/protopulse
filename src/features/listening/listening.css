@@ -187,3 +187,4 @@
   .ls-feature h2 { font-size: var(--t-lg); }
   .ls-feature-head { flex-wrap: wrap; }
 }
+.sl-trends { margin: 0 0 var(--s3); flex-wrap: wrap; }

@@ -322,7 +322,9 @@ function Mentions() {
   const search = s.listening.searches.find(x => x.id === params.get('search'))
   const TAGS = s.listening.tagDefs.map(t => t.name)
   const mood = (m: Mention) => sentimentOf(s, m)
-  const feed = search ? allMentions(s).filter(m => inSearch(search, m)) : allMentions(s)
+  const trends = search ? conversationTrends(s, search) : []
+  const topic = trends.find(t => t.id === params.get('topic'))
+  const feed = search ? allMentions(s).filter(m => inSearch(search, m) && (!topic || topic.ids.includes(m.id))) : allMentions(s)
   const visible = feed.filter(m => s.listening.mentions[m.id] !== 'hidden')
   const narrowed = (ms: Mention[]) => ms.filter(m => (product === 'all' || m.product === product) && (tag === 'all' || (s.listening.tags[m.id] ?? []).includes(tag)))
   const of = (k: MShow) => narrowed(k === 'hidden' ? feed.filter(m => s.listening.mentions[m.id] === 'hidden') : k === 'all' ? visible : k === 'risk' ? visible.filter(m => m.risk) : visible.filter(m => mood(m) === k))
@@ -354,8 +356,8 @@ function Mentions() {
         <Filters label="Show" value={show} onChange={v => { setShow(v); setPage(PAGE) }} items={shownFilters.map(k => ({ value: k, label: MSHOW_LABEL[k], count: counts[k] }))} />
         <div className="sl-menus">
           <Menu align="end" trigger={<Btn size="sm" variant="ghost">{search?.name ?? 'All searches'}<ChevronDown size={12} /></Btn>} items={[
-            { label: 'All searches', onSelect: () => setParam('search') },
-            ...s.listening.searches.filter(x => !x.paused).map(x => ({ label: x.name, hint: search?.id === x.id ? <Check size={14} aria-label="Current" /> : undefined, onSelect: () => setParam('search', x.id) })),
+            { label: 'All searches', onSelect: () => setAll({ search: undefined, topic: undefined }) },
+            ...s.listening.searches.filter(x => !x.paused).map(x => ({ label: x.name, hint: search?.id === x.id ? <Check size={14} aria-label="Current" /> : undefined, onSelect: () => setAll({ search: x.id, topic: undefined }) })),
             'sep', { label: 'Manage searches…', onSelect: () => setParam('searches', 'manage') },
           ]} />
           <Menu align="end" trigger={<Btn size="sm" variant="ghost">{narrowLabel}<ChevronDown size={12} /></Btn>} items={[
@@ -371,6 +373,13 @@ function Mentions() {
           {search.keywords}{search.exclude && <> · excluding {search.exclude}</>} · <span className="num">{sv.volume.toLocaleString('en-GB')}</span> mentions in 7 days{sv.collecting ? `, collecting ${Math.round(sv.progress * 100)}%` : ''} · {share(sc.negative, sc.total)} negative{' '}
           <InfoPop label="Echo’s read">{searchRead(s, search)}</InfoPop>
         </p>
+      )}
+      {trends.length > 0 && (
+        <div className="row tight sl-trends" role="group" aria-label="Conversation trends">
+          <span className="t-sm">Talked about</span>
+          {trends.map(t => <Btn key={t.id} size="xs" variant={topic?.id === t.id ? 'primary' : undefined} aria-pressed={topic?.id === t.id} onClick={() => setParam('topic', topic?.id === t.id ? undefined : t.id)}>{t.name}<span className="num">{t.ids.length}</span></Btn>)}
+          {topic && <span className="t-sm">Showing the {topic.ids.length} mentions about {topic.name.toLowerCase()} · <button type="button" className="link-btn" onClick={() => setParam('topic')}>Clear</button></span>}
+        </div>
       )}
       <LearnAsk />
       {!list.length ? <Empty title={sv?.collecting ? 'Echo is still collecting' : hidden ? 'Nothing hidden' : 'No mentions match'} body={sv?.collecting ? 'Mentions show up here as Echo reads the last 7 days.' : undefined}
