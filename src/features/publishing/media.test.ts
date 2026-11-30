@@ -5,8 +5,7 @@ import { now } from '../../app/core'
 import { MEDIA } from '../../data/publishing'
 import atlas from './agent'
 import { reducePublishing } from './slice'
-import { expiring, search, tagsFor } from './media'
-import { libraryOf } from './visuals'
+import { expiring, libraryOf, search, tagsFor } from '../library/model'
 
 test('Atlas tags an upload from its name and the post it illustrates', () => {
   const p = initialState().publishing.posts.find(x => x.id === 'p-repair')!
