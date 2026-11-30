@@ -168,7 +168,8 @@ export const LESSONS: Lesson[] = [
   { id: 'ls8', text: 'CEO voice works on LinkedIn', evidence: 'Norrø’s pricing post by their CEO: 5.5% engagement.', idea: 'A plain post from your founder on why repairs are free.' },
 ]
 
-export type Sentiment = 'positive' | 'neutral' | 'negative'
+/** Undefined: Echo couldn't tell (a photo, a joke, another language). */
+export type Sentiment = 'positive' | 'neutral' | 'negative' | 'undefined'
 /** `search`: the search that caught it (Searches tab), when Echo knows. */
 export type Mention = { id: string; author: string; network: string; text: string; sentiment: Sentiment; reach: number; at: number; product?: string; risk?: boolean; search?: string }
 
@@ -221,7 +222,16 @@ const NAMES = ['@lea.m', '@paul_outdoor', '@emma.trail', '@yanis.hike', '@chloe.
 /** The search that caught a seeded mention, by its number. */
 const SEARCH_OF: Record<number, string> = { 1: 's2', 2: 's5', 4: 's9', 5: 's2', 7: 's3', 9: 's11', 10: 's2', 11: 's4', 12: 's4', 16: 's3', 18: 's12', 19: 's10', 20: 's9', 21: 's4', 25: 's3' }
 
+/** Slang Echo misreads as negative: correct three of them and she learns the word (see learnCandidate). */
+const SLANG: [string, string, string, string?][] = [
+  ['@lou.climbs', 'TikTok', 'The new Ridge colours are sick. Ordering the moss one.', 'Ridge 28L'],
+  ['@kai.trails', 'Instagram', 'Sick views from the Aiguille du Midi, and the Storm Jacket kept me dry.', 'Storm Jacket'],
+  ['@remi.boulder', 'X', 'Fernway’s Trail Week video is honestly sick.'],
+  ['@noe.outdoor', 'TikTok', 'That hose test is sick, my old jacket would have drowned.', 'Storm Jacket'],
+]
+
 export const MENTIONS: Mention[] = [
+  ...SLANG.map(([author, network, text, product], i) => ({ id: `m-slang-${i + 1}`, author, network, text, sentiment: 'negative' as const, product, reach: 600 + i * 450, at: T(8, 0) - (i * 61 + 25) * MIN })),
   ...M.map(([author, network, text, sentiment, reach, product, risk], i) => ({ id: `m${i + 1}`, author, network, text, sentiment, reach, product, risk, search: SEARCH_OF[i + 1], at: T(8, 0) - (i * 47 + 12) * MIN })),
   ...NAMES.map((author, i) => {
     const [text, sentiment, product] = FILLER[i % FILLER.length]

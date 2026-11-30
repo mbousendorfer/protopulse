@@ -7,3 +7,4 @@
 - 30/11 · B4 Suppressions · `logAndNotify` (Undo 10 min dans le dock) · Undo 30 min · même délai que les autres gestes de Sam
 - 30/11 · Pitch n°1 (#13 configurer une section, #16 rename/duplicate/delete, #11 Team, #1 périodes calendaires) · Go ×4 · — · réponse de l'humain
 - 30/11 · #13 Configurer une section · par phrase (« Instagram only, 30 days », « top posts on TikTok only »), portée stockée dans la recette (`scopes`) · menu de réglage par section · la phrase suffit et reste dans les modèles ; « on/for/only » requis pour qu'un réseau soit une portée
+- 30/11 · #16 Rename / duplicate / delete · menu ⋯ sur le titre + phrases (« same report for LinkedIn », « rename it to … », « delete this report ») ; un rapport renommé garde son nom quand Iris le réécrit · supprimer les rapports seedés · seuls les rapports demandés par Sam (recette) se gèrent, les rapports routiniers restent l'historique

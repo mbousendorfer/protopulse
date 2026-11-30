@@ -8,7 +8,7 @@ import type { Network } from '../../app/types'
 import { useNow, useStore } from '../../app/store'
 import { ago, DAY, hhmm, left } from '../../app/time'
 import { NETWORK_LABEL } from '../../data/agents'
-import { CONTACTS, ROSTER, TEAMMATES, withTeam, type Assignee, type ConvStatus, type ConvType, type Conversation, type Sentiment } from '../../data/inbox'
+import { CONTACTS, hiddenOf, isSpam, ROSTER, TEAMMATES, withTeam, type HiddenBy, type Assignee, type ConvStatus, type ConvType, type Conversation, type Sentiment } from '../../data/inbox'
 import { Btn, Empty, Filters as StateFilters, FlagText, Mark, Menu, Net, PageHead, Pill, Pop, Switch, Tabs, type MenuItem } from '../../ui'
 import { CountBadge, InlineConfirm } from '../../ui/Feedback'
 import { SocialAvatar } from '../../ui/SocialAvatar'
@@ -18,7 +18,7 @@ import { RulesSheet } from './RulesSheet'
 import { NeedsStack } from './Stack'
 import { translate } from './translate'
 import { ACCOUNTS, accountById, accountLabel } from '../publishing/accounts'
-import { DATES, describe, fromSearch, isEmpty, matchFilters, postKey, toSearch, type Filters } from './filters'
+import { DATES, describe, fromSearch, HIDDEN_BY, isEmpty, matchFilters, postKey, toSearch, type Filters } from './filters'
 import { SavedSheet } from './SavedSheet'
 import { LabelsSheet } from './LabelsSheet'
 import { fill, toTemplate } from './saved'
@@ -82,6 +82,8 @@ function statusOf(c: Conversation) {
   if (c.status === 'takeover' && c.assignee && c.assignee !== 'sam') return { ...STATUS.takeover, label: `${ROSTER[c.assignee].short} is replying` }
   if (c.status === 'auto' && c.choice?.did === 'like') return { ...STATUS.auto, label: 'Liked, no reply' }
   if (c.status === 'auto' && c.queued) return { ...STATUS.auto, label: `Replies at ${hhmm(c.queued.at)}` }
+  const hid = hiddenOf(c)
+  if (hid) { const who = hid === 'rule' ? 'a rule' : HIDDEN_BY[hid]; return { ...STATUS.hidden, label: c.removed ? `Deleted by ${who}` : isSpam(c) ? `Spam · ${cap(who)}` : `Hidden by ${who}` } }
   return STATUS[c.status]
 }
 
@@ -110,10 +112,13 @@ export default function InboxPage() {
   const [account, setAccount] = useState<string>()
   const [who, setWho] = useState<Filters['who']>()
   const [review, setReview] = useState<Filters['review']>()
-  const f: Filters = { network: network === 'all' ? undefined : network, type: type === 'all' ? undefined : type, sentiment: sentiment === 'all' ? undefined : sentiment, intent, date, who, review, label: label ?? undefined, q, post, account }
+  const [hiddenBy, setHiddenBy] = useState<HiddenBy>()
+  const [spam, setSpam] = useState(false)
+  const [removed, setRemoved] = useState(false)
+  const f: Filters = { network: network === 'all' ? undefined : network, type: type === 'all' ? undefined : type, sentiment: sentiment === 'all' ? undefined : sentiment, intent, date, who, review, label: label ?? undefined, q, post, account, hiddenBy, spam, removed }
   const apply = (x: Filters, to: View = 'all') => {
     setNetwork(x.network ?? 'all'); setType(x.type ?? 'all'); setSentiment(x.sentiment ?? 'all'); setIntent(!!x.intent)
-    setDate(x.date); setWho(x.who); setReview(x.review); setPost(x.post); setAccount(x.account); setLabel(x.label ?? null); setQ(x.q ?? ''); setView(to)
+    setDate(x.date); setWho(x.who); setReview(x.review); setPost(x.post); setAccount(x.account); setLabel(x.label ?? null); setQ(x.q ?? ''); setHiddenBy(x.hiddenBy); setSpam(!!x.spam); setRemoved(!!x.removed); setView(to)
   }
   // ⌘K opens the Inbox with filters in the URL ("negative Instagram DMs this week").
   const asking = params2.toString()
@@ -129,7 +134,7 @@ export default function InboxPage() {
     .sort((a, b) => sort === 'waiting' ? Number(waitingOn(b)) - Number(waitingOn(a)) || (waitingOn(a) ? waitSince(a) - waitSince(b) : b.at - a.at) : sort === 'oldest' ? a.at - b.at : sort === 'urgent' ? URGENCY[a.status] - URGENCY[b.status] || b.at - a.at : sort === 'intent' ? (b.intent ?? 0) - (a.intent ?? 0) || b.at - a.at : b.at - a.at)
     // Needs you: what only Sam can decide first, then the passages to check, then what is ready to send.
     .sort((a, b) => view === 'needs' ? NEED_RANK[needOf(a)] - NEED_RANK[needOf(b)] : 0),
-  [all, v, now, label, network, type, sentiment, intent, q, sort, date, who, review, post, account]) // eslint-disable-line react-hooks/exhaustive-deps
+  [all, v, now, label, network, type, sentiment, intent, q, sort, date, who, review, post, account, hiddenBy, spam, removed]) // eslint-disable-line react-hooks/exhaustive-deps
   const ids = useMemo(() => list.map(c => c.id), [list])
   const sel = useSelection(ids, `${view}|${toSearch(f)}`)
   const current = all.find(c => c.id === id)
@@ -182,6 +187,10 @@ export default function InboxPage() {
       items={[{ label: 'Anyone', onSelect: () => setWho(undefined) }, { label: 'Not assigned', onSelect: () => setWho('none') }, 'sep', ...(Object.keys(ROSTER) as Assignee[]).map(k => ({ label: ROSTER[k].name, onSelect: () => setWho(k) }))]} />
     <Menu align="start" trigger={<button className="select-btn">{review === 'todo' ? 'To review' : review === 'done' ? 'Reviewed' : 'Any review status'}<ChevronDown size={14} /></button>}
       items={[{ label: 'Any review status', onSelect: () => setReview(undefined) }, { label: 'To review', onSelect: () => setReview('todo') }, { label: 'Reviewed', onSelect: () => setReview('done') }]} />
+    <Menu align="start" trigger={<button className="select-btn">{hiddenBy ? `Hidden by ${HIDDEN_BY[hiddenBy]}` : 'Hidden by anyone'}<ChevronDown size={14} /></button>}
+      items={[{ label: 'Hidden by anyone', onSelect: () => setHiddenBy(undefined) }, 'sep', ...(Object.keys(HIDDEN_BY) as HiddenBy[]).map(k => ({ label: cap(HIDDEN_BY[k]), hint: <span className="num">{all.filter(c => hiddenOf(c) === k).length}</span>, onSelect: () => setHiddenBy(k) }))]} />
+    <Switch checked={spam} onChange={setSpam} label="Marked as spam" />
+    <Switch checked={removed} onChange={setRemoved} label="Deleted from the network" />
   </>
   const chips = ([
     network !== 'all' && [NETWORK_LABEL[network], () => setNetwork('all')],
@@ -192,6 +201,9 @@ export default function InboxPage() {
     who && [who === 'none' ? 'Not assigned' : `Assigned to ${ROSTER[who].short}`, () => setWho(undefined)],
     review && [review === 'todo' ? 'To review' : 'Reviewed', () => setReview(undefined)],
     intent && ['Buying intent', () => setIntent(false)],
+    hiddenBy && [`Hidden by ${HIDDEN_BY[hiddenBy]}`, () => setHiddenBy(undefined)],
+    spam && ['Marked as spam', () => setSpam(false)],
+    removed && ['Deleted', () => setRemoved(false)],
   ] as const).filter((x): x is [string, () => void] => !!x)
   const [naming, setNaming] = useState<string | null>(null)
   const [savedId, setSavedId] = useState<string | null>(null)
