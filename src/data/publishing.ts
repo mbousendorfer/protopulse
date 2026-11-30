@@ -40,7 +40,7 @@ export type Post = {
   /** Published as the first comment, on networks that allow it. */
   firstComment?: string
   /** Results once published. The one source for every module's numbers (Explore, ROI, reports, Listening, Ideas). */
-  stats?: { reach: number; er: number; clicks?: number }
+  stats?: { reach: number; er: number; clicks?: number; saves?: number }
   handoff?: string
   note?: string
   group?: string
@@ -62,6 +62,8 @@ export type Post = {
   category?: string
   /** Atlas scheduled it alone (Act): it waits in the 10-minute send window. `cleared`: Sam let it go. */
   alone?: { why: string; cleared?: boolean }
+  /** One of the two versions of a test (see publishing/tests.ts). */
+  test?: { id: string; side: 'a' | 'b' }
 }
 
 export type PlanTag = 'New' | 'Recycled' | 'Trend' | 'Campaign'

@@ -63,7 +63,7 @@ Revérifié dans `main` le 30/11/2026. Valeur pour le test : 3 = un SMM Agorapul
 | C7 | Calendrier | **Grid view** (Instagram) | Missing | Atlas propose un ordre du feed (Suggest) | 2 | M | to pitch |
 | C8 | Calendrier | **Publishing timezones** | Dropped-avant (B11 later) | Changé de nature : « 18:30 Paris · 17:30 London » | 1 | M | to pitch |
 | SC1 | Partage | **Shared calendar** + approbation et commentaires externes | Missing | Atlas prépare la vue de lecture pour Claire ou un partenaire (Draft). Frontière §14 : pas d'agence | 2 | L | to pitch |
-| A1 | Archie | **Run a content test** (Go wave 2, jamais construit) | Missing | Deux ouvertures, Iris lit, Atlas conclut et propose une règle | 2 | L | to pitch (re-confirmer) |
+| A1 | Archie | **Run a content test** (Go wave 2, jamais construit) | Missing | Deux ouvertures, Iris lit, Atlas conclut et propose une règle | 2 | L | done |
 | AR1 | Archie | **Use top performing posts** | Partial : Recycle it par post | Atlas classe par métrique et propose 3 reprises | 3 | S | done |
 | AR2 | Archie | **Drafts panel** All / **Needs fixes**, Save as drafts groupé | Partial | Atlas corrige le sûr, isole le reste | 2 | S | to pitch |
 | AR3 | Archie | **Topic feed** groupé par âge, filtres état / source | Partial | Sujets d'Echo (`topicsOf`) dans Ideas | 2 | S | done |
