@@ -32,3 +32,21 @@
 .kit-funnel > li { display: flex; flex-direction: column; gap: 6px; }
 .kit-bar { display: block; height: 8px; border-radius: 4px; background: var(--lift-2); overflow: hidden; }
 .kit-bar i { display: block; height: 100%; background: var(--a-sage); }
+/* Advocate sheet: email field fills its row; results read as one scorecard (participation first, then reach). */
+.adv-email { flex: 1; max-width: 320px; }
+.adv-email .input { flex: 1; min-width: 0; }
+.adv-chip button { display: inline-grid; place-items: center; }
+.adv-score { display: flex; flex-direction: column; gap: var(--s4); padding: var(--s5); border: 1px solid var(--line); border-radius: var(--r-card); }
+.adv-score-head { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--s4); }
+.adv-score-main, .adv-score-rank { display: flex; flex-direction: column; gap: 2px; color: var(--ink-2); }
+.adv-score-main b { font-size: var(--t-3xl); font-weight: 600; line-height: 1.1; color: var(--ink); }
+.adv-score-rank { align-items: flex-end; text-align: right; }
+.adv-score-rank b { font-size: var(--t-xl); font-weight: 600; color: var(--ink); }
+.adv-score .kit-bar { height: 6px; }
+.adv-score .obj-metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; padding-top: var(--s4); border-top: 1px solid var(--line); }
+.adv-score .obj-metrics > div + div { padding-left: var(--s4); border-left: 1px solid var(--line); }
+@media (max-width: 600px) {
+  .adv-score { padding: var(--s4); }
+  .adv-score .obj-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: var(--s4); }
+  .adv-score .obj-metrics > div:nth-child(odd) { padding-left: 0; border-left: 0; }
+}

@@ -1,7 +1,7 @@
 // Strategy › Advocates: the people who share Fernway's posts (Agorapulse's Advocacy › Advocates), kept by Sage.
 import { useMemo, useState } from 'react'
 import { Route, Routes, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
-import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react'
+import { ArrowDown, ArrowUp, ChevronDown, Plus, Trash2, X } from 'lucide-react'
 import { useNow, useStore } from '../../app/store'
 import { ago } from '../../app/time'
 import { LOCALE_LABEL, TEAM_LABEL, leaderboard, participation, type Advocate, type AdvocateType, type DList, type Locale } from '../../data/advocacy'
@@ -175,31 +175,45 @@ function AdvocateSheet({ id, onClose, nav }: { id: string; onClose: () => void; 
   if (!a) return null
   const mineLists = s.strategy.lists.filter(l => l.members.includes(a.id))
   const others = s.strategy.lists.filter(l => !l.members.includes(a.id))
+  const board = leaderboard(s.strategy.advocates)
+  const rank = board.findIndex(x => x.id === a.id) + 1
+  const addTo = others.length > 0 && <Menu align="start" trigger={<Btn size="sm" variant="ghost"><Plus size={14} />{mineLists.length ? 'Add' : 'Add to a list'}</Btn>} items={others.map(l => ({ label: l.name, onSelect: () => d({ type: 'strategy/adv/addTo', ids: [a.id], list: l.id }) }))} />
   return (
     <Sheet open onOpenChange={o => !o && onClose()} title={a.name} nav={nav} head={<SocialAvatar name={a.name} size={40} />}
       meta={[a.type === 'internal' ? 'Internal' : 'External', TEAM_LABEL[a.team]]} status={a.invite === 'pending' ? <Pill tone="caution">Pending invitation</Pill> : undefined}>
-      <Props rows={[
-        { label: 'Email', value: <form className="row tight" onSubmit={e => { e.preventDefault(); if (email.trim() && email !== a.email) d({ type: 'strategy/adv/edit', ids: [a.id], email }) }}>
-          <input className="input" type="email" aria-label="Email" value={email} onChange={e => setEmail(e.target.value)} />{email !== a.email && <Btn size="sm" type="submit">Save</Btn>}</form> },
-        { label: 'Type', value: <span className="row tight">{a.type === 'internal' ? 'Internal' : 'External'}<Btn size="sm" variant="ghost" onClick={() => d({ type: 'strategy/adv/edit', ids: [a.id], kind: a.type === 'internal' ? 'external' : 'internal' })}>Move to {a.type === 'internal' ? 'external' : 'internal'}</Btn></span> },
-        { label: 'Language', value: <Menu align="start" trigger={<Btn size="sm" variant="ghost">{LOCALE_LABEL[a.locale]} ▾</Btn>} items={LOCALES.map(l => ({ label: LOCALE_LABEL[l], onSelect: () => d({ type: 'strategy/adv/edit', ids: [a.id], locale: l }) }))} /> },
-        { label: 'Lists', value: mineLists.length ? <span className="adv-chips">{mineLists.map(l => <span key={l.id} className="adv-chip">{l.name}<button type="button" aria-label={`Remove from ${l.name}`} onClick={() => d({ type: 'strategy/adv/removeFrom', ids: [a.id], list: l.id })}>×</button></span>)}</span> : undefined,
-          empty: others.length ? <Menu align="start" trigger={<Btn size="sm" variant="ghost"><Plus size={14} />Add</Btn>} items={others.map(l => ({ label: l.name, onSelect: () => d({ type: 'strategy/adv/addTo', ids: [a.id], list: l.id }) }))} /> : undefined },
-        mineLists.length > 0 && others.length > 0 && { label: '', value: <Menu align="start" trigger={<Btn size="sm" variant="ghost"><Plus size={14} />Add to a list</Btn>} items={others.map(l => ({ label: l.name, onSelect: () => d({ type: 'strategy/adv/addTo', ids: [a.id], list: l.id }) }))} /> },
-        { label: 'Origin', value: a.origin },
-        { label: 'Invited', value: date(a.invitedAt) },
-        { label: 'Last contacted', value: a.lastContacted ? ago(a.lastContacted, now) : 'Never' },
-      ]} />
-      <Section title="Results">
-        <Metrics items={[
-          { label: 'Campaigns received', value: a.stats.received },
-          { label: 'Participation', value: a.stats.received ? `${participation(a)}%` : '–', note: `${a.stats.shared} shared` },
-          { label: 'Shares', value: fmt(a.stats.shares) },
-          { label: 'Visits', value: fmt(a.stats.visits) },
-          { label: 'Likes', value: fmt(a.stats.likes) },
-          { label: 'Comments', value: fmt(a.stats.comments) },
+      <div className="obj-panel">
+        <Props rows={[
+          { label: 'Email', value: <form className="row tight adv-email" onSubmit={e => { e.preventDefault(); if (email.trim() && email !== a.email) d({ type: 'strategy/adv/edit', ids: [a.id], email }) }}>
+            <input className="input" type="email" aria-label="Email" value={email} onChange={e => setEmail(e.target.value)} />{email !== a.email && <Btn size="sm" type="submit">Save</Btn>}</form> },
+          { label: 'Type', value: <>{a.type === 'internal' ? 'Internal' : 'External'}<Btn size="sm" variant="ghost" onClick={() => d({ type: 'strategy/adv/edit', ids: [a.id], kind: a.type === 'internal' ? 'external' : 'internal' })}>Move to {a.type === 'internal' ? 'external' : 'internal'}</Btn></> },
+          { label: 'Language', value: <Menu align="start" trigger={<Btn size="sm" variant="ghost">{LOCALE_LABEL[a.locale]}<ChevronDown size={12} /></Btn>} items={LOCALES.map(l => ({ label: LOCALE_LABEL[l], onSelect: () => d({ type: 'strategy/adv/edit', ids: [a.id], locale: l }) }))} /> },
+          { label: 'Lists', value: mineLists.length ? <span className="adv-chips">{mineLists.map(l => <span key={l.id} className="adv-chip">{l.name}<button type="button" aria-label={`Remove from ${l.name}`} onClick={() => d({ type: 'strategy/adv/removeFrom', ids: [a.id], list: l.id })}><X size={12} /></button></span>)}{addTo}</span> : undefined, empty: addTo },
+          { label: 'Origin', value: a.origin },
+          { label: 'Invited', value: date(a.invitedAt) },
+          { label: 'Last contacted', value: a.lastContacted ? ago(a.lastContacted, now) : 'Never' },
         ]} />
-      </Section>
+        <Section title="Results">
+          {a.stats.received ? (
+            <div className="adv-score">
+              <div className="adv-score-head">
+                <div className="adv-score-main">
+                  <span className="t-sm">Participation</span>
+                  <b className="num">{participation(a)}%</b>
+                  <span className="t-sm">Shared {a.stats.shared} of {a.stats.received} campaign{a.stats.received > 1 ? 's' : ''} received</span>
+                </div>
+                {rank > 0 && <span className="adv-score-rank"><span className="t-sm">Leaderboard</span><b className="num">#{rank}</b><span className="t-sm">of {board.length}</span></span>}
+              </div>
+              <span className="kit-bar" role="img" aria-label={`Participation: ${participation(a)}%`}><i style={{ width: `${participation(a)}%` }} /></span>
+              <Metrics items={[
+                { label: 'Shares', value: fmt(a.stats.shares) },
+                { label: 'Visits', value: fmt(a.stats.visits) },
+                { label: 'Likes', value: fmt(a.stats.likes) },
+                { label: 'Comments', value: fmt(a.stats.comments) },
+              ]} />
+            </div>
+          ) : <p className="muted t-sm">{a.invite === 'pending' ? 'Results start once they accept the invitation and receive a campaign.' : 'No campaign sent to them yet. Their shares, visits and likes will show here.'}</p>}
+        </Section>
+      </div>
     </Sheet>
   )
 }
