@@ -4,7 +4,7 @@ import NeedsYou, { IMPACT_TONE } from './Needs'
 import { CompetitorCards, MoodBar } from './Overview'
 import { LineChart } from '../../ui/charts'
 import { Link, Navigate, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { ArrowLeft, ArrowRight, Check, ChevronDown, MoreHorizontal, Download, Eye, EyeOff, Frown, Meh, MessageSquareReply, Smile, Pause, Pencil, Play, Plus, Send, Settings2, Star, Tag, Trash2, TriangleAlert } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Check, ChevronDown, MoreHorizontal, Download, Eye, EyeOff, Frown, HelpCircle, Meh, MessageSquareReply, Smile, Pause, Pencil, Play, Plus, Send, Settings2, Star, Tag, Trash2, TriangleAlert } from 'lucide-react'
 import { useNow, useStore } from '../../app/store'
 import type { Network } from '../../app/types'
 import { ago, dayLabel } from '../../app/time'
@@ -12,7 +12,7 @@ import { NETWORK_LABEL } from '../../data/agents'
 import { FERNWAY_ROW, LESSONS, TOP_POSTS, type Mention, type Search, type Sentiment } from '../../data/listening'
 import { canReply, MENTION_NET, type MentionOp } from './slice'
 import { RULE_LABEL, ruleText, type TagDef, type TagRule } from './tags'
-import { eventState, listeningNeedsCount, seenOf, unseenNeeds, benchNetworks, networkRead, networkRows, ourTop, theirTop, inSearch, searchLive, searchMentions, searchRead, moodCount, share, BACKFILL_MS, competitorName, competitorOf, competitorReady, competitorsOf, eventsOf, shareOfVoice, activeSearches, allMentions, searchCap, searchVolume, sentimentOf, sovTrend, competitorMood } from './model'
+import { learnCandidate, learnedFor, relearned, eventState, listeningNeedsCount, seenOf, unseenNeeds, benchNetworks, networkRead, networkRows, ourTop, theirTop, inSearch, searchLive, searchMentions, searchRead, moodCount, share, BACKFILL_MS, competitorName, competitorOf, competitorReady, competitorsOf, eventsOf, shareOfVoice, activeSearches, allMentions, searchCap, searchVolume, sentimentOf, sovTrend, competitorMood } from './model'
 import { BulkBar, SelectAll, SelectBox, useSelection } from '../../ui/Selection'
 import { downloadFile, toCSV } from '../insights/alerts'
 import { Btn, Empty, Filters, Mark, Menu, Modal, Net, PageHead, Pill, Seg, Sheet, Tabs } from '../../ui'
@@ -297,10 +297,11 @@ function Profile() {
 
 /* ---------- Mentions ---------- */
 const PAGE = 20
-const SENT_LABEL: Record<Sentiment, string> = { positive: 'Positive', neutral: 'Neutral', negative: 'Negative' }
-const MOOD_ICON = { positive: Smile, neutral: Meh, negative: Frown } as const
+const SENT_LABEL: Record<Sentiment, string> = { positive: 'Positive', neutral: 'Neutral', negative: 'Negative', undefined: 'Undefined' }
+const MOODS: Sentiment[] = ['positive', 'neutral', 'negative', 'undefined']
+const MOOD_ICON = { positive: Smile, neutral: Meh, negative: Frown, undefined: HelpCircle } as const
 type MShow = 'all' | Sentiment | 'risk' | 'hidden'
-const MSHOW_LABEL: Record<MShow, string> = { all: 'All', negative: 'Negative', neutral: 'Neutral', positive: 'Positive', risk: 'At risk', hidden: 'Hidden' }
+const MSHOW_LABEL: Record<MShow, string> = { all: 'All', negative: 'Negative', neutral: 'Neutral', positive: 'Positive', undefined: 'Undefined', risk: 'At risk', hidden: 'Hidden' }
 
 /** The mention feed as a standard list (matrix §14): sentiment and state are filters, the search and product or tag
  *  are menus, searches are managed from the search menu. */
@@ -371,6 +372,7 @@ function Mentions() {
           <InfoPop label="Echo’s read">{searchRead(s, search)}</InfoPop>
         </p>
       )}
+      <LearnAsk />
       {!list.length ? <Empty title={sv?.collecting ? 'Echo is still collecting' : hidden ? 'Nothing hidden' : 'No mentions match'} body={sv?.collecting ? 'Mentions show up here as Echo reads the last 7 days.' : undefined}
         action={product !== 'all' || tag !== 'all' || show !== 'all' ? <Btn onClick={() => { setAll({ sentiment: undefined, product: undefined }); setTag('all') }}>Clear filters</Btn> : undefined} /> : (
         <section className="card sl-list" aria-label="Mentions">
@@ -379,7 +381,7 @@ function Mentions() {
             hidden ? { label: 'Unhide', icon: <Eye size={14} />, onRun: () => run('unhide') } : { label: 'Hide', icon: <EyeOff size={14} />, onRun: () => run('hide') },
             { label: 'Hand to Atlas', icon: <Send size={14} />, onRun: () => run('atlas') },
             { label: 'Tag', icon: <Tag size={14} />, items: TAGS.map(t => ({ label: t, onSelect: () => run('tag', { tag: t }) })) },
-            { label: 'Sentiment', items: (['positive', 'neutral', 'negative'] as Sentiment[]).map(x => ({ label: `Mark ${SENT_LABEL[x].toLowerCase()}`, onSelect: () => run('sentiment', { sentiment: x }) })) },
+            { label: 'Sentiment', items: MOODS.map(x => ({ label: `Mark ${SENT_LABEL[x].toLowerCase()}`, onSelect: () => run('sentiment', { sentiment: x }) })) },
           ]} />
           <div className="sl-head">
             <SelectAll sel={sel} label="Select every mention shown" />
@@ -404,7 +406,7 @@ function Mentions() {
                     <p className="ls-item-head">
                       <button type="button" className={`link-title ${seenOf(s, m) ? '' : 'new'}`} onClick={openIt}>{m.author}</button>
                       <span className="ls-item-where">{m.network} · {ago(m.at, now)}</span>
-                      <span className={`ls-mood ${md}`}><MoodIcon size={12} aria-hidden />{SENT_LABEL[md]}{s.listening.sentiment[m.id] ? ' · corrected' : ''}</span>
+                      <span className={`ls-mood ${md}`}><MoodIcon size={12} aria-hidden />{SENT_LABEL[md]}{s.listening.sentiment[m.id] ? ' · corrected' : learnedFor(s, m) ? ' · learned' : ''}</span>
                       {m.risk && <Pill tone="alert"><TriangleAlert size={12} />At risk</Pill>}
                     </p>
                     <p className="ls-item-text">{m.text}</p>
@@ -472,8 +474,8 @@ function Mentions() {
                   { label: 'Reach', value: <span className="num">{open.reach.toLocaleString('en-GB')} people</span> },
                   { label: 'Sentiment', value: <>
                     <Seg size="sm" name={`mood-${open.id}`} label="Sentiment" value={mood(open)} onChange={x => d({ type: 'listening/mentions', ids: [open.id], op: 'sentiment', sentiment: x })}
-                      options={(['positive', 'neutral', 'negative'] as Sentiment[]).map(x => ({ value: x, label: SENT_LABEL[x] }))} />
-                    {s.listening.sentiment[open.id] && <span className="muted t-sm">You corrected Echo</span>}
+                      options={MOODS.map(x => ({ value: x, label: SENT_LABEL[x] }))} />
+                    {s.listening.sentiment[open.id] ? <span className="muted t-sm">You corrected Echo</span> : learnedFor(s, open) && <span className="muted t-sm">Echo read “{learnedFor(s, open)!.word}” with your Playbook rule</span>}
                   </> },
                   { label: 'Product', value: open.product },
                   { label: 'Tags', value: tags.length ? <>{tags.map(t => <span key={t} className="chip ls-tag">{t}</span>)}{addTag}</> : undefined, empty: addTag },
@@ -483,6 +485,24 @@ function Mentions() {
           </Sheet>
         )
       })()}
+    </div>
+  )
+}
+
+/** The word you keep correcting: Echo offers to make it a Playbook rule (on Act she already did, see the journal). */
+function LearnAsk() {
+  const { s, d } = useStore()
+  const c = learnCandidate(s)
+  if (!c) return null
+  const n = relearned(s, c.word, c.sentiment).length
+  return (
+    <div className="mb-3">
+      <Ask agents={['echo']} title={`Read “${c.word}” as ${c.sentiment} from now on?`} actions={<>
+        <Btn variant="primary" onClick={() => d({ type: 'listening/learn', word: c.word, sentiment: c.sentiment })}>Add to Playbook</Btn>
+        <Btn variant="ghost" onClick={() => d({ type: 'listening/learnSkip', word: c.word })}>Not now</Btn>
+      </>}>
+        <p>You corrected {c.ids.length} mentions with “{c.word}” to {c.sentiment}. A Playbook rule makes Echo read it that way{n ? `, starting with ${n} more mention${n > 1 ? 's' : ''}` : ''}.</p>
+      </Ask>
     </div>
   )
 }
