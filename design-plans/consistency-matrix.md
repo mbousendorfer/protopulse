@@ -255,12 +255,12 @@ on the row, never a group, banner, note or component of its own.
 - Group headers by gesture are allowed when a queue mixes gestures: a short header names the gesture and its count
   (« Your call 2 », « To check 3 », « Ready to send 6 »), with the group's one primary action on the right (« Send
   all 6 »). No hint sentence under or beside it. A queue with one gesture has no header.
-- **Exception: Inbox › Needs you is a pile** (Matt, 30/11: « une card affichée à la fois, pour être bien focus », like a
-  dating app). One conversation on screen, the full featured card (their message, why, Nova's reply, decisions), two
+- **Exception: Inbox › Needs you is a pile** (Matt, 30/11: « une card affichée à la fois, pour être bien focus »).
+  One conversation on screen, the full featured card (their message, why, Nova's reply, decisions), two
   cards peeking behind, « 3 of 12 » with a progress bar, Undo and « Send all N ready » above, Previous · Skip under it.
-  A decision takes the card off the pile; Skip, J or a swipe either way sends it to the back. **A swipe never sends a
-  reply**: decisions stay on buttons and keys (A send, E edit, Z undo). Opening a conversation shows the grouped list
-  beside the panel. The other Inbox states stay lists.
+  A decision takes the card off the pile; Skip (or J) sends it to the back. **No drag or swipe** (Matt, 30/11: « je
+  veux pas Tinder non plus »: a gesture with no named action reads as broken): every move is a button or a key (A send,
+  E edit, K previous, Z undo). Opening a conversation shows the grouped list beside the panel. The other Inbox states stay lists.
 - One cause blocking several rows (Hugo's release) has no banner: its action is on each row it blocks (« Release
   signed ») and in `BulkBar`.
 
