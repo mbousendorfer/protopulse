@@ -3,7 +3,8 @@
 import type { State } from '../../app/state'
 import { now } from '../../app/core'
 import { MIN } from '../../app/time'
-import { ALL_PAGES, pageOf, type NetId } from '../onboarding/model'
+import { ALL_PAGES, netOf, pageOf, type NetId } from '../onboarding/model'
+import type { Network } from '../../app/types'
 import type { AccountState } from './slice'
 
 export type Account = {
@@ -48,7 +49,8 @@ export function accountsOf(s: State): Account[] {
       const p = pageOf(id)
       return p ? [{ id, name: NET_NAME[p.net], handle: p.name, net: p.net, followers: p.size, state: 'ok' as const, syncedMin: 1 }] : []
     })]
-  return base.map(a => {
+  // A removed profile leaves the list on Day 30; on Day 1 it goes back to "Not connected yet".
+  return base.filter(a => s.phase === 'day1' || !s.admin.accounts[a.id]?.removed).map(a => {
     const o = s.admin.accounts[a.id] ?? {}
     const state = o.state ?? a.state
     return {
@@ -57,4 +59,20 @@ export function accountsOf(s: State): Account[] {
       note: o.state ? (a.id === 'shop' ? a.note : NOTE[state]) : (a.note ?? NOTE[state]),
     }
   })
+}
+
+/** What each agent stops doing when a profile goes: one sentence, shown before removing it. */
+export function removalImpact(a: Account): string {
+  if (a.id === 'shop') return 'Nova can no longer look up orders, products or refunds when she answers.'
+  if (a.net === 'google' || a.id === 'tp') return `Nova stops answering reviews on ${a.name}, and Iris drops it from your reports.`
+  return `Nova stops replying on ${a.name}, Atlas stops publishing there, and Iris drops it from your reports.`
+}
+
+const netFor = (id: string): Network | undefined => (id === 'tp' ? 'trustpilot' : netOf(id))
+
+/** Networks with no connected profile left: agents leave them alone (Inbox, Publishing, Insights read this). */
+export function removedNets(s: State): Network[] {
+  const live = accountsOf(s).filter(a => !a.off).map(a => netFor(a.id))
+  const gone = Object.entries(s.admin.accounts).filter(([, o]) => o.removed).map(([id]) => netFor(id))
+  return [...new Set(gone.filter((n): n is Network => !!n))].filter(n => !live.includes(n))
 }

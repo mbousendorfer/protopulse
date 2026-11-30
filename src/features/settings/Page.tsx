@@ -1,12 +1,12 @@
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { Check, RefreshCw } from 'lucide-react'
+import { Check, MoreHorizontal, RefreshCw } from 'lucide-react'
 import { useNow, useStore } from '../../app/store'
 import { useTheme, type Theme } from '../../app/theme'
 import { ago } from '../../app/time'
-import { Btn, Net, PageHead, Pill, Seg, Switch, Tabs, Thinking } from '../../ui'
+import { Btn, Menu, Modal, Net, PageHead, Pill, Seg, Switch, Tabs, Thinking } from '../../ui'
 import { NetIcon, ShopifyMark } from '../onboarding/parts'
-import { accountsOf, type Account } from './accounts'
+import { accountsOf, removalImpact, type Account } from './accounts'
 import { invitationsOf } from './team'
 import { BELL_KINDS } from './bell'
 import type { TimeZone } from './slice'
@@ -41,6 +41,12 @@ function Accounts() {
   const list = accountsOf(s)
   // The OAuth round trip is the only local state: what it changes lands in the store.
   const [busy, setBusy] = useState<string | null>(null)
+  const [removing, setRemoving] = useState<Account | null>(null)
+  const remove = (a: Account) => {
+    const agent = a.id === 'shop' || a.id === 'tp' || a.net === 'google' ? 'nova' : 'atlas'
+    d({ type: 'core/do', do: { type: 'admin/remove', id: a.id }, undo: [{ type: 'admin/remove', id: a.id, undo: true }], agent, text: `You removed ${a.name} ${a.handle}`, link: '/settings' })
+    setRemoving(null)
+  }
   const reconnect = (a: Account) => {
     setBusy(a.id)
     setTimeout(() => {
@@ -51,6 +57,7 @@ function Accounts() {
     }, 1400)
   }
   return (
+    <>
     <ul className="card rows">
       {list.map(a => (
         <li key={a.id} className="set-acc">
@@ -66,11 +73,17 @@ function Accounts() {
               {a.state === 'expiring' && <Pill tone="caution" dot>Expires soon</Pill>}
               {a.state === 'error' && <Pill tone="alert" dot>{s.phase === 'day1' ? 'Permissions missing' : 'Disconnected'}</Pill>}
               <Btn size="sm" variant={a.state === 'ok' ? 'ghost' : undefined} onClick={() => reconnect(a)}><RefreshCw size={14} />{a.state === 'ok' ? 'Resync' : 'Reconnect'}</Btn>
+              <Menu trigger={<Btn size="sm" variant="ghost" icon aria-label={`More for ${a.name} ${a.handle}`}><MoreHorizontal size={16} /></Btn>} items={[{ label: 'Remove', onSelect: () => setRemoving(a) }]} />
             </>
           )}
         </li>
       ))}
     </ul>
+      <Modal open={!!removing} onOpenChange={o => !o && setRemoving(null)} title={removing ? `Remove ${removing.name} ${removing.handle}?` : ''}
+        footer={<><span className="spacer" /><Btn variant="ghost" onClick={() => setRemoving(null)}>Cancel</Btn><Btn variant="danger" onClick={() => removing && remove(removing)}>Remove</Btn></>}>
+        {removing && <p>{removalImpact(removing)} You can undo it for 10 minutes, then connect it again here.</p>}
+      </Modal>
+    </>
   )
 }
 
