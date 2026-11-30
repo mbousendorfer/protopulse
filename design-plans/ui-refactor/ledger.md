@@ -80,7 +80,7 @@ Then every remaining `todo` row, lowest score first.
 | publishing-queues | #/publishing/queues | publishing/QueuesTab.tsx | 1 | per queue | – | todo | |
 | publishing-media | #/publishing/media | publishing/Page.tsx MediaLibrary | 1 | 3 + grid | – | todo | |
 | media-sheet | media tile | publishing/Page.tsx | 1 | 4 | – | todo | |
-| insights-reports | #/insights | insights/Page.tsx, StudioPanels.tsx | 3 (KPIs, anomalies, reports) | ~15 | – | todo | |
+| insights-reports | #/insights | insights/Page.tsx, StudioPanels.tsx | 3 (KPIs, anomalies, reports) | 27, page 1,215 px | 3.5 | done pass 1 (brief cards by day) — briefs accumulate daily | brief-cards |
 | insights-closed-anomalies | ?show=closed | insights/Page.tsx | 1 | 2 | – | todo | |
 | insights-report-view | #/insights/reports/:id | insights/Page.tsx ReportView | 4 (read, edit, share, Q&A) | ~12 + 4/section | – | todo | |
 | insights-explore | #/insights/explore | insights/Page.tsx Explore | 1 | ~5 | – | todo | |
