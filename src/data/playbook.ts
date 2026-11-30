@@ -85,6 +85,8 @@ export const ESCALATIONS: Escalation[] = [
 export type Brand = {
   summary: string; audiences: string[]; primary: string
   objective: string; action: string; ctaUrls: string[]; language: string
+  /** The voice profile and where it was read (Archie's « Voice and style »). */
+  voice: string; voiceFrom: string
   /** Sam edited it: it no longer follows the Day 1 brief. */
   set?: boolean
 }
@@ -96,9 +98,19 @@ export const BRAND: Brand = {
   audiences: ['City hikers 25–40', 'Thru-hikers and guides', 'Parents who hike with kids'], primary: 'City hikers 25–40',
   objective: 'Build community', action: 'Book a repair',
   ctaUrls: ['https://fernway.co/repair', 'https://fernway.co/trail-week'], language: 'English',
+  voice: 'Warm, direct, a bit playful. Short sentences and first names. One emoji at most. Opens on the trail, ends with a question.',
+  voiceFrom: 'From Fernway on Instagram · its last 200 posts',
 }
 /** A CTA URL Atlas can use: a full URL. Same check as Archie's « Valid CTA URLs (full URL required) ». */
 export const validUrl = (u: string) => /^https?:\/\/[^\s.]+\.[^\s]+$/i.test(u.trim())
+
+/** What fernway.co says today, as Sage reads it again: each line becomes a proposed rule unless the Playbook has it. */
+export const SITE_READ: { kind: 'do' | 'dont' | 'fact'; text: string; page: string }[] = [
+  { kind: 'dont', text: 'Never call the Storm Jacket waterproof: say “water-resistant, 3-layer shell”', page: 'fernway.co/storm' },
+  { kind: 'do', text: 'Name the trail and the distance when you show a hike', page: 'fernway.co/journal' },
+  { kind: 'fact', text: 'Gift cards from €25, valid for 2 years', page: 'fernway.co/gift-cards' },
+  { kind: 'do', text: 'Use the person’s first name in the first sentence', page: 'fernway.co/about' },
+]
 
 export type Voice = { warmth: number; play: number; length: number }
 export const VOICE: Voice = { warmth: 75, play: 55, length: 30 }

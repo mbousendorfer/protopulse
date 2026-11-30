@@ -660,3 +660,20 @@ describe('Echo · Listening report (Export search)', () => {
     expect(bar.text).toMatch(/^Listening report · Storm Jacket/)
   })
 })
+
+describe('Echo · alert sensitivity', () => {
+  it('turns small / medium / large into thresholds from her usual volume; picking one is the rule that fires', async () => {
+    const { sensitivityThresholds, sensitivityOf, alertValue } = await import('./model')
+    let s = s0()
+    const la1 = s.listening.alerts.find(a => a.id === 'la1')!
+    expect(sensitivityThresholds(s, la1)).toEqual({ small: 12, medium: 16, large: 24 })
+    expect(sensitivityOf(s, la1)).toBe('large')
+    expect(sensitivityThresholds(s, s.listening.alerts.find(a => a.id === 'la3')!)).toBeUndefined()
+    const grow = { ...la1, condition: 'grows faster than' }
+    expect(sensitivityThresholds(s, grow)!.large).toBe(16)
+    // A positive-mentions rule counts only positive mentions.
+    s = fire(level(s, 'draft'))
+    const pos = { ...la1, id: 'p', unit: ' positive mentions in 1 h', threshold: 1 }
+    expect(alertValue(s, pos).ms.every(m => sentimentOf(s, m) === 'positive')).toBe(true)
+  })
+})
