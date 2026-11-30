@@ -26,7 +26,7 @@ au 30/11/2026. Valeur = poids pour le test (3 = un SMM d'Agorapulse le cherche d
 | 7 | Modération | Review / Unreview / Review all, Like, Hide, Delete, Report as spam, Ban, Assign, Labels CRUD, Sentiment, bulk | Done (+ B1, B2) | — | 3 | — | done |
 | 8 | Rules | Liste, on/off, CRUD, mots/type/réseau, assign/label/sentiment/hide/review, compteur, Undo | Done `rules.ts` | — | 3 | — | done |
 | 9 | SLA | Cibles par type, carte Desk avant dépassement, `responseStats` | Done `slice.ts:714-798` | — | 3 | — | done |
-| 10 | Conversation | **Show history** de l'item | Missing (journal global seul) | Onglet History : Nova, règle, Sam, coéquipier ; Undo des lignes encore annulables | 3 | S | todo |
+| 10 | Conversation | **Show history** de l'item | Missing (journal global seul) | Onglet History : Nova, règle, Echo, Sam, coéquipier ; carte Desk ouverte ; Undo des lignes encore annulables | 3 | S | done |
 | 11 | Filtres | **Hidden by / Removed by / Marked as spam** | Missing (`note` texte) | Filtre « Hidden by Nova / you / a rule », spam, supprimé ; audit des Act de Nova | 3 | S | todo |
 | 12 | Modération | **Assign with a note** | Missing | Nova écrit la note de passation en assignant (Act) | 3 | S | todo |
 | 13 | Rules | Conditions **contains a link, contains an email, only emojis, only mentions, word count, language, post is labelled** | Missing | Conditions + seed qui les déclenche ; Nova propose « scam DMs with links » au premier cas (Suggest) | 3 | M | todo |

@@ -312,3 +312,13 @@
   .ib-stack-front, .ib-stack-bar i { transition: none; animation: none; }
 }
 @media (max-width: 640px) { .ib-stack-hint { display: none; } }
+
+/* History tab: one line per thing done to the conversation, oldest first */
+.ib-history { list-style: none; margin: 0; padding: var(--s3) var(--s4); display: flex; flex-direction: column; }
+.ib-history li { display: flex; align-items: flex-start; gap: var(--s3); padding: var(--s2) 0; border-bottom: 1px solid var(--line); font-size: var(--t-sm); line-height: 1.45; }
+.ib-history li:last-child { border-bottom: 0; }
+.ib-history li > .mono { flex: 0 0 40px; padding-top: 2px; font-size: var(--t-xs); }
+.ib-history li b { font-weight: 600; }
+.ib-history li.undone .grow { text-decoration: line-through; text-decoration-color: var(--ink-3); }
+.ib-history-rule { display: inline-grid; place-items: center; flex: 0 0 24px; height: 24px; border-radius: 50%; background: var(--sunk); color: var(--ink-2); }
+.ib-history-empty { padding: 0 var(--s4) var(--s4); }

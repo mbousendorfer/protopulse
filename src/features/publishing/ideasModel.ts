@@ -7,7 +7,7 @@ import { PILLAR_PERF } from '../../data/insights'
 import { BANNED, FACTS } from '../../data/playbook'
 import { CADENCE, PILLARS, targetsFrom, type Targets } from '../../data/strategy'
 import { GAP_COPY, IDEA_SEEDS, LOAD_SEEDS, type Idea, type IdeaDraft, type IdeaOrigin, type IdeaSeed, type IdeaVersion } from '../../data/ideas'
-import { EMOJI } from './checks'
+import { EMOJI, needsVideo } from './checks'
 
 export const MAX_OPEN = 8
 export const OPEN_STATUSES = ['new', 'ready'] as const
@@ -166,7 +166,10 @@ type Ctx = { now: number; posts: Post[]; rules?: PlaybookRule[]; competitors?: s
 const baseDraft = (idea: Idea, network: Network, ctx: Ctx): IdeaDraft => {
   const first = idea.copy[network] ?? Object.values(idea.copy)[0] ?? idea.title
   const text = idea.copy[network] ?? (network === 'linkedin' ? forLinkedIn(first) : first)
-  return { network, text, media: idea.media, brief: idea.media ? undefined : idea.brief, at: pickSlot(network, idea.day, ctx.posts, ctx.now), format: network === 'instagram' ? idea.format : undefined }
+  // YouTube takes a video: the idea's photo stays off it, and the draft waits for Juno's clip.
+  const media = needsVideo(network, idea.media) ? undefined : idea.media
+  const brief = media ? undefined : network === 'youtube' ? 'a short clip from Juno' : idea.brief
+  return { network, text, media, brief, at: pickSlot(network, idea.day, ctx.posts, ctx.now), format: network === 'instagram' ? idea.format : undefined }
 }
 
 /** Atlas writes the idea: one draft per network, then applies the rules you taught it. */

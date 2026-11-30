@@ -4,6 +4,10 @@ import { NETWORK_LABEL } from '../../data/agents'
 export const LIMIT: Partial<Record<Network, number>> = { x: 280, instagram: 2200, tiktok: 2200, linkedin: 3000, facebook: 5000, youtube: 100 }
 export const NEEDS_MEDIA: Network[] = ['instagram', 'tiktok', 'youtube']
 export const EMOJI = /\p{Extended_Pictographic}/gu
+/** A video is one of Juno's clips (`clip:<id>`); every other visual is a photo. */
+export const isVideo = (media?: string) => !!media?.startsWith('clip:')
+/** YouTube publishes videos only: a photo there is refused. */
+export const needsVideo = (network: Network, media?: string) => network === 'youtube' && !isVideo(media)
 
 export type Check = { ok: boolean; label: string }
 
@@ -20,5 +24,6 @@ export function checkPost({ text, network, media, brief, words, rules }: { text:
   if (emojis > 1) out.push({ ok: false, label: `${name}: ${emojis} emojis, the Playbook allows one` })
   if (network === 'linkedin' && emojis > 0 && active.some(r => /emoji/i.test(r.text) && /linkedin/i.test(r.text))) out.push({ ok: false, label: 'LinkedIn: no emojis (Playbook rule)' })
   if (NEEDS_MEDIA.includes(network) && !media) out.push(brief ? { ok: false, label: `${name}: waiting for the visual in the brief` } : { ok: false, label: `${name} needs a visual` })
+  else if (needsVideo(network, media)) out.push({ ok: false, label: `${name} needs a video: a photo can’t go out there` })
   return out
 }

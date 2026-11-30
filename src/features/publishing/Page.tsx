@@ -17,7 +17,8 @@ import Queues from './QueuesTab'
 import MediaLibrary from '../library/Library'
 import { isOpen, recommendNetwork } from './ideasModel'
 import { targetsOf, themesOf } from '../strategy/slice'
-import { NO_LABEL, STATUS_LABEL, activeCount, knownLabels, passes, type CalFilters, type Facet } from './labels'
+import { NOBODY, NO_LABEL, STATUS_LABEL, activeCount, knownLabels, passes, type CalFilters, type Facet } from './labels'
+import { ROSTER, type Assignee } from '../../data/inbox'
 import { QUIET_WORDS, isQuiet, notesOn } from './notes'
 import { ACCOUNTS, accountById, accountLabel } from './accounts'
 import { CountBadge } from '../../ui/Feedback'
@@ -41,13 +42,16 @@ export default function PublishingPage() {
   const nav = useNavigate()
   const loc = useLocation()
   const rest = (useParams()['*'] ?? '').split('/')
-  // /publishing lands on Ideas and the plan reads under it; the composer (new, post/:id) and the queues open over the calendar.
-  const tab: Tab = !rest[0] || rest[0] === 'ideas' || rest[0] === 'plan' ? 'ideas' : rest[0] === 'media' ? 'media' : 'calendar'
   const editId = rest[0] === 'post' ? rest[1] : undefined
   const creating = rest[0] === 'new'
+  // The composer opens over the page Sam came from (Ideas, Media…) and closes back to it; without one, over the calendar.
+  const from = (creating || editId) && typeof (loc.state as { from?: unknown } | null)?.from === 'string' ? (loc.state as { from: string }).from : undefined
+  const under = from?.startsWith('/publishing') ? from.split(/[?#]/)[0].split('/')[2] ?? '' : rest[0]
+  // /publishing lands on Ideas and the plan reads under it; the queues open over the calendar.
+  const tab: Tab = !under || under === 'ideas' || under === 'plan' ? 'ideas' : under === 'media' ? 'media' : 'calendar'
   const query = new URLSearchParams(loc.search)
   const editPost = s.publishing.posts.find(p => p.id === editId)
-  const back = rest[0] === 'plan' ? '/publishing/plan' : `/publishing/${tab}`
+  const back = from ?? '/publishing/calendar'
   // The landing tab counts what the rail counts: Atlas's cards in Needs you.
   const needs = atlasNeeds(s.handoffs).length
   // Drafts was a tab: it is a filter of the landing list now.
@@ -59,16 +63,16 @@ export default function PublishingPage() {
         {s.publishing.hold
           ? <Btn onClick={() => d({ type: 'publishing/resumeAll' })}><Play size={14} />Resume publishing</Btn>
           : <Btn onClick={() => d({ type: 'publishing/pauseAll' })}><Pause size={14} />Pause all publishing</Btn>}
-        <Btn variant="primary" onClick={() => nav('/publishing/new')}><Plus size={14} />New post</Btn>
+        <Btn variant="primary" onClick={() => nav('/publishing/new', { state: { from: loc.pathname + loc.search } })}><Plus size={14} />New post</Btn>
       </PageHead>
       <Tabs value={tab} onChange={t => nav(t === 'ideas' ? '/publishing' : `/publishing/${t}`)} items={[
         { value: 'ideas', label: <>Ideas{needs > 0 && <CountBadge n={needs} needs label={`${needs} need you`} />}</> },
         { value: 'calendar', label: 'Calendar' },
         { value: 'media', label: 'Media' },
       ]} />
-      {tab === 'ideas' && (rest[0] === 'plan'
+      {tab === 'ideas' && (under === 'plan'
         ? <div className="stack"><Link to="/publishing" className="link-btn row tight self-start"><ChevronLeft size={14} />Back to Ideas</Link><PlanReview /></div>
-        : <Ideas id={rest[1]} />)}
+        : <Ideas id={from ? from.split(/[?#]/)[0].split('/')[3] : rest[1]} />)}
       {tab === 'calendar' && <Calendar />}
       {tab === 'media' && <MediaLibrary />}
       <PostPreview />
@@ -78,7 +82,7 @@ export default function PublishingPage() {
         editId && !editPost ? (
           <Sheet open onOpenChange={() => nav(back)} title="Post not found"><Empty title="This post no longer exists" body="It may have been deleted or merged." action={<Btn onClick={() => nav('/publishing/calendar')}>Back to the calendar</Btn>} /></Sheet>
         ) : (
-          <Composer key={editId ?? `new${loc.search}`} open post={editPost} onClose={() => nav(editId || back !== '/publishing/plan' ? '/publishing/calendar' : back)}
+          <Composer key={editId ?? `new${loc.search}`} open post={editPost} onClose={() => nav(back)}
             initial={{ media: query.get('media') ?? undefined, text: query.get('text') ?? undefined, network: (query.get('network') as Network) ?? undefined, at: query.get('at') ? +query.get('at')! : undefined }} />
         )
       )}
@@ -292,6 +296,7 @@ function CalendarFilters({ value, onChange }: { value: CalFilters; onChange: (f:
     { key: 'pillar', label: 'Pillar', options: s.strategy.pillars.map(p => ({ value: p.name, label: p.name })) },
     { key: 'author', label: 'Author', options: [{ value: 'atlas', label: 'Atlas' }, { value: 'you', label: 'You' }] },
     { key: 'account', label: 'Profile', options: ACCOUNTS.map(a => ({ value: a.id, label: accountLabel(a) })) },
+    { key: 'assignee', label: 'Assigned to', options: [...(Object.keys(ROSTER) as Assignee[]).map(k => ({ value: k, label: k === 'sam' ? 'Me' : ROSTER[k].name })), { value: NOBODY, label: 'Nobody' }] },
   ]
   const toggle = (k: Facet, v: string) => { const cur = value[k] ?? []; onChange({ ...value, [k]: cur.includes(v) ? cur.filter(x => x !== v) : [...cur, v] }) }
   return (

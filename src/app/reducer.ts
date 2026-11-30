@@ -19,6 +19,7 @@ import { reduceVideo, type VideoAction } from '../features/video/slice'
 import { reduceSetup, type SetupAction } from '../features/onboarding/slice'
 import { reduceAdmin, type AdminAction } from '../features/settings/slice'
 import { approverOf } from '../features/settings/team'
+import { reduceLibrary, type LibraryAction } from '../features/library/slice'
 import { deliverDue } from '../features/onboarding/day1'
 
 export type CoreAction =
@@ -68,7 +69,7 @@ declare module './types' {
   }
 }
 
-export type Action = CoreAction | InboxAction | PublishingAction | InsightsAction | ListeningAction | StrategyAction | PlaybookAction | ChatsAction | SetupAction | VideoAction | AdminAction
+export type Action = CoreAction | InboxAction | PublishingAction | InsightsAction | ListeningAction | StrategyAction | PlaybookAction | ChatsAction | SetupAction | VideoAction | AdminAction | LibraryAction
 
 const QUIET = new Set(['core/heartbeat', 'core/track', 'core/dropNotice', 'core/holdNotice', 'core/unfresh', 'core/hydrate', 'core/clearTracker'])
 
@@ -90,6 +91,7 @@ function reduceAll(s: State, a: Action): State {
   if (a.type.startsWith('chats/')) return reduceChats(s, a as ChatsAction, resolve)
   if (a.type.startsWith('setup/')) return reduceSetup(s, a as SetupAction, initialState)
   if (a.type.startsWith('admin/')) return reduceAdmin(s, a as AdminAction)
+  if (a.type.startsWith('library/')) return reduceLibrary(s, a as LibraryAction)
   return reduceCore(s, a as CoreAction)
 }
 

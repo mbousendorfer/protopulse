@@ -119,7 +119,7 @@ export const POSTS: Post[] = [
   P('p-clip-repair-unpick', 'tiktok', 2, 18, 30, 'How we replace a strap, one stitch at a time.', 'Repair & care', 'clip:clip-repair-unpick', { note: 'Clip by Juno: One stitch at a time' }),
   P('p-20', 'tiktok', 2, 18, 0, 'Trail Week teaser: 7 days, 7 trails.', 'Trail stories', 'mountain', { campaign: 'Trail Week' }),
   P('p-21', 'instagram', 2, 18, 0, 'Trail kit list: everything we pack for Trail Week.', 'Gear that lasts', 'pack', { campaign: 'Trail Week' }),
-  P('p-22', 'youtube', 2, 17, 0, 'Short: Summit Bottle, 12 hours hot. We timed it.', 'Gear that lasts', 'bottle'),
+  P('p-22', 'instagram', 2, 12, 0, 'Reel: Summit Bottle, 12 hours hot. We timed it.', 'Gear that lasts', 'bottle'),
   P('p-23', 'instagram', 3, 18, 30, 'Storm Jacket in Ember, back in stock.', 'Gear that lasts', 'jacket', { note: 'Moved from 12:00 to 18:30 by Atlas.' }),
   P('p-24', 'linkedin', 3, 8, 30, 'What a 4-day week taught our team about gear testing.', 'Community', 'team'),
   P('p-25', 'instagram', 4, 10, 0, 'Sunrise at Lac Blanc by @julien_trail.', 'Community', 'lake', { campaign: 'Trail Week' }),
@@ -143,7 +143,7 @@ export const PLAN: PlanItem[] = [
   I('n-04', 1, '19:00', 'facebook', 'Your Trail Week photos, day 1 and 2. Tag #FernwayTrailWeek.', 'Campaign', 'Community pillar is under target (9% vs 20%).', 'Community', 'trail'),
   I('n-05', 2, '08:30', 'linkedin', 'Repair over replace: why our bags come with a lifetime repair promise.', 'Trend', 'Echo: “repair over replace” +60% this month on LinkedIn.', 'Repair & care', 'workshop'),
   I('n-06', 2, '18:30', 'instagram', 'Storm Jacket vs. a garden hose, the winter cut.', 'Recycled', 'Recycled: 26k reach in November, top 3 post of the month.', 'Gear that lasts', 'jacket'),
-  I('n-07', 3, '17:00', 'youtube', 'Short: adjusting the Ridge back system on the trail.', 'Recycled', 'Recycled: 9.8k views, your best Short this quarter.', 'Gear that lasts', 'pack'),
+  I('n-07', 3, '17:00', 'youtube', 'Short: how we replace a strap, one stitch at a time.', 'Recycled', 'Juno’s clip goes out on TikTok on Wednesday: YouTube Shorts gets it the day after.', 'Repair & care', 'clip:clip-repair-unpick'),
   I('n-08', 3, '18:30', 'tiktok', 'Gorpcore, but make it functional: the Trail Week fit.', 'Trend', 'Echo: gorpcore city outfits +180% in 14 days.', 'Gear that lasts', 'city'),
   I('n-09', 4, '08:00', 'instagram', 'Story poll: where are you heading this weekend?', 'New', 'Polls get 3× more replies than questions on your stories.', 'Community', 'valley'),
   I('n-10', 4, '18:30', 'tiktok', 'Bottle drop test from 3 metres, Trail Week edition.', 'Recycled', 'Recycled: 210k views on TikTok in November.', 'Gear that lasts', 'bottle'),
@@ -160,7 +160,7 @@ export const PLAN_B: PlanItem[] = [
   PLAN[3],
   I('n-b05', 2, '08:30', 'linkedin', 'What 1,200 repairs taught our designers about zips.', 'New', 'Repair & care is LinkedIn’s best pillar (4.1% engagement).', 'Repair & care', 'workshop'),
   I('n-b06', 2, '18:30', 'instagram', 'Trail Week, day 3: the crew’s favourite viewpoint.', 'New', 'Trail stories reels average 22k reach on Instagram.', 'Trail stories', 'mountain'),
-  I('n-b07', 3, '17:00', 'youtube', 'Short: the Storm Jacket seam tape, up close.', 'New', 'Answers this week’s questions about seams in the Inbox.', 'Gear that lasts', 'jacket'),
+  I('n-b07', 3, '17:00', 'youtube', 'Short: fabric is the last thing to go. The bag outlives the small parts.', 'Recycled', 'Juno’s clip from Repair Friday, never shown on YouTube Shorts.', 'Repair & care', 'clip:clip-live-fabric'),
   I('n-b08', 3, '18:30', 'tiktok', 'Morning stove ritual at 2,000 m, Trail Week edition.', 'Recycled', 'Recycled: “Morning routine” got 41k views in October.', 'Trail stories', 'stove'),
   I('n-b09', 4, '08:00', 'instagram', 'Story quiz: which knot holds a tarp in the wind?', 'New', 'Quizzes get 2.4× the taps of plain stories on your account.', 'Community', 'map'),
   I('n-b10', 4, '18:30', 'tiktok', 'Storm Jacket vs. a garden hose, 15-second cut.', 'Recycled', 'Recycled: 26k reach on Instagram, TikTok never saw it.', 'Gear that lasts', 'jacket'),
@@ -176,7 +176,7 @@ export const PLAN_ALTERNATIVES: Partial<Record<Network, { text: string; reason: 
   tiktok: { text: '3-second hook test: the Ridge in the rain.', reason: 'Tests Iris’s hook hypothesis after the TikTok dip.', pillar: 'Gear that lasts', media: 'rain' },
   linkedin: { text: 'What 1,200 repairs taught us about design.', reason: 'New, replaces a removed post on LinkedIn.', pillar: 'Repair & care', media: 'workshop' },
   facebook: { text: 'Ask us anything about winter hiking, Thursday 19:00.', reason: 'Community pillar, live Q&A format.', pillar: 'Community', media: 'snow' },
-  youtube: { text: 'Short: the Storm Jacket seam tape, up close.', reason: 'Answers the questions about seams this week.', pillar: 'Gear that lasts', media: 'jacket' },
+  youtube: { text: 'Short: fabric is the last thing to go. The bag outlives the small parts.', reason: 'Juno’s clip from Repair Friday, never shown on YouTube Shorts.', pillar: 'Repair & care', media: 'clip:clip-live-fabric' },
 }
 
 export { MEDIA, type Media } from './library'
