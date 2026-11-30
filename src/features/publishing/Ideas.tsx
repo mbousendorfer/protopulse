@@ -613,20 +613,23 @@ function IdeaPanel({ i, onClose }: { i: Idea; onClose: () => void }) {
       {/* 3. Ask Atlas: a conversation, docked under the detail */}
       {i.kind === 'post' && open && (
         <section className="idea-dock" aria-labelledby={`ask-${i.id}`}>
-          <h3 className="idea-zone-title" id={`ask-${i.id}`}><Mark agent="atlas" />Ask Atlas for changes</h3>
+          <h3 className="sr-only" id={`ask-${i.id}`}>Ask Atlas for changes</h3>
           {busy ? <Thinking label={busy} /> : i.said && (
             <div className="idea-bubble" aria-live="polite"><Mark agent="atlas" /><p><span className="faint">You asked: {i.said.you.replace(/^“|”$/g, '')}. </span>{i.said.atlas}</p></div>
           )}
           <RuleProposal i={i} />
+          {/* One line at rest so the post stays in view: the ready-made changes sit in a menu (UI refactor 30/11). */}
           <form className="idea-ask" onSubmit={e => { e.preventDefault(); send() }}>
+            <Mark agent="atlas" />
             <label htmlFor="idea-ask" className="sr-only">Tell Atlas what to change</label>
-            <input id="idea-ask" className="input" value={ask} onChange={e => setAsk(e.target.value)} placeholder="Tell Atlas what to change: “make it about repair, post it Saturday”" disabled={!!busy} />
+            <input id="idea-ask" className="input" value={ask} onChange={e => setAsk(e.target.value)} placeholder="Ask Atlas for changes: “make it about repair, post it Saturday”" disabled={!!busy} />
+            <Menu align="end" trigger={<Btn type="button" variant="ghost" disabled={!!busy}>Quick changes<ChevronDown size={12} /></Btn>} items={[
+              ...ANGLES.map(a => ({ label: a.label, onSelect: () => angle(a.key, a.label) })),
+              'sep',
+              { label: '3 variants', icon: <Sparkles size={14} />, onSelect: () => think('Atlas is writing 3 variants', () => setVariants(variantsOf(i, shownNet))) },
+            ]} />
             <Btn type="submit" disabled={!ask.trim() || !!busy}>Send</Btn>
           </form>
-          <div className="filters" role="group" aria-label="Suggestions">
-            {ANGLES.map(a => <button key={a.key} className="filter" disabled={!!busy} onClick={() => angle(a.key, a.label)}>{a.label}</button>)}
-            <button className="filter" disabled={!!busy} onClick={() => think('Atlas is writing 3 variants', () => setVariants(variantsOf(i, shownNet)))}><Sparkles size={12} aria-hidden />3 variants</button>
-          </div>
         </section>
       )}
 

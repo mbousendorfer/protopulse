@@ -66,9 +66,9 @@ Then every remaining `todo` row, lowest score first.
 | inbox-rules-sheet | ?rules=1 | inbox/RulesSheet.tsx | 1 | 18 | – | todo | |
 | inbox-saved-sheet | ?saved=1 | inbox/SavedSheet.tsx | 1 | 5 | – | todo | |
 | inbox-labels-sheet | ?labels=1 | inbox/LabelsSheet.tsx | 1 | 5 | – | todo | |
-| publishing-ideas | #/publishing | publishing/Page.tsx, Ideas.tsx, Needs.tsx | 3 (approvals, ideas, drafts) | ~20 | – | todo | |
+| publishing-ideas | #/publishing | publishing/Page.tsx, Ideas.tsx, Needs.tsx | 3 (approvals, ideas, drafts) | 56 visible, page 2,100 px | 3 | measured 30/11 — todo: tab « Ideas » holds a second « Ideas · Drafts » toggle | |
 | publishing-drafts | ?show=drafts | Ideas.tsx, Bulk.tsx | 1 | per card | – | todo | |
-| idea-panel | #/publishing/ideas/:id | Ideas.tsx IdeaPanel | 3 (review, rewrite, schedule) | ~12 | – | todo | |
+| idea-panel | #/publishing/ideas/:id | Ideas.tsx IdeaPanel | 3 (review, rewrite, schedule) | ~10 (7 chips → 1 menu) | 3→4 | done pass 1 (dock one line) | idea-panel |
 | publishing-plan | #/publishing/plan | publishing/Plan.tsx | 1 | 3 | – | todo | |
 | publishing-calendar-week | #/publishing/calendar | publishing/Page.tsx Calendar | 3 (plan, notes, suggestions) | 8 + per day | – | todo | |
 | publishing-calendar-month | Seg › Month | same | 1 | – | – | todo | |
