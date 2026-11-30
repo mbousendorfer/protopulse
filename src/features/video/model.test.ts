@@ -1,7 +1,9 @@
 import { expect, test } from 'vitest'
 import { T } from '../../app/time'
+import type { Network } from '../../app/types'
+import { FORMATS } from '../publishing/formats'
 import {
-  applyAsk, buildVersions, captionAt, captionLines, clipPosts, coverFrames, duration, safeY, versionIssues, versionOf, extend, fillers, findMoments, keptSegments, playableAt, removeFillers, rescore,
+  applyAsk, buildVersions, captionAt, captionLines, clipPosts, coverFrames, duration, safeY, versionIssues, versionOf, extend, fillers, findMoments, keptSegments, playableAt, removeFillers, rescore, shortsTitle, versionFor,
   silences, toClipTime, toSourceTime, toSRT, type Clip, type Transcript, type Word,
 } from './model'
 import { SEEDS, SOURCE_DEFS, TRANSCRIPT, clipFromSeed } from '../../data/video'
@@ -117,6 +119,18 @@ test('a clip becomes one scheduled post per network at a future slot, pointing b
   const posts = clipPosts(clip(), [], now, (() => { let n = 0; return () => `p${n++}` })())
   expect(posts.map(p => p.network)).toEqual(['tiktok', 'instagram'])
   expect(posts.every(p => p.at > now && p.media === 'clip:c1' && p.status === 'scheduled')).toBe(true)
+})
+
+test('a clip post takes a format its network allows, a Facebook Reel is 9:16, a Short keeps its title under 100', () => {
+  const all = { ...clip(), post: { ...clip().post, networks: ['tiktok', 'instagram', 'facebook', 'youtube', 'linkedin'] as Network[] } }
+  const posts = clipPosts(all, [], T(8, 12), (() => { let n = 0; return () => `p${n++}` })())
+  for (const p of posts) expect(FORMATS[p.network]).toContain(p.format)
+  expect(versionFor(all, 'facebook').aspect).toBe('9:16')
+  const yt = posts.find(p => p.network === 'youtube')!
+  expect(yt.options?.title).toBe(shortsTitle(all))
+  const long = shortsTitle({ title: 'A'.repeat(60), hook: 'word '.repeat(20) })
+  expect(long.length).toBeLessThanOrEqual(100)
+  expect(long).toMatch(/… #Shorts$/)
 })
 
 test('cover: 3 frames inside the clip, best first, never on someone without a release; “pick a better cover” moves to the next', () => {

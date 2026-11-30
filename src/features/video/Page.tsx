@@ -329,7 +329,7 @@ function Clips() {
     : published.map(c => {
         const recut = recutOf(s, c)
         return card(c, <>
-          {c.stats ? <span className="t-sm vc-views"><b className="num">{k1(c.stats.views)}</b> views · {c.stats.er}% engagement</span> : <Pill>Published</Pill>}
+          {c.stats ? <span className="t-sm vc-views"><b className="num">{k1(c.stats.views)}</b> views · {c.stats.er}% engagement{c.stats.retention !== undefined && <> · {c.stats.retention}% retention</>}</span> : <Pill>Published</Pill>}
           {recut && <Link className="link-btn t-sm" to={`/video/clips/${recut.id}`}>{recut.status === 'ready' ? 'New cut to review' : 'New cut sent'}</Link>}
         </>)
       })
