@@ -64,7 +64,8 @@ export type InsightsState = {
 }
 
 /** A report Iris writes every week (Monday) or month (the 1st) at 08:00, for Sam or for Claire. */
-export type Schedule = { id: string; name: string; recipe: Recipe; every: 'week' | 'month'; to: 'claire' | 'sam'; paused?: boolean; lastRun?: string }
+export type Schedule = { id: string; name: string; recipe: Recipe; every: 'week' | 'month'; to: 'claire' | 'sam'; paused?: boolean; lastRun?: string; /** The file it is sent as (PDF when absent). */ format?: 'pdf' | 'csv' }
+export type ScheduleEdit = Partial<Pick<Schedule, 'every' | 'to' | 'format'>>
 
 export type Template = { id: string; name: string; recipe: Recipe }
 
@@ -110,6 +111,7 @@ export type InsightsAction =
   | { type: 'insights/schedule'; name: string; recipe: Recipe; every: 'week' | 'month'; to: 'claire' | 'sam'; via: string }
   | { type: 'insights/schedulePause'; id: string }
   | { type: 'insights/scheduleDelete'; id: string }
+  | { type: 'insights/scheduleEdit'; id: string; edit: ScheduleEdit; via: string }
   | { type: 'insights/tellSage'; via: string }
   | { type: 'insights/audienceBrief'; network: Network; via: string }
   | { type: 'insights/reportRename'; id: string; title: string }
@@ -136,6 +138,21 @@ export function writeCampaignReport(s: State, c: Campaign): State {
 export function writeReport(s: State, recipe: Recipe, id: string, via: string): State {
   const r = writeStudio(s, recipe, id, now(s))
   return pushLog(patch(s, { reports: [r, ...s.insights.reports.filter(x => x.id !== id)] }), { agent: 'iris', text: `Wrote “${r.title}”`, status: 'done', reason: via, undoMinutes: 30, link: `/insights/reports/${id}`, report: { id } })
+}
+
+/** “every month, to you, as a CSV”: what a schedule edit changes, in Sam's words. */
+export const describeEdit = (e: ScheduleEdit) => [e.every && (e.every === 'week' ? 'every Monday' : 'every month'), e.to && (e.to === 'sam' ? 'to you' : 'to Claire'), e.format && `as a ${e.format.toUpperCase()}`].filter(Boolean).join(', ')
+
+/** “make it monthly”, “send it to me instead”, “as a CSV”: the changes to a schedule a sentence asks for. */
+export function parseScheduleEdit(t: string): ScheduleEdit {
+  const e: ScheduleEdit = {}
+  if (/\b(monthly|every month|each month|once a month)\b/.test(t)) e.every = 'month'
+  else if (/\b(weekly|every (monday|week)|each (monday|week))\b/.test(t)) e.every = 'week'
+  if (/\b(to|for) (me|myself)\b|\bme instead\b/.test(t)) e.to = 'sam'
+  else if (/\b(to|for) claire\b/.test(t)) e.to = 'claire'
+  if (/\bcsv\b/.test(t)) e.format = 'csv'
+  else if (/\bpdf\b/.test(t)) e.format = 'pdf'
+  return e
 }
 
 /** A copy of a report Sam asked for, on the networks Sam names, rewritten from the state now. */
@@ -363,6 +380,13 @@ export function reduceInsights(s: State, a: InsightsAction): State {
       if (!r?.recipe) return s
       return pushLog(patch(s, { reports: [copyReport(s, r, a.newId, a.networks), ...s.insights.reports] }), { agent: 'iris', text: `Duplicated “${r.title}”${a.networks.length ? ` for ${a.networks.map(n => NETWORK_LABEL[n]).join(' and ')}` : ''}`, status: 'done', reason: a.via, undoMinutes: 30, link: `/insights/reports/${a.newId}`, report: { id: a.newId } })
     }
+    case 'insights/scheduleEdit': {
+      const schedule = s.insights.schedules.find(x => x.id === a.id)
+      const edit = Object.fromEntries(Object.entries(a.edit).filter(([k, v]) => v !== undefined && schedule?.[k as keyof Schedule] !== v)) as ScheduleEdit
+      if (!schedule || !Object.keys(edit).length) return s
+      const said = describeEdit(edit)
+      return logAndNotify(patch(s, { schedules: s.insights.schedules.map(x => (x.id === a.id ? { ...x, ...edit } : x)) }), { agent: 'iris', text: `“${schedule.name}”: ${said}`, status: 'done', reason: a.via, link: '/insights', revive: { schedule } })
+    }
     case 'insights/scheduleDelete': {
       const schedule = s.insights.schedules.find(x => x.id === a.id)
       if (!schedule) return s
@@ -450,7 +474,8 @@ export function onUndoInsights(s: State, entry: LogEntry): State {
     const { schedule, alert, template } = entry.revive
     const i = s.insights
     return patch(s, {
-      schedules: schedule && !i.schedules.some(x => x.id === schedule.id) ? [...i.schedules, schedule] : i.schedules,
+      // Deleted: it comes back; edited: it is put back as it was.
+      schedules: !schedule ? i.schedules : i.schedules.some(x => x.id === schedule.id) ? i.schedules.map(x => (x.id === schedule.id ? schedule : x)) : [...i.schedules, schedule],
       alerts: alert && !i.alerts.some(x => x.id === alert.id) ? [...i.alerts, alert] : i.alerts,
       templates: template && !i.templates.some(x => x.id === template.id) ? [...i.templates, template] : i.templates,
     })

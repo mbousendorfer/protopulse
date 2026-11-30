@@ -123,10 +123,10 @@ export function tickSchedules(s: State, t: number): State {
     next = patchInsights(next, { reports: [r, ...next.insights.reports], schedules: next.insights.schedules.map(x => (x.id === sc.id ? { ...x, lastRun: dayKey(t) } : x)) })
     const lvl = actionOf(next, 'iris', 'iris-report')?.autonomy
     if (sc.to === 'sam' || lvl === 'suggest') {
-      next = pushLog(next, { agent: 'iris', text: `Wrote “${sc.name}”${sc.to === 'claire' ? ', ready for you to send to Claire' : ''}`, reason: `Scheduled every ${sc.every === 'week' ? 'Monday' : 'month'}`, status: 'done', link: `/insights/reports/${id}` })
+      next = pushLog(next, { agent: 'iris', text: `Wrote “${sc.name}”${sc.to === 'claire' ? `, ready for you to send to Claire as a ${(sc.format ?? 'pdf').toUpperCase()}` : ` (${(sc.format ?? 'pdf').toUpperCase()})`}`, reason: `Scheduled every ${sc.every === 'week' ? 'Monday' : 'month'}`, status: 'done', link: `/insights/reports/${id}` })
     } else if (lvl === 'act') {
       next = shareWithClaire(next, r, 'Sharing reports with Claire is set to Act.')
-      next = pushLog(next, { agent: 'iris', text: `Sent “${sc.name}” to Claire`, reason: `Scheduled every ${sc.every === 'week' ? 'Monday' : 'month'}; sharing is set to Act`, status: 'done', undoMinutes: 30, link: `/insights/reports/${id}`, unshare: id })
+      next = pushLog(next, { agent: 'iris', text: `Sent “${sc.name}” to Claire as a ${(sc.format ?? 'pdf').toUpperCase()}`, reason: `Scheduled every ${sc.every === 'week' ? 'Monday' : 'month'}; sharing is set to Act`, status: 'done', undoMinutes: 30, link: `/insights/reports/${id}`, unshare: id })
     } else {
       next = pushHandoff(next, { id: `h-${id}`, agent: 'iris', kind: 'approval', urgency: 'today', topic: 'Weekly report', action: 'iris-report', ref: id, title: `“${sc.name}” is ready to send to Claire`, context: r.summary, why: `You scheduled it every ${sc.every === 'week' ? 'Monday' : 'month'}. Sharing with Claire is set to Draft.`, confidence: 90, link: `/insights/reports/${id}` })
     }

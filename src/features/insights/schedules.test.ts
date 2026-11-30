@@ -5,6 +5,7 @@ import { parse } from '../../data/command'
 import { T } from '../../app/time'
 import { DEFAULT_SECTIONS } from './studio'
 import { nextRun } from './reports'
+import { reportCsv } from './studio'
 
 const recipe = { days: 30, networks: ['instagram' as const], audience: 'claire' as const, sections: DEFAULT_SECTIONS }
 const plan = (s: State, extra: Partial<{ to: 'claire' | 'sam' }> = {}) => reducer(s, { type: 'insights/schedule', name: 'Monthly for Claire', recipe, every: 'week', to: 'claire', via: 'test', ...extra })
@@ -71,5 +72,25 @@ describe('Scheduled reports', () => {
     expect(s.insights.shared[line.unshare!]).toBeDefined()
     s = reducer(s, { type: 'core/undo', id: line.id })
     expect(s.insights.shared[line.unshare!]).toBeUndefined()
+  })
+
+  it('“make it monthly, to me, as a CSV” edits a schedule; Undo puts it back as it was', () => {
+    let s = plan(initialState())
+    const before = s.insights.schedules[0]
+    expect(parse('Make the weekly report monthly and send it to me instead, as a CSV').intent.kind).toBe('scheduleEdit')
+    expect(parse('Send it to Claire every Monday').intent.kind).toBe('schedule')
+    s = reducer(s, { type: 'insights/scheduleEdit', id: before.id, edit: { every: 'month', to: 'sam', format: 'csv' }, via: 'test' })
+    expect(s.insights.schedules[0]).toMatchObject({ every: 'month', to: 'sam', format: 'csv' })
+    expect(s.log[0].text).toBe('“Monthly for Claire”: every month, to you, as a CSV')
+    s = reducer(s, { type: 'core/undo', id: s.log[0].id })
+    expect(s.insights.schedules[0]).toEqual(before)
+  })
+
+  it('a report’s data as CSV: every cited number with its section and source', () => {
+    const s = reducer(initialState(), { type: 'insights/studio', id: 'r1', recipe, via: 'test' })
+    const rows = reportCsv(s.insights.reports[0])
+    expect(rows[0]).toEqual(['Section', 'Number', 'Source'])
+    expect(rows.length).toBeGreaterThan(4)
+    expect(rows.every(r => r.length === 3 && r[1] && r[2])).toBe(true)
   })
 })

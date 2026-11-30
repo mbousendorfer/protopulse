@@ -22,6 +22,10 @@ export const SECTION_LABEL: Record<SectionKind, string> = {
 
 export const NOTE_HEADING = 'Note from Sam'
 
+/** A report's data as CSV rows: every number it cites, with its section and source. */
+export const reportCsv = (r: Report): string[][] => [['Section', 'Number', 'Source'],
+  ...r.sections.flatMap(sec => sec.paras.flat().filter((x): x is { n: string; source: string } => typeof x !== 'string').map(x => [sec.heading, x.n, x.source]))]
+
 /** What Iris can change in a report, naming every section she writes. */
 export const EDIT_HELP = `I can make it shorter or longer, set it or one section to a network or a window (“Instagram only, 30 days”), add a note (“Add a note: …”), or add, drop or move a section: ${Object.values(SECTION_LABEL).map(x => x[0].toLowerCase() + x.slice(1)).join(', ')}.`
 

@@ -1,13 +1,14 @@
 // Report Studio, the agentic way: ask Iris for a report, then change it section by section.
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ArrowDown, ArrowUp, CalendarClock, Check, ChevronDown, Copy, Link2, MoreHorizontal, Pencil, Plus, Printer, Sparkles, Trash2 } from 'lucide-react'
+import { ArrowDown, ArrowUp, CalendarClock, Check, ChevronDown, Copy, Download, Link2, MoreHorizontal, Pencil, Plus, Printer, Sparkles, Trash2 } from 'lucide-react'
 import { useStore } from '../../app/store'
 import { uid } from '../../app/core'
-import type { Schedule } from './slice'
+import type { Schedule, ScheduleEdit } from './slice'
 import type { Recipe, Report, ReportSection, SectionKind } from '../../data/insights'
 import { Btn, Menu, Net } from '../../ui'
-import { DEFAULT_SECTIONS, EDIT_HELP, SECTION_LABEL, enrich, parseEdits, parseManage, parseRecipe, type Manage } from './studio'
+import { downloadFile, toCSV } from './alerts'
+import { DEFAULT_SECTIONS, EDIT_HELP, reportCsv, SECTION_LABEL, enrich, parseEdits, parseManage, parseRecipe, type Manage } from './studio'
 import { NETWORK_LABEL } from '../../data/agents'
 import { NETWORKS_SOCIAL } from '../../data/insights'
 
@@ -138,6 +139,19 @@ export function SaveTemplate({ r }: { r: Report }) {
 
 const EVERY: Record<Schedule['every'], string> = { week: 'every Monday', month: 'on the 1st of each month' }
 
+/** A schedule's menu: how often, to whom, as what. The current choice carries a check; each change is undone from the dock. */
+export function ScheduleMenu({ sc }: { sc: Schedule }) {
+  const { d } = useStore()
+  const set = (edit: ScheduleEdit) => d({ type: 'insights/scheduleEdit', id: sc.id, edit, via: 'You changed it from Insights' })
+  const item = (label: string, on: boolean, edit: ScheduleEdit) => ({ label, icon: on ? <Check size={14} /> : undefined, onSelect: () => set(edit) })
+  const f = sc.format ?? 'pdf'
+  return <Menu align="end" trigger={<Btn size="sm" variant="ghost" icon aria-label={`Change schedule ${sc.name}`}><MoreHorizontal size={14} /></Btn>} items={[
+    { heading: 'How often' }, item('Every Monday', sc.every === 'week', { every: 'week' }), item('Every month', sc.every === 'month', { every: 'month' }),
+    'sep', { heading: 'Send to' }, item('Claire', sc.to === 'claire', { to: 'claire' }), item('Me', sc.to === 'sam', { to: 'sam' }),
+    'sep', { heading: 'As' }, item('PDF', f === 'pdf', { format: 'pdf' }), item('CSV', f === 'csv', { format: 'csv' }),
+  ]} />
+}
+
 /** Report side panel: schedule it, print it to PDF, copy a read-only link. */
 export function ReportOut({ r }: { r: Report }) {
   const { s, d } = useStore()
@@ -156,6 +170,7 @@ export function ReportOut({ r }: { r: Report }) {
         ]} />)}
       <div className="row tight">
         <Btn variant="ghost" onClick={() => { d({ type: 'insights/export', title: r.title }); window.print() }}><Printer size={14} />Download PDF</Btn>
+        <Btn variant="ghost" onClick={() => { d({ type: 'insights/export', title: `${r.title} (data)` }); downloadFile(`${r.title.replace(/[^\w-]+/g, '-').toLowerCase()}.csv`, toCSV(reportCsv(r))) }}><Download size={14} />Download data (.csv)</Btn>
         <Btn variant="ghost" onClick={() => { navigator.clipboard?.writeText(link).catch(() => undefined); setCopied(true) }}>{copied ? <><Check size={14} />Link copied</> : <><Link2 size={14} />Copy read-only link</>}</Btn>
       </div>
     </div>
