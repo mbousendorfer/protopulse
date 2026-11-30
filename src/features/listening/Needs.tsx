@@ -7,7 +7,7 @@ import { useNow, useStore } from '../../app/store'
 import type { State } from '../../app/state'
 import type { Handoff, Network } from '../../app/types'
 import { ago } from '../../app/time'
-import { TRENDS, type CompEvent, type Move, type Trend } from '../../data/listening'
+import { type CompEvent, type Move, type Trend } from '../../data/listening'
 import { NETWORK_LABEL } from '../../data/agents'
 import { Btn, Empty, Filters, Mark, Menu, Pill, Sheet } from '../../ui'
 import { Ask, ObjectBody, Props, Timeline } from '../../ui/ObjectPanel'
@@ -18,7 +18,7 @@ import { SocialAvatar } from '../../ui/SocialAvatar'
 import { gist } from '../../ui/gist'
 import { InfoPop, MoreInfo } from '../../ui/More'
 import { canReply, MENTION_NET } from './slice'
-import { COLLAB_MIN_REACH, strongestEvent, competitorName, competitorOf, creatorsOf, eventState, eventsOf, listeningNeeds, sentimentOf, watchedCount, type Creator } from './model'
+import { trendsOf, COLLAB_MIN_REACH, strongestEvent, competitorName, competitorOf, creatorsOf, eventState, eventsOf, listeningNeeds, sentimentOf, watchedCount, type Creator } from './model'
 import { Status, plural } from './list'
 import { CompetitorsAside, FeaturedMove, FeaturedUrgent, Overview } from './Overview'
 
@@ -37,7 +37,7 @@ const PAGE = 8
 /** Creators and trends Echo watches without asking you, and what was already decided. */
 function watchingOf(s: State) {
   return {
-    trends: TRENDS.filter(t => t.fit !== 'High' && !s.listening.trends[t.id]),
+    trends: trendsOf(s).filter(t => t.fit !== 'High' && !s.listening.trends[t.id]),
     creators: creatorsOf(s).filter(c => !c.fit && !c.signed && !s.listening.creators[c.handle]),
   }
 }
@@ -45,7 +45,7 @@ function doneOf(s: State) {
   const watched = new Set(s.listening.watch.filter(w => w.tracking).map(w => w.id))
   return {
     events: eventsOf(s).filter(e => watched.has(e.competitor) && eventState(s, e)).sort((a, b) => b.at - a.at),
-    trends: TRENDS.filter(t => s.listening.trends[t.id]),
+    trends: trendsOf(s).filter(t => s.listening.trends[t.id]),
     creators: creatorsOf(s).filter(c => s.listening.creators[c.handle]),
   }
 }
@@ -301,7 +301,8 @@ function TrendRow({ t }: { t: Trend }) {
       title={t.name}
       line={<>
         {t.fit !== 'High' && <Pill>{t.fit} fit</Pill>}
-        <span>{t.growth}</span><span className="sl-gist">{t.networks}</span>
+        <span>{t.growth}</span>
+        {t.search ? <Link to={`/listening/mentions?search=${t.search}`}>From “{s.listening.searches.find(x => x.id === t.search)?.name}”</Link> : <span className="sl-gist">{t.networks}</span>}
         <InfoPop label="Why?"><p>{t.fitWhy}</p><ul className="stack gap-2">{t.examples.map(x => <li key={x} className="muted">{x}</li>)}</ul></InfoPop>
       </>}
       acts={st === 'handed' ? <Pill><Check size={12} />With Atlas</Pill>

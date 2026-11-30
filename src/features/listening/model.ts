@@ -2,7 +2,7 @@
 import type { State } from '../../app/state'
 import { now } from '../../app/core'
 import { DAY, MIN } from '../../app/time'
-import { CANDIDATES, type Candidate, BRAND_DAYS, COMP_MOOD, SOV_WEEKS, COMP_NETWORKS, COMPETITORS, CREATOR_INFO, TOP_POSTS, TRENDS, type NetStat, EVENTS, FERNWAY_ROW, MENTIONS, type CompEvent, type Competitor, type Mention, type Search, type Sentiment } from '../../data/listening'
+import { CANDIDATES, type Candidate, BRAND_DAYS, COMP_MOOD, SOV_WEEKS, COMP_NETWORKS, COMPETITORS, CREATOR_INFO, TOP_POSTS, TRENDS, TOPIC_SEEDS, type Trend, type NetStat, EVENTS, FERNWAY_ROW, MENTIONS, type CompEvent, type Competitor, type Mention, type Search, type Sentiment } from '../../data/listening'
 import type { Network } from '../../app/types'
 import { NET_SHARE } from '../../data/insights'
 import { PERF_POSTS as POSTS } from '../../data/publishing'
@@ -375,6 +375,43 @@ export const openEvents = (s: State) => {
   return eventsOf(s).filter(e => watched.has(e.competitor) && !eventState(s, e)).sort((a, b) => b.at - a.at)
 }
 
+/* ---------- Topic Feed: topics born from your searches ---------- */
+
+export const TOPIC_MIN = 3
+/** The mentions of a topic: in its search, last 7 days, one of its words. */
+export function topicMentions(s: State, id: string) {
+  const t = TOPIC_SEEDS.find(x => x.id === id)
+  const x = t && s.listening.searches.find(y => y.id === t.search && !y.paused)
+  if (!t || !x) return []
+  const from = now(s) - WEEK
+  return searchMentions(s, x).filter(m => m.at > from && m.at <= now(s) && t.words.some(w => wordsOf(m.text).has(w)))
+}
+/** A topic is born at 3 mentions; positive ones are a high fit, the rest a medium one. Negative topics go to the spike, not to Atlas. */
+export function searchTopics(s: State): Trend[] {
+  return TOPIC_SEEDS.flatMap(t => {
+    const ms = topicMentions(s, t.id)
+    if (ms.length < TOPIC_MIN) return []
+    const c = moodCount(s, ms)
+    if (c.negative > c.positive) return []
+    const x = s.listening.searches.find(y => y.id === t.search)!
+    const nets = [...new Set(ms.map(m => m.network))].slice(0, 2).join(', ')
+    const loud = [...ms].sort((a, b) => b.reach - a.reach).slice(0, 2)
+    return [{ id: t.id, name: t.name, search: t.search, networks: nets, growth: `${ms.length} mentions in 7 days`, fit: c.positive * 2 >= c.total ? 'High' as const : 'Medium' as const,
+      fitWhy: `Born from your “${x.name}” search: ${share(c.positive, c.total)} positive.`, examples: loud.map(m => `${m.author}: “${m.text}”`) }]
+  })
+}
+/** Every trend Echo tracks: the ones born from your searches first, then the ones she saw outside them. */
+export const trendsOf = (s: State): Trend[] => [...searchTopics(s), ...TRENDS]
+export const trendOf = (s: State, id: string) => trendsOf(s).find(t => t.id === id)
+
+export type TopicStatus = 'review' | 'used' | 'ignored'
+/**
+ * Contract for Atlas (Publishing › Ideas): Echo's Topic Feed, To review / Used / Ignored like Archie's.
+ * Used = handed to Atlas (his Trend post card is on the Desk), Ignored = dismissed.
+ */
+export const topicsOf = (s: State): (Trend & { status: TopicStatus })[] =>
+  trendsOf(s).map(t => ({ ...t, status: trendWithAtlas(s, t.id) ? 'used' : s.listening.trends[t.id] === 'dismissed' ? 'ignored' : 'review' }))
+
 /** A trend already with Atlas: handed, or the seeded “packing my bag” post (h-trend) waiting on the Desk. */
 export const trendWithAtlas = (s: State, id: string) => s.listening.trends[id] === 'handed' || s.handoffs.some(h => h.ref === `trend:${id}` || (id === 't1' && h.id === 'h-trend'))
 
@@ -388,7 +425,7 @@ export function listeningNeeds(s: State) {
     events: openEvents(s),
     mentions: unseenNeeds(s).sort((a, b) => b.at - a.at),
     creators: creatorsOf(s).filter(c => c.fit && !s.listening.creators[c.handle]),
-    trends: TRENDS.filter(t => t.fit === 'High' && !s.listening.trends[t.id] && !trendWithAtlas(s, t.id)),
+    trends: trendsOf(s).filter(t => t.fit === 'High' && !s.listening.trends[t.id] && !trendWithAtlas(s, t.id)),
   }
 }
 export const listeningNeedsCount = (s: State) => Object.values(listeningNeeds(s)).reduce((n, xs) => n + xs.length, 0)
