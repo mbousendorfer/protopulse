@@ -13,6 +13,7 @@ import { initialStrategy, type StrategyState } from '../features/strategy/slice'
 import { initialPlaybook, type PlaybookState } from '../features/playbook/slice'
 import { initialChats, type ChatsState } from '../features/chats/slice'
 import { initialVideo, type VideoState } from '../features/video/slice'
+import { initialLibrary, type LibraryState } from '../features/library/slice'
 import { initialSetup, type Setup } from '../features/onboarding/model'
 import { initialAdmin, type AdminState } from '../features/settings/slice'
 
@@ -44,6 +45,8 @@ export type State = {
   video: VideoState
   /** Workspace settings: you, the bell, connected profiles (Admin). */
   admin: AdminState
+  /** The media library (Juno). */
+  library: LibraryState
 }
 
 // 4: the first run is rebuilt on Agorapulse's and Archie's real screens; old setups can't resume.
@@ -76,5 +79,6 @@ export function initialState(): State {
     chats: initialChats(),
     video: initialVideo(),
     admin: initialAdmin(),
+    library: initialLibrary(),
   }
 }

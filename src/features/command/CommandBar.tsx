@@ -22,7 +22,7 @@ type Run = { query: string; intent: Intent; agent: AgentId; phase: 'thinking' | 
 
 const PAGES: { label: string; to: string; keywords?: string[] }[] = [
   { label: 'Desk', to: '/' }, { label: 'Inbox', to: '/inbox' }, { label: 'Publishing', to: '/publishing' }, { label: 'Insights', to: '/insights' },
-  { label: 'Listening', to: '/listening' }, { label: 'Strategy', to: '/strategy' }, { label: 'Agents', to: '/agents' }, { label: 'Activity', to: '/agents/activity' },
+  { label: 'Listening', to: '/listening' }, { label: 'Strategy', to: '/strategy' }, { label: 'Video', to: '/video' }, { label: 'Chats', to: '/chats' }, { label: 'Agents', to: '/agents' }, { label: 'Activity', to: '/agents/activity' },
   { label: 'Shared rules', to: '/agents/rules', keywords: ['Playbook'] }, { label: 'Escalation', to: '/agents/escalation' }, { label: 'Settings', to: '/settings' },
 ]
 
