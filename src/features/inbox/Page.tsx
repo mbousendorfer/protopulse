@@ -366,10 +366,18 @@ export default function InboxPage() {
                 const answer = lastAnswer(c)
                 // Sorted by date, the list is cut by day: a conversation from yesterday is under « Yesterday ».
                 const day = (sort === 'newest' || sort === 'oldest') && (i === 0 || DAY_START(list[i - 1].at) !== DAY_START(c.at)) ? dayLabel(c.at, now) : null
+                const st = statusOf(c)
+                const one = (op: BulkOp) => (e: React.MouseEvent) => { e.stopPropagation(); d({ type: 'inbox/bulk', ids: [c.id], ...op }) }
+                // On hover, the one or two moves the row allows without opening it (matrix §14: one visible decision).
+                const acts = [
+                  c.status === 'draft' && !!c.draft?.length && <Btn key="send" size="sm" aria-label={`Send Nova's reply to ${c.author}`} onClick={one({ op: 'approve' })}>Send</Btn>,
+                  c.status === 'hidden' && <Btn key="unhide" size="sm" variant="ghost" icon aria-label={`Unhide ${c.author}`} title="Unhide" onClick={one({ op: 'unhide' })}><Eye size={14} /></Btn>,
+                  !c.reviewed && <Btn key="rev" size="sm" variant="ghost" icon aria-label={`Mark ${c.author} reviewed`} title="Mark reviewed" onClick={one({ op: 'reviewed', value: true })}><CheckCheck size={14} /></Btn>,
+                ].filter(Boolean)
                 return (
                   <Fragment key={c.id}>
                     {day && <li className="ib-day"><h3>{day}</h3></li>}
-                    <li className={`ib-row ${c.id === id ? 'current' : ''} ${c.unread ? 'ib-unread' : ''} ${sel.has(c.id) ? 'picked' : ''} ${c.reviewed ? 'ib-reviewed' : ''}`}
+                    <li className={`ib-row ${c.id === id ? 'current' : ''} ${c.unread ? 'ib-unread' : ''} ${sel.has(c.id) ? 'picked' : ''} ${c.reviewed ? 'ib-reviewed' : ''} ${waitingOn(c) ? '' : 'ib-settled'} ${c.status === 'hidden' ? 'ib-hidden' : ''}`}
                       onClick={e => (e.shiftKey || e.metaKey) ? sel.toggle(c.id, e.shiftKey) : nav(`/inbox/${c.id}`)}>
                       <SelectBox checked={sel.has(c.id)} visible={sel.count > 0} onToggle={shift => sel.toggle(c.id, shift)} label={`Select the conversation with ${c.author}`} />
                       <SocialAvatar name={c.author} network={c.network} size={40} />
@@ -379,14 +387,17 @@ export default function InboxPage() {
                           <Kind t={c.type} /><Mood s={c.sentiment} />
                           {c.account && c.account !== c.network && <span>{accountById(c.account).name}</span>}
                           {(c.intent ?? 0) >= 0.6 && <span className="ib-kind"><ShoppingBag size={14} aria-hidden />Wants to buy</span>}
+                          {!!c.labels?.length && <span className="ib-row-labels">{c.labels.map(l => <span key={l} className="ib-label">{l}</span>)}</span>}
                         </p>
                         <p className="ib-need-quote">{lastText(c)}</p>
                         {answer && <ReplyLine by={answer.from === 'nova' ? 'nova' : ROSTER[answer.by ?? 'sam'].name}>{gist(answer.text, 16)}</ReplyLine>}
                       </div>
-                      <div className="ib-cell-status"><Pill tone={statusOf(c).tone}>{statusOf(c).label}</Pill><WaitTag c={c} />{c.reviewed && <span className="ib-check" title={`Reviewed by ${c.reviewedBy === 'nova' ? 'Nova' : c.reviewedBy === 'claire' ? 'Claire' : 'you'}`}><CheckCheck size={14} aria-label="Reviewed" /></span>}</div>
-                      <div className="ib-cell-labels">{(c.labels ?? []).map(l => <span key={l} className="ib-label">{l}</span>)}</div>
-                      <div className="ib-cell-who"><AssigneeFace who={c.assignee} /></div>
-                      <span className="mono faint ib-cell-time">{hhmm(c.at)}</span>
+                      {/* Colour only where something is expected or at risk; settled states stay neutral. */}
+                      <div className="ib-cell-status"><Pill tone={st.tone === 'alert' || st.tone === 'caution' ? st.tone : undefined}>{st.label}</Pill>{c.reviewed && <span className="ib-check" title={`Reviewed by ${c.reviewedBy === 'nova' ? 'Nova' : c.reviewedBy === 'claire' ? 'Claire' : 'you'}`}><CheckCheck size={14} aria-label="Reviewed" /></span>}<WaitTag c={c} /></div>
+                      <div className={`ib-cell-end ${acts.length ? 'has-acts' : ''}`}>
+                        <div className="ib-end-info"><span className="mono ib-cell-time">{hhmm(c.at)}</span><AssigneeFace who={c.assignee} /></div>
+                        {acts.length > 0 && <div className="ib-row-acts">{acts}</div>}
+                      </div>
                     </li>
                   </Fragment>
                 )
