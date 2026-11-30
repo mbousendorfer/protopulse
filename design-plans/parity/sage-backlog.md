@@ -11,7 +11,7 @@ Colonnes : `# · Zone · Capacité Agorapulse (EN) · État · Version agentique
 |---|---|---|---|---|---|---|---|
 | B1 | Playbook | Fait Trail Week | Faux : `data/playbook.ts:54` (remise, TRAIL10, 1–7 déc.) ; `checkMessage` met TRAIL10 en liste blanche | Fait aligné sur la campagne (24 nov – 7 déc, challenge gratuit, pas de code) ; tout code est signalé ; demande à Atlas pour son Ideas | 3 | S | done |
 | B2 | Stratégie | `sage-reassign` en Act | Sans effet (`data/agents.ts:386`) | `coverPaused` : agent en pause pendant une campagne live → Act déplace ses tâches ouvertes (journal, 30 min d'Undo), Draft carte Desk, Suggest carte news | 3 | M | done |
-| B3 | Playbook | « Finish your Playbook » (Jour 1) | Renvoie vers des champs absents, « done » à la visite (`onboarding/day1.ts:286-290`) | Demande à Admin (`requests/admin-from-sage-finish-playbook.md`) ; les champs arrivent avec la section Brand (P1, à pitcher) | 3 | S | done (demande) · champs : voir P1 |
+| B3 | Playbook | « Finish your Playbook » (Jour 1) | Renvoie vers des champs absents, « done » à la visite (`onboarding/day1.ts:286-290`) | Demande à Admin (`requests/admin-from-sage-finish-playbook.md`) ; les champs arrivent avec la section Brand (P1, à pitcher) | 3 | S | done (Brand) |
 | B4 | Stratégie | Refus d'un plan au Desk | Supprime la campagne sans journal ni Undo (`strategy/slice.ts:349`) | `discardPlan` partagé Desk / page : journal + 10 min d'Undo qui ramène plan et carte | 3 | S | done |
 | B5 | Stratégie | Ligne UTM périmée | `agent-depth/sage-backlog.md` #12 « later » | Corrigée : `utm_campaign` posé par Atlas, ROI par campagne chez Iris | 1 | S | done |
 
@@ -68,13 +68,13 @@ Colonnes : `# · Zone · Capacité Agorapulse (EN) · État · Version agentique
 
 | # | Zone | Capacité Agorapulse (EN) | État | Version agentique | V | T | Statut |
 |---|---|---|---|---|---|---|---|
-| P1 | Playbook | Audience and goals (business summary, audience, objective, content action, CTA URLs) | Partial : `setup.pb.brief` invisible après le Jour 1 | Section Brand dans Shared rules ; Atlas lit les CTA URLs ; débloque B3 | 3 | M | go |
+| P1 | Playbook | Audience and goals (business summary, audience, objective, content action, CTA URLs) | Partial : `setup.pb.brief` invisible après le Jour 1 | Section Brand dans Shared rules ; Atlas lit les CTA URLs ; débloque B3 | 3 | M | done (Brand) |
 | P2 | Playbook | Voice and style + profil de voix et source | Partial : curseurs (`SharedRules.tsx:286`) | Profil et source affichés ; corrections → règles proposées | 2 | S | à pitcher |
 | P3 | Playbook | Re-analyse (site, posts, document, texte) | Partial : Jour 1 (`onboarding/model.ts:166`) | « Re-read the website » : écarts → règles proposées (Suggest) | 2 | S | à pitcher |
 | P4 | Playbook | Visual identity (couleurs, polices, logo, images) | Partial : Brand kit de Juno (`video/BrandKit.tsx`) | Le brand kit de Juno affiché dans le Playbook → demande à Juno | 1 | S | à pitcher |
-| P5 | Playbook | Language | Partial : `r-german` | Champ langue dans Brand | 1 | S | go |
+| P5 | Playbook | Language | Partial : `r-german` | Champ langue dans Brand | 1 | S | done (Brand) |
 | P6 | Playbook | Quality scores des contenus générés | Partial : Try a message | Score « Playbook check » sur chaque brouillon d'Atlas → contrat | 2 | S | à pitcher |
-| P7 | Playbook | Competitors (section du Playbook Archie) | Partial : chez Echo | Liste d'Echo lue dans Brand (oubli de la checklist) | 1 | S | go |
+| P7 | Playbook | Competitors (section du Playbook Archie) | Partial : chez Echo | Liste d'Echo lue dans Brand (oubli de la checklist) | 1 | S | done (Brand) |
 | P8 | Playbook | Galerie de plusieurs Playbooks (create, duplicate, delete) | Partial : un seul | Variante Fernway Repair : À CONFIRMER | 1 | S | à trancher |
 | P9 | Playbook | Knowledge sources (Notion, Confluence…) | Partial : faits avec origine | À CONFIRMER côté Agorapulse | 1 | S | à trancher |
 

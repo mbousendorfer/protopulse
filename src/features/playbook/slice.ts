@@ -1,7 +1,7 @@
 import type { State } from '../../app/state'
 import type { AgentId, Network, PlaybookRule, RuleKind } from '../../app/types'
 import { addRule, pushHandoff } from '../../app/core'
-import { BANNED, ESCALATIONS, FACTS, PREFERRED, RULES, VOICE, type Escalation, type Voice } from '../../data/playbook'
+import { BANNED, BRAND, ESCALATIONS, FACTS, PREFERRED, RULES, VOICE, validUrl, type Brand, type Escalation, type Voice } from '../../data/playbook'
 
 export type PlaybookState = {
   rules: PlaybookRule[]
@@ -9,6 +9,8 @@ export type PlaybookState = {
   banned: string[]
   preferred: { use: string; instead: string }[]
   escalate: Escalation[]
+  /** Audience, goals, links and language. `undefined` until Sam edits it on Day 1: read it with `brandOf`. */
+  brand?: Brand
 }
 
 export const initialPlaybook = (): PlaybookState => ({
@@ -17,6 +19,7 @@ export const initialPlaybook = (): PlaybookState => ({
   banned: [...BANNED],
   preferred: structuredClone(PREFERRED),
   escalate: structuredClone(ESCALATIONS),
+  brand: structuredClone(BRAND),
 })
 
 export type PlaybookAction =
@@ -31,6 +34,7 @@ export type PlaybookAction =
   | { type: 'playbook/escalate'; id: string; on?: boolean; to?: 'sam' | 'claire'; label?: string }
   | { type: 'playbook/escalateAdd'; rule: Escalation }
   | { type: 'playbook/escalateDelete'; id: string }
+  | { type: 'playbook/brand'; patch: Partial<Brand> }
   // ponytail: the command bar owns no slice, so its one write (a brief to Atlas) rides on this prefix. Move to a `command/` slice if it grows.
   | { type: 'playbook/briefAtlas'; title: string; network: Network; slot: string; text: string; brief: string }
 
@@ -70,6 +74,10 @@ export function reducePlaybook(s: State, a: PlaybookAction): State {
       return set(s, { escalate: [...pb.escalate, a.rule] })
     case 'playbook/escalateDelete':
       return set(s, { escalate: pb.escalate.filter(e => e.id !== a.id) })
+    case 'playbook/brand': {
+      const ctaUrls = a.patch.ctaUrls?.map(u => u.trim()).filter(Boolean)
+      return set(s, { brand: { ...brandOf(s), ...a.patch, ...(ctaUrls ? { ctaUrls: [...new Set(ctaUrls)] } : {}), set: true } })
+    }
     case 'playbook/briefAtlas':
       return pushHandoff(s, {
         agent: 'atlas', kind: 'approval', urgency: 'today', topic: 'Draft from your brief', action: 'atlas-fill',
@@ -79,6 +87,35 @@ export function reducePlaybook(s: State, a: PlaybookAction): State {
         preview: { type: 'post', network: a.network, slot: a.slot, text: [a.text] },
       })
   }
+}
+
+/**
+ * The brand as the agents read it: Sam's, or on Day 1 the onboarding brief (Archie's recap) until Sam edits it.
+ * Contract for Atlas (CTA URLs) and Admin (Finish your Playbook).
+ */
+export function brandOf(s: State): Brand {
+  const b = s.setup.pb.brief
+  if (s.phase !== 'day1' || !b || s.playbook.brand?.set) return s.playbook.brand ?? BRAND
+  return {
+    summary: b.summary, audiences: b.audiences, primary: b.primary ?? b.audiences[0] ?? '',
+    objective: b.objectives.find(o => o.on)?.label ?? '', action: b.actions.find(o => o.on)?.label ?? '',
+    ctaUrls: b.ctaUrls.filter(u => u.trim()), language: 'English',
+  }
+}
+/** Links Atlas may put in a post that asks readers to act. */
+export const ctaUrls = (s: State) => brandOf(s).ctaUrls.filter(validUrl)
+
+/** What still makes the Playbook thin, each with the field that fixes it. Empty = finished (Admin's Day 1 task). */
+export function playbookGaps(s: State): { label: string; to: string }[] {
+  const b = brandOf(s)
+  const to = '/agents/rules?section=brand'
+  return [
+    !b.summary.trim() && { label: 'no business summary', to },
+    !b.primary && { label: 'no primary audience', to },
+    !b.objective && { label: 'no objective', to },
+    !ctaUrls(s).length && { label: 'no link for readers yet', to },
+    !s.listening.watch.some(w => w.tracking) && { label: 'no competitors for Echo', to: '/listening/competitors' },
+  ].filter((x): x is { label: string; to: string } => !!x)
 }
 
 /** Rule proposals are applied by core (h.proposal). Nothing extra here. */
