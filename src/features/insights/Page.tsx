@@ -35,6 +35,7 @@ import Roi, { DataBar } from './RoiTab'
 import { benchmarkRows } from './benchmark'
 import AudienceTab from './AudienceTab'
 import { ReportOut, SaveTemplate, SectionTools, StudioAsk, StudioEdit } from './StudioPanels'
+import { sectionRecipe } from './studio'
 import './insights.css'
 
 type Tab = 'reports' | 'explore' | 'audience' | 'roi'
@@ -323,9 +324,9 @@ function ReportView() {
         <p className="lede">{r.summary}</p>
         {r.sections.map((sec, i) => (
           <section key={sec.heading}>
-            {r.recipe && !readOnly ? <div className="row nowrap in-sec-head"><h2>{sec.heading}</h2><span className="spacer" /><SectionTools r={r} i={i} sec={sec} /></div> : <h2>{sec.heading}</h2>}
+            {r.recipe && !readOnly ? <div className="row nowrap in-sec-head"><h2>{sec.heading}</h2>{sec.scope && <span className="faint">{sec.scope}</span>}<span className="spacer" /><SectionTools r={r} i={i} sec={sec} /></div> : <h2>{sec.heading}{sec.scope && <span className="faint"> · {sec.scope}</span>}</h2>}
             {sec.paras.map((p, i) => <p key={i}><CitedText parts={p} /></p>)}
-            {sec.chart === 'reach' && (r.recipe ? <ReachChart days={r.recipe.days} networks={r.recipe.networks} />
+            {sec.chart === 'reach' && (r.recipe ? <ReachChart {...sectionRecipe(r.recipe, sec.kind ?? 'summary')} />
               : <div className="report-chart"><LineChart label="Daily reach, last 14 days" labels={dayLabels(14)} series={[{ name: 'Reach (k)', data: DAILY_REACH.slice(-14), color: 'var(--a-iris)' }]} h={160} format={v => `${Math.round(v)}k`} /></div>)}
             {sec.chart === 'benchmark' && <BenchTable />}
             {sec.chart === 'campaign' && <CampaignChart id={r.recipe?.campaign} />}

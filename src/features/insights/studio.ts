@@ -6,7 +6,7 @@ import { DAY } from '../../app/time'
 import { now } from '../../app/core'
 import { NETWORK_LABEL } from '../../data/agents'
 import { PERF_POSTS as POSTS } from '../../data/publishing'
-import { NETWORKS_SOCIAL, type Cited, type Recipe, type Report, type ReportSection, type SectionKind } from '../../data/insights'
+import { NETWORKS_SOCIAL, type Cited, type Recipe, type Report, type ReportSection, type Scope, type SectionKind } from '../../data/insights'
 import { bestTime, fmt, postPerf, rangeKpis } from './metrics'
 import { roiByNetwork, roiTotals } from './roi'
 import { audienceOf } from './audience'
@@ -19,7 +19,7 @@ export const SECTION_LABEL: Record<SectionKind, string> = {
 }
 
 /** What Iris can change in a report, naming every section she writes. */
-export const EDIT_HELP = `I can make it shorter or longer, or add, drop or move a section: ${Object.values(SECTION_LABEL).map(x => x[0].toLowerCase() + x.slice(1)).join(', ')}.`
+export const EDIT_HELP = `I can make it shorter or longer, set it or one section to a network or a window (“Instagram only, 30 days”), or add, drop or move a section: ${Object.values(SECTION_LABEL).map(x => x[0].toLowerCase() + x.slice(1)).join(', ')}.`
 
 /**
  * The parts of a request only the state can resolve: a campaign of Sage's named in it (its window and networks
@@ -68,8 +68,13 @@ function firstSentence(paras: Cited[][]): Cited[][] {
   return [out]
 }
 
+/** The recipe one section is written from: the report's, with the section's own window and networks over it. */
+export const sectionRecipe = (r: Recipe, kind: SectionKind): Recipe => ({ ...r, ...r.scopes?.[kind] })
+const scopeWords = (r: Recipe, sc?: Scope) => (sc ? [sc.networks && netNames({ ...r, networks: sc.networks }), sc.days && `${sc.days} days`].filter(Boolean).join(' · ') || undefined : undefined)
+
 /** One section, written now from the state. */
-export function writeSection(s: State, r: Recipe, kind: SectionKind, short = false): ReportSection {
+export function writeSection(s: State, report: Recipe, kind: SectionKind, short = false): ReportSection {
+  const r = sectionRecipe(report, kind)
   const nets = netsOf(r)
   const range = { days: r.days, offset: 0 }
   const window = `${r.days} days`
@@ -149,7 +154,7 @@ export function writeSection(s: State, r: Recipe, kind: SectionKind, short = fal
     ]
   }
   if (short) { paras = kind === 'top' || kind === 'dips' ? paras.slice(0, 1) : firstSentence(paras); if (kind === 'pillars' || kind === 'benchmark') chart = undefined }
-  return { heading: SECTION_LABEL[kind], paras, chart, kind, short }
+  return { heading: SECTION_LABEL[kind], paras, chart, kind, short, scope: scopeWords(r, report.scopes?.[kind]) }
 }
 
 const TITLE: Record<number, string> = { 7: 'Weekly', 30: 'Monthly', 90: 'Quarterly' }
@@ -169,10 +174,22 @@ export function writeStudio(s: State, recipe: Recipe, id: string, at: number): R
 }
 
 export type StudioOp = { op: 'remove' | 'up' | 'down' | 'shorter' | 'longer'; i?: number } | { op: 'add'; kind: SectionKind }
+  /** A new window or networks: for one section (`kind`), else for the whole report. */
+  | { op: 'scope'; kind?: SectionKind; days?: number; networks?: Network[] }
 
 /** Apply one edit; sections Iris rewrites are written again from the state. */
 export function applyOp(s: State, r: Report, o: StudioOp): Report {
   if (!r.recipe) return r
+  if (o.op === 'scope') {
+    const sc: Scope = { ...(o.days ? { days: o.days } : {}), ...(o.networks ? { networks: o.networks } : {}) }
+    const recipe: Recipe = o.kind
+      ? { ...r.recipe, scopes: { ...r.recipe.scopes, [o.kind]: { ...r.recipe.scopes?.[o.kind], ...sc } } }
+      : { ...r.recipe, ...sc, scopes: undefined }
+    const sections = r.sections.map(x => (x.kind && (!o.kind || x.kind === o.kind) ? writeSection(s, recipe, x.kind, x.short) : x))
+    if (o.kind) return { ...r, recipe, sections }
+    const w = writeStudio(s, recipe, r.id, r.writtenAt)
+    return { ...r, recipe, sections, title: r.recipe.campaign || r.recipe.label ? r.title : w.title, period: w.period, summary: w.summary }
+  }
   let sections = [...r.sections]
   const all = (f: (x: ReportSection, i: number) => ReportSection) => sections.map((x, i) => (o.op !== 'add' && o.i !== undefined && o.i !== i ? x : f(x, i)))
   if (o.op === 'remove' && o.i !== undefined) sections.splice(o.i, 1)
@@ -191,6 +208,24 @@ const KIND_WORDS: [RegExp, SectionKind][] = [
 ]
 const kindIn = (t: string) => KIND_WORDS.find(([re]) => re.test(t))?.[1]
 
+const DAYS_RE = /(?:last |past |over (?:the )?)?(\d+)[- ]days?|\b(?:the |last |past |this |a )(week|month|quarter)\b/
+/**
+ * “Instagram only, 30 days” → the networks and window it asks for, and what's left of the sentence (which may name a
+ * section). Networks count only with “only”, “just”, “on” or “all networks”, so “add the audience” stays an addition.
+ */
+export function parseScope(t: string): { days?: number; networks?: Network[]; rest: string } | undefined {
+  const all = /\b(all|every) networks?\b/.test(t)
+  const nets = NET_WORDS.filter(([re]) => re.test(t)).map(([, x]) => x)
+  const networks = all ? [] : nets.length && /\b(only|just|on|for)\b/.test(t) ? nets : undefined
+  const m = t.match(DAYS_RE)
+  const days = m ? Math.min(90, Math.max(1, m[1] ? +m[1] : { week: 7, month: 30, quarter: 90 }[m[2] as 'week' | 'month' | 'quarter'])) : undefined
+  if (!networks && !days) return
+  let rest = t.replace(DAYS_RE, ' ').replace(/\b(all|every) networks?\b/, ' ')
+  if (networks) for (const [re] of NET_WORDS) rest = rest.replace(new RegExp(re.source, 'g'), ' ')
+  rest = rest.replace(/\b(only|just|instead|switch|change|set|make|to|for|on|over|in)\b/g, ' ').replace(/\s+/g, ' ').trim()
+  return { days, networks, rest }
+}
+
 /**
  * “make it shorter and add the top 3 posts” → the edits, and what Iris says she did.
  * Each clause is read on its own; one that names no section applies to all of them.
@@ -198,6 +233,17 @@ const kindIn = (t: string) => KIND_WORDS.find(([re]) => re.test(t))?.[1]
 export function parseEdits(text: string, r: Report): { ops: StudioOp[]; said: string[] } {
   const ops: StudioOp[] = [], said: string[] = []
   const at = (k?: SectionKind) => (k ? r.sections.findIndex(x => x.kind === k) : -1)
+  const sc = parseScope(text.toLowerCase())
+  let scope: StudioOp | undefined
+  if (sc) {
+    const k = kindIn(sc.rest.replace(/\b(it|the report)\b/g, ''))
+    // The section it names, already there or added in the same sentence (“add the top posts on TikTok only”).
+    const kind = k && (at(k) >= 0 || /\b(add|include|with)\b/.test(sc.rest)) ? k : undefined
+    scope = { op: 'scope', kind, days: sc.days, networks: sc.networks }
+    const words = [sc.networks && (sc.networks.length ? sc.networks.map(n => NETWORK_LABEL[n]).join(' and ') : 'all networks'), sc.days && `${sc.days} days`].filter(Boolean).join(', ')
+    said.push(kind ? `set “${SECTION_LABEL[kind]}” to ${words}` : `rewrote the report for ${words}`)
+    text = sc.rest
+  }
   for (const clause of text.toLowerCase().split(/\band\b|,|;|\bthen\b/).map(x => x.trim()).filter(Boolean)) {
     const k = kindIn(clause.replace(/\b(it|the report)\b/g, ''))
     if (/^(add|include|put in|with)\b/.test(clause)) {
@@ -215,5 +261,6 @@ export function parseEdits(text: string, r: Report): { ops: StudioOp[]; said: st
       ops.push({ op: 'longer', i: at(k) >= 0 ? at(k) : undefined }); said.push(at(k) >= 0 ? `expanded “${SECTION_LABEL[k!]}”` : 'expanded every section')
     }
   }
+  if (scope) { ops.push(scope); said.push(said.shift()!) }
   return { ops, said }
 }
