@@ -18,6 +18,7 @@ import { deliverFollowUps, reduceChats, type ChatsAction } from '../features/cha
 import { reduceVideo, type VideoAction } from '../features/video/slice'
 import { reduceSetup, type SetupAction } from '../features/onboarding/slice'
 import { reduceAdmin, type AdminAction } from '../features/settings/slice'
+import { approverOf } from '../features/settings/team'
 import { reduceLibrary, type LibraryAction } from '../features/library/slice'
 import { deliverDue } from '../features/onboarding/day1'
 
@@ -172,7 +173,7 @@ export function resolve(s: State, id: string, d: Decision, opts: { quiet?: boole
     next = addRule(next, { kind: 'fact', text: `${h.field?.label ?? h.topic}: ${d.text}`, agents: [h.agent], origin: `Your answer to ${agentOf(s, h.agent).name}` })
   }
 
-  if (opts.act) return pushLog(next, { agent: h.agent, text: `Handled on ${pronoun(h.agent)} own: ${h.title}`, status: 'done', reason: opts.act, link: h.link, undoMinutes: 30, restore: [h] })
+  if (opts.act) return pushLog(next, { agent: h.agent, text: `Handled on ${pronoun(h.agent)} own: ${h.title}`, status: 'done', bell: 'auto', reason: opts.act, link: h.link, undoMinutes: 30, restore: [h] })
   const v = verb(d, h)
   next = { ...next, desk: { done: [{ id: h.id, title: h.title, text: doneText(d, h), at: now(s), ms: opts.ms, h }, ...next.desk.done.filter(x => x.id !== h.id)] } }
   if (opts.quiet) return next
@@ -315,7 +316,8 @@ function reduceCore(s: State, a: CoreAction): State {
 
     case 'core/askClaire': {
       const h = s.handoffs.find(x => x.id === a.id)
-      if (!h) return s
+      // No approver yet (Day 1 without one, or her invitation still pending): nobody to ask.
+      if (!h || approverOf(s).status !== 'active') return s
       const t = now(s)
       const wait = (30 + Math.round(Math.random() * 30)) * 1000
       const msg: ThreadMsg = { id: uid('m'), from: 'you', text: a.note ? `@Claire ${a.note}` : '@Claire can you take a look?', at: t }

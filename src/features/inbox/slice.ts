@@ -23,6 +23,8 @@ declare module '../../app/types' {
     inboxBannedBefore?: string[]
     /** Inbox: conversations a group action created (a Desk card's, a DM); Undo removes them. */
     inboxCreated?: string[]
+    /** Inbox: who did it, when the text and status can't tell (a rule, a teammate, Echo). See history.ts. */
+    inboxBy?: import('./history').Actor
   }
 }
 import { CONTACTS, CONVERSATIONS, hideFrom, LABELS, ROSTER, TEAMMATES, unhidden, withTeam, type Assignee, type ConvStatus, type ConvType, type Conversation, type Msg, type Sentiment } from '../../data/inbox'
@@ -161,9 +163,9 @@ const patch = (s: State, id: string, p: Partial<Conversation> | ((c: Conversatio
 })
 
 /** Settling a conversation linked to a Desk card takes the card off the Desk. */
-function settleCard(s: State, c: Conversation, text: string, status: 'approved' | 'edited' | 'done' = 'approved'): State {
+function settleCard(s: State, c: Conversation, text: string, status: 'approved' | 'edited' | 'done' = 'approved', extra: Partial<LogEntry> = {}): State {
   if (!c.handoff || !s.handoffs.some(h => h.id === c.handoff)) return s
-  return pushLog(removeHandoff(s, c.handoff), { agent: 'nova', text, status, reason: 'Your call from the Inbox', link: `/inbox/${c.id}` })
+  return pushLog(removeHandoff(s, c.handoff), { agent: 'nova', text, status, reason: 'Your call from the Inbox', link: `/inbox/${c.id}`, ...extra })
 }
 
 const attachmentNote = (c: Conversation) => (c.attachments ?? []).filter(a => !a.removed).map(a => a.label).join(' · ')
@@ -574,7 +576,7 @@ function applyRule(s: State, r: InboxRule, ids: string[], by: 'nova' | 'sam', re
   }
   const who = before.length === 1 ? before[0].author : `${before.length} conversations`
   return pushLog(next, {
-    agent: 'nova', text: `${didText(r.then, who)} · rule: ${whenText(r)}`, status: by === 'nova' ? 'done' : 'approved', reason, undoMinutes: 30,
+    agent: 'nova', text: `${didText(r.then, who)} · rule: ${whenText(r)}`, status: by === 'nova' ? 'done' : 'approved', reason, undoMinutes: 30, inboxBy: by === 'nova' ? 'rule' : 'sam',
     link: before.length === 1 ? `/inbox/${before[0].id}` : '/inbox', inboxBefore: before, inboxRuleUses: { id: r.id, n: before.length },
   })
 }
@@ -816,7 +818,8 @@ function teamReplies(s: State, t: number): State {
       messages: [...x.messages, { id: uid('m'), from: 'you', by: who, text, at: Math.max(x.teamDue ?? t, waitSince(x)) }],
     }))
     const line = `${ROSTER[who].short} replied to ${c.author}`
-    return c.handoff && done.handoffs.some(h => h.id === c.handoff) ? settleCard(done, c, line, 'done') : pushLog(done, { agent: 'nova', text: line, status: 'done', reason: `Assigned to ${ROSTER[who].short}`, link: `/inbox/${c.id}` })
+    const reason = `Assigned to ${ROSTER[who].short}`
+    return c.handoff && done.handoffs.some(h => h.id === c.handoff) ? settleCard(done, c, line, 'done', { reason, inboxBy: who }) : pushLog(done, { agent: 'nova', text: line, status: 'done', reason, link: `/inbox/${c.id}`, inboxBy: who })
   }, s)
 }
 
@@ -1087,7 +1090,7 @@ export function ingest(s: State, m: Ingest): State {
   }
   let next = pushLog({ ...s, inbox: { ...s.inbox, convs: [conv, ...s.inbox.convs] } }, {
     agent: 'nova', text: `${m.from ?? 'Echo'} passed ${m.author}’s mention to the Inbox${hit ? ` · escalated: ${hit.label}` : ''}`,
-    status: 'done', reason: hit ? 'Playbook escalation' : 'A mention that needs an answer', link: `/inbox/${id}`,
+    status: 'done', reason: hit ? 'Playbook escalation' : 'A mention that needs an answer', link: `/inbox/${id}`, inboxBy: 'echo',
   })
   next = runRules(next, id)
   return next

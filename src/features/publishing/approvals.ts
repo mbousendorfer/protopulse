@@ -5,6 +5,7 @@ import { agentOf, now, pushHandoff, pushLog, uid, updateHandoff } from '../../ap
 import { hhmm } from '../../app/time'
 import type { Post } from '../../data/publishing'
 import { shorten } from './ideasModel'
+import { NEEDS_MEDIA, needsVideo } from './checks'
 
 export type Comment = NonNullable<Post['comments']>[number]
 
@@ -43,6 +44,20 @@ export function sendToClaire(s: State, post: Post, why: string, by: 'you' | 'atl
  */
 export const cardOfPost = (s: State, p: Post): Handoff | undefined =>
   s.handoffs.find(h => h.topic !== 'Publishing failed' && (h.id === p.handoff || h.id === p.approval?.card || h.ref === p.id))
+
+/**
+ * What a post still waits for before it can go out, or nothing. Approve skips it and its card stays open:
+ * a promo code to type, a visual or a video to find, a blank left in the caption.
+ */
+export function waitsFor(s: State, p: Post): string | undefined {
+  const card = cardOfPost(s, p)
+  if (card?.field) return `the ${card.field.label.toLowerCase()}`
+  if (p.waiting === 'visual' || card?.topic === 'Missing visual') return 'a visual'
+  if (/\[[a-z ]+\]/i.test(p.text)) return 'a blank in the caption'
+  if (NEEDS_MEDIA.includes(p.network) && !p.media) return 'a visual'
+  if (needsVideo(p.network, p.media)) return 'a video'
+  if (card?.options?.length) return 'your answer on the Desk'
+}
 
 /** History lines are plain sentences: whoever they name first did it ("Approved by you", "Atlas sent it to Claire"). */
 export const actorOf = (text: string): 'you' | 'claire' | 'atlas' | undefined => {

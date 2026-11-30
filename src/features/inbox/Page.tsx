@@ -23,6 +23,7 @@ import { SavedSheet } from './SavedSheet'
 import { LabelsSheet } from './LabelsSheet'
 import { fill, toTemplate } from './saved'
 import { thenText, whenText } from './rules'
+import { historyOf, type Actor, type HistoryLine } from './history'
 import './inbox.css'
 import { InfoPop, MoreInfo } from '../../ui/More'
 import { gist } from '../../ui/gist'
@@ -492,7 +493,7 @@ function LabelMenu({ trigger, labels, onPick }: { trigger: ReactNode; labels: st
   )
 }
 
-type PanelTab = 'conversation' | 'contact'
+type PanelTab = 'conversation' | 'contact' | 'history'
 
 function ConversationPanel({ c, labels, onClose, onSaveReply, onPost }: { c: Conversation; labels: string[]; onClose: () => void; onSaveReply: (text: string) => void; onPost: (post: string) => void }) {
   const { s, d } = useStore()
@@ -514,6 +515,7 @@ function ConversationPanel({ c, labels, onClose, onSaveReply, onPost }: { c: Con
   const nav = useNavigate()
   const [deleting, setDeleting] = useState(false)
   const banned = !!s.inbox.banned?.includes(c.author)
+  const history = historyOf(s, c, now)
 
   const loc = useLocation()
   const wantsEdit = !!(loc.state as { edit?: boolean } | null)?.edit
@@ -607,9 +609,10 @@ function ConversationPanel({ c, labels, onClose, onSaveReply, onPost }: { c: Con
       <Tabs value={tab} onChange={setTab} items={[
         { value: 'conversation', label: 'Conversation', count: c.messages.length },
         { value: 'contact', label: 'Contact' },
+        { value: 'history', label: 'History', count: history.length },
       ]} />
 
-      {tab === 'contact' ? <ContactTab c={c} others={others} /> : (
+      {tab === 'history' ? <HistoryTab c={c} lines={history} /> : tab === 'contact' ? <ContactTab c={c} others={others} /> : (
         <div className="ib-panel-body" ref={body}>
           <div className="ib-thread">
             {c.post && <div className="ib-post"><span className="faint">On</span> <button className="link-btn" onClick={() => onPost(postKey(c)!)} title="See every comment on this post">{c.post}</button></div>}
@@ -750,6 +753,37 @@ function ConversationPanel({ c, labels, onClose, onSaveReply, onPost }: { c: Con
         </div>
       )}
     </aside>
+  )
+}
+
+const ACTOR: Record<Actor, string> = { nova: 'Nova', rule: 'Inbox rule', echo: 'Echo', sam: 'You', claire: 'Claire', leo: 'Léo', yanis: 'Yanis' }
+
+/** Agorapulse's « Show history »: who did what to this conversation (Nova, a rule, Echo, you, a teammate), from the journal. */
+function HistoryTab({ c, lines }: { c: Conversation; lines: HistoryLine[] }) {
+  const { d } = useStore()
+  const first = c.messages[0]
+  return (
+    <div className="ib-panel-body">
+      <ol className="ib-history" aria-label={`History of the conversation with ${c.author}`}>
+        <li>
+          <span className="mono faint">{hhmm(first?.at ?? c.at)}</span>
+          <SocialAvatar name={c.author} network={c.network} size={24} />
+          <div className="grow"><b>{c.author}</b> {TYPE_LABEL[c.type].toLowerCase()} came in on {NETWORK_LABEL[c.network]}</div>
+        </li>
+        {lines.map(x => (
+          <li key={x.id} className={x.undone ? 'undone' : ''}>
+            <span className="mono faint">{hhmm(x.at)}</span>
+            {x.by === 'nova' || x.by === 'echo' || x.by === 'claire' ? <Mark agent={x.by} /> : x.by === 'rule' ? <span className="ib-history-rule" aria-hidden><ListChecks size={14} /></span> : <AssigneeFace who={x.by} />}
+            <div className="grow">
+              <b>{ACTOR[x.by]}</b> {x.text}
+              {x.reason && <div className="faint t-xs">{x.reason}</div>}
+            </div>
+            {x.undone ? <Pill>Undone</Pill> : x.undo && <Btn size="xs" variant="ghost" onClick={() => d({ type: 'core/undo', id: x.undo! })}><Undo2 size={12} />Undo</Btn>}
+          </li>
+        ))}
+      </ol>
+      {!lines.length && <p className="faint ib-history-empty">Nothing done on it yet. Nova, your rules and the team show up here.</p>}
+    </div>
   )
 }
 
