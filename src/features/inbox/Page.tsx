@@ -62,6 +62,7 @@ const GROUPS: { label: string; needs: Need[]; send?: boolean }[] = [
 const dayLabel = (t: number, now: number) => DAY_START(t) === DAY_START(now) ? 'Today' : DAY_START(t) === DAY_START(now - DAY) ? 'Yesterday' : new Date(t).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })
 
 type Sort = 'newest' | 'oldest' | 'urgent' | 'intent' | 'waiting'
+const REVIEWS_STAY = 'Reviews can’t be hidden, reported or deleted'
 const SORTS: { id: Sort; label: string }[] = [{ id: 'waiting', label: 'Waiting longest' }, { id: 'newest', label: 'Newest first' }, { id: 'oldest', label: 'Oldest first' }, { id: 'urgent', label: 'Most urgent' }, { id: 'intent', label: 'Buying intent' }]
 const URGENCY: Record<ConvStatus, number> = { escalated: 0, draft: 1, claire: 2, takeover: 3, new: 4, you: 5, auto: 6, hidden: 7 }
 
@@ -266,11 +267,11 @@ export default function InboxPage() {
             { label: 'Label', icon: <Tag size={14} />, items: labels.map(l => ({ label: l, icon: <Tag size={14} />, onSelect: () => run({ op: 'label', value: l }) })),
               control: <LabelMenu trigger={<Btn size="sm" variant="ghost"><Tag size={14} />Label<ChevronDown size={12} /></Btn>} labels={labels} onPick={l => run({ op: 'label', value: l })} /> },
             { label: 'Sentiment', items: (Object.keys(SENT) as Sentiment[]).map(x => ({ label: <Mood s={x} />, onSelect: () => run({ op: 'sentiment', value: x }) })) },
-            { label: allHidden ? 'Unhide' : 'Hide', icon: allHidden ? <Eye size={14} /> : <EyeOff size={14} />, onRun: () => run({ op: allHidden ? 'unhide' : 'hide' }) },
+            { label: allHidden ? 'Unhide' : 'Hide', icon: allHidden ? <Eye size={14} /> : <EyeOff size={14} />, onRun: () => run({ op: allHidden ? 'unhide' : 'hide' }), disabled: !allHidden && !deletable, title: !allHidden && !deletable ? REVIEWS_STAY : undefined },
             { label: 'Like', icon: <Heart size={14} />, onRun: () => mod('like') },
-            { label: 'Report as spam', icon: <OctagonAlert size={14} />, onRun: () => mod('spam') },
-            { label: 'Ban the authors', icon: <Ban size={14} />, onRun: () => mod('ban') },
-            { label: 'Delete…', icon: <Trash2 size={14} />, danger: true, onRun: () => setConfirmDelete(true) },
+            { label: 'Report as spam', icon: <OctagonAlert size={14} />, onRun: () => mod('spam'), disabled: !deletable, title: deletable ? undefined : REVIEWS_STAY },
+            { label: 'Ban the authors', icon: <Ban size={14} />, onRun: () => mod('ban'), disabled: !deletable, title: deletable ? undefined : REVIEWS_STAY },
+            { label: 'Delete…', icon: <Trash2 size={14} />, danger: true, onRun: () => setConfirmDelete(true), disabled: !deletable, title: deletable ? undefined : REVIEWS_STAY },
           ]} />
           <div className="ib-list-head">
             <SelectAll sel={sel} label="Select every conversation in this view" />
