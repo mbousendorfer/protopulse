@@ -116,19 +116,6 @@
 .plan-photo { display: block; width: 48px; height: 48px; border-radius: var(--r-sm); overflow: hidden; }
 
 /* ---------- Media ---------- */
-.media-bar { display: flex; align-items: flex-start; gap: var(--s3); }
-.media-bar > .grow { min-width: 0; }
-.media-search { width: 220px; flex: none; }
-@media (max-width: 640px) { .media-bar { flex-wrap: wrap; } .media-search { width: 100%; } .media-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.media-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(144px, 1fr)); gap: var(--s4) var(--s3); }
-.media-tile { display: flex; flex-direction: column; gap: 8px; width: 100%; padding: 0; background: none; border: 0; text-align: left; color: var(--ink); border-radius: var(--r-card); }
-.media-photo { display: block; aspect-ratio: 1; border-radius: var(--r-card); overflow: hidden; border: 1px solid transparent; transition: border-color var(--fast) var(--ease); }
-.media-tile:hover .media-photo { border-color: var(--signal); }
-.media-meta { display: flex; flex-direction: column; gap: 2px; font-size: var(--t-xs); color: var(--ink-2); min-width: 0; }
-.media-meta b { font-size: var(--t-sm); font-weight: 500; color: var(--ink); }
-.media-ends { display: inline-flex; align-items: center; gap: 4px; color: var(--ink); }
-.media-ends svg { flex: none; color: var(--caution); }
-.media-big { display: block; aspect-ratio: 4 / 5; max-height: 420px; border-radius: var(--r-card); overflow: hidden; }
 
 /* ---------- Composer: who gets it, what it says, what it shows, when it goes out. The preview sits beside it. ---------- */
 .cmp { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: var(--s6); align-items: start; }
@@ -592,7 +579,6 @@
 .pd-rules { display: inline-flex; align-items: flex-start; gap: 6px; }
 .pd-rules > svg { flex: none; margin-top: 2px; }
 .pd-link { min-width: 0; overflow-wrap: anywhere; }
-.media-meta .nowrap { white-space: nowrap; }
 .cal-cell.today > .pub-cell-day:hover { color: var(--panel); }
 
 /* ---------- Landing (matrix §15): the week's overview, Needs you as a short queue, ideas as cards ---------- */
