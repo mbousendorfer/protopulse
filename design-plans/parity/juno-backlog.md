@@ -24,10 +24,10 @@ this asset (une image) · picker du composer (photos) · options YouTube et TikT
 ## Library : stockage et organisation
 | # | Capacité | État | Version agentique | V | T | Statut |
 |---|---|---|---|---|---|---|
-| L1 | Asset details + **Notes** + **Alternative text** | Partial : Rights, Used, Added, Tags (`Library.tsx`) | Juno écrit note, alt text, créateur, type, poids à l'upload (Act, journal, Undo) ; Sam édite | 3 | S | à pitcher |
-| L2 | **Folders**, rename, **Move to a folder** | Missing | Juno range par pilier / produit / campagne (Act, Undo) ; Sam renomme, déplace | 3 | M | à pitcher |
-| L3 | **Upload** vidéos, **Video conversion**, **Upload errors** nommées | Partial : `accept="image/*"` (`Library.tsx:45`, `Composer.tsx:540`) | Juno reçoit tout, convertit (Act), nomme l'erreur et propose la correction ; une vidéo longue devient aussi une source | 3 | M | à pitcher |
-| L4 | Emplacement de l'écran (Publishing › Media ou Video › Library) | Publishing › Media | — | 2 | S | à pitcher |
+| L1 | Asset details + **Notes** + **Alternative text** | Partial : Rights, Used, Added, Tags (`Library.tsx`) | Juno écrit note, alt text, créateur, type, poids à l'upload (Act, journal, Undo) ; Sam édite | 3 | S | done (Go) |
+| L2 | **Folders**, rename, **Move to a folder** | Missing | Juno range par pilier / produit / campagne (Act, Undo) ; Sam renomme, déplace | 3 | M | go |
+| L3 | **Upload** vidéos, **Video conversion**, **Upload errors** nommées | Partial : `accept="image/*"` (`Library.tsx:45`, `Composer.tsx:540`) | Juno reçoit tout, convertit (Act), nomme l'erreur et propose la correction ; une vidéo longue devient aussi une source | 3 | M | go |
+| L4 | Emplacement de l'écran (Publishing › Media ou Video › Library) | Publishing › Media | — | 2 | S | done — reste dans Publishing (humain) |
 | L5 | Filtres **Asset type, Creator, Used / Unused**, **Sort**, **List view** | Partial : tag seul, grille seule | Juno signale les médias jamais utilisés qui méritent un post (Suggest → Atlas) | 2 | S | à pitcher |
 | L6 | **Bulk** (Move, Add labels, Delete, Restore, Publish) | Missing | Motif §6.0 (`ui/Selection.tsx`) | 2 | M | à pitcher |
 | L7 | **Recycle bin** 30 j, Restore, Delete permanently | Missing | Juno propose d'archiver l'expiré / l'inutilisé (Draft) ; définitif = humain | 2 | M | à pitcher |

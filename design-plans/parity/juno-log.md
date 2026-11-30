@@ -9,3 +9,7 @@
 - 2026-11-30 · Pitch L2 Folders + Move · **Go** (humain) · — · —
 - 2026-11-30 · Pitch L3 Video upload, conversion, erreurs, source · **Go** (humain) · — · —
 - 2026-11-30 · Pitch L4 Emplacement · **Stay in Publishing** (humain) · Video › Library, les deux · comme Agorapulse ; les actions de Juno y portent sa marque.
+- 2026-11-30 · L1 état · `s.library.info` ne garde que ce qui a changé ; les 30 photos seedées lisent leur description dans `DESCRIPTIONS` · tout seeder dans l'état · `library` n'est pas dans les SLICES de `mergeSaved` ; une sauvegarde `{}` aurait effacé les seeds et fait décrire 30 photos d'un coup.
+- 2026-11-30 · L1 Undo · l'Undo du cran Act repasse le texte en suggestion · supprimer l'info · le battement de Juno la réécrirait aussitôt.
+- 2026-11-30 · L1 remontée · bloc « needs you » en tête de Media (Draft), pas de carte Desk · carte Desk · une note de photo ne mérite pas une carte ; la ligne filtre et « Keep all N » suffit.
+- 2026-11-30 · L1 événement · le tournage de Claire écrit dans `s.publishing.uploads` · une liste à part chez Juno · c'est là que vit la liste des uploads lue par Atlas ; elle bougera quand Juno reprendra l'état.
