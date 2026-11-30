@@ -18,6 +18,9 @@ export const SECTION_LABEL: Record<SectionKind, string> = {
   campaign: 'Campaign vs goal', label: 'Labelled posts', roi: 'Website results', audience: 'Audience', benchmark: 'Benchmark',
 }
 
+/** What Iris can change in a report, naming every section she writes. */
+export const EDIT_HELP = `I can make it shorter or longer, or add, drop or move a section: ${Object.values(SECTION_LABEL).map(x => x[0].toLowerCase() + x.slice(1)).join(', ')}.`
+
 /**
  * The parts of a request only the state can resolve: a campaign of Sage's named in it (its window and networks
  * become the report's), or a label on Atlas's posts (“labelled Sale”).

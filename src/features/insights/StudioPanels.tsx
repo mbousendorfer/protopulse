@@ -7,7 +7,7 @@ import { uid } from '../../app/core'
 import type { Schedule } from './slice'
 import type { Recipe, Report, ReportSection, SectionKind } from '../../data/insights'
 import { Btn, Menu } from '../../ui'
-import { DEFAULT_SECTIONS, SECTION_LABEL, enrich, parseEdits, parseRecipe } from './studio'
+import { DEFAULT_SECTIONS, EDIT_HELP, SECTION_LABEL, enrich, parseEdits, parseRecipe } from './studio'
 
 /** Reports tab: one sentence, and Iris writes it. Saved templates sit underneath. */
 export function StudioAsk() {
@@ -71,7 +71,7 @@ export function StudioEdit({ r }: { r: Report }) {
         <Btn type="submit" disabled={!text.trim()}>Change it</Btn>
         {missing.length > 0 && <Menu trigger={<Btn><Plus size={14} />Add a section</Btn>} items={missing.map(k => ({ label: SECTION_LABEL[k], onSelect: () => d({ type: 'insights/studioEdit', id: r.id, ops: [{ op: 'add', kind: k }], said: `added “${SECTION_LABEL[k]}”` }) }))} />}
       </form>
-      {miss && <p className="muted">I can make it shorter or longer, or add, drop or move a section: results, top 3 posts, what didn’t work, best times, pillars, community.</p>}
+      {miss && <p className="muted">{EDIT_HELP}</p>}
     </div>
   )
 }

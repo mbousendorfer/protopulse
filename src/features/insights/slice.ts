@@ -1,6 +1,6 @@
 import type { State } from '../../app/state'
 import type { Decision, Handoff, LogEntry, Network } from '../../app/types'
-import { addRule, notify, now, pushHandoff, pushLog, uid } from '../../app/core'
+import { addRule, logAndNotify, notify, now, pushHandoff, pushLog, uid } from '../../app/core'
 import { DAY, T } from '../../app/time'
 import type { Campaign } from '../../data/strategy'
 import { ANOMALIES, REPORTS, type Anomaly, type Recipe, type Report } from '../../data/insights'
@@ -33,6 +33,8 @@ declare module '../../app/types' {
     audience?: string
     /** Anomalies you closed or reopened in one go, as they were: undoing the line puts them back. */
     anomaliesBefore?: Record<string, InsightsState['anomalies'][string] | null>
+    /** A schedule, alert rule or template Sam deleted: undoing the line puts it back. */
+    revive?: { schedule?: Schedule; alert?: Alert; template?: Template }
   }
 }
 export type FollowUp = { id: string; report: string; q: string; a: string; at: number }
@@ -286,8 +288,11 @@ export function reduceInsights(s: State, a: InsightsAction): State {
     }
     case 'insights/alertToggle':
       return patch(s, { alerts: s.insights.alerts.map(x => (x.id === a.id ? { ...x, on: !x.on } : x)) })
-    case 'insights/alertDelete':
-      return patch(s, { alerts: s.insights.alerts.filter(x => x.id !== a.id) })
+    case 'insights/alertDelete': {
+      const alert = s.insights.alerts.find(x => x.id === a.id)
+      if (!alert) return s
+      return logAndNotify(patch(s, { alerts: s.insights.alerts.filter(x => x.id !== a.id) }), { agent: 'iris', text: 'Deleted an alert rule', status: 'done', reason: 'Your call from Insights', link: '/insights', revive: { alert } })
+    }
     case 'insights/studio':
       return writeReport(s, a.recipe, a.id, a.via)
     case 'insights/studioEdit': {
@@ -305,8 +310,11 @@ export function reduceInsights(s: State, a: InsightsAction): State {
       const templates = [...s.insights.templates.filter(t => t.name.toLowerCase() !== name.toLowerCase()), { id: uid('tpl'), name, recipe: r.recipe }]
       return pushLog(patch(s, { templates }), { agent: 'iris', text: `Saved “${name}” as a report template`, status: 'done', reason: 'Ask for it again by name in ⌘K or Chat', link: '/insights' })
     }
-    case 'insights/templateDelete':
-      return patch(s, { templates: s.insights.templates.filter(t => t.id !== a.id) })
+    case 'insights/templateDelete': {
+      const template = s.insights.templates.find(t => t.id === a.id)
+      if (!template) return s
+      return logAndNotify(patch(s, { templates: s.insights.templates.filter(t => t.id !== a.id) }), { agent: 'iris', text: `Removed the template “${template.name}”`, status: 'done', reason: 'Your call from Insights', link: '/insights', revive: { template } })
+    }
     case 'insights/schedule': {
       const sc: Schedule = { id: uid('sc'), name: a.name, recipe: a.recipe, every: a.every, to: a.to }
       // Already written today: the first run is the next one.
@@ -326,8 +334,11 @@ export function reduceInsights(s: State, a: InsightsAction): State {
       const next = briefAudience({ ...s, handoffs: s.handoffs.filter(h => h.ref !== `aud:${a.network}`) }, a.network)
       return pushLog(next, { agent: 'iris', text: `Briefed Atlas for the ${a.network === 'x' ? 'X' : a.network[0].toUpperCase() + a.network.slice(1)} audience`, status: 'done', reason: a.via, undoMinutes: 30, link: '/insights/audience', audience: a.network })
     }
-    case 'insights/scheduleDelete':
-      return patch(s, { schedules: s.insights.schedules.filter(x => x.id !== a.id) })
+    case 'insights/scheduleDelete': {
+      const schedule = s.insights.schedules.find(x => x.id === a.id)
+      if (!schedule) return s
+      return logAndNotify(patch(s, { schedules: s.insights.schedules.filter(x => x.id !== a.id) }), { agent: 'iris', text: `Deleted the schedule of “${schedule.name}”`, status: 'done', reason: 'Your call from Insights', link: '/insights', revive: { schedule } })
+    }
   }
 }
 
@@ -406,6 +417,15 @@ export function onResolveInsights(s: State, h: Handoff, d: Decision): State {
 
 /** Undo of a Desk decision or of what Iris did on Act: the anomaly reopens and Atlas's follow-up card goes away. */
 export function onUndoInsights(s: State, entry: LogEntry): State {
+  if (entry.revive) {
+    const { schedule, alert, template } = entry.revive
+    const i = s.insights
+    return patch(s, {
+      schedules: schedule && !i.schedules.some(x => x.id === schedule.id) ? [...i.schedules, schedule] : i.schedules,
+      alerts: alert && !i.alerts.some(x => x.id === alert.id) ? [...i.alerts, alert] : i.alerts,
+      templates: template && !i.templates.some(x => x.id === template.id) ? [...i.templates, template] : i.templates,
+    })
+  }
   const aud = entry.audience ?? entry.restore?.find(h => h.topic === 'Audience' && h.ref?.startsWith('aud:'))?.ref?.slice(4)
   if (aud) return patch({ ...s, handoffs: s.handoffs.filter(h => h.ref !== `audience:${aud}`) }, { tips: { ...s.insights.tips, [aud]: 'open' } })
   if (entry.fact) return { ...s, playbook: { ...s.playbook, rules: s.playbook.rules.filter(r => r.text !== entry.fact) } }

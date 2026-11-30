@@ -441,7 +441,7 @@ function Explore() {
   const share = net === 'all' ? 1 : NET_SHARE[net].share
   const cur = reachSeries(range).map(v => +(v * share).toFixed(1))
   const before = { days: range.days, offset: range.offset + range.days }
-  const prev = before.offset + before.days <= 90 ? reachSeries(before).map(v => +(v * share * 0.93).toFixed(1)) : []
+  const prev = before.offset + before.days <= 90 ? reachSeries(before).map(v => +(v * share).toFixed(1)) : []
   const labels = cur.map((_, i) => new Date(fromT + i * DAY).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }))
   const rows = useMemo(() => POSTS.filter(p => (net === 'all' || p.network === net) && p.date >= fromT && p.date < toT + DAY)
     .sort((a, b) => (sort.desc ? -1 : 1) * (typeof a[sort.key] === 'string' ? String(a[sort.key]).localeCompare(String(b[sort.key])) : (a[sort.key] as number) - (b[sort.key] as number))), [net, fromT, toT, sort])

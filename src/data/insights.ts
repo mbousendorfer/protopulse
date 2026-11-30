@@ -134,11 +134,11 @@ export const KPIS: Record<Period, Kpi[]> = {
   ],
 }
 
-/** Share of reach, followers and clicks per network; engagement rate per network. */
-export const NET_SHARE: Record<Network, { share: number; er: number }> = {
-  instagram: { share: 0.46, er: 3.6 }, tiktok: { share: 0.24, er: 2.4 }, linkedin: { share: 0.1, er: 3.9 },
-  facebook: { share: 0.13, er: 1.8 }, youtube: { share: 0.05, er: 2.7 }, x: { share: 0.02, er: 0.9 },
-  google: { share: 0, er: 0 }, trustpilot: { share: 0, er: 0 },
+/** Share of reach, followers and clicks per network; engagement rate per network, now and over the period before. */
+export const NET_SHARE: Record<Network, { share: number; er: number; erPrev: number }> = {
+  instagram: { share: 0.46, er: 3.6, erPrev: 3.3 }, tiktok: { share: 0.24, er: 2.4, erPrev: 2.8 }, linkedin: { share: 0.1, er: 3.9, erPrev: 3.4 },
+  facebook: { share: 0.13, er: 1.8, erPrev: 1.9 }, youtube: { share: 0.05, er: 2.7, erPrev: 2.5 }, x: { share: 0.02, er: 0.9, erPrev: 1.0 },
+  google: { share: 0, er: 0, erPrev: 0 }, trustpilot: { share: 0, er: 0, erPrev: 0 },
 }
 
 export const NETWORKS_SOCIAL: Network[] = ['instagram', 'tiktok', 'linkedin', 'facebook', 'youtube', 'x']

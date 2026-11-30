@@ -58,7 +58,7 @@ export function kpis(period: Period, n: NetFilter) {
   return KPIS[period].map(k => {
     if (n === 'all') return k
     const f = NET_SHARE[n as Network]
-    if (k.key === 'er') return { ...k, value: f.er, prev: f.er * 0.93 }
+    if (k.key === 'er') return { ...k, value: f.er, prev: f.erPrev }
     if (['reach', 'followers', 'clicks', 'replies'].includes(k.key)) return { ...k, value: k.value * f.share, prev: k.prev * f.share }
     return k
   })
