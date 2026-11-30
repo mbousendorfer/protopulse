@@ -19,6 +19,7 @@ import './strategy.css'
 import { Status } from '../listening/list'
 import '../insights/insights.css'
 import Advocates from '../advocacy/Advocates'
+import { KitList, KitRow, KitView } from '../advocacy/Kits'
 
 const STATUS: Record<CampaignStatus, { label: string; tone?: 'ok' | 'caution' }> = {
   brief: { label: 'Brief' }, review: { label: 'Plan to review', tone: 'caution' }, live: { label: 'Live', tone: 'ok' }, done: { label: 'Done' },
@@ -50,6 +51,7 @@ export default function StrategyPage() {
         <Route index element={<Campaigns />} />
         <Route path="campaigns" element={<Campaigns />} />
         <Route path="campaigns/:id" element={<CampaignView />} />
+        <Route path="advocacy/:id" element={<KitView />} />
         <Route path="new" element={<NewBrief />} />
         <Route path="pillars" element={<Pillars />} />
         <Route path="advocates/*" element={<Advocates />} />
@@ -140,6 +142,7 @@ function Campaigns() {
   const later = s.strategy.moments.filter(m => !m.status && m.start - MOMENT_LEAD > now)
   const rows: ReactNode[] = [
     ...needs.plans.map(c => <PlanRow key={c.id} c={c} />),
+    ...needs.kits.map(k => <KitRow key={k.id} k={k} />),
     ...needs.moments.map(m => <MomentRow key={m.id} m={m} />),
     // Sage writes “reason. move.”: the move is the row's title, the reason its line.
     ...needs.adjustments.map(({ c, a }) => { const [move, reason] = moveFirst(a.text); return <ChangeRow key={a.id} text={move} on={c.name} why={reason}
@@ -169,6 +172,8 @@ function Campaigns() {
           ? <ul className="campaigns">{campaigns.map((c, i) => <li key={c.id} className={i === 0 && c.status === 'live' ? 'wide' : ''}><CampaignCard c={c} now={now} large={i === 0 && c.status === 'live'} /></li>)}</ul>
           : <p className="muted">No campaign yet. <Link to="/strategy/new">Brief Sage</Link> to plan one.</p>}
       </section>
+
+      <KitList />
 
       {later.length > 0 && (
         <section className="stack" aria-labelledby="st-later">

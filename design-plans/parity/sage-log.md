@@ -13,3 +13,8 @@
 - 30/11/2026 · Advocates · Sage range un advocate confirmé dans les listes de son équipe (`teams` de la liste) ; quelqu'un que Sam retire reste dehors (`out`) ; un Undo de Sage n'est jamais refait · règle par critères libres · l'équipe d'origine suffit pour les quatre listes du seed.
 - 30/11/2026 · Advocates · Leaderboard classé au % de campagnes partagées, puis partages, puis visites (comme Agorapulse, sans points) ; sans bascule on/off, qui appartient à l'Advocate space (V8, pas pitché).
 - 30/11/2026 · Advocates · Create advocate / in bulk (V2) et Resend invitation (V4) hors du Go : pas construits, à pitcher.
+- 30/11/2026 · Advocacy campaigns · appelées « kits » dans le code (`s.strategy.kits`) pour ne pas confondre avec les campagnes de Sage ; libellé UI « Advocacy campaign » · réutiliser `Campaign` · deux objets différents (objectif, trajectoire vs liste, copies, emails).
+- 30/11/2026 · Advocacy campaigns · liste sous Strategy › Campaigns (filtres Active / Draft / Archived), à envoyer dans Needs you, page `/strategy/advocacy/:id` · onglet à part · le prompt les met dans Campaigns.
+- 30/11/2026 · Advocacy campaigns · envoi 10 min après l'approbation (fenêtre d'Undo), puis irréversible ; garde-fou g3 « 1 a week » appliqué à l'envoi, invitations en attente exclues · envoi immédiat.
+- 30/11/2026 · Advocacy campaigns · copies écrites par Sage depuis les messages de la campagne, passées dans `checkMessage`, en attendant Atlas (`requests/atlas-from-sage-advocacy-copies.md`) ; canaux LinkedIn, Facebook, X (ceux d'Agorapulse qu'utilise Fernway).
+- 30/11/2026 · Advocacy campaigns · page : « Refuse » (= refus de la carte) mais pas Edit ni Stop & archive (A8, pas pitché) ; l'audience se retouche par listes (A4).
