@@ -564,3 +564,43 @@ describe('Echo · suggested competitors', () => {
     expect((def.bar({ kind: 'suggestCompetitors' } as never, { s: s0(), go: () => {} } as never)).text).toMatch(/Wildroot \(5 mentions\)/)
   })
 })
+
+describe('Echo · Topic Feed born from searches', () => {
+  const trendLv = (s: State, l: 'suggest' | 'draft' | 'act') => reducer(s, { type: 'core/autonomy', agent: 'echo', action: 'echo-trend', level: l })
+  const fireTopic = (s: State) => reducer(s, { type: 'core/fire', eventId: 'ev-topic-layer' })
+
+  it('topics are counted in the searches, and the contract says To review / Used / Ignored', async () => {
+    const { searchTopics, topicsOf, topicMentions } = await import('./model')
+    const s = s0()
+    const ids = searchTopics(s).map(t => t.id)
+    expect(ids).toContain('tp-moss')
+    expect(ids).not.toContain('tp-layer')
+    const moss = searchTopics(s).find(t => t.id === 'tp-moss')!
+    expect(moss.growth).toBe(`${topicMentions(s, 'tp-moss').length} mentions in 7 days`)
+    expect(topicsOf(s).find(t => t.id === 'tp-moss')!.status).toBe('review')
+    const used = reducer(s, { type: 'listening/trend', id: 'tp-moss', hand: true })
+    expect(topicsOf(used).find(t => t.id === 'tp-moss')!.status).toBe('used')
+    expect(used.handoffs.find(h => h.ref === 'trend:tp-moss')?.agent).toBe('atlas')
+    const ignored = reducer(s, { type: 'listening/trend', id: 'tp-moss', hand: false })
+    expect(topicsOf(ignored).find(t => t.id === 'tp-moss')!.status).toBe('ignored')
+  })
+
+  it('pausing the search kills its topics', async () => {
+    const { searchTopics } = await import('./model')
+    const s = reducer(s0(), { type: 'listening/searchToggle', id: 's2' })
+    expect(searchTopics(s).some(t => t.id === 'tp-moss')).toBe(false)
+  })
+
+  it('a new topic: Suggest notes it, Draft asks, Act hands it to Atlas', async () => {
+    const { topicsOf } = await import('./model')
+    let s = fireTopic(trendLv(s0(), 'suggest'))
+    expect(topicsOf(s).find(t => t.id === 'tp-layer')?.status).toBe('review')
+    expect(s.log[0].text).toMatch(/Layering the Ember Fleece/)
+    s = fireTopic(trendLv(s0(), 'draft'))
+    const card = s.handoffs.find(h => h.ref === 'topic:tp-layer')!
+    s = reducer(s, { type: 'core/resolve', id: card.id, decision: { kind: 'approve' } })
+    expect(s.handoffs.some(h => h.ref === 'trend:tp-layer' && h.agent === 'atlas')).toBe(true)
+    s = fireTopic(trendLv(s0(), 'act'))
+    expect(topicsOf(s).find(t => t.id === 'tp-layer')?.status).toBe('used')
+  })
+})

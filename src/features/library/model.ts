@@ -2,7 +2,7 @@
 // Atlas reads `libraryOf` and `pickVisual`; keep their signatures.
 import type { State } from '../../app/state'
 import { DAY } from '../../app/time'
-import { DESCRIPTIONS, MEDIA, type Media } from '../../data/library'
+import { DESCRIPTIONS, FOLDERS, MEDIA, type Folder, type Media } from '../../data/library'
 import { pillarFamily, type Pillar, type Post } from '../../data/publishing'
 
 /** The library: what you uploaded first, then the seeded photos. */
@@ -116,8 +116,8 @@ export function describe(m: Media, post?: Post): { note: string; alt: string } {
 
 /** Assets Juno hasn't described yet. */
 export const toDescribe = (s: State) => libraryOf(s).filter(m => !infoOf(s, m.id))
-/** Juno's notes waiting for Sam (Draft). */
-export const toCheck = (s: State) => libraryOf(s).filter(m => infoOf(s, m.id)?.status === 'check')
+/** What Juno did that waits for Sam (Draft): a note and alt text, a folder, or both. */
+export const toCheck = (s: State) => libraryOf(s).filter(m => infoOf(s, m.id)?.status === 'check' || placementOf(s, m)?.status === 'check')
 
 /** Who added it: the teammate, else the creator the rights name, else you or the studio. */
 export const creatorOf = (m: Media) => m.creator ?? m.rights.match(/@[\w.]+/)?.[0] ?? (/uploaded by you/i.test(m.rights) ? 'Sam Rivera' : 'Fernway studio')
@@ -126,3 +126,30 @@ export const sizeOf = (m: Media) => m.size ?? (m.name.startsWith('data:') ? Math
 export const fileSize = (kb: number) => (kb >= 1024 ? `${(kb / 1024).toFixed(1)} MB` : `${kb} KB`)
 /** The alt text of the photo a post uses, once applied (contract read by Atlas's composer). */
 export const altOf = (s: State, name: string) => { const m = libraryOf(s).find(x => x.name === name); const i = m && infoOf(s, m.id); return i && i.status !== 'suggested' ? i.alt : undefined }
+
+/* ---------- Folders (Juno files, Sam renames and moves) ---------- */
+
+/** Where an asset sits. `folder` undefined: Juno couldn't tell, it stays at the top. Statuses as for AssetInfo. */
+export type Placement = { folder?: string; by: 'juno' | 'you'; status: 'done' | 'check' | 'suggested' }
+
+export const foldersOf = (s: State): Folder[] => s.library.folders ?? FOLDERS
+
+const BY_TAG: [string, string][] = [['Trail Week', 'f-trailweek'], ['Repair', 'f-repair'], ['Product', 'f-products'], ['UGC', 'f-community'], ['Behind the scenes', 'f-life'], ['Lifestyle', 'f-life'], ['Landscape', 'f-landscapes'], ['Winter', 'f-landscapes'], ['Camp', 'f-landscapes'], ['Trail', 'f-landscapes']]
+const BY_PILLAR: Record<Pillar, string> = { 'Repair & care': 'f-repair', 'Gear that lasts': 'f-products', 'Trail stories': 'f-landscapes', Community: 'f-community' }
+
+/** Juno's folder for an asset: a folder its title or her note names, then its tags, then the pillar of its post. */
+export function folderFor(m: Media, folders: Folder[], note = '', post?: Post): string | undefined {
+  const text = `${m.title} ${note}`.toLowerCase()
+  const has = (id: string) => folders.some(f => f.id === id)
+  return folders.find(f => text.includes(f.name.toLowerCase()))?.id
+    ?? BY_TAG.find(([tag, id]) => m.tags.includes(tag) && has(id))?.[1]
+    ?? (post && has(BY_PILLAR[pillarFamily(post.pillar)]) ? BY_PILLAR[pillarFamily(post.pillar)] : undefined)
+}
+
+/** The seeded photos: Juno filed them when they came in. The state only keeps moves since. */
+const SEED_PLACED: Record<string, Placement> = Object.fromEntries(MEDIA.map(m => [m.id, { folder: folderFor(m, FOLDERS, DESCRIPTIONS[m.id]?.note), by: 'juno', status: 'done' }]))
+export const placementOf = (s: State, m: Media): Placement | undefined => s.library.placed?.[m.id] ?? SEED_PLACED[m.id]
+/** The folder an asset is in, once applied (a suggestion leaves it at the top). */
+export const folderOf = (s: State, m: Media) => { const p = placementOf(s, m); return p && p.status !== 'suggested' ? p.folder : undefined }
+/** Uploads Juno hasn't filed yet. */
+export const toFile = (s: State) => libraryOf(s).filter(m => !placementOf(s, m))

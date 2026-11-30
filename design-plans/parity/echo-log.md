@@ -19,3 +19,6 @@
 - 30/11 · C1 suggestions · Suggest seulement, pas de cran Act · ajouter seul un concurrent · surveiller prend un slot sur 6 : c'est la décision de Sam.
 - 30/11 · C1 suggestions · deux marques candidates (Wildroot, Alpenfox) nommées dans 8 mentions seedées (`m-cmp-*`), seuil 3 · inventer une liste sans source · le chiffre affiché est compté dans le flux.
 - 30/11 · C1 suggestions · « mostly on the X » seulement si un produit revient au moins 2 fois · le premier produit venu · une égalité n'est pas une tendance.
+- 30/11 · C4 Topic Feed · sujets nommés par recherche (liste de mots) comptés en direct · mot le plus fréquent · les mots seuls donnaient « year », « best » : pas des sujets.
+- 30/11 · C4 Topic Feed · un sujet majoritairement négatif ne naît pas · le passer à Atlas · un sujet négatif est une alerte (spike), pas une idée de post.
+- 30/11 · C4 Topic Feed · les sujets partagent le modèle des tendances (`trendsOf`) et le cran `echo-trend` · un objet et un écran à part · une seule file, un seul cran, un seul contrat pour Atlas.

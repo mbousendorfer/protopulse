@@ -288,7 +288,18 @@ export function PostPreview() {
               </>,
             }
           } else if (p.status === 'unapproved' || card?.lane === 'claire') {
-            // Sam has nothing to do: the header pill and Details say it's with Claire; Activity has what was sent.
+            // With Claire: nothing is asked of Sam, but Sam can decide in her place (Agorapulse: force approve / reject).
+            ask = {
+              title: `Waiting on Claire${p.approval?.state === 'pending' ? ` since ${hhmm(p.approval.at)}` : ''}`,
+              body: <p>Nothing to do: it goes out once she approves. You can also decide in her place; Atlas tells her in the post’s comments.</p>,
+              acts: <>
+                <Btn onClick={() => d({ type: 'publishing/force', id: p.id, verdict: 'approve' })}><Check size={14} />Approve anyway</Btn>
+                <Menu align="start" trigger={<Btn variant="ghost">Reject<ChevronDown size={14} /></Btn>} items={[
+                  { heading: 'Why?' },
+                  ...['Off brand', 'Wrong timing', 'Wrong facts'].map(reason => ({ label: reason, onSelect: () => d({ type: 'publishing/force', id: p.id, verdict: 'reject', reason }) })),
+                ]} />
+              </>,
+            }
           } else if (card) {
             const chain: AgentId[] = card.chain?.length ? card.chain : [card.agent]
             const last = card.thread?.at(-1)
@@ -366,7 +377,8 @@ export function PostPreview() {
           const caption = pending ? flat(pending.text) : captionOf(p)
           const shown = typed ? caption.replace(SLOT, typed) : caption
 
-          const approval = p.approval ? `${APPROVAL[p.approval.state]}${p.approval.state === 'pending' ? ` since ${hhmm(p.approval.at)}` : `, ${shortWhen(p.approval.at)}`}`
+          const approval = p.approval?.forced ? (p.approval.state === 'approved' ? `Approved by you, without Claire, ${shortWhen(p.approval.at)}` : `Rejected by you, ${shortWhen(p.approval.at)}`)
+            : p.approval ? `${APPROVAL[p.approval.state]}${p.approval.state === 'pending' ? ` since ${hhmm(p.approval.at)}` : `, ${shortWhen(p.approval.at)}`}`
             : card?.kind === 'approval' || (p.status === 'needs' && !card?.field && p.waiting !== 'visual') ? 'Waiting on you' : 'Not needed'
           const idea = perf?.worth && s.publishing.ideas.find(i => i.key === `recycle-${p.id}`)
 

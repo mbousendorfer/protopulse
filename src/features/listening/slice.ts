@@ -2,9 +2,9 @@ import type { State } from '../../app/state'
 import type { Decision, Handoff, LogEntry, Network } from '../../app/types'
 import { actionOf, addRule, agentOf, now, pushHandoff, notify, pushLog, removeHandoff, uid } from '../../app/core'
 import { DEMO_START, hhmm, MIN } from '../../app/time'
-import { EVENTS, LESSONS, SEARCHES, TRENDS, type CompEvent, type Mention, type Move, type Search, type Sentiment } from '../../data/listening'
+import { EVENTS, LAYER_MENTIONS, LESSONS, SEARCHES, type CompEvent, type Mention, type Move, type Search, type Sentiment } from '../../data/listening'
 import { acceptPending, deleteTag, saveTag, seedTags, TAG_BATCH, TAG_DEFS, tagNew, undoTags, type TagDef } from './tags'
-import { learnCandidate, relearned, ruleTextFor, trendWithAtlas, netLabel, theirTop, creatorOf, competitorName, eventsOf, firstEvent, FIRST_EVENT_MS, activeSearches, alertSentence, alertValue, alertWindow, competitorCap, mentionOf, negativeLastHour, searchCap, sentimentOf, spikeFactor, spikeMentions, USUAL_NEGATIVE_PER_HOUR, watchedCount } from './model'
+import { trendOf, trendsOf, learnCandidate, relearned, ruleTextFor, trendWithAtlas, netLabel, theirTop, creatorOf, competitorName, eventsOf, firstEvent, FIRST_EVENT_MS, activeSearches, alertSentence, alertValue, alertWindow, competitorCap, mentionOf, negativeLastHour, searchCap, sentimentOf, spikeFactor, spikeMentions, USUAL_NEGATIVE_PER_HOUR, watchedCount } from './model'
 import type { Alert } from '../insights/alerts'
 import { briefSage } from '../strategy/slice'
 
@@ -153,13 +153,14 @@ export function applyMove(s: State, ev: CompEvent, move: Move): State {
 
 
 function handTrend(s: State, id: string, why = 'You handed this trend to Atlas from Listening.'): State {
-  const t = TRENDS.find(x => x.id === id)
+  const t = trendOf(s, id)
   if (!t || trendWithAtlas(s, id)) return s
   const next = pushHandoff(s, {
     agent: 'atlas', kind: 'approval', urgency: 'today', topic: 'Trend post', action: 'atlas-trend', chain: ['echo', 'atlas'], ref: `trend:${id}`,
     title: `Trend post: ${t.name}`, context: `${t.networks} · ${t.growth}. ${t.fitWhy}`,
     why, confidence: 70, link: '/publishing/calendar',
-    preview: { type: 'post', network: /tiktok/i.test(t.networks) ? 'tiktok' : /linkedin/i.test(t.networks) ? 'linkedin' : 'instagram', slot: 'Tomorrow, 18:00', text: [`Our take on ${t.name.toLowerCase()}, the Fernway way. Draft v1: edit before approving.`] },
+    preview: { type: 'post', network: /tiktok/i.test(t.networks) ? 'tiktok' : /linkedin/i.test(t.networks) ? 'linkedin' : 'instagram', slot: 'Tomorrow, 18:00', text: [t.search ? `${t.name}: you keep telling us about it, so here’s ours. Draft v1: edit before approving.` : `Our take on ${t.name.toLowerCase()}, the Fernway way. Draft v1: edit before approving.`] },
+    sources: t.search ? [{ label: t.growth, from: `Listening › Mentions · “${s.listening.searches.find(x => x.id === t.search)?.name ?? 'search'}”` }] : undefined,
   })
   return patch(next, { trends: { ...next.listening.trends, [id]: 'handed' } })
 }
@@ -423,7 +424,7 @@ export function onResolveListening(s: State, h: Handoff, d: Decision): State {
         : { label: d.option, agent: 'echo', kind: 'none' } as Move)
     return applyMove(s, ev, move)
   }
-  if (h.topic === 'Trend' && d.kind === 'approve') return handTrend(s, 't3', 'You approved Echo’s trend card.')
+  if (h.topic === 'Trend' && d.kind === 'approve') return handTrend(s, h.ref?.startsWith('topic:') ? h.ref.slice(6) : 't3', 'You approved Echo’s trend card.')
   if (h.id === 'h-trend' && d.kind === 'approve') return patch(s, { trends: { ...s.listening.trends, t1: 'handed' } })
   if (h.id === 'h-creator' && d.kind === 'option') {
     return d.index === 0 ? pushLog(s, { agent: 'nova', text: 'Sent a thank-you DM to @camille.outdoors', status: 'approved', reason: 'Your call on Echo’s creator alert', undoMinutes: 10 })
@@ -749,12 +750,12 @@ function unhandTrend(s: State, id: string): State {
 /** Act: Echo hands a high-fit trend to Atlas herself, one per check, with an Undo. Suggest and Draft wait for Sam. */
 function trendTick(s: State): State {
   if (agentOf(s, 'echo').status !== 'on' || actionOf(s, 'echo', 'echo-trend')?.autonomy !== 'act') return s
-  const t = TRENDS.find(x => x.fit === 'High' && !s.listening.trends[x.id] && !trendWithAtlas(s, x.id))
+  const t = trendsOf(s).find(x => x.fit === 'High' && !s.listening.trends[x.id] && !trendWithAtlas(s, x.id))
   return t ? autoTrend(s, t.id) : s
 }
 
 function autoTrend(s: State, id: string): State {
-  const t = TRENDS.find(x => x.id === id)!
+  const t = trendOf(s, id)!
   const next = handTrend(s, id, 'Trends are set to Act: Echo handed it to Atlas. You still approve the post.')
   return next === s ? s : pushLog(next, { agent: 'echo', text: `Handed “${t.name}” to Atlas`, status: 'done', reason: 'Trends, set to Act', link: '/listening?kind=trends&show=done', undoMinutes: 30, trend: id })
 }
@@ -812,4 +813,27 @@ function unlearn(s: State, word: string): State {
   const l = s.listening.learned?.find(x => x.word === word)
   if (!l) return s
   return patch({ ...s, playbook: { ...s.playbook, rules: s.playbook.rules.filter(r => r.id !== l.rule) } }, { learned: s.listening.learned!.filter(x => x.word !== word) })
+}
+
+/**
+ * Script event: four mentions about layering the Ember Fleece arrive in the Brand search and the topic is born.
+ * Suggest notes it (the topic waits in Needs you), Draft asks on the Desk, Act hands it to Atlas.
+ */
+export function topicEvent(s: State, manual: boolean): State {
+  if (!manual && agentOf(s, 'echo').status !== 'on') return s
+  if (s.listening.live.some(m => m.id.startsWith('layer-'))) return s
+  const t0 = now(s)
+  const live = LAYER_MENTIONS.map(([author, network, text], i) => ({ id: `layer-${i + 1}`, author, network, text, sentiment: 'positive' as const, product: 'Ember Fleece', reach: 1800 + i * 950, at: t0 - (i * 7 + 2) * MIN, search: 's1' }))
+  const next = patch(s, { live: [...live, ...s.listening.live] })
+  const t = trendOf(next, 'tp-layer')
+  if (!t) return next
+  const level = actionOf(next, 'echo', 'echo-trend')?.autonomy ?? 'draft'
+  if (level === 'act') return autoTrend(next, t.id)
+  if (level === 'suggest') return pushLog(next, { agent: 'echo', text: `New topic in your Brand search: “${t.name}”, ${t.growth}. In tonight’s digest.`, status: 'done', reason: 'Trends, set to Suggest', link: '/listening?kind=trends' })
+  return pushHandoff(next, {
+    agent: 'echo', kind: 'approval', urgency: 'week', topic: 'Trend', action: 'echo-trend', chain: ['echo'], ref: `topic:${t.id}`,
+    title: `Hand “${t.name}” to Atlas?`, context: `${t.growth} on ${t.networks}. ${t.fitWhy}`,
+    why: 'A new topic was born in your searches. Handing trends to Atlas is set to Draft.', confidence: 78, link: '/listening?kind=trends',
+    sources: [{ label: t.growth, from: 'Listening › Mentions · “Brand”' }],
+  })
 }

@@ -8,7 +8,7 @@ import type { Network } from '../../app/types'
 import { useNow, useStore } from '../../app/store'
 import { ago, DAY, hhmm, left } from '../../app/time'
 import { NETWORK_LABEL } from '../../data/agents'
-import { CONTACTS, hiddenOf, isSpam, ROSTER, TEAMMATES, withTeam, type HiddenBy, type Assignee, type ConvStatus, type ConvType, type Conversation, type Sentiment } from '../../data/inbox'
+import { assignNoteOf, CONTACTS, hiddenOf, isSpam, ROSTER, TEAMMATES, withTeam, type HiddenBy, type Assignee, type ConvStatus, type ConvType, type Conversation, type Sentiment } from '../../data/inbox'
 import { Btn, Empty, Filters as StateFilters, FlagText, Mark, Menu, Net, PageHead, Pill, Pop, Switch, Tabs, type MenuItem } from '../../ui'
 import { CountBadge, InlineConfirm } from '../../ui/Feedback'
 import { SocialAvatar } from '../../ui/SocialAvatar'
@@ -608,6 +608,7 @@ function ConversationPanel({ c, labels, onClose, onSaveReply, onPost }: { c: Con
         <LabelMenu trigger={<Btn size="xs" variant="ghost" aria-label="Add a label"><Plus size={12} />Label</Btn>} labels={labels.filter(l => !c.labels?.includes(l))} onPick={l => one({ op: 'label', value: l })} />
       </div>
 
+      <AssignNote c={c} />
       {(c.suggested ?? []).map(id => s.inbox.rules.find(r => r.id === id && r.on)).filter(r => !!r).map(r => (
         <div key={r.id} className="ib-suggest" role="status">
           <Sparkles size={14} aria-hidden /><span className="grow"><b>Nova suggests: {thenText(r.then)}</b><span className="faint"> · rule: {whenText(r)}</span></span>
@@ -765,6 +766,35 @@ function ConversationPanel({ c, labels, onClose, onSaveReply, onPost }: { c: Con
         </div>
       )}
     </aside>
+  )
+}
+
+/** Agorapulse's « Assign with a note »: Nova's handoff note for the teammate, which Sam can rewrite. */
+function AssignNote({ c }: { c: Conversation }) {
+  const { d } = useStore()
+  const [edit, setEdit] = useState<string | null>(null)
+  useEffect(() => setEdit(null), [c.id, c.assignee])
+  const who = c.assignee
+  if (!who || who === 'sam') return null
+  const note = assignNoteOf(c)
+  const name = ROSTER[who].short
+  const save = () => { d({ type: 'inbox/assignNote', id: c.id, text: edit ?? '' }); setEdit(null) }
+  if (!note && edit === null) return <div className="ib-assign-note"><button className="link-btn t-xs" onClick={() => setEdit('')}>Add a note for {name}</button></div>
+  return (
+    <div className="ib-assign-note" role="group" aria-label={`Note for ${name}`}>
+      <AssigneeFace who={who} />
+      <div className="grow">
+        <div className="t-xs"><b>Note for {name}</b><span className="faint"> · {note?.by === 'nova' ? 'written by Nova' : 'by you'}</span></div>
+        {edit === null ? <p>{note?.text}</p> : (
+          <>
+            <textarea className="textarea" rows={2} value={edit} onChange={e => setEdit(e.target.value)} aria-label={`Note for ${name}`} autoFocus
+              onKeyDown={e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); save() } if (e.key === 'Escape') { e.stopPropagation(); setEdit(null) } }} />
+            <div className="row tight"><Btn size="xs" onClick={save}>Save note</Btn><Btn size="xs" variant="ghost" onClick={() => setEdit(null)}>Cancel</Btn></div>
+          </>
+        )}
+      </div>
+      {edit === null && <Btn size="xs" variant="ghost" onClick={() => setEdit(note?.text ?? '')}>Edit</Btn>}
+    </div>
   )
 }
 
