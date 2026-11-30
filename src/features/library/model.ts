@@ -2,7 +2,7 @@
 // Atlas reads `libraryOf` and `pickVisual`; keep their signatures.
 import type { State } from '../../app/state'
 import { DAY } from '../../app/time'
-import { MEDIA, type Media } from '../../data/library'
+import { DESCRIPTIONS, MEDIA, type Media } from '../../data/library'
 import { pillarFamily, type Pillar, type Post } from '../../data/publishing'
 
 /** The library: what you uploaded first, then the seeded photos. */
@@ -92,3 +92,37 @@ const handled = (s: State, name: string) =>
 
 /** Licences Atlas hasn't raised yet. */
 export const licencesToRaise = (s: State, now: number) => expiring(s, now).filter(e => e.swap && !handled(s, e.media.name))
+
+/* ---------- Asset details, notes and alt text (Juno) ---------- */
+
+/** What Juno wrote on an asset. `check`: written on Draft, waits for Sam. `suggested`: on Suggest (or undone), not applied. */
+export type AssetInfo = { note: string; alt: string; by: 'juno' | 'you'; status: 'done' | 'check' | 'suggested' }
+
+/** The seeded photos: Juno described them over the past month. The state only keeps what changed since. */
+const SEED_INFO: Record<string, AssetInfo> = Object.fromEntries(MEDIA.map(m => [m.id, { ...DESCRIPTIONS[m.id], by: 'juno', status: 'done' }]))
+export const infoOf = (s: State, id: string): AssetInfo | undefined => s.library.info?.[id] ?? SEED_INFO[id]
+
+/** The post an upload was made for (Media › « Upload the post's visual »). */
+export const postFor = (s: State, m: Media) => s.publishing.posts.find(p => p.media === m.name)
+
+/** Juno's note and alt text. A photo she has seen (seed, shoot) has hers; a file of yours is read from its name and its post. */
+export function describe(m: Media, post?: Post): { note: string; alt: string } {
+  const known = DESCRIPTIONS[m.id]
+  if (known) return known
+  const what = post ? ` for “${post.text.length > 48 ? `${post.text.slice(0, 47).replace(/\s\S*$/, '')}…` : post.text}”` : ''
+  const tags = m.tags.filter(x => x !== 'Upload')
+  return { note: `Your upload${what}, added ${m.added}.${tags.length ? ` Shows ${tags.join(', ').toLowerCase()}.` : ''}`, alt: `Photo: ${m.title}.` }
+}
+
+/** Assets Juno hasn't described yet. */
+export const toDescribe = (s: State) => libraryOf(s).filter(m => !infoOf(s, m.id))
+/** Juno's notes waiting for Sam (Draft). */
+export const toCheck = (s: State) => libraryOf(s).filter(m => infoOf(s, m.id)?.status === 'check')
+
+/** Who added it: the teammate, else the creator the rights name, else you or the studio. */
+export const creatorOf = (m: Media) => m.creator ?? m.rights.match(/@[\w.]+/)?.[0] ?? (/uploaded by you/i.test(m.rights) ? 'Sam Rivera' : 'Fernway studio')
+/** Size in KB: given, read from the uploaded image, or a stable figure for a seeded photo. */
+export const sizeOf = (m: Media) => m.size ?? (m.name.startsWith('data:') ? Math.round((m.name.length * 3) / 4 / 1024) : 900 + ([...m.id].reduce((a, c) => a * 31 + c.charCodeAt(0), 7) % 2600))
+export const fileSize = (kb: number) => (kb >= 1024 ? `${(kb / 1024).toFixed(1)} MB` : `${kb} KB`)
+/** The alt text of the photo a post uses, once applied (contract read by Atlas's composer). */
+export const altOf = (s: State, name: string) => { const m = libraryOf(s).find(x => x.name === name); const i = m && infoOf(s, m.id); return i && i.status !== 'suggested' ? i.alt : undefined }
