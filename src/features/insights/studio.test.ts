@@ -64,4 +64,30 @@ describe('Report Studio, agentic', () => {
     expect(lab.label).toBe('sale')
     expect(writeStudio(s, lab, 'r2', 0).sections[0].paras[0][0]).toMatch(/No published post carries the label “sale”/)
   })
+
+  it('“Instagram only, 30 days” rewrites the whole report; “top posts on TikTok only” rewrites one section; Undo puts it back', () => {
+    let s = initialState()
+    s = reducer(s, { type: 'insights/studio', id: 'r1', recipe: ask('a weekly report on all networks'), via: 'test' })
+    const r = s.insights.reports[0]
+    const all = parseEdits('Instagram only, last 30 days', r)
+    expect(all.ops).toEqual([{ op: 'scope', kind: undefined, days: 30, networks: ['instagram'] }])
+    const whole = applyOp(s, r, all.ops[0])
+    expect(whole.recipe).toMatchObject({ days: 30, networks: ['instagram'] })
+    expect(whole.title).toMatch(/Monthly report · Instagram/)
+    const reach = rangeKpis({ days: 30, offset: 0 }, 'instagram').find(k => k.key === 'reach')!.value
+    expect(JSON.stringify(whole.sections[0].paras)).toContain(fmt.k(reach))
+
+    const one = parseEdits('top posts on TikTok only', r)
+    expect(one.ops).toEqual([{ op: 'scope', kind: 'top', days: undefined, networks: ['tiktok'] }])
+    s = reducer(s, { type: 'insights/studioEdit', id: 'r1', ops: one.ops, said: one.said.join(', ') })
+    const top = s.insights.reports[0].sections.find(x => x.kind === 'top')!
+    expect(top.scope).toBe('TikTok')
+    expect(JSON.stringify(top.paras)).not.toMatch(/on Instagram/)
+    expect(s.insights.reports[0].recipe!.days).toBe(7)
+    s = reducer(s, { type: 'core/undo', id: s.log[0].id })
+    expect(s.insights.reports[0].sections.find(x => x.kind === 'top')!.scope).toBeUndefined()
+
+    expect(parseEdits('add the audience', r).ops).toEqual([{ op: 'add', kind: 'audience' }])
+    expect(parse('Change the report to LinkedIn only').intent.kind).toBe('reportEdit')
+  })
 })

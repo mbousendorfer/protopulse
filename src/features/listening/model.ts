@@ -109,24 +109,28 @@ export function searchVolume(x: Search, t: number, live = 0) {
 /** How long a rule stays quiet after it fired. */
 export const alertWindow = (a: Alert) => (/1 h/.test(a.unit) ? 60 * MIN : DAY)
 
-/** What a rule measures right now, and the mentions behind it. */
+/**
+ * What a rule measures right now, and the mentions behind it. A search rule reads the same mentions as the search
+ * page (inSearch). “gets more than” counts the window; “grows faster than” counts how many more than the window before.
+ */
 export function alertValue(s: State, a: Alert): { value: number; ms: Mention[] } {
   const t = now(s)
-  const scope = (m: Mention) => a.subject === 'brand' || m.search === a.subject
-  const inLast = (ms: number) => visibleMentions(s).filter(m => scope(m) && m.at > t - ms && m.at <= t)
+  const x = s.listening.searches.find(y => y.id === a.subject)
+  const scope = (m: Mention) => a.subject === 'brand' || (x ? inSearch(x, m) : m.search === a.subject)
+  const between = (from: number, to: number) => visibleMentions(s).filter(m => scope(m) && m.at > t - from && m.at <= t - to)
   if (a.subject === 'competitors') {
-    // Competitor searches only report weekly volumes: Echo reads them per hour.
+    // Competitor searches only report weekly volumes: Echo reads them per hour, with no hour-to-hour growth.
     const week = s.listening.searches.filter(x => ['s5', 's6', 's7', 's8'].includes(x.id) && !x.paused).reduce((n, x) => n + x.volume, 0)
-    return { value: /1 h/.test(a.unit) && !/negative/.test(a.unit) ? Math.round(week / 168) : 0, ms: [] }
+    return { value: /1 h/.test(a.unit) && !/negative/.test(a.unit) && a.condition !== 'grows faster than' ? Math.round(week / 168) : 0, ms: [] }
   }
-  if (/negative/.test(a.unit)) { const ms = inLast(60 * MIN).filter(m => sentimentOf(s, m) === 'negative'); return { value: ms.length, ms } }
-  if (/press/.test(a.unit)) { const ms = inLast(DAY).filter(m => m.network === 'Web'); return { value: ms.length, ms } }
   if (/% in a day/.test(a.unit)) {
-    const day = inLast(DAY), before = visibleMentions(s).filter(m => scope(m) && m.at > t - 2 * DAY && m.at <= t - DAY).length
+    const day = between(DAY, 0), before = between(2 * DAY, DAY).length
     return { value: before ? Math.round(((day.length - before) / before) * 100) : day.length ? 100 : 0, ms: day }
   }
-  const ms = inLast(60 * MIN)
-  return { value: ms.length, ms }
+  const win = /press/.test(a.unit) ? DAY : 60 * MIN
+  const keep = (ms: Mention[]) => (/negative/.test(a.unit) ? ms.filter(m => sentimentOf(s, m) === 'negative') : /press/.test(a.unit) ? ms.filter(m => m.network === 'Web') : ms)
+  const ms = keep(between(win, 0))
+  return { value: a.condition === 'grows faster than' ? ms.length - keep(between(2 * win, win)).length : ms.length, ms }
 }
 
 /** What an Echo alert rule can watch, as the rule editor lists it. */
@@ -319,6 +323,9 @@ export const openEvents = (s: State) => {
   return eventsOf(s).filter(e => watched.has(e.competitor) && !eventState(s, e)).sort((a, b) => b.at - a.at)
 }
 
+/** A trend already with Atlas: handed, or the seeded “packing my bag” post (h-trend) waiting on the Desk. */
+export const trendWithAtlas = (s: State, id: string) => s.listening.trends[id] === 'handed' || s.handoffs.some(h => h.ref === `trend:${id}` || (id === 't1' && h.id === 'h-trend'))
+
 /**
  * Everything in Listening that waits for a decision, grouped by gesture. The rail badge counts exactly this.
  * Urgent: Echo's open urgent cards (the negative spike). Trends: only the high-fit ones Echo recommends.
@@ -329,7 +336,7 @@ export function listeningNeeds(s: State) {
     events: openEvents(s),
     mentions: unseenNeeds(s).sort((a, b) => b.at - a.at),
     creators: creatorsOf(s).filter(c => c.fit && !s.listening.creators[c.handle]),
-    trends: TRENDS.filter(t => t.fit === 'High' && !s.listening.trends[t.id]),
+    trends: TRENDS.filter(t => t.fit === 'High' && !s.listening.trends[t.id] && !trendWithAtlas(s, t.id)),
   }
 }
 export const listeningNeedsCount = (s: State) => Object.values(listeningNeeds(s)).reduce((n, xs) => n + xs.length, 0)

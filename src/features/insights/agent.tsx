@@ -8,7 +8,7 @@ import { AGE_BANDS, ALERT_CONDITIONS, ALERT_SUBJECTS, ALERT_UNITS, BEST_CELL, DA
 import { bestTime, change, fmt, formats, heat, kpi, tiktokViews, type SocialNet } from './metrics'
 import { AlertsTable } from './alerts'
 import { onResolveInsights, onUndoInsights, reduceInsights, writeReport } from './slice'
-import { DEFAULT_SECTIONS, EDIT_HELP, enrich, parseEdits, parseRecipe, writeStudio } from './studio'
+import { DEFAULT_SECTIONS, EDIT_HELP, enrich, parseEdits, parseRecipe, parseScope, writeStudio } from './studio'
 import { actionOf, now, uid } from '../../app/core'
 import type { State } from '../../app/state'
 import type { Network } from '../../app/types'
@@ -110,7 +110,7 @@ const schedule = defineIntent({
 /** “Make the report shorter and add the top 3 posts”: edits the last report Sam asked for. */
 const reportEdit = defineIntent({
   kind: 'reportEdit', owner: 'iris', order: 35,
-  parse: t => (/\breport\b/.test(t) && /\b(shorter|longer|add|remove|drop|move|cut|include)\b/.test(t) && !/\b(rule|post|reply|clip)\b/.test(t.replace(/top \d+ posts|top posts|best posts/, '')) ? { kind: 'reportEdit', raw: t } : undefined),
+  parse: t => (/\breport\b/.test(t) && (/\b(shorter|longer|add|remove|drop|move|cut|include)\b/.test(t) || (/\b(only|just|instead|switch|change)\b/.test(t) && !!parseScope(t))) && !/\b(rule|post|reply|clip)\b/.test(t.replace(/top \d+ posts|top posts|best posts/, '')) ? { kind: 'reportEdit', raw: t } : undefined),
   bar: (i, { s, d, go }) => {
     const r = s.insights.reports.find(x => x.recipe)
     if (!r) return { text: 'There’s no report you asked for yet. Ask me for one first, for example “a monthly report for Claire on Instagram”.' }

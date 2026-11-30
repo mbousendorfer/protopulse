@@ -5,8 +5,9 @@ import { AlertsTable } from '../insights/alerts'
 import { now } from '../../app/core'
 import type { Network } from '../../app/types'
 import { ago } from '../../app/time'
-import { listeningDue, onResolveListening, onUndoListening, tickListening } from './slice'
-import { listeningNeedsCount, competitorName, eventsOf, netLabel, networkRead, networkRows, creatorsOf, alertSubjects, moodCount, pct, recent, sentimentOf, topComplaints, WEEK } from './model'
+import { counterDraft, listeningDue, onResolveListening, onUndoListening, tickListening } from './slice'
+import { gist } from '../../ui/gist'
+import { listeningNeedsCount, competitorName, openEvents, strongestEvent, netLabel, networkRead, networkRows, creatorsOf, alertSubjects, moodCount, pct, recent, sentimentOf, topComplaints, WEEK } from './model'
 import { SCRIPT } from './script'
 
 declare module '../../data/command' {
@@ -87,13 +88,14 @@ const benchmark = defineIntent({
   },
 })
 
+/** Open competitor moves, all of them or one rival's: the same list as Listening › Needs you, for ⌘K and Chat alike. */
+const openMoves = (s: Parameters<typeof openEvents>[0], name: string) => { const id = RIVAL_ID[name]; return { id, open: openEvents(s).filter(e => !id || e.competitor === id) } }
+
 const competitor = defineIntent({
   kind: 'competitor', owner: 'echo', order: 100,
   parse: t => (/peakline|norr[øo]|trailkind|basecamp|competitor|rival/.test(t) ? { kind: 'competitor', name: t.match(/peakline|norr[øo]|trailkind|basecamp/)?.[0] ?? 'competitors' } : undefined),
   bar: (i, { s, go }) => {
-    // Same events and states as Listening › Competitors.
-    const id = RIVAL_ID[i.name]
-    const open = eventsOf(s).filter(e => (!id || e.competitor === id) && !s.listening.events[e.id] && !e.done).sort((a, b) => b.at - a.at)
+    const { id, open } = openMoves(s, i.name)
     const top = open[0]
     const name = id ? competitorName(s, id) : 'your competitors'
     return {
@@ -104,12 +106,17 @@ const competitor = defineIntent({
       ctas: [{ label: top && id ? 'Open the event' : 'Open competitor events', primary: true, run: () => go(top && id ? `/listening/competitors/${top.id}` : '/listening?kind=events') }],
     }
   },
-  chat: (_i, { s }) => {
-    const events = s.handoffs.filter(h => !h.lane && h.topic === 'Competitor')
+  chat: (i, { s }) => {
+    const { id, open } = openMoves(s, i.name)
+    const name = id ? competitorName(s, id) : 'competitors'
+    // Atlas speaks only if Echo's first move on the strongest open event is his counter-post, with the draft the Desk would get.
+    const top = id ? open[0] : strongestEvent(s)
+    const draft = top && top.moves[0]?.kind === 'counter' ? counterDraft(top) : undefined
     return {
       replies: [
-        { from: 'echo', text: events.length ? `${events.length} move${events.length > 1 ? 's' : ''} I’m watching right now:` : 'Nothing new from competitors since this morning.', card: events.length ? { type: 'list', items: events.map(h => ({ title: h.title, agent: 'echo', meta: h.context, link: h.link })) } : undefined },
-        ...(events.some(h => /Peakline/.test(h.title)) ? [{ from: 'atlas' as const, text: 'I wouldn’t match the price. A counter-post on durability instead? It mentions no competitor by name.', card: { type: 'post' as const, network: 'instagram' as const, slot: 'Today, 18:00', text: 'Built to last, not to discount. The Ridge 28L: repairable for life, same price all year.', status: 'draft' as const } }] : []),
+        { from: 'echo', text: open.length ? `${open.length} move${open.length > 1 ? 's' : ''} from ${name} without an answer:` : `Nothing open from ${name}: every move has an answer.`,
+          card: open.length ? { type: 'list', items: open.map(e => ({ title: e.title, agent: 'echo' as const, meta: `${competitorName(s, e.competitor)} · ${e.impact} impact · ${gist(e.impactWhy)}`, link: `/listening/competitors/${e.id}` })) } : undefined },
+        ...(draft && top ? [{ from: 'atlas' as const, text: `For ${competitorName(s, top.competitor)}’s ${top.type.toLowerCase()}, here’s my counter-post. It names no competitor.`, card: { type: 'post' as const, network: draft.network, slot: 'Today, 18:00', text: draft.text, status: 'draft' as const } }] : []),
       ], effects: [],
     }
   },

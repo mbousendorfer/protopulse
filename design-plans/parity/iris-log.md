@@ -6,3 +6,4 @@
 - 30/11 · B3 ROI et liens trackés · clics des liens trackés ajoutés aux campagnes (utm_campaign = id de campagne) et à « Posts that sold » · les ajouter aussi au tableau By network · By network reste égal aux clics d'Explore ; aucun post seedé n'a de lien, donc pas de double compte
 - 30/11 · B4 Suppressions · `logAndNotify` (Undo 10 min dans le dock) · Undo 30 min · même délai que les autres gestes de Sam
 - 30/11 · Pitch n°1 (#13 configurer une section, #16 rename/duplicate/delete, #11 Team, #1 périodes calendaires) · Go ×4 · — · réponse de l'humain
+- 30/11 · #13 Configurer une section · par phrase (« Instagram only, 30 days », « top posts on TikTok only »), portée stockée dans la recette (`scopes`) · menu de réglage par section · la phrase suffit et reste dans les modèles ; « on/for/only » requis pour qu'un réseau soit une portée
