@@ -70,6 +70,25 @@ export function buildKit(s: State, i: KitInput): Kit {
   }
 }
 
+/** A kit around one of Atlas's posts (Agorapulse's « Create Advocacy campaign » on a post). */
+export function buildFromPost(s: State, postId: string): Kit | undefined {
+  const p = s.publishing.posts.find(x => x.id === postId)
+  if (!p) return
+  const first = p.text.split(/(?<=[.!?])\s/)[0].replace(/[.!?]$/, '')
+  const words = first.replace(/\s*\bby\s+@\S+/i, '').replace(/@\S+/g, '').trim().split(/\s+/).slice(0, 5)
+  while (words.length > 1 && /^(by|at|in|on|the|a|of|with|for|and|to)$/i.test(words[words.length - 1])) words.pop()
+  const name = `${words.join(' ').replace(/[,;:]$/, '')} kit`
+  const k = buildKit(s, { about: first, name, url: p.link?.url ?? `fernway.co/p/${p.id}`, campaignId: p.campaignId, pillar: p.pillar, messages: p.text.split(/(?<=[.!?])\s/).slice(0, 3) })
+  const t = now(s)
+  return { ...k, postId, start: Math.max(t, p.status === 'published' ? t : p.at), end: Math.max(k.end, p.at + 7 * DAY), why: p.status === 'published' ? `You asked to share Atlas’s ${NET_LONG[p.network] ?? p.network} post with advocates.` : `You asked to share Atlas’s post with advocates. The emails leave when it’s published, ${new Date(p.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}.` }
+}
+const NET_LONG: Record<string, string> = { instagram: 'Instagram', linkedin: 'LinkedIn', facebook: 'Facebook', tiktok: 'TikTok', youtube: 'YouTube', x: 'X' }
+/** When the emails can leave: 10 minutes after the start, and never before the post is out. */
+export const sendTime = (s: State, k: Kit, t: number) => {
+  const p = k.postId ? s.publishing.posts.find(x => x.id === k.postId) : undefined
+  return Math.max(t + SEND_DELAY, p && p.status !== 'published' ? p.at : 0)
+}
+
 /** Sage puts a kit in: a Desk card on Draft, a heads-up on Suggest, started on its own on Act. */
 export function addKit(s: State, k: Kit, o: { asked?: boolean } = {}): State {
   const level = actionOf(s, 'sage', 'sage-advocacy')?.autonomy ?? 'draft'
@@ -105,9 +124,9 @@ export function startKit(s: State, id: string, o: { card?: Handoff; why?: string
   const t = now(s)
   const cards = s.handoffs.filter(h => h.adv?.kit === id && h.id !== o.card?.id)
   const before = snap(s)
-  const next = { ...patch(s, s.strategy.kits.map(x => (x.id === id ? { ...x, status: 'active' as const, start: t, sendAt: t + SEND_DELAY } : x))), handoffs: s.handoffs.filter(h => !cards.includes(h)) }
+  const next = { ...patch(s, s.strategy.kits.map(x => (x.id === id ? { ...x, status: 'active' as const, start: Math.max(t, x.start), sendAt: sendTime(s, x, t) } : x))), handoffs: s.handoffs.filter(h => !cards.includes(h)) }
   return pushLog(next, {
-    agent: 'sage', text: `Started ${k.name}: emails to ${audienceOf(s, k).to.length} advocates in 10 minutes`, status: o.why ? 'done' : 'approved',
+    agent: 'sage', text: `Started ${k.name}: emails to ${audienceOf(s, k).to.length} advocates ${sendTime(s, k, t) > t + SEND_DELAY ? 'when the post is published' : 'in 10 minutes'}`, status: o.why ? 'done' : 'approved',
     reason: o.why ?? 'You approved it', link: `/strategy/advocacy/${id}`,
     undoUntil: o.card ? undefined : t + SEND_DELAY, restore: o.card ? undefined : cards, sage: { card: o.card?.id, adv: before },
   })
@@ -128,7 +147,8 @@ export function tickKits(s: State, t: number): State {
   let next = s
   for (const k of s.strategy.kits) {
     if (k.status !== 'active') continue
-    if (!k.sent && (k.sendAt ?? 0) <= t) next = sendKit(next, k.id, t)
+    const post = k.postId ? next.publishing.posts.find(p => p.id === k.postId) : undefined
+    if (!k.sent && (k.sendAt ?? 0) <= t && (!post || post.status === 'published' || post.at <= t)) next = sendKit(next, k.id, t)
     if (k.end < t) next = archiveKit(next, k.id, 'Its end date passed')
   }
   return next

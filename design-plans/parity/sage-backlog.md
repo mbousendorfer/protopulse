@@ -40,7 +40,7 @@ Colonnes : `# · Zone · Capacité Agorapulse (EN) · État · Version agentique
 | A3 | Campaigns | Start campaign (irréversible : emails) | Missing | Draft = carte ; Act = envoi après 10 min d'Undo annoncées | 3 | S | done (Advocacy campaigns) |
 | A4 | Campaigns | Audience : diffusion lists, advocates, emails en bulk | Missing | Sage choisit la liste selon le pilier ; Sam retouche | 3 | S | done (Advocacy campaigns) |
 | A5 | Campaigns | Shared content Link + Suggested copies | Missing | Atlas rédige 2–3 copies par réseau dans la voix | 2 | S | done (copies écrites par Sage en attendant Atlas, demande `atlas-from-sage-advocacy-copies.md`) |
-| A6 | Campaigns | Shared content Post (« Create Advocacy campaign » sur un post publié) | Missing | Sur un post d'Atlas ; Active quand le post sort → demande à Atlas | 2 | M | go |
+| A6 | Campaigns | Shared content Post (« Create Advocacy campaign » sur un post publié) | Missing | Sur un post d'Atlas ; Active quand le post sort → demande à Atlas | 2 | M | done (Share a post ; bouton chez Atlas : demande `atlas-from-sage-share-post.md`) |
 | A7 | Campaigns | Statuts Draft / Active / Archived, archivage à la date de fin | Missing | Réutilise `closeCampaigns` | 3 | S | done (Advocacy campaigns) |
 | A8 | Campaigns | Stop & archive, Delete draft, Edit | Missing | Mêmes chemins que les plans (journal, Undo) | 2 | S | à pitcher |
 | A9 | Campaigns | Send reminders | Missing | Sage relance à J+2 ceux qui n'ont pas partagé (Act, une fois) | 3 | S | done (Advocacy stats) |

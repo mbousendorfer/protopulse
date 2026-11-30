@@ -3,7 +3,7 @@ import type { State } from '../../app/state'
 import type { Handoff } from '../../app/types'
 import { actionOf, logAndNotify, notify, pushHandoff, pushLog, track, uid } from '../../app/core'
 import { ADVOCATES, KITS, LISTS, missingFrom, type Advocate, type AdvocateType, type DList, type Kit, type Locale } from '../../data/advocacy'
-import { addKit, buildKit, discardKit, startKit, archiveKit, type KitInput } from './campaigns'
+import { addKit, buildFromPost, buildKit, discardKit, startKit, archiveKit, type KitInput } from './campaigns'
 import { remind, removeFromKit } from './stats'
 import { invite, inviteEmails, onCandidates, resend, turnDown } from './recruit'
 
@@ -27,6 +27,7 @@ export type AdvocacyAction =
   | { type: 'strategy/adv/remind'; id: string; ids?: string[] }
   | { type: 'strategy/adv/removeFromKit'; id: string; ids: string[] }
   | { type: 'strategy/adv/invite'; keys: string[] }
+  | { type: 'strategy/adv/fromPost'; postId: string }
   | { type: 'strategy/adv/inviteEmails'; text: string }
   | { type: 'strategy/adv/notNow'; keys: string[] }
   | { type: 'strategy/adv/resend'; ids: string[] }
@@ -110,6 +111,11 @@ export function reduceAdvocacy(s: State, a: AdvocacyAction): State {
       const k = s.strategy.kits.find(x => x.id === a.id)
       if (!k || !a.ids.length) return s
       return mine(removeFromKit(s, a.id, a.ids), s, `Took ${names(s, a.ids)} out of ${k.name}’s audience`)
+    }
+    case 'strategy/adv/fromPost': {
+      if (s.strategy.kits.some(k => k.postId === a.postId && k.status !== 'archived')) return s
+      const k = buildFromPost(s, a.postId)
+      return k ? track(addKit(s, k, { asked: true }), 'advocacy/fromPost', { post: a.postId }) : s
     }
     case 'strategy/adv/invite':
       return notifyLast(track(invite(s, a.keys), 'advocacy/invite', { n: a.keys.length }), s)
