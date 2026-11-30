@@ -5,3 +5,7 @@
 - 2026-11-30 · B1 unhide/unban · `prevStatus` posé par `hideFrom` (main, règle, spam, ban), repli lu dans le fil (brouillon → Draft, réponse de l'équipe → You replied, de Nova → Auto-replied, sinon New) · garder `draft` par défaut · un message jamais répondu n'est ni un brouillon vide ni une réponse automatique.
 - 2026-11-30 · B2 avis · garde `canModerate` dans `moderate` (ban), `bulk` (hide), `inbox/hide`, `runRules` (auteur banni) ; boutons du dock désactivés avec « Reviews can't be hidden, reported or deleted » · garde dans la page seule · tous les chemins passent par le slice.
 - 2026-11-30 · B3 `?label=` · `fromSearch` lit `label` · —  · `toSearch` l'écrivait déjà.
+- 2026-11-30 · Pitch #10 Show history · Go (version complète) · — · réponse de l'humain.
+- 2026-11-30 · Pitch #11 Hidden by / spam / removed · Go (version complète) · — · réponse de l'humain.
+- 2026-11-30 · Pitch #12 Assign with a note · Go (version complète) · — · réponse de l'humain.
+- 2026-11-30 · Pitch #13 Conditions lien, email, emojis, mentions + proposition « scam DMs with links » · Go (version complète) · — · réponse de l'humain.
