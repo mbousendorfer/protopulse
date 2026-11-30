@@ -69,8 +69,8 @@ Colonnes : `# · Zone · Capacité Agorapulse (EN) · État · Version agentique
 | # | Zone | Capacité Agorapulse (EN) | État | Version agentique | V | T | Statut |
 |---|---|---|---|---|---|---|---|
 | P1 | Playbook | Audience and goals (business summary, audience, objective, content action, CTA URLs) | Partial : `setup.pb.brief` invisible après le Jour 1 | Section Brand dans Shared rules ; Atlas lit les CTA URLs ; débloque B3 | 3 | M | done (Brand) |
-| P2 | Playbook | Voice and style + profil de voix et source | Partial : curseurs (`SharedRules.tsx:286`) | Profil et source affichés ; corrections → règles proposées | 2 | S | go |
-| P3 | Playbook | Re-analyse (site, posts, document, texte) | Partial : Jour 1 (`onboarding/model.ts:166`) | « Re-read the website » : écarts → règles proposées (Suggest) | 2 | S | go |
+| P2 | Playbook | Voice and style + profil de voix et source | Partial : curseurs (`SharedRules.tsx:286`) | Profil et source affichés ; corrections → règles proposées | 2 | S | done (Voice) |
+| P3 | Playbook | Re-analyse (site, posts, document, texte) | Partial : Jour 1 (`onboarding/model.ts:166`) | « Re-read the website » : écarts → règles proposées (Suggest) | 2 | S | done (Voice) |
 | P4 | Playbook | Visual identity (couleurs, polices, logo, images) | Partial : Brand kit de Juno (`video/BrandKit.tsx`) | Le brand kit de Juno affiché dans le Playbook → demande à Juno | 1 | S | à pitcher |
 | P5 | Playbook | Language | Partial : `r-german` | Champ langue dans Brand | 1 | S | done (Brand) |
 | P6 | Playbook | Quality scores des contenus générés | Partial : Try a message | Score « Playbook check » sur chaque brouillon d'Atlas → contrat | 2 | S | à pitcher |

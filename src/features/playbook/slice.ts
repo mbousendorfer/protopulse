@@ -1,7 +1,7 @@
 import type { State } from '../../app/state'
 import type { AgentId, Network, PlaybookRule, RuleKind } from '../../app/types'
-import { addRule, pushHandoff } from '../../app/core'
-import { BANNED, BRAND, ESCALATIONS, FACTS, PREFERRED, RULES, VOICE, validUrl, type Brand, type Escalation, type Voice } from '../../data/playbook'
+import { addRule, logAndNotify, now, pushHandoff, pushLog } from '../../app/core'
+import { BANNED, BRAND, ESCALATIONS, FACTS, PREFERRED, RULES, SITE_READ, VOICE, validUrl, type Brand, type Escalation, type Voice } from '../../data/playbook'
 
 export type PlaybookState = {
   rules: PlaybookRule[]
@@ -11,6 +11,8 @@ export type PlaybookState = {
   escalate: Escalation[]
   /** Audience, goals, links and language. `undefined` until Sam edits it on Day 1: read it with `brandOf`. */
   brand?: Brand
+  /** Sage's last read of the website: what it found that the Playbook didn't have, and what Sam did with it. */
+  read?: { at: number; found: { kind: RuleKind; text: string; page: string; status: 'proposed' | 'added' | 'declined' }[] }
 }
 
 export const initialPlaybook = (): PlaybookState => ({
@@ -35,6 +37,8 @@ export type PlaybookAction =
   | { type: 'playbook/escalateAdd'; rule: Escalation }
   | { type: 'playbook/escalateDelete'; id: string }
   | { type: 'playbook/brand'; patch: Partial<Brand> }
+  | { type: 'playbook/reread' }
+  | { type: 'playbook/found'; text: string; add: boolean }
   // ponytail: the command bar owns no slice, so its one write (a brief to Atlas) rides on this prefix. Move to a `command/` slice if it grows.
   | { type: 'playbook/briefAtlas'; title: string; network: Network; slot: string; text: string; brief: string }
 
@@ -78,6 +82,21 @@ export function reducePlaybook(s: State, a: PlaybookAction): State {
       const ctaUrls = a.patch.ctaUrls?.map(u => u.trim()).filter(Boolean)
       return set(s, { brand: { ...brandOf(s), ...a.patch, ...(ctaUrls ? { ctaUrls: [...new Set(ctaUrls)] } : {}), set: true } })
     }
+    case 'playbook/reread': {
+      // Sage reads the site again; only what the Playbook doesn't say yet comes back, as proposals. Nothing changes alone.
+      const known = new Set(pb.rules.map(r => r.text.toLowerCase()))
+      const found = SITE_READ.filter(x => !known.has(x.text.toLowerCase()) && !pb.read?.found.some(f => f.text === x.text && f.status === 'declined')).map(x => ({ ...x, status: 'proposed' as const }))
+      const next = set(s, { read: { at: now(s), found } })
+      return pushLog(next, { agent: 'sage', text: found.length ? `Re-read fernway.co: ${found.length} thing${found.length > 1 ? 's' : ''} your Playbook doesn’t say yet` : 'Re-read fernway.co: nothing new for the Playbook', status: 'done', reason: 'You asked for it', link: '/agents/rules?section=voice' })
+    }
+    case 'playbook/found': {
+      const f = pb.read?.found.find(x => x.text === a.text && x.status === 'proposed')
+      if (!f || !pb.read) return s
+      const marked = set(s, { read: { ...pb.read, found: pb.read.found.map(x => (x === f ? { ...x, status: a.add ? 'added' : 'declined' } : x)) } })
+      if (!a.add) return marked
+      const next = addRule(marked, { kind: f.kind, text: f.text, agents: ['nova', 'atlas'], origin: `Re-read from ${f.page} · Sage` })
+      return logAndNotify(next, { agent: 'sage', text: `Added to the Playbook: ${f.text}`, status: 'done', reason: `Found on ${f.page}`, link: '/agents/rules', undoWith: [{ type: 'playbook/deleteRule', id: next.playbook.rules[0].id }] })
+    }
     case 'playbook/briefAtlas':
       return pushHandoff(s, {
         agent: 'atlas', kind: 'approval', urgency: 'today', topic: 'Draft from your brief', action: 'atlas-fill',
@@ -95,11 +114,12 @@ export function reducePlaybook(s: State, a: PlaybookAction): State {
  */
 export function brandOf(s: State): Brand {
   const b = s.setup.pb.brief
-  if (s.phase !== 'day1' || !b || s.playbook.brand?.set) return s.playbook.brand ?? BRAND
+  // Fields added since a save get their default.
+  if (s.phase !== 'day1' || !b || s.playbook.brand?.set) return { ...BRAND, ...s.playbook.brand }
   return {
     summary: b.summary, audiences: b.audiences, primary: b.primary ?? b.audiences[0] ?? '',
     objective: b.objectives.find(o => o.on)?.label ?? '', action: b.actions.find(o => o.on)?.label ?? '',
-    ctaUrls: b.ctaUrls.filter(u => u.trim()), language: 'English',
+    ctaUrls: b.ctaUrls.filter(u => u.trim()), language: 'English', voice: b.voice, voiceFrom: b.voiceFrom,
   }
 }
 /** Links Atlas may put in a post that asks readers to act. */
