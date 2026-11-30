@@ -2,14 +2,14 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ChevronDown, Pencil, Plus, Trash2 } from 'lucide-react'
 import type { Network } from '../../app/types'
-import { useStore } from '../../app/store'
+import { useNow, useStore } from '../../app/store'
 import { actionOf } from '../../app/core'
 import { AUTONOMY_LABEL, NETWORK_LABEL } from '../../data/agents'
 import { ROSTER, withTeam, type Assignee, type ConvType, type Sentiment } from '../../data/inbox'
 import { Btn, Menu, Net, Seg, Sheet, Switch } from '../../ui'
 import { claireOn, dur, suggestedCount } from './slice'
 import { MIN } from '../../app/time'
-import { COND, matches, thenText, whenText, type Cond, type InboxRule, type RuleOp } from './rules'
+import { caughtToday, COND, matches, TEMPLATES, thenText, whenText, type Cond, type InboxRule, type RuleDraft, type RuleOp } from './rules'
 
 const TYPES: Record<ConvType, string> = { comment: 'Comments', dm: 'Messages', mention: 'Mentions', review: 'Reviews', ad: 'Ad comments' }
 const TARGET_STEPS = [30, 60, 120, 240, 480, 1440]
@@ -19,6 +19,7 @@ const OPS: { op: RuleOp['op']; label: string }[] = [{ op: 'label', label: 'Label
 export function RulesSheet({ open, onOpenChange, labels }: { open: boolean; onOpenChange: (o: boolean) => void; labels: string[] }) {
   const { s, d } = useStore()
   const [editing, setEditing] = useState<string | 'new' | null>(null)
+  const [seed, setSeed] = useState<(typeof TEMPLATES)[number]>()
   const level = actionOf(s, 'nova', 'nova-rules')?.autonomy ?? 'act'
   const waiting = suggestedCount(s)
   const rules = s.inbox.rules
@@ -52,7 +53,10 @@ export function RulesSheet({ open, onOpenChange, labels }: { open: boolean; onOp
               </li>
             ))}
         </ul>
-        {editing === 'new' ? <RuleForm labels={labels} onDone={() => setEditing(null)} />
+        {editing === 'new' ? <>
+          <Templates onPick={setSeed} picked={seed?.id} />
+          <RuleForm key={seed?.id ?? 'blank'} seed={seed?.rule} labels={labels} onDone={() => { setEditing(null); setSeed(undefined) }} />
+        </>
           : <Btn size="sm" className="self-start" onClick={() => setEditing('new')}><Plus size={14} />Add a rule</Btn>}
         <section className="stack" aria-label="Response targets">
           <h3>Response targets</h3>
@@ -72,16 +76,42 @@ export function RulesSheet({ open, onOpenChange, labels }: { open: boolean; onOp
   )
 }
 
-function RuleForm({ rule, labels, onDone }: { rule?: InboxRule; labels: string[]; onDone: () => void }) {
+/** Agorapulse's templates, with what each would have caught today (Nova counts on today's conversations). */
+function Templates({ onPick, picked }: { onPick: (t: (typeof TEMPLATES)[number]) => void; picked?: string }) {
+  const { s } = useStore()
+  const now = useNow()
+  const convs = s.inbox.convs.map(withTeam)
+  return (
+    <section className="stack tight" aria-label="Start from a template">
+      <p className="t-sm">Start from</p>
+      <ul className="ib-templates">
+        {TEMPLATES.map(t => {
+          const n = caughtToday(convs, t.rule, now)
+          return (
+            <li key={t.id}>
+              <button type="button" className="ib-template" aria-pressed={picked === t.id} onClick={() => onPick(t)}>
+                <span className="grow">{t.name}</span>
+                <span className="faint num">{n ? `catches ${n} today` : 'nothing today'}</span>
+              </button>
+            </li>
+          )
+        })}
+      </ul>
+    </section>
+  )
+}
+
+function RuleForm({ rule, seed, labels, onDone }: { rule?: InboxRule; seed?: RuleDraft; labels: string[]; onDone: () => void }) {
+  const from = rule ?? seed
   const { s, d } = useStore()
-  const [words, setWords] = useState(rule?.words.join(', ') ?? '')
-  const [network, setNetwork] = useState<Network | undefined>(rule?.network)
-  const [type, setType] = useState<ConvType | undefined>(rule?.type)
-  const [op, setOp] = useState<RuleOp['op']>(rule?.then.op ?? 'label')
-  const [label, setLabel] = useState(rule?.then.op === 'label' ? rule.then.value : labels[0] ?? '')
-  const [who, setWho] = useState<Assignee>(rule?.then.op === 'assign' ? rule.then.value : claireOn(s) ? 'claire' : 'sam')
-  const [mood, setMood] = useState<Sentiment>(rule?.then.op === 'sentiment' ? rule.then.value : 'negative')
-  const [when, setWhen] = useState<Cond[]>(rule?.when ?? [])
+  const [words, setWords] = useState(from?.words.join(', ') ?? '')
+  const [network, setNetwork] = useState<Network | undefined>(from?.network)
+  const [type, setType] = useState<ConvType | undefined>(from?.type)
+  const [op, setOp] = useState<RuleOp['op']>(from?.then.op ?? 'label')
+  const [label, setLabel] = useState(from?.then.op === 'label' ? from.then.value : labels[0] ?? '')
+  const [who, setWho] = useState<Assignee>(from?.then.op === 'assign' ? from.then.value : claireOn(s) ? 'claire' : 'sam')
+  const [mood, setMood] = useState<Sentiment>(from?.then.op === 'sentiment' ? from.then.value : 'negative')
+  const [when, setWhen] = useState<Cond[]>(from?.when ?? [])
   const [now, setNow] = useState(true)
   const [fresh, setFresh] = useState(false)
   const list = words.split(',').map(w => w.trim()).filter(Boolean)

@@ -19,3 +19,4 @@
 - 2026-11-30 · Pitch #37 Export CSV · Later · — · réponse de l'humain.
 - 2026-11-30 · Pitch #38 User view + résumé de Nova · Go (version complète) · — · réponse de l'humain.
 - 2026-11-30 · #14 Waiting on Claire · nouvelle action `nova-nudge` (safe, Act) ; la relance rapproche la réponse simulée de Claire (20 s) ; un relancé passe dans `warned` pour qu'un Undo ne relance pas au battement suivant · relancer sans effet · une relance doit changer quelque chose.
+- 2026-11-30 · #15 Templates · le modèle préremplit le formulaire (Sam valide), compte « catches N today » sur les conversations du jour ; 4 conversations seed ajoutées pour que les comptes ne soient pas à zéro · ajouter une règle directement au clic · Sam garde la main sur la règle.

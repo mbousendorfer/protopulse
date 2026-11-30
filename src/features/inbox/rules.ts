@@ -32,6 +32,20 @@ export const RULES: InboxRule[] = [
   { id: 'ir-thanks', words: ['thank you', 'thanks', 'love it', 'respect'], type: 'mention', then: { op: 'review' }, on: true, uses: 41, origin: 'Set up with you on Day 1' },
 ]
 
+export type RuleDraft = Pick<InboxRule, 'words' | 'network' | 'type' | 'then' | 'when'>
+/** Agorapulse's Automated moderation templates, as starting points for a new rule. */
+export const TEMPLATES: { id: string; name: string; rule: RuleDraft }[] = [
+  { id: 't-swear', name: 'Hide swear words', rule: { words: ['fuck', 'shit', 'wtf', 'bullshit', 'crap', 'idiots'], then: { op: 'hide' } } },
+  { id: 't-emojis', name: 'Review comments that are only emojis', rule: { words: [], when: ['emojis'], type: 'comment', then: { op: 'review' } } },
+  { id: 't-mentions', name: 'Review comments that are only mentions', rule: { words: [], when: ['mentions'], type: 'comment', then: { op: 'review' } } },
+  { id: 't-scam', name: 'Hide scam DMs with links', rule: { words: ['verify', 'suspended', 'appeal', 'violation'], when: ['link'], type: 'dm', then: { op: 'hide' } } },
+]
+/** How many of today's conversations a rule would have caught. */
+export const caughtToday = (convs: Conversation[], r: RuleDraft, now: number) => {
+  const d = new Date(now); d.setHours(0, 0, 0, 0)
+  return convs.filter(c => c.at >= d.getTime() && matches({ ...r, id: '', on: true, uses: 0, origin: '' }, c)).length
+}
+
 /** A teammate answers what is assigned to them a few minutes later (scripted). */
 export const TEAM_DELAY = 4 * 60_000
 
