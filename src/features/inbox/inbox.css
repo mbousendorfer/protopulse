@@ -333,3 +333,9 @@
 .ib-template { width: 100%; display: flex; align-items: center; gap: var(--s2); padding: var(--s2) var(--s3); border: 1px solid var(--line); border-radius: var(--r-ctl); background: transparent; color: var(--ink); font-size: var(--t-sm); text-align: left; }
 .ib-template:hover, .ib-template[aria-pressed='true'] { border-color: var(--signal-edge); }
 .ib-template .grow { font-weight: 600; }
+
+/* User view: the author's name opens everything they sent; Nova's line on who they are */
+.ib-author-btn { all: unset; cursor: pointer; border-radius: var(--r-sm); }
+.ib-author-btn:hover { text-decoration: underline; text-decoration-color: var(--line-loud); text-underline-offset: 3px; }
+.ib-author-btn:focus-visible { outline: 2px solid var(--focus, var(--signal-edge)); outline-offset: 2px; }
+.ib-person { display: flex; align-items: flex-start; gap: var(--s2); font-size: var(--t-sm); line-height: 1.5; }
