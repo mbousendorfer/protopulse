@@ -5,7 +5,7 @@ import { groupOf } from '../../app/reducer'
 import { DAY } from '../../app/time'
 import { NETWORK_LABEL } from '../../data/agents'
 import type { Cited, Report } from '../../data/insights'
-import { change, fmt, kpi, tiktokViews } from './metrics'
+import { calendarRange, change, fmt, kpi, tiktokViews } from './metrics'
 import { anomalyList, dayKey, patchInsights, reportList, shareWithClaire, type Schedule } from './slice'
 import { writeStudio } from './studio'
 
@@ -115,7 +115,10 @@ export function tickSchedules(s: State, t: number): State {
   let next = s
   for (const sc of dueSchedules(s, t)) {
     const id = uid('r')
-    const r = { ...writeStudio(next, sc.recipe, id, t), title: sc.name }
+    // A monthly report covers the month that just ended, as Agorapulse's monthly send does.
+    const month = sc.every === 'month' ? calendarRange(t, 'previous-month') : undefined
+    const recipe = month ? { ...sc.recipe, days: month.days, offset: month.offset, period: month.period } : sc.recipe
+    const r = { ...writeStudio(next, recipe, id, t), title: sc.name }
     next = patchInsights(next, { reports: [r, ...next.insights.reports], schedules: next.insights.schedules.map(x => (x.id === sc.id ? { ...x, lastRun: dayKey(t) } : x)) })
     const lvl = actionOf(next, 'iris', 'iris-report')?.autonomy
     if (sc.to === 'sam' || lvl === 'suggest') {

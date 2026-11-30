@@ -17,8 +17,8 @@ const AGENT_NAME: Record<AgentId, string> = { nova: 'Nova', atlas: 'Atlas', iris
  * posts published and their reach (Atlas's posts), replies sent (Inbox), things done alone (journal) and,
  * for Sam, decisions taken (approved, edited or rejected in the journal). Most active first, Sam on top.
  */
-export function teamRows(s: State, r: Pick<Recipe, 'days' | 'networks'>): TeamRow[] {
-  const t = now(s), since = t - r.days * DAY
+export function teamRows(s: State, r: Pick<Recipe, 'days' | 'networks' | 'offset'>): TeamRow[] {
+  const t = now(s) - (r.offset ?? 0) * DAY, since = t - r.days * DAY
   const nets = r.networks.length ? r.networks : NETWORKS_SOCIAL
   const rows = new Map<TeamRow['who'], TeamRow>()
   const row = (who: TeamRow['who']) => {
