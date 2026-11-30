@@ -13,6 +13,7 @@ import { audienceOf } from './audience'
 import { benchmarkRead, benchmarkRows } from './benchmark'
 import { anomalyList } from './slice'
 import { teamRows } from './team'
+import { communityOf } from './community'
 
 export const SECTION_LABEL: Record<SectionKind, string> = {
   summary: 'Results', top: 'Top 3 posts', dips: 'What didn’t work', besttime: 'Best times to post', pillars: 'By pillar', community: 'Community',
@@ -122,7 +123,12 @@ export function writeSection(s: State, report: Recipe, kind: SectionKind, short 
   if (kind === 'community') {
     const k = rangeKpis(range, 'all')
     const replies = k.find(x => x.key === 'replies')!, reply = k.find(x => x.key === 'reply')!, sentiment = k.find(x => x.key === 'sentiment')!
-    paras = [[c(`${fmt.int(replies.value)} replies`, `Inbox · all networks · ${window}`), ' handled, with a median reply time of ', c(`${reply.value} minutes`, `Inbox · median first reply · ${window}`), '. Positive sentiment held at ', c(`${sentiment.value}%`, `Listening · brand mentions · ${window}`), '.']]
+    const cm = communityOf(s, r)
+    paras = [
+      [c(`${fmt.int(replies.value)} replies`, `Inbox · all networks · ${window}`), ' handled, with a median reply time of ', c(`${reply.value} minutes`, `Inbox · median first reply · ${window}`), '. Nova settled ', c(`${cm.alonePct}% of conversations on her own`, `Inbox · conversations Nova settled without a person · ${netNames(r)}`), '. Positive sentiment held at ', c(`${sentiment.value}%`, `Listening · brand mentions · ${window}`), '.'],
+      [...(cm.types.length ? ['What comes in: ', ...cm.types.slice(0, 4).flatMap((x, i): Cited[] => [i ? ', ' : '', `${x.label.toLowerCase()} `, c(`${x.pct}%`, `Inbox · ${netNames(r)} · conversations by type`)]), '. '] : []),
+        ...(cm.waiting ? [c(`${cm.waiting} conversations`, 'Inbox · waiting for a person'), ' wait for you or the team right now.'] : ['Nothing waits for a person right now.'])],
+    ]
   }
   if (kind === 'campaign') {
     const cp = s.strategy.campaigns.find(x => x.id === r.campaign)
