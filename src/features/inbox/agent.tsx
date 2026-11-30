@@ -198,6 +198,7 @@ const nova: AgentModule = {
     { event: 'ev-refund-ask', to: '/inbox?label=Refund', label: 'Nova · Inbox rule labels a new message Refund' },
     { event: 'ev-teach-rule', to: '/', label: 'Nova · proposes a rule learned from your labels (Desk)' },
     { event: 'ev-compliments', to: '/inbox?view=handled', label: 'Nova · 8 compliments under a reel: likes 6, answers 2 (Handled by Nova)' },
+    { event: 'ev-claire-late', to: '/inbox?view=approve', label: 'Nova · nudges Claire about a reply past its target (Waiting on Claire)' },
     { event: 'ev-scam-dm', to: '/', label: 'Nova · scam DM with a link: proposes a rule that hides them (Desk)' },
     { event: 'ev-bots', to: '/inbox?view=hidden', label: 'Nova · reports bot comments as spam (Hidden)' },
     { event: 'ev-german', to: '/inbox?view=handled', label: 'Nova · answers in German, English shown (Handled by Nova)' },

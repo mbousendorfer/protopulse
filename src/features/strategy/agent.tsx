@@ -6,6 +6,7 @@ import { campaignStatus, campaignsDue, closeCampaigns, findCampaign, onResolveSt
 import { SCRIPT } from './script'
 import { leaderboard, participation } from '../../data/advocacy'
 import { addKit, audienceLine, audienceOf, buildKit, listNames } from '../advocacy/campaigns'
+import { kitStats } from '../advocacy/stats'
 import type { State } from '../../app/state'
 
 declare module '../../data/command' {
@@ -16,6 +17,7 @@ declare module '../../data/command' {
     pillarChange: { pillar: string; more: boolean }
     advocates: { list?: string }
     kit: { about: string; campaignId?: string }
+    kitStats: { name?: string }
   }
 }
 
@@ -172,6 +174,25 @@ const kit = defineIntent({
   },
 })
 
+/** “How did the Trail Week kit do?”: the kit page's Overview, in a sentence. */
+function kitAnswer(s: State, name?: string) {
+  const sent = s.strategy.kits.filter(k => k.sent).sort((a, b) => b.sent! - a.sent!)
+  const k = (name && sent.find(x => x.name.toLowerCase().includes(name))) || sent[0]
+  if (!k) return { text: 'No advocacy campaign has gone out yet. Ask me to prepare one.' }
+  const st = kitStats(k)
+  const best = st.best && s.strategy.advocates.find(a => a.id === st.best!.id)
+  return { k, st, text: `${k.name}: ${st.contacted} contacted, ${st.opened} opened, ${st.clicked} clicked, ${st.shares} shares by ${st.sharers} advocates, ${st.visits} visits.${best ? ` Best advocate: ${best.name} (${st.best!.visits} visits).` : ''}` }
+}
+const kitStatsIntent = defineIntent({
+  kind: 'kitStats', owner: 'sage', order: 42,
+  parse: t => (/\bkit\b|advocacy campaign/.test(t) && /how|did|doing|going|results|stats|shares|visits/.test(t) ? { kind: 'kitStats', name: t.match(/(trail week|repair friday|storm jacket)/)?.[1] } : undefined),
+  bar: (i, { s, go }) => {
+    const a = kitAnswer(s, i.name)
+    return { text: a.text, sources: a.k ? [`Strategy › ${a.k.name}`] : [], ctas: a.k ? [{ label: 'Open the campaign', primary: true, run: () => go(`/strategy/advocacy/${a.k!.id}/performance`) }] : [] }
+  },
+  chat: (i, { s }) => ({ replies: [{ from: 'sage', text: kitAnswer(s, i.name).text }], effects: [] }),
+})
+
 const sage: AgentModule = {
   needs: strategyNeedsCount,
   id: 'sage',
@@ -180,9 +201,9 @@ const sage: AgentModule = {
   onUndo: onUndoStrategy,
   due: campaignsDue,
   tick: closeCampaigns,
-  intents: [campaign, campaignStatusIntent, pillars, pillarChange, advocates, kit],
-  testerStats: ev => [['Advocacy changes', ev.filter(e => e.kind === 'advocacy/edit').length]],
+  intents: [campaign, campaignStatusIntent, pillars, pillarChange, advocates, kit, kitStatsIntent],
+  testerStats: ev => [['Advocacy changes', ev.filter(e => e.kind === 'advocacy/edit').length], ['Advocacy reminders sent', ev.filter(e => e.kind === 'advocacy/remind').length]],
   // Moderator › Hard to see: what a tester rarely stumbles on (⇧D).
-  triggers: [{ event: 'ev-trajectory', to: '/strategy/campaigns/trail-week' }, { event: 'ev-campaign-end', to: '/strategy/campaigns/trail-week' }, { event: 'ev-moment', to: '/' }, { event: 'ev-adv-confirm', to: '/strategy/advocates/lists' }, { event: 'ev-adv-ready', to: '/strategy' }],
+  triggers: [{ event: 'ev-trajectory', to: '/strategy/campaigns/trail-week' }, { event: 'ev-campaign-end', to: '/strategy/campaigns/trail-week' }, { event: 'ev-moment', to: '/' }, { event: 'ev-adv-confirm', to: '/strategy/advocates/lists' }, { event: 'ev-adv-ready', to: '/strategy' }, { event: 'ev-adv-results', to: '/strategy' }],
 }
 export default sage

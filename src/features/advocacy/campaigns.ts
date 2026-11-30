@@ -134,7 +134,7 @@ export function tickKits(s: State, t: number): State {
   return next
 }
 
-function sendKit(s: State, id: string, t: number): State {
+export function sendKit(s: State, id: string, t: number): State {
   const k = kitOf(s, id)!
   const a = audienceOf(s, k, t)
   const to = new Set(a.to)

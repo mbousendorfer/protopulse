@@ -12,10 +12,10 @@ import { NETWORK_LABEL } from '../../data/agents'
 import { FERNWAY_ROW, LESSONS, TOP_POSTS, type Mention, type Search, type Sentiment } from '../../data/listening'
 import { canReply, MENTION_NET, type MentionOp } from './slice'
 import { RULE_LABEL, ruleText, type TagDef, type TagRule } from './tags'
-import { conversationTrends, yourSearches, learnCandidate, learnedFor, relearned, eventState, listeningNeedsCount, seenOf, unseenNeeds, benchNetworks, networkRead, networkRows, ourTop, theirTop, inSearch, searchLive, searchMentions, searchRead, moodCount, share, BACKFILL_MS, competitorName, competitorOf, competitorReady, competitorsOf, eventsOf, shareOfVoice, activeSearches, allMentions, searchCap, searchVolume, sentimentOf, sovTrend, competitorMood } from './model'
+import { listeningReport, REPORT_SECTIONS, type ReportSection, conversationTrends, yourSearches, learnCandidate, learnedFor, relearned, eventState, listeningNeedsCount, seenOf, unseenNeeds, benchNetworks, networkRead, networkRows, ourTop, theirTop, inSearch, searchLive, searchMentions, searchRead, moodCount, share, BACKFILL_MS, competitorName, competitorOf, competitorReady, competitorsOf, eventsOf, shareOfVoice, activeSearches, allMentions, searchCap, searchVolume, sentimentOf, sovTrend, competitorMood } from './model'
 import { BulkBar, SelectAll, SelectBox, useSelection } from '../../ui/Selection'
 import { downloadFile, toCSV } from '../insights/alerts'
-import { Btn, Empty, Filters, Mark, Menu, Modal, Net, PageHead, Pill, Seg, Sheet, Tabs } from '../../ui'
+import { Btn, Empty, Filters, Mark, Menu, Modal, Net, PageHead, Pill, Seg, Sheet, Switch, Tabs } from '../../ui'
 import { Ask, ObjectBody, Props } from '../../ui/ObjectPanel'
 import { Reopen } from '../../ui/Feedback'
 import './listening.css'
@@ -314,6 +314,7 @@ function Mentions() {
   const product = params.get('product') || 'all'
   const [tag, setTag] = useState('all')
   const [managing, setManaging] = useState(false)
+  const [reporting, setReporting] = useState(false)
   const [openId, setOpenId] = useState<string | null>(null)
   const setAll = (o: Record<string, string | undefined>) => { const p = new URLSearchParams(params); for (const [k, v] of Object.entries(o)) { if (v) p.set(k, v); else p.delete(k) } setParams(p, { replace: true }) }
   const setParam = (k: string, v?: string) => setAll({ [k]: v })
@@ -371,9 +372,11 @@ function Mentions() {
       {search && sv && sc && (
         <p className="sl-scope">
           {search.keywords}{search.exclude && <> · excluding {search.exclude}</>} · <span className="num">{sv.volume.toLocaleString('en-GB')}</span> mentions in 7 days{sv.collecting ? `, collecting ${Math.round(sv.progress * 100)}%` : ''} · {share(sc.negative, sc.total)} negative{' '}
-          <InfoPop label="Echo’s read">{searchRead(s, search)}</InfoPop>
+          <InfoPop label="Echo’s read">{searchRead(s, search)}</InfoPop>{' · '}
+          <button type="button" className="link-btn" onClick={() => setReporting(true)}>Export search</button>
         </p>
       )}
+      {reporting && search && <ReportModal search={search} onClose={() => setReporting(false)} />}
       {trends.length > 0 && (
         <div className="row tight sl-trends">
           <span className="t-sm">Talked about</span>
@@ -496,6 +499,32 @@ function Mentions() {
         )
       })()}
     </div>
+  )
+}
+
+/** Export search: Echo writes the report from the screen's numbers; Sam picks the sections, downloads it or sends it to Claire. */
+function ReportModal({ search, onClose }: { search: Search; onClose: () => void }) {
+  const { s, d } = useStore()
+  const now = useNow()
+  const [on, setOn] = useState<ReportSection[]>(REPORT_SECTIONS.map(x => x.id))
+  const r = listeningReport(s, search, on)
+  const toggle = (id: ReportSection, v: boolean) => setOn(cur => REPORT_SECTIONS.map(x => x.id).filter(x => (x === id ? v : cur.includes(x))))
+  const sent = s.handoffs.some(h => h.ref === `report:${search.id}` && h.lane === 'claire')
+  return (
+    <Modal open onOpenChange={o => !o && onClose()} title={`Export “${search.name}”`}
+      footer={<><span className="row tight faint t-sm"><Mark agent="echo" />Written by Echo from this search</span><span className="spacer" />
+        <Btn disabled={!on.length || sent} onClick={() => { d({ type: 'listening/reportClaire', search: search.id, sections: on }); onClose() }}>{sent ? 'With Claire' : 'Send to Claire'}</Btn>
+        <Btn variant="primary" disabled={!on.length} onClick={() => downloadFile(`fernway-listening-${search.name.toLowerCase().replace(/\W+/g, '-')}-${new Date(now).toISOString().slice(0, 10)}.md`, r.text, 'text/markdown')}><Download size={14} />Download</Btn></>}>
+      <div className="stack">
+        <div className="row ls-report-sections" role="group" aria-label="Sections">
+          {REPORT_SECTIONS.map(x => <Switch key={x.id} label={x.label} checked={on.includes(x.id)} onChange={v => toggle(x.id, v)} />)}
+        </div>
+        {on.length ? <div className="ls-report">{r.text.split('\n\n').map((b, i) => b.startsWith('# ') ? <h3 key={i} className="obj-sec-h">{b.slice(2)}</h3>
+          : b.startsWith('## ') ? <h4 key={i} className="section-title flush">{b.slice(3)}</h4>
+          : b.startsWith('- ') ? <ul key={i}>{b.split('\n').map(l => <li key={l}>{l.slice(2)}</li>)}</ul>
+          : <p key={i}>{b}</p>)}</div> : <Empty title="Pick at least one section" />}
+      </div>
+    </Modal>
   )
 }
 
