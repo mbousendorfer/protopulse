@@ -13,3 +13,6 @@
 - 30/11 · Pitch A11 Search Screening · Drop · — · réponse de l'humain (sans commentaire).
 - 30/11 · Pitch C1 Suggested competitors · Go · — · réponse de l'humain.
 - 30/11 · Pitch V8 Correction de sentiment qui apprend (+ Undefined) · Go · — · réponse de l'humain.
+- 30/11 · V8 apprentissage · nouvelle action `echo-learn` (Draft par défaut) · réutiliser `echo-file` (Act) · une règle ajoutée seule sur une correction de hasard serait trop agressive ; le cran par défaut demande.
+- 30/11 · V8 apprentissage · mot candidat = corrigé ≥ 3 fois dans le même sens, jamais un mot de produit ni « fernway » · n'importe quel mot partagé · « jacket » ne doit pas devenir négatif parce que la Storm Jacket fuit.
+- 30/11 · V8 données · 4 mentions d'argot « sick » lues négatives par Echo (`m-slang-*`) · modifier les mentions seedées · garde les ids existants ; c'est le scénario que le testeur provoque.

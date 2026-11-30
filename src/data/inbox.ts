@@ -64,16 +64,25 @@ export type Conversation = {
   queued?: { text: string; at: number }
   /** What it was before it was hidden (by hand, spam, a ban or a rule): unhide and unban put it back. */
   prevStatus?: ConvStatus
+  /** Who hid (or deleted) it, and whether as spam: Agorapulse's « Hidden by », « Removed by », « Marked as spam ». Read with hiddenOf. */
+  hiddenBy?: HiddenBy
+  spam?: boolean
   /** Set when a Desk card settled this conversation: what it looked like before, so the card's Undo puts it back. */
   settled?: { card: string; created?: boolean; status: ConvStatus; draft?: Flagged[]; dm?: string; note?: string; unread?: boolean; reviewed?: boolean; reviewedBy?: Conversation['reviewedBy'] }
 }
 
 /** Hiding keeps what it was, so unhiding puts it back (already hidden: keep the first one). */
-export const hideFrom = (c: Pick<Conversation, 'status' | 'prevStatus'>): Pick<Conversation, 'status' | 'prevStatus'> => ({ status: 'hidden', prevStatus: c.status === 'hidden' ? c.prevStatus : c.status })
+export type HiddenBy = 'nova' | 'rule' | 'sam'
+export const hideFrom = (c: Pick<Conversation, 'status' | 'prevStatus'>, by: HiddenBy, spam?: boolean): Pick<Conversation, 'status' | 'prevStatus' | 'hiddenBy' | 'spam'> =>
+  ({ status: 'hidden', prevStatus: c.status === 'hidden' ? c.prevStatus : c.status, hiddenBy: by, spam: spam || undefined })
+/** Who hid it; states saved before hiddenBy existed say it in their note. */
+export const hiddenOf = (c: Pick<Conversation, 'status' | 'hiddenBy' | 'note'>): HiddenBy | undefined =>
+  c.status !== 'hidden' ? undefined : c.hiddenBy ?? (/rule/i.test(c.note ?? '') ? 'rule' : /nova/i.test(c.note ?? '') ? 'nova' : 'sam')
+export const isSpam = (c: Pick<Conversation, 'status' | 'spam' | 'note'>) => c.status === 'hidden' && (c.spam ?? /spam|\bbot\b/i.test(c.note ?? ''))
 /** Back from hidden: what it was; for old saved states, read it from the thread. */
-export const unhidden = (c: Conversation): Pick<Conversation, 'status' | 'prevStatus' | 'note'> => ({
+export const unhidden = (c: Conversation): Pick<Conversation, 'status' | 'prevStatus' | 'note' | 'hiddenBy' | 'spam'> => ({
   status: c.prevStatus ?? (c.draft?.length ? 'draft' : c.messages.some(m => m.from === 'you') ? 'you' : c.messages.some(m => m.from === 'nova') ? 'auto' : 'new'),
-  prevStatus: undefined, note: undefined,
+  prevStatus: undefined, note: undefined, hiddenBy: undefined, spam: undefined,
 })
 
 export type Assignee = 'sam' | 'claire' | 'leo' | 'yanis'

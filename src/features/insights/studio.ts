@@ -188,7 +188,7 @@ export function applyOp(s: State, r: Report, o: StudioOp): Report {
     const sections = r.sections.map(x => (x.kind && (!o.kind || x.kind === o.kind) ? writeSection(s, recipe, x.kind, x.short) : x))
     if (o.kind) return { ...r, recipe, sections }
     const w = writeStudio(s, recipe, r.id, r.writtenAt)
-    return { ...r, recipe, sections, title: r.recipe.campaign || r.recipe.label ? r.title : w.title, period: w.period, summary: w.summary }
+    return { ...r, recipe, sections, title: r.named || r.recipe.campaign || r.recipe.label ? r.title : w.title, period: w.period, summary: w.summary }
   }
   let sections = [...r.sections]
   const all = (f: (x: ReportSection, i: number) => ReportSection) => sections.map((x, i) => (o.op !== 'add' && o.i !== undefined && o.i !== i ? x : f(x, i)))
@@ -207,6 +207,16 @@ const KIND_WORDS: [RegExp, SectionKind][] = [
   [/didn|dip|anomal|problem|\bbad\b/, 'dips'], [/pillar|theme/, 'pillars'], [/community|inbox|repl/, 'community'], [/campaign|goal/, 'campaign'], [/label/, 'label'],
 ]
 const kindIn = (t: string) => KIND_WORDS.find(([re]) => re.test(t))?.[1]
+
+export type Manage = { op: 'copy'; networks: Network[] } | { op: 'rename'; title: string } | { op: 'delete' }
+/** “same report for LinkedIn”, “rename it to Claire’s November”, “delete this report”. */
+export function parseManage(raw: string): Manage | undefined {
+  const t = raw.toLowerCase().trim()
+  if (/\b(same report|duplicate|a copy|copy (it|this|the report))\b/.test(t)) return { op: 'copy', networks: NET_WORDS.filter(([re]) => re.test(t)).map(([, x]) => x) }
+  const name = raw.trim().match(/^(?:rename (?:it|this|the report|this report)?\s*(?:to|as)?|call it|title it)\s+(.+)$/i)
+  if (name) return { op: 'rename', title: name[1].replace(/^[“"']|[”"'.]$/g, '').trim() }
+  if (/^(delete|remove|trash) (it|this|the report|this report)$/.test(t)) return { op: 'delete' }
+}
 
 const DAYS_RE = /(?:last |past |over (?:the )?)?(\d+)[- ]days?|\b(?:the |last |past |this |a )(week|month|quarter)\b/
 /**

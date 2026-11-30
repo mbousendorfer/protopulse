@@ -7,8 +7,8 @@ import { Heatmap, HBars, LineChart } from '../../ui/charts'
 import { AGE_BANDS, ALERT_CONDITIONS, ALERT_SUBJECTS, ALERT_UNITS, BEST_CELL, DAILY_REACH, HEAT_COLS, HEAT_ROWS, dayLabels } from '../../data/insights'
 import { bestTime, change, fmt, formats, heat, kpi, tiktokViews, type SocialNet } from './metrics'
 import { AlertsTable } from './alerts'
-import { onResolveInsights, onUndoInsights, reduceInsights, writeReport } from './slice'
-import { DEFAULT_SECTIONS, EDIT_HELP, enrich, parseEdits, parseRecipe, parseScope, writeStudio } from './studio'
+import { copyReport, onResolveInsights, onUndoInsights, reduceInsights, writeReport } from './slice'
+import { DEFAULT_SECTIONS, EDIT_HELP, enrich, parseEdits, parseManage, parseRecipe, parseScope, writeStudio } from './studio'
 import { actionOf, now, uid } from '../../app/core'
 import type { State } from '../../app/state'
 import type { Network } from '../../app/types'
@@ -30,6 +30,7 @@ declare module '../../data/command' {
     performance: object
     report: { days: number; networks: Network[]; audience: 'claire' | 'sam'; raw: string }
     reportEdit: { raw: string }
+    reportCopy: { networks: Network[] }
     schedule: { every: 'week' | 'month'; to: 'claire' | 'sam'; raw: string }
     roi: object
     audience: { network: Network | 'all' }
@@ -134,6 +135,30 @@ const reportEdit = defineIntent({
   },
 })
 
+/** “Same report for LinkedIn”: a copy of the last report Sam asked for, on the networks named. */
+const reportCopy = defineIntent({
+  kind: 'reportCopy', owner: 'iris', order: 33,
+  parse: t => { const m = /\breport\b/.test(t) ? parseManage(t) : undefined; return m?.op === 'copy' ? { kind: 'reportCopy', networks: m.networks } : undefined },
+  bar: (i, { s, d, go }) => {
+    const r = s.insights.reports.find(x => x.recipe)
+    if (!r) return { text: 'There’s no report you asked for yet. Ask me for one first, for example “a monthly report for Claire on Instagram”.' }
+    const newId = uid('r'), on = i.networks.map(n => NETWORK_LABEL[n]).join(' and ')
+    return {
+      text: `Done: a copy of “${r.title}”${on ? ` on ${on}` : ''}, rewritten with today’s numbers.`,
+      after: () => d({ type: 'insights/reportCopy', id: r.id, newId, networks: i.networks, via: 'You asked in the command bar' }),
+      ctas: [{ label: 'Open the copy', primary: true, run: () => go(`/insights/reports/${newId}`) }],
+    }
+  },
+  chat: (i, { s }) => {
+    const r = s.insights.reports.find(x => x.recipe)
+    if (!r) return { replies: [{ from: 'iris', text: 'There’s no report you asked for yet. Ask me for one first, for example “a monthly report for Claire on Instagram”.' }], effects: [] }
+    const newId = uid('r'), on = i.networks.map(n => NETWORK_LABEL[n]).join(' and ')
+    return {
+      replies: [{ from: 'iris', text: `Done: a copy of “${r.title}”${on ? ` on ${on}` : ''}.`, card: { type: 'list', items: [{ title: copyReport(s, r, newId, i.networks).title, agent: 'iris', meta: 'Copy', link: `/insights/reports/${newId}` }] } }],
+      effects: [st => reduceInsights(st, { type: 'insights/reportCopy', id: r.id, newId, networks: i.networks, via: 'You asked in a chat' })],
+    }
+  },
+})
 
 const besttime = defineIntent({
   kind: 'besttime', owner: 'iris', order: 110,
@@ -282,7 +307,7 @@ const iris: AgentModule = {
   onUndo: onUndoInsights,
   due: (s, t) => anomaliesDue(s) || reportsDue(s, t) || schedulesDue(s, t),
   tick: (s, t) => { const r = reportsDue(s, t) ? tickReports(s, t) : s; return tickAnomalies(schedulesDue(r, t) ? tickSchedules(r, t) : r) },
-  intents: [schedule, reportEdit, report, besttime, audience, roi, tiktok, compare, performance],
+  intents: [reportCopy, schedule, reportEdit, report, besttime, audience, roi, tiktok, compare, performance],
   profileTabs: [{ id: 'alerts', label: 'Alerts', count: s => s.insights.alerts.filter(x => x.on).length, render: () => <Alerts /> }],
   presets: { calm: { keep: ['h-tiktok', 'h-report'] }, competitor: { keep: ['h-report'] }, trust: { keep: ['h-report'] } },
   // Moderator › Hard to see: what a tester rarely stumbles on (⇧D).

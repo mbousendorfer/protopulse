@@ -2,7 +2,7 @@
 import type { Network } from '../../app/types'
 import { DAY } from '../../app/time'
 import { NETWORK_LABEL } from '../../data/agents'
-import { ROSTER, type Assignee, type Conversation, type ConvType, type Sentiment } from '../../data/inbox'
+import { hiddenOf, isSpam, ROSTER, type Assignee, type Conversation, type ConvType, type HiddenBy, type Sentiment } from '../../data/inbox'
 
 export type Filters = {
   network?: Network; type?: ConvType; sentiment?: Sentiment; intent?: boolean
@@ -11,7 +11,10 @@ export type Filters = {
   post?: string
   /** One profile (Atlas's account id; the network id is its main account). */
   account?: string
+  /** Hidden by Nova, an Inbox rule or Sam; marked as spam; deleted from the network. */
+  hiddenBy?: HiddenBy; spam?: boolean; removed?: boolean
 }
+export const HIDDEN_BY: Record<HiddenBy, string> = { nova: 'Nova', rule: 'an Inbox rule', sam: 'you' }
 
 /** The post a comment hangs under, without the per-comment details ("Reel · “The Ridge on the GR20”"). */
 export const postKey = (c: Pick<Conversation, 'post'>) => c.post?.match(/^[^“]*“[^”]+”/)?.[0] ?? c.post
@@ -28,6 +31,7 @@ export function matchFilters(c: Conversation, f: Filters, now: number) {
     (!f.intent || (c.intent ?? 0) >= 0.6) && (!f.date || c.at >= since(f.date, now)) &&
     (!f.who || (f.who === 'none' ? !c.assignee : c.assignee === f.who)) && (!f.label || !!c.labels?.includes(f.label)) &&
     (!f.review || (f.review === 'done') === !!c.reviewed) && (!f.post || postKey(c) === f.post) && (!f.account || (c.account ?? c.network) === f.account) &&
+    (!f.hiddenBy || hiddenOf(c) === f.hiddenBy) && (!f.spam || isSpam(c)) && (!f.removed || !!c.removed) &&
     (!f.q || `${c.author} ${c.messages.map(m => m.text).join(' ')}`.toLowerCase().includes(f.q.toLowerCase()))
 }
 
@@ -40,6 +44,7 @@ export function describe(f: Filters) {
     f.date && (f.date === 'today' ? 'from today' : `from the ${DATES[f.date].toLowerCase()}`),
     f.label && `labelled “${f.label}”`, f.who && (f.who === 'none' ? 'not assigned' : `assigned to ${f.who === 'sam' ? 'you' : ROSTER[f.who].short}`),
     f.intent && 'with buying intent', f.q && `mentioning “${f.q}”`, f.post && `on ${f.post}`,
+    f.spam && 'marked as spam', f.removed && 'deleted from the network', f.hiddenBy && `hidden by ${HIDDEN_BY[f.hiddenBy]}`,
   ].filter(Boolean)
   const tail = extra.length > 1 ? `${extra.slice(0, -1).join(', ')} and ${extra[extra.length - 1]}` : extra[0] ?? ''
   return tail ? `${what} ${tail}` : what
@@ -51,7 +56,9 @@ const NETS: [RegExp, Network][] = [[/linkedin/, 'linkedin'], [/tiktok/, 'tiktok'
 export function parseFilters(t: string): Filters | undefined {
   if (!/^(?:show|find|list|filter|open|which|what)\b/.test(t)) return
   const type: ConvType | undefined = /\bad comments?\b/.test(t) ? 'ad' : /\b(dms?|messages?|private)\b/.test(t) ? 'dm' : /\bcomments?\b/.test(t) ? 'comment' : /\bmentions?\b/.test(t) ? 'mention' : /\breviews?\b/.test(t) ? 'review' : undefined
-  if (!type && !/\b(conversations?|inbox|items?)\b/.test(t)) return
+  const hiddenBy: HiddenBy | undefined = /hidden by nova|nova (?:hid|hides|has hidden)\b|did nova hide/.test(t) ? 'nova' : /hidden by (?:a |my )?rules?|rules? (?:hid|hides)\b/.test(t) ? 'rule' : /hidden by me|\bi hid\b/.test(t) ? 'sam' : undefined
+  const spam = /\bspam\b/.test(t) || undefined, removed = /\bdeleted\b/.test(t) || undefined
+  if (!type && !hiddenBy && !spam && !removed && !/\b(conversations?|inbox|items?)\b/.test(t)) return
   const who = t.match(/assigned to (me|claire|l[eé]o|yanis)/)?.[1]
   const f: Filters = {
     type, network: NETS.find(([re]) => re.test(t))?.[1],
@@ -59,6 +66,7 @@ export function parseFilters(t: string): Filters | undefined {
     date: /\btoday\b/.test(t) ? 'today' : /this week|7 days|last week/.test(t) ? '7d' : /this month|30 days/.test(t) ? '30d' : undefined,
     review: /\bunreviewed|to review|not reviewed\b/.test(t) ? 'todo' : undefined,
     intent: /buying intent|want to buy|leads?\b/.test(t) || undefined,
+    hiddenBy, spam, removed,
     who: who === 'me' ? 'sam' : who === 'claire' ? 'claire' : who === 'yanis' ? 'yanis' : who ? 'leo' : /\bunassigned|not assigned\b/.test(t) ? 'none' : undefined,
   }
   return Object.fromEntries(Object.entries(f).filter(([, v]) => v !== undefined)) as Filters
@@ -69,6 +77,7 @@ export const toSearch = (f: Filters) => new URLSearchParams(Object.entries(f).fi
 export function fromSearch(p: URLSearchParams): Filters | undefined {
   const f: Filters = {}
   for (const k of ['network', 'type', 'sentiment', 'date', 'who', 'review', 'q', 'post', 'account', 'label'] as const) { const v = p.get(k); if (v) (f as Record<string, string>)[k] = v }
-  if (p.get('intent') === 'true') f.intent = true
+  for (const k of ['intent', 'spam', 'removed'] as const) if (p.get(k) === 'true') f[k] = true
+  const h = p.get('hiddenBy'); if (h === 'nova' || h === 'rule' || h === 'sam') f.hiddenBy = h
   return isEmpty(f) ? undefined : f
 }

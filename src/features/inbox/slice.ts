@@ -224,7 +224,7 @@ function bulk(s0: State, a: Extract<InboxAction, { type: 'inbox/bulk' }>): State
   const change = (c: Conversation): Partial<Conversation> => {
     switch (a.op) {
       case 'approve': return { status: 'you', draft: undefined, dm: undefined, note: c.dm ? 'Continued in private messages' : c.note, unread: false, ...BY_SAM, messages: [...c.messages, { id: uid('m'), from: 'nova', text: plain(c.draft), at: t, approved: true }] }
-      case 'hide': return { ...hideFrom(c), note: 'Hidden by you' }
+      case 'hide': return { ...hideFrom(c, 'sam'), note: 'Hidden by you' }
       case 'unhide': return unhidden(c)
       case 'reviewed': return { reviewed: a.value, reviewedBy: a.value ? 'sam' : undefined, unread: false }
       case 'assign': return { assignee: a.value, teamDue: a.value && TEAMMATES.includes(a.value) ? t + TEAM_DELAY : undefined }
@@ -300,7 +300,7 @@ export function reduceInbox(s0: State, a: InboxAction): State {
     }
     case 'inbox/hide': {
       if (a.hidden ? !canModerate(c) || c.status === 'hidden' : c.status !== 'hidden' || c.removed) return s0
-      let next = patch(s, c.id, x => (a.hidden ? { ...hideFrom(x), note: 'Hidden by you' } : unhidden(x)))
+      let next = patch(s, c.id, x => (a.hidden ? { ...hideFrom(x, 'sam'), note: 'Hidden by you' } : unhidden(x)))
       if (a.hidden) next = settleCard(next, c, `Hid ${c.author}’s message`, 'done')
       return pushLog(next, { agent: 'nova', text: a.hidden ? `You hid ${c.author}’s message` : `You unhid ${c.author}’s message`, status: 'done', link: `/inbox/${c.id}` })
     }
@@ -586,7 +586,7 @@ export function runRules(s: State, id: string): State {
   const c = s.inbox.convs.find(x => x.id === id)
   if (!c) return s
   if (s.inbox.banned?.includes(c.author) && canModerate(c)) {
-    return pushLog(patch(s, id, { ...hideFrom(c), note: 'Author banned · hidden by Nova', reviewed: true, reviewedBy: 'nova' }), { agent: 'nova', text: `Hid ${c.author}’s new ${c.type === 'dm' ? 'message' : c.type}: author banned`, status: 'done', reason: 'You banned this author', undoMinutes: 30, link: `/inbox/${id}`, inboxBefore: [c] })
+    return pushLog(patch(s, id, { ...hideFrom(c, 'nova'), note: 'Author banned · hidden by Nova', reviewed: true, reviewedBy: 'nova' }), { agent: 'nova', text: `Hid ${c.author}’s new ${c.type === 'dm' ? 'message' : c.type}: author banned`, status: 'done', reason: 'You banned this author', undoMinutes: 30, link: `/inbox/${id}`, inboxBefore: [c] })
   }
   const fits = s.inbox.rules.filter(r => matches(r, withTeam(c)) && effect(r.then, withTeam(c)))
   if (!fits.length) return s
@@ -887,10 +887,10 @@ export function moderate(s0: State, ids: string[], op: ModOp, by: 'nova' | 'sam'
     switch (op) {
       case 'like': return { liked: true }
       case 'unlike': return { liked: false }
-      case 'spam': return { ...hideFrom(c), note: `Reported as spam by ${by === 'nova' ? 'Nova' : 'you'}`, reviewed: true, reviewedBy: by === 'nova' ? 'nova' : 'sam' }
-      case 'ban': return { ...hideFrom(c), note: 'Author banned', reviewed: true, reviewedBy: by === 'nova' ? 'nova' : 'sam' }
+      case 'spam': return { ...hideFrom(c, by === 'nova' ? 'nova' : 'sam', true), note: `Reported as spam by ${by === 'nova' ? 'Nova' : 'you'}`, reviewed: true, reviewedBy: by === 'nova' ? 'nova' : 'sam' }
+      case 'ban': return { ...hideFrom(c, by === 'nova' ? 'nova' : 'sam'), note: 'Author banned', reviewed: true, reviewedBy: by === 'nova' ? 'nova' : 'sam' }
       case 'unban': return c.note === 'Author banned' || c.note === 'Author banned · hidden by Nova' ? unhidden(c) : {}
-      case 'delete': return { status: 'hidden', removed: true, draft: undefined, note: `Deleted by ${by === 'nova' ? 'Nova' : 'you'} · removed from ${NET_NAME[c.network]}`, reviewed: true, reviewedBy: by === 'nova' ? 'nova' : 'sam' }
+      case 'delete': return { ...hideFrom(c, by === 'nova' ? 'nova' : 'sam', c.spam), removed: true, draft: undefined, note: `Deleted by ${by === 'nova' ? 'Nova' : 'you'} · removed from ${NET_NAME[c.network]}`, reviewed: true, reviewedBy: by === 'nova' ? 'nova' : 'sam' }
     }
   }
   const rules = learn.length ? s.inbox.rules.map(r => (r.id === 'ir-spam' ? { ...r, words: [...r.words, ...learn], on: true } : r)) : s.inbox.rules

@@ -8,17 +8,9 @@ import { Btn, Net, PageHead, Pill, Seg, Switch, Tabs, Thinking } from '../../ui'
 import { NetIcon, ShopifyMark } from '../onboarding/parts'
 import { accountsOf, type Account } from './accounts'
 import { invitationsOf } from './team'
+import { BELL_KINDS } from './bell'
 import type { TimeZone } from './slice'
 import './settings.css'
-
-const NOTIFS = [
-  { id: 'urgent', label: 'Urgent cards on the Desk', on: true },
-  { id: 'new', label: 'Every new card on the Desk', on: true },
-  { id: 'auto', label: 'Actions agents take on their own', on: true },
-  { id: 'claire', label: 'Claire’s replies', on: true },
-  { id: 'promo', label: 'Agents asking for more autonomy', on: true },
-  { id: 'competitor', label: 'Competitor events', on: false },
-]
 
 type Tab = 'accounts' | 'notifications' | 'profile'
 
@@ -107,15 +99,15 @@ function Invitations() {
 }
 
 function Notifications() {
-  const [list, setList] = useState(NOTIFS)
+  const { s, d } = useStore()
   return (
     <section className="card">
-      <div className="card-head"><h2>In-app notifications</h2><span className="faint">What reaches the bell in the top bar.</span></div>
+      <div className="card-head"><h2>In-app notifications</h2><span className="faint">What reaches the bell in the top bar. Everything stays in Activity.</span></div>
       <ul className="rows">
-        {list.map(n => (
-          <li key={n.id} className="set-row">
+        {BELL_KINDS.map(n => (
+          <li key={n.kind} className="set-row">
             <span>{n.label}</span>
-            <Switch checked={n.on} onChange={on => setList(l => l.map(x => (x.id === n.id ? { ...x, on } : x)))} label={n.label} hideLabel />
+            <Switch checked={s.admin.bell[n.kind]} onChange={on => d({ type: 'admin/bell', kind: n.kind, on })} label={n.label} hideLabel />
           </li>
         ))}
       </ul>

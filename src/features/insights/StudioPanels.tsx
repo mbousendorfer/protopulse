@@ -1,13 +1,15 @@
 // Report Studio, the agentic way: ask Iris for a report, then change it section by section.
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ArrowDown, ArrowUp, CalendarClock, Check, ChevronDown, Link2, Plus, Printer, Sparkles, Trash2 } from 'lucide-react'
+import { ArrowDown, ArrowUp, CalendarClock, Check, ChevronDown, Copy, Link2, MoreHorizontal, Pencil, Plus, Printer, Sparkles, Trash2 } from 'lucide-react'
 import { useStore } from '../../app/store'
 import { uid } from '../../app/core'
 import type { Schedule } from './slice'
 import type { Recipe, Report, ReportSection, SectionKind } from '../../data/insights'
-import { Btn, Menu } from '../../ui'
-import { DEFAULT_SECTIONS, EDIT_HELP, SECTION_LABEL, enrich, parseEdits, parseRecipe } from './studio'
+import { Btn, Menu, Net } from '../../ui'
+import { DEFAULT_SECTIONS, EDIT_HELP, SECTION_LABEL, enrich, parseEdits, parseManage, parseRecipe, type Manage } from './studio'
+import { NETWORK_LABEL } from '../../data/agents'
+import { NETWORKS_SOCIAL } from '../../data/insights'
 
 /** Reports tab: one sentence, and Iris writes it. Saved templates sit underneath. */
 export function StudioAsk() {
@@ -52,12 +54,55 @@ export function SectionTools({ r, i, sec }: { r: Report; i: number; sec: ReportS
   )
 }
 
+/** Rename, duplicate or delete a report Sam asked for. Rename and delete are undone from the dock; a copy, from the journal. */
+export function useManage(r: Report) {
+  const { d } = useStore()
+  const nav = useNavigate()
+  return (m: Manage) => {
+    if (m.op === 'rename') d({ type: 'insights/reportRename', id: r.id, title: m.title })
+    if (m.op === 'delete') { d({ type: 'insights/reportDelete', id: r.id }); nav('/insights') }
+    if (m.op === 'copy') { const newId = uid('r'); d({ type: 'insights/reportCopy', id: r.id, newId, networks: m.networks, via: 'You asked from the report' }); nav(`/insights/reports/${newId}`) }
+  }
+}
+
+/** The report's title, with its menu: rename in place, duplicate for a network, delete. */
+export function ReportTitle({ r }: { r: Report }) {
+  const manage = useManage(r)
+  const [editing, setEditing] = useState(false)
+  const [name, setName] = useState(r.title)
+  if (editing) return (
+    <form className="row nowrap" onSubmit={e => { e.preventDefault(); manage({ op: 'rename', title: name }); setEditing(false) }}>
+      <label htmlFor="report-name" className="sr-only">Report name</label>
+      <input id="report-name" className="input grow" autoFocus value={name} onChange={e => setName(e.target.value)} onKeyDown={e => { if (e.key === 'Escape') setEditing(false) }} />
+      <Btn type="submit" disabled={!name.trim()}>Rename</Btn>
+      <Btn type="button" variant="ghost" onClick={() => setEditing(false)}>Cancel</Btn>
+    </form>
+  )
+  const others = NETWORKS_SOCIAL.filter(n => !(r.recipe?.networks.length === 1 && r.recipe.networks[0] === n))
+  return (
+    <div className="row nowrap">
+      <h1 className="grow">{r.title}</h1>
+      <Menu align="end" trigger={<Btn variant="ghost" icon aria-label="Report actions"><MoreHorizontal size={16} /></Btn>} items={[
+        { label: 'Rename', icon: <Pencil size={14} />, onSelect: () => { setName(r.title); setEditing(true) } },
+        { label: 'Duplicate', icon: <Copy size={14} />, onSelect: () => manage({ op: 'copy', networks: [] }) },
+        'sep', { heading: 'Duplicate for one network' },
+        ...others.map(n => ({ label: NETWORK_LABEL[n], icon: <Net n={n} />, onSelect: () => manage({ op: 'copy', networks: [n] }) })),
+        'sep',
+        { label: 'Delete', icon: <Trash2 size={14} />, onSelect: () => manage({ op: 'delete' }) },
+      ]} />
+    </div>
+  )
+}
+
 /** Under a report Sam asked for: tell Iris what to change, add a section. Each change's Undo is in the dock. */
 export function StudioEdit({ r }: { r: Report }) {
   const { d } = useStore()
+  const manage = useManage(r)
   const [text, setText] = useState('')
   const [miss, setMiss] = useState(false)
   const change = (t: string) => {
+    const m = parseManage(t)
+    if (m) { manage(m); setText(''); return }
     const { ops, said } = parseEdits(t, r)
     setMiss(!ops.length)
     if (ops.length) { d({ type: 'insights/studioEdit', id: r.id, ops, said: said.join(', ') }); setText('') }
@@ -71,7 +116,7 @@ export function StudioEdit({ r }: { r: Report }) {
         <Btn type="submit" disabled={!text.trim()}>Change it</Btn>
         {missing.length > 0 && <Menu trigger={<Btn><Plus size={14} />Add a section</Btn>} items={missing.map(k => ({ label: SECTION_LABEL[k], onSelect: () => d({ type: 'insights/studioEdit', id: r.id, ops: [{ op: 'add', kind: k }], said: `added “${SECTION_LABEL[k]}”` }) }))} />}
       </form>
-      {miss && <p className="muted">{EDIT_HELP}</p>}
+      {miss && <p className="muted">{EDIT_HELP} Or rename, duplicate (“same report for LinkedIn”) or delete it.</p>}
     </div>
   )
 }

@@ -34,7 +34,7 @@ import type { State } from '../../app/state'
 import Roi, { DataBar } from './RoiTab'
 import { benchmarkRows } from './benchmark'
 import AudienceTab from './AudienceTab'
-import { ReportOut, SaveTemplate, SectionTools, StudioAsk, StudioEdit } from './StudioPanels'
+import { ReportOut, ReportTitle, SaveTemplate, SectionTools, StudioAsk, StudioEdit } from './StudioPanels'
 import { sectionRecipe } from './studio'
 import './insights.css'
 
@@ -320,7 +320,7 @@ function ReportView() {
       <article className="card report">
         {readOnly ? <p className="faint">Read-only view of a report by Iris for Fernway.</p> : <Btn variant="ghost" size="sm" onClick={() => nav('/insights')}><ArrowLeft size={14} />All reports</Btn>}
         <div className="row tight report-by"><Mark agent="iris" /><span className="mono faint">{reportMeta(r)} · written by Iris · {dayLabel(r.writtenAt, now)} {hhmm(r.writtenAt)}</span></div>
-        <h1>{r.title}</h1>
+        {r.recipe && !readOnly && s.insights.reports.some(x => x.id === r.id) ? <ReportTitle r={r} /> : <h1>{r.title}</h1>}
         <p className="lede">{r.summary}</p>
         {r.sections.map((sec, i) => (
           <section key={sec.heading}>
