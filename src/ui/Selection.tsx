@@ -105,7 +105,7 @@ export function BulkBar({ count, noun = 'selected', actions, onClear, children }
     ? [...(i > 0 ? ['sep' as const] : []), { heading: plain(a.label) || 'More' }, ...a.items]
     : [{ label: a.danger ? <span className="danger-ink">{a.label}</span> : a.label, icon: a.icon, disabled: a.disabled, onSelect: () => a.onRun?.() }])
   const btn = (a: BulkAction, i: number, variant: 'primary' | 'ghost') => a.control ? <span key={i} className="contents">{a.control}</span> : a.items
-    ? <Menu key={i} align="start" trigger={<Btn size="sm" variant={variant} disabled={a.disabled} title={a.title}>{a.icon}{a.label}<ChevronDown size={12} /></Btn>} items={a.items} />
+    ? <Menu key={i} align="start" trigger={<Btn size="sm" variant={variant} className={variant === 'primary' && a.blue ? 'blue' : ''} disabled={a.disabled} title={a.title}>{a.icon}{a.label}<ChevronDown size={12} /></Btn>} items={a.items} />
     : <Btn key={i} size="sm" variant={variant} className={variant === 'primary' && a.blue ? 'blue' : a.danger ? 'danger' : ''} disabled={a.disabled} title={a.title} onClick={a.onRun}>{a.icon}{a.label}</Btn>
   const notes = actions.filter(a => a.note)
   const bar = (
