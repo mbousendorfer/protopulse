@@ -6,6 +6,10 @@ export type Media = {
   creator?: string
   /** File size in KB. Seeded photos get theirs from `sizeOf`. */
   size?: number
+  /** A video (Juno's state, `s.library.videos`); a photo otherwise. */
+  kind?: 'video'
+  /** Length in seconds, poster (data URL or a path under public/), the Video source it feeds, the format it was converted from. */
+  duration?: number; poster?: string; source?: string; from?: string
 }
 
 export const MEDIA: Media[] = [
@@ -73,6 +77,7 @@ export const DESCRIPTIONS: Record<string, { note: string; alt: string }> = {
   'md-28': { note: 'Mont Blanc from the Brévent summit.', alt: 'Snow-covered Mont Blanc massif under a blue sky.' },
   'md-29': { note: 'Camille on the trail with the Ridge 28L in Glacier. Permission granted.', alt: 'Hiker seen from behind wearing a light-blue backpack on a mountain path.' },
   'md-30': { note: 'Zip repair close-up from the October workshop session.', alt: 'Close-up of hands replacing a zip slider on a backpack pocket.' },
+  'md-v1': { note: 'Raw rain test of the Storm Jacket on the GR20, filmed by Claire for the Trail Week clips.', alt: 'Video: a hiker in an orange rain jacket walking a ridge in heavy rain.' },
   // Claire's Trail Week shoot (SHOOT): what Juno writes when the photos arrive.
   'md-31': { note: 'Trail Week day 1: the group on the Aiguillette ridge, Ridge 28L on every back.', alt: 'Line of hikers with backpacks walking a grassy ridge above a valley.' },
   'md-32': { note: 'Trail Week night 1: camp below the Col de Balme.', alt: 'Three tents on a meadow at dusk with peaks behind.' },
@@ -86,6 +91,12 @@ export const FOLDERS: Folder[] = [
   { id: 'f-trailweek', name: 'Trail Week' }, { id: 'f-products', name: 'Products' }, { id: 'f-repair', name: 'Repair' },
   { id: 'f-community', name: 'Community' }, { id: 'f-landscapes', name: 'Landscapes' }, { id: 'f-life', name: 'Lifestyle and team' },
 ]
+
+/** Claire's raw GR20 rain test (script event `ev-library-video`): a 1.4 GB MOV Juno converts, compresses and cuts. */
+export const RAW_VIDEO: Media = {
+  id: 'md-v1', name: 'video:md-v1', title: 'GR20 rain test', tags: ['Storm'], rights: 'Fernway', used: 0, added: '30 Nov', creator: 'Claire Dubois',
+  size: 1_468_006, kind: 'video', poster: 'media/gr20/poster.jpg', source: 'gr20', from: 'MOV',
+}
 
 /** Claire's Trail Week shoot (script event `ev-library-shoot`): 4 photos Juno hasn't described yet. */
 export const SHOOT: Media[] = [
