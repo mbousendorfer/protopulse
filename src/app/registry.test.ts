@@ -30,7 +30,7 @@ describe('agent registry', () => {
   })
 
   it('every agent has a module, and event ids are unique', () => {
-    expect(registry().map(m => m.id)).toEqual(['nova', 'atlas', 'iris', 'echo', 'sage', 'juno'])
+    expect(registry().map(m => m.id)).toEqual(['nova', 'atlas', 'iris', 'echo', 'sage', 'juno', 'workspace'])
     const ids = scriptEvents().map(e => e.id)
     expect(new Set(ids).size).toBe(ids.length)
   })

@@ -537,3 +537,30 @@ describe('Echo · learns from your sentiment corrections', () => {
     expect(after.listening.learned?.[0].word).toBe('sick')
   })
 })
+
+describe('Echo · suggested competitors', () => {
+  it('suggests the brands compared with Fernway; watching one takes a slot and ends the suggestion', async () => {
+    const { suggestedCompetitors, watchedCount } = await import('./model')
+    let s = s0()
+    const [first] = suggestedCompetitors(s)
+    expect(first.name).toBe('Wildroot')
+    expect(first.why).toMatch(/^5 mentions compare Wildroot/)
+    s = reducer(s, { type: 'listening/watchSave', w: { id: first.id, name: first.name, website: first.website, accounts: first.accounts, tracking: true, since: 0, custom: true } })
+    expect(watchedCount(s)).toBe(5)
+    expect(suggestedCompetitors(s).some(c => c.id === first.id)).toBe(false)
+    // At the cap (6), Start watching is refused by the same guardrail.
+    const alpen = suggestedCompetitors(s)[0]
+    s = reducer(s, { type: 'core/guardrail', agent: 'echo', id: 'g2', value: '5 of 5' })
+    s = reducer(s, { type: 'listening/watchSave', w: { id: alpen.id, name: alpen.name, website: alpen.website, accounts: alpen.accounts, tracking: true, since: 0, custom: true } })
+    expect(watchedCount(s)).toBe(5)
+  })
+
+  it('Dismiss hides one, and ⌘K reads the same list', async () => {
+    const { suggestedCompetitors } = await import('./model')
+    const s = reducer(s0(), { type: 'listening/suggestSkip', id: 'c-wildroot' })
+    expect(suggestedCompetitors(s).map(c => c.id)).toEqual(['c-alpenfox'])
+    const def = intentDef('suggestCompetitors')!
+    expect(def.parse('which competitors should we watch', {} as never)).toBeTruthy()
+    expect((def.bar({ kind: 'suggestCompetitors' } as never, { s: s0(), go: () => {} } as never)).text).toMatch(/Wildroot \(5 mentions\)/)
+  })
+})
