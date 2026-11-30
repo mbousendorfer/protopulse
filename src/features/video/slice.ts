@@ -9,7 +9,7 @@ import {
 } from '../../data/video'
 import { LESSONS, TRENDS } from '../../data/listening'
 import { clipPerf, netAverage } from '../insights/metrics'
-import { LANG_LABEL, NETWORK_FIT, buildVersions, translatedCaption, type PostTags, captionSlips, coverFrames, coverText, shortsTitle, type Transcript, trackRecord, clipLengthOf, clipPosts, fitsLength, lengthSpec, findMoments, keywords, rescore, slipLabel, type Clip, type Evidence, type Lang, type Sentence,
+import { holdOf, LANG_LABEL, NETWORK_FIT, buildVersions, translatedCaption, type PostTags, captionSlips, coverFrames, coverText, shortsTitle, type Transcript, trackRecord, clipLengthOf, clipPosts, fitsLength, lengthSpec, findMoments, keywords, rescore, slipLabel, type Clip, type Evidence, type Lang, type Sentence,
   HOOK_RULE, RULE_AFTER, productAt, numberWins, trialHold, trialPair, winnerOf, type TrialRecord } from './model'
 
 export type VideoState = {
@@ -58,6 +58,8 @@ export type VideoAction =
   | { type: 'video/trial'; id: string }
   | { type: 'video/trialStop'; id: string }
   | { type: 'video/recut'; id: string }
+  /** A new cut of a published clip that starts where viewers left (R1). */
+  | { type: 'video/recutFrom'; id: string }
 
 /* ---------- Small setters ---------- */
 
@@ -515,6 +517,26 @@ export function makeRecut(s: State, c: Clip): Clip | undefined {
   }
 }
 
+/** A cut that starts on the sentence where most viewers left; undefined if what's left is under the 15 s guardrail. */
+export function recutFromDrop(s: State, c: Clip): Clip | undefined {
+  if (recutOf(s, c) || !c.stats) return
+  const tr = trOf(s, c)
+  const h = holdOf(c, tr, c.stats)
+  if (!h.drop) return
+  // Under the 15 s minimum after the drop: it runs on to the end of the first sentence that gets there.
+  const min = lengthSpec(c.post.networks[0]).min
+  const end = c.end - h.drop.src >= min ? c.end : tr.sentences.find(x => x.e - h.drop!.src >= min + 0.5)?.e
+  if (!end) return
+  const lost = Math.round((1 - h.drop.after / h.drop.before) * 100)
+  const hook = h.drop.sentence.length > 60 ? `${h.drop.sentence.slice(0, 58).replace(/\s\S*$/, '')}…` : h.drop.sentence
+  return {
+    ...c, id: `${c.id}-from`, title: `${c.title} (from ${mmss(h.drop.at)})`, start: h.drop.src, end, hook, status: 'ready', stats: undefined, posts: undefined,
+    sentAt: undefined, sentFrom: undefined, edited: false, trial: undefined, recutOf: c.id, arrivedAt: now(s),
+    why: `${lost}% of the viewers still watching left at ${mmss(h.drop.at)} of “${c.title}”, when this sentence starts. This cut opens on it${end > c.end ? ' and runs on to the end of the next idea, to stay over 15 s' : ''}.`,
+    evidence: [{ value: `${h.drop.before}% → ${h.drop.after}%`, label: `still watching at ${mmss(h.drop.at)}, then 2 seconds later`, from: 'Insights', to: '/insights/explore' }],
+  }
+}
+
 /** Recuts out: their posts leave the calendar, the clips go. */
 export function removeRecuts(s: State, ids: string[]): State {
   const next = unsendClips(s, ids)
@@ -816,6 +838,13 @@ export function reduceVideo(s: State, a: VideoAction): State {
       const r = c && makeRecut(s, c)
       if (!r) return s
       return notify(track(setVideo(s, { clips: [r, ...s.video.clips] }), 'video/recut', { clip: a.id }), `Juno recut “${c!.title}”: the product is on screen from the first second. It’s in Ready to review.`)
+    }
+
+    case 'video/recutFrom': {
+      const c = s.video.clips.find(x => x.id === a.id && x.status === 'published' && x.stats)
+      const r = c && recutFromDrop(s, c)
+      if (!r) return s
+      return notify(setVideo(s, { clips: [r, ...s.video.clips] }), `Juno made “${r.title}”: it starts where viewers left. It’s in Ready to review.`, { link: { to: `/video/clips/${r.id}`, label: 'Open it' } })
     }
 
     case 'video/approveDub': {

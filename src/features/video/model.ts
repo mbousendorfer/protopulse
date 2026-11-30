@@ -540,3 +540,46 @@ export function clipPosts(c: Clip, posts: Post[], now: number, makeId: () => str
   }
   return out
 }
+
+/* ---------- How a published clip held its viewers (R1) ---------- */
+
+/**
+ * Where viewers left a published clip. Iris gives the views and the average share watched (`retention`); Juno draws
+ * the curve that fits them: the first 3 seconds, then the biggest drop at the first sentence after the hook, then a
+ * slow slide to the end. `curve[i]`: % of viewers still watching at second i. Average of the curve = retention.
+ */
+export type Hold = {
+  curve: number[]
+  drop?: { at: number; src: number; before: number; after: number; sentence: string }
+  completion: number; fully: number; replays: number; avgWatched: number; at3: number
+}
+export function holdOf(c: Clip, t: Transcript, stats: { views: number; retention?: number }): Hold {
+  const segs = keptSegments(c, t)
+  const L = Math.max(4, Math.round(duration(segs)))
+  const r = stats.retention ?? 40
+  const at3 = Math.min(90, Math.max(45, r + 25))
+  const next = t.sentences.find(x => x.s >= c.start && x.s < c.end && toClipTime(segs, x.s) >= 3.5 && toClipTime(segs, x.s) < L - 3)
+  const d = next ? Math.round(toClipTime(segs, next.s)) : undefined
+  const make = (end: number) => {
+    const out: number[] = []
+    for (let i = 0; i <= L; i++) {
+      if (i <= 3) { out.push(100 - ((100 - at3) * i) / 3); continue }
+      const k = d !== undefined && i >= d ? (i >= d + 2 ? 0.6 : 1 - 0.2 * (i - d)) : 1
+      const slide = at3 - ((at3 - end / (d !== undefined ? 0.6 : 1)) * (i - 3)) / Math.max(1, L - 3)
+      out.push(slide * k)
+    }
+    return out
+  }
+  // The end value that makes the curve's average equal Iris's retention.
+  let lo = 0, hi = at3
+  for (let n = 0; n < 30; n++) { const mid = (lo + hi) / 2; const m = make(mid); (m.reduce((a, x) => a + x, 0) / m.length < r ? (lo = mid) : (hi = mid)) }
+  const curve = make(lo).map(x => Math.round(Math.max(0, Math.min(100, x))))
+  const completion = curve[L]
+  return {
+    curve, at3: curve[3], completion,
+    drop: next && d !== undefined ? { at: d, src: next.s, before: curve[d], after: curve[Math.min(L, d + 2)], sentence: next.text } : undefined,
+    fully: Math.round((stats.views * completion) / 100),
+    replays: Math.round(stats.views * (L <= 30 ? 0.09 : 0.05)),
+    avgWatched: Math.round((L * r) / 100),
+  }
+}

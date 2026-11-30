@@ -54,7 +54,7 @@ this asset (une image) · picker du composer (photos) · options YouTube et TikT
 ## Rapports vidéo
 | # | Capacité | État | Version agentique | V | T | Statut |
 |---|---|---|---|---|---|---|
-| R1 | TikTok **completion, watched fully, replays** | Partial : rétention seule (#208) | Juno montre où l'on décroche, propose un recut | 3 | M | go |
+| R1 | TikTok **completion, watched fully, replays** | Partial : rétention seule (#208) | Juno montre où l'on décroche, propose un recut | 3 | M | done (Go) |
 | R2 | YouTube **Views, Watch time, Average time watched** | Missing | Juno relie la chute au transcript | 2 | M | à pitcher |
 | R3 | **Recommendations** (complétion par type) | Missing | Règle Playbook proposée (Draft) | 2 | S | à pitcher |
 | R4 | TikTok **Views, Reach, Engagement, Likes, Comments, Shares** | Partial : vues, ER | Mêmes chiffres partout | 2 | S | à pitcher |
