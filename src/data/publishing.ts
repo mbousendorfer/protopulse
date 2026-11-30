@@ -39,7 +39,8 @@ export type Post = {
   assignee?: 'sam' | 'claire' | 'leo' | 'yanis'
   /** Published as the first comment, on networks that allow it. */
   firstComment?: string
-  stats?: { reach: number; er: number }
+  /** Results once published. The one source for every module's numbers (Explore, ROI, reports, Listening, Ideas). */
+  stats?: { reach: number; er: number; clicks?: number }
   handoff?: string
   note?: string
   group?: string
@@ -79,32 +80,42 @@ const P = (id: string, network: Network, day: number, h: number, m: number, text
   const at = T(h, m, day)
   return { id, network, at, text, pillar, media, author: 'atlas', status: at < T(8, 12) ? 'published' : 'scheduled', ...extra }
 }
-const st = (reach: number, er: number) => ({ stats: { reach, er } })
+const st = (reach: number, er: number, clicks?: number) => ({ stats: { reach, er, clicks } })
 
 export const POSTS: Post[] = [
+  // Older, published: the performance history Iris reads (Explore, reports, ROI). Same posts everywhere.
+  P('p-yt-review', 'youtube', -25, 17, 0, 'Summit Bottle: one year later.', 'Gear that lasts', 'bottle', { ...st(9100, 3.2, 320), author: 'you' }),
+  P('p-tt-old', 'tiktok', -20, 18, 0, 'Gorpcore but make it functional.', 'Gear that lasts', 'jacket', st(11300, 4.0, 140)),
+  P('p-fb-sale', 'facebook', -12, 16, 0, 'Weekend sale reminder: 15% off bottles.', 'Gear that lasts', 'bottle', st(11200, 1.2, 690)),
+  P('p-ig-ugc', 'instagram', -9, 10, 0, '@julien_trail’s Tour du Mont Blanc in 8 photos.', 'Community', 'trail', { ...st(29800, 4.7, 210), author: 'you', format: 'carousel' }),
+  P('p-tt1', 'tiktok', -5, 12, 0, 'Trail Week starts Monday.', 'Trail stories', 'mountain', st(1650, 1.7, 9)),
+  P('p-tt2', 'tiktok', -4, 12, 30, 'Packing for Trail Week.', 'Trail stories', 'pack', st(2100, 2.2, 21)),
+  P('p-storm', 'instagram', -2, 18, 30, 'Storm Jacket: 4 hours in the rain. Swipe for the test.', 'Gear that lasts', 'rain', { ...st(38400, 6.4, 920), format: 'carousel' }),
+  P('p-x-tw', 'x', -2, 12, 0, 'Trail Week is live: join the challenge.', 'Trail stories', undefined, st(3100, 0.8, 44)),
+  P('p-tt4', 'tiktok', -1, 12, 30, 'Ridge 28L: what fits for a weekend.', 'Gear that lasts', 'pack', st(1700, 1.9, 12)),
   // Previous week, published
-  P('p-01', 'instagram', -8, 18, 30, 'Five knots every hiker should know. Save this for your next trip.', 'Trail stories', 'map', st(18400, 3.4)),
-  P('p-02', 'linkedin', -8, 8, 30, '1,200 bags repaired this year instead of thrown away. Here’s how our workshop in Annecy works.', 'Repair & care', 'workshop', st(6200, 4.1)),
-  P('p-03', 'tiktok', -7, 18, 30, 'Drop test from 3 metres. The bottle wins.', 'Gear that lasts', 'bottle', st(210000, 7.8)),
-  P('p-04', 'facebook', -7, 19, 0, 'Your best Fernway photos from the weekend. Tag us to be featured.', 'Community', 'lake', st(7400, 2.2)),
-  P('p-05', 'instagram', -6, 18, 30, 'Storm Jacket vs. a garden hose. Spoiler: you stay dry.', 'Gear that lasts', 'jacket', st(26100, 4.6)),
-  P('p-06', 'youtube', -6, 17, 0, 'How to adjust the Ridge back system in 30 seconds.', 'Gear that lasts', 'pack', st(9800, 5.2)),
-  P('p-07', 'tiktok', -5, 18, 30, 'Lac Blanc at 5am. Worth every step.', 'Trail stories', 'sunrise', st(41000, 5.9)),
-  P('p-08', 'instagram', -5, 12, 0, 'Inside the Annecy workshop: one zip, four minutes, one bag saved.', 'Repair & care', 'workshop', { ...st(12800, 3.1), account: 'ig-repair' }),
-  P('p-09', 'x', -4, 12, 0, 'We repair every Fernway bag for free, forever. Yes, even the old ones.', 'Repair & care', undefined, st(3100, 1.8)),
-  P('p-10', 'instagram', -3, 10, 0, 'Sunday reset: how to clean your jacket the right way.', 'Repair & care', 'rain', { ...st(14900, 3.8), account: 'ig-repair' }),
-  P('p-11', 'tiktok', -3, 18, 30, 'Packing for a 2-day hut trip in 20 seconds.', 'Trail stories', 'pack', st(9200, 2.9)),
-  P('p-12', 'facebook', -2, 19, 0, 'Meet Léa: 6 trips, one Ridge, zero regrets.', 'Community', 'trail', st(8800, 2.6)),
+  P('p-01', 'instagram', -8, 18, 30, 'Five knots every hiker should know. Save this for your next trip.', 'Trail stories', 'map', st(18400, 3.4, 380)),
+  P('p-02', 'linkedin', -8, 8, 30, '1,200 bags repaired this year instead of thrown away. Here’s how our workshop in Annecy works.', 'Repair & care', 'workshop', st(6200, 4.1, 620)),
+  P('p-03', 'tiktok', -7, 18, 30, 'Drop test from 3 metres. The bottle wins.', 'Gear that lasts', 'bottle', st(210000, 7.8, 2400)),
+  P('p-04', 'facebook', -7, 19, 0, 'Your best Fernway photos from the weekend. Tag us to be featured.', 'Community', 'lake', st(7400, 2.2, 160)),
+  P('p-05', 'instagram', -6, 18, 30, 'Storm Jacket vs. a garden hose. Spoiler: you stay dry.', 'Gear that lasts', 'jacket', st(26100, 4.6, 320)),
+  P('p-06', 'youtube', -6, 17, 0, 'How to adjust the Ridge back system in 30 seconds.', 'Gear that lasts', 'pack', st(9800, 5.2, 210)),
+  P('p-07', 'tiktok', -5, 18, 30, 'Lac Blanc at 5am. Worth every step.', 'Trail stories', 'sunrise', st(41000, 5.9, 410)),
+  P('p-08', 'instagram', -5, 12, 0, 'Inside the Annecy workshop: one zip, four minutes, one bag saved.', 'Repair & care', 'workshop', { ...st(12800, 3.1, 120), account: 'ig-repair' }),
+  P('p-09', 'x', -4, 12, 0, 'We repair every Fernway bag for free, forever. Yes, even the old ones.', 'Repair & care', undefined, st(3100, 1.8, 44)),
+  P('p-10', 'instagram', -3, 10, 0, 'Sunday reset: how to clean your jacket the right way.', 'Repair & care', 'rain', { ...st(14900, 3.8, 290), account: 'ig-repair' }),
+  P('p-11', 'tiktok', -3, 18, 30, 'Packing for a 2-day hut trip in 20 seconds.', 'Trail stories', 'pack', st(9200, 2.9, 90)),
+  P('p-12', 'facebook', -2, 19, 0, 'Meet Léa: 6 trips, one Ridge, zero regrets.', 'Community', 'trail', st(8800, 2.6, 140)),
   // This week
-  P('p-13', 'linkedin', -1, 8, 30, 'Trail Week starts Monday. We close the office for it, here’s why.', 'Community', 'team', st(5400, 3.9)),
-  P('p-14', 'instagram', -1, 18, 30, 'Carousel: 5 things we learned testing the Ridge on the GR20.', 'Trail stories', 'ridge', st(22300, 6.4)),
-  P('p-15', 'tiktok', 0, 7, 30, 'Morning routine at 2,000 m. Coffee first.', 'Trail stories', 'mug', st(1840, 1.1)),
+  P('p-13', 'linkedin', -1, 8, 30, 'Trail Week starts Monday. We close the office for it, here’s why.', 'Community', 'team', st(5400, 3.9, 260)),
+  P('p-14', 'instagram', -1, 18, 30, 'Carousel: 5 things we learned testing the Ridge on the GR20.', 'Trail stories', 'ridge', st(22300, 6.4, 520)),
+  P('p-15', 'tiktok', 0, 7, 30, 'Morning routine at 2,000 m. Coffee first.', 'Trail stories', 'mug', st(1840, 1.1, 12)),
   P('p-16', 'instagram', 0, 12, 0, 'Story poll: hut or tent?', 'Community', 'tent'),
   P('p-trend', 'tiktok', 0, 18, 30, 'Packing the Ridge 28L for 3 days on the Tour du Mont Blanc. Everything you see fits. Yes, even the stove 🏕️', 'Trail stories', 'pack', { status: 'needs', handoff: 'h-trend', note: 'Trend post waiting for your approval on the Desk.' }),
   P('p-repair', 'linkedin', 1, 9, 0, 'Our repair programme in numbers: 1,200 bags fixed, 3.4 tonnes of waste avoided.', 'Repair & care', undefined, { status: 'needs', handoff: 'h-visual', note: 'Missing visual. Atlas won’t use stock photos.' }),
   P('p-18', 'instagram', 1, 18, 30, 'Reel: rain test on the GR5 with the Storm Jacket.', 'Gear that lasts', 'rain'),
   P('p-19', 'facebook', 1, 19, 0, 'Winter hiking checklist, rewritten for 2025.', 'Trail stories', 'snow'),
-  P('p-clip-repair-brands', 'tiktok', -1, 18, 30, 'Most brands would sell you a new bag. We fix yours.', 'Repair & care', 'clip:clip-repair-brands', { ...st(48200, 7.1), note: 'Clip by Juno: Most brands would sell you a new bag' }),
+  P('p-clip-repair-brands', 'tiktok', -1, 18, 30, 'Most brands would sell you a new bag. We fix yours.', 'Repair & care', 'clip:clip-repair-brands', { ...st(48200, 7.1, 610), note: 'Clip by Juno: Most brands would sell you a new bag' }),
   P('p-clip-repair-unpick', 'tiktok', 2, 18, 30, 'How we replace a strap, one stitch at a time.', 'Repair & care', 'clip:clip-repair-unpick', { note: 'Clip by Juno: One stitch at a time' }),
   P('p-20', 'tiktok', 2, 18, 0, 'Trail Week teaser: 7 days, 7 trails.', 'Trail stories', 'mountain', { campaign: 'Trail Week' }),
   P('p-21', 'instagram', 2, 18, 0, 'Trail kit list: everything we pack for Trail Week.', 'Gear that lasts', 'pack', { campaign: 'Trail Week' }),
@@ -226,3 +237,16 @@ export const QUEUES: Queue[] = [
     ],
   },
 ]
+
+/** A published post as an analytics row. */
+export type PostRow = { id: string; network: Network; date: number; title: string; reach: number; er: number; clicks: number; pillar: string; author: 'Atlas' | 'Sam' }
+
+/** The post's first sentence, as its title in tables and sources. */
+const titleOf = (text: string) => { const t = text.split(/(?<=[.!?])\s/)[0].replace(/[.!]$/, ''); return t.length > 70 ? `${t.slice(0, 69)}…` : t }
+
+/** Published posts with their results: the only list of published posts, read by Explore, ROI, reports, Listening and Ideas. */
+export const PERF_POSTS: PostRow[] = POSTS.filter(p => p.status === 'published' && p.stats).map(p => ({
+  id: p.id, network: p.network, date: p.at, title: titleOf(p.text), reach: p.stats!.reach, er: p.stats!.er,
+  // ponytail: seeded posts all carry clicks; a post without them reads 0, add clicks to its stats to change that.
+  clicks: p.stats!.clicks ?? 0, pillar: p.pillar, author: p.author === 'you' ? 'Sam' : 'Atlas',
+}))

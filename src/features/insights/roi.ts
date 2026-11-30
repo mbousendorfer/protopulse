@@ -2,7 +2,8 @@
 import type { State } from '../../app/state'
 import type { Network } from '../../app/types'
 import { DAY } from '../../app/time'
-import { GA4, GA4_CAMPAIGNS, NETWORKS_SOCIAL, POSTS } from '../../data/insights'
+import { GA4, GA4_CAMPAIGNS, NETWORKS_SOCIAL } from '../../data/insights'
+import { PERF_POSTS as POSTS } from '../../data/publishing'
 import { rangeKpis } from './metrics'
 
 export type RoiRow = { network: Network; clicks: number; sessions: number; conversions: number; revenue: number }

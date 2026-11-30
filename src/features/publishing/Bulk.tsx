@@ -366,7 +366,7 @@ export function PostPreview() {
                         : <p className="muted t-sm">No results yet.</p>}
                       {(perf?.worth || p.stats || perf) && <div className="obj-ask-acts">
                         {perf?.worth && (idea ? <Link className="btn" to={`/publishing/ideas/${idea.id}`}>In Ideas: review it</Link> : <Btn variant="primary" onClick={() => d({ type: 'publishing/recycle', id: p.id })}><Recycle size={14} />Recycle it</Btn>)}
-                        <Link className="btn ghost" to="/insights">See in Insights</Link>
+                        {!loc.pathname.startsWith("/insights") && <Link className="btn ghost" to="/insights/explore">See in Insights</Link>}
                       </div>}
                     </Section>
                   )}

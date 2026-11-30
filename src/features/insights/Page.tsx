@@ -9,12 +9,14 @@ import { useNow, useStore } from '../../app/store'
 import { ago, dayLabel, hhmm, DAY } from '../../app/time'
 import { NETWORK_LABEL } from '../../data/agents'
 import {
-  DAILY_REACH, HEAT_COLS, HEAT_ROWS, NETWORKS_SOCIAL, NET_SHARE, PILLAR_PERF, POSTS, TIKTOK_VIEWS, dayLabels,
-  type Cited, type Kpi, type NetFilter, type PostRow, type Report,
+  DAILY_REACH, HEAT_COLS, HEAT_ROWS, NETWORKS_SOCIAL, NET_SHARE, PILLAR_PERF, TIKTOK_VIEWS, dayLabels,
+  type Cited, type Kpi, type NetFilter, type Report,
 } from '../../data/insights'
-import { Btn, Confidence, Empty, Filters, Mark, Menu, Net, PageHead, Pill, Seg, Sheet, Tabs, Tip } from '../../ui'
+import { Btn, Confidence, Empty, Filters, Mark, Menu, Net, PageHead, Pill, Seg, Tabs, Tip } from '../../ui'
 import { CardActs, DecisionRow } from '../../ui/Decisions'
-import { Metrics, ObjectBody, Props, Section } from '../../ui/ObjectPanel'
+import { PERF_POSTS as POSTS, type PostRow } from '../../data/publishing'
+// One post, one sheet: Explore opens the same post sheet as Publishing (UI refactor 30/11).
+import { PostPreview, useOpenPost } from '../publishing/Bulk'
 import { actionOf } from '../../app/core'
 import { nextRun } from './reports'
 import type { Schedule } from './slice'
@@ -409,7 +411,7 @@ function Explore() {
   const [custom, setCustom] = useState({ from: iso(today - 13 * DAY), to: iso(today) })
   const [net, setNet] = useState<NetFilter>('all')
   const [sort, setSort] = useState<{ key: SortKey; desc: boolean }>({ key: 'reach', desc: true })
-  const [open, setOpen] = useState<PostRow | null>(null)
+  const openPost = useOpenPost()
 
   // A custom range is clamped to the 90 days Iris keeps, and never ends in the future.
   const lo = today - 89 * DAY
@@ -499,12 +501,12 @@ function Explore() {
           <div className="table-wrap">
             <table className="table in-posts">
               <thead><tr><th>Post</th>{th('network', 'Network')}{th('date', 'Date')}{th('pillar', 'Pillar')}{th('author', 'Author')}{th('reach', 'Reach')}{th('er', 'Engagement')}{th('clicks', 'Clicks')}</tr></thead>
-              <tbody>{rows.map(p => <PostTr key={p.id} p={p} now={now} top={topReach} onOpen={() => setOpen(p)} />)}</tbody>
+              <tbody>{rows.map(p => <PostTr key={p.id} p={p} now={now} top={topReach} onOpen={() => openPost(p.id)} />)}</tbody>
             </table>
           </div>
         ) : <Empty title="No posts in this period" body="Try a longer period or another network." />}
       </section>
-      <PostSheet p={open} rows={rows} onPick={setOpen} onClose={() => setOpen(null)} now={now} />
+      <PostPreview />
     </div>
   )
 }
@@ -521,41 +523,6 @@ function PostTr({ p, now, top, onOpen }: { p: PostRow; now: number; top: number;
       <td className="r">{p.er.toFixed(1)}%</td>
       <td className="r">{p.clicks.toLocaleString('en-GB')}</td>
     </tr>
-  )
-}
-
-/** One post's numbers, against its network's average: what Iris would say about it (an object panel, matrix §16). */
-function PostSheet({ p, rows, onPick, onClose, now }: { p: PostRow | null; rows: PostRow[]; onPick: (p: PostRow) => void; onClose: () => void; now: number }) {
-  if (!p) return null
-  const avg = NET_SHARE[p.network].er
-  const x = p.er / avg
-  const at = rows.findIndex(r => r.id === p.id)
-  return (
-    <Sheet open onOpenChange={o => !o && onClose()} head={<Net n={p.network} size={20} />} title={p.title}
-      meta={[`${dayLabel(p.date, now)} ${hhmm(p.date)}`, NETWORK_LABEL[p.network], `${p.pillar} pillar`]}
-      status={<Pill tone="ok">Published</Pill>}
-      nav={at >= 0 ? { noun: 'post', prev: at > 0 ? () => onPick(rows[at - 1]) : undefined, next: at < rows.length - 1 ? () => onPick(rows[at + 1]) : undefined } : undefined}>
-      <div className="obj-panel">
-        <ObjectBody
-          main={<Section title="Results">
-            <Metrics items={[
-              { label: 'Reach', value: p.reach.toLocaleString('en-GB') },
-              { label: 'Engagement rate', value: `${p.er.toFixed(1)}%`, note: `${NETWORK_LABEL[p.network]} average: ${avg.toFixed(1)}%` },
-              { label: 'Link clicks', value: p.clicks.toLocaleString('en-GB') },
-            ]} />
-            <p className="obj-note"><Mark agent="iris" /><span><b>Iris:</b> {x >= 1.5 ? `${x.toFixed(1)}× the ${NETWORK_LABEL[p.network]} average. Worth recycling: Atlas can bring it back in a few weeks.`
-              : x <= 0.7 ? `${Math.round((1 - x) * 100)}% under the ${NETWORK_LABEL[p.network]} average.${p.network === 'tiktok' ? ' Like the other TikToks since Thursday, the hook is long.' : ''}`
-              : `Close to the ${NETWORK_LABEL[p.network]} average.`}</span></p>
-          </Section>}
-          aside={<Props rows={[
-            { label: 'Published', value: `${dayLabel(p.date, now)} ${hhmm(p.date)}` },
-            { label: 'Network', value: <><Net n={p.network} />{NETWORK_LABEL[p.network]}</> },
-            { label: 'Pillar', value: p.pillar },
-            { label: 'Written by', value: p.author === 'Atlas' ? <><Mark agent="atlas" />Atlas</> : 'You' },
-          ]} />}
-        />
-      </div>
-    </Sheet>
   )
 }
 
