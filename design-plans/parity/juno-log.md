@@ -27,3 +27,4 @@
 - 2026-11-30 · L5 relais vers Atlas · Juno crée des idées dans la liste d'Atlas avec son `makeIdea` · une carte Desk ; une demande à Atlas · l'idée est l'objet qu'Atlas sait déjà traiter (rédaction, créneau, crans) ; pas de fichier d'Atlas touché.
 - 2026-11-30 · L5 cran Act · une fois par semaine au plus (`sentAt`) · à chaque battement · sinon Juno viderait la médiathèque dans les idées.
 - 2026-11-30 · L5 filtres · menus Type, Creator, Usage, Tag + tri + Grid/List sur une 2e ligne ; les tags passent de puces à un menu · garder les puces · la barre débordait ; un filtre de plus = un menu, comme Agorapulse.
+- 2026-11-30 · L6 Bulk · Move (choix de Juno en tête) et Add a tag, Undo du dock · Publish et Delete · Publish en lot demande que le composer d'Atlas prenne plusieurs photos (demande `atlas-from-juno-several-media.md`) ; Delete attend la corbeille (L7, pas encore pitchée). Pas de bouton mort.

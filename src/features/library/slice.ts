@@ -8,6 +8,7 @@ import { RAW_VIDEO, type Folder, type Media } from '../../data/library'
 import { TRANSCRIPT } from '../../data/video'
 import { reduceVideo, videoEvent } from '../video/slice'
 import { makeIdea } from '../publishing/ideasModel'
+import { reducePublishing } from '../publishing/slice'
 
 export type LibraryState = {
   info: Record<string, AssetInfo>
@@ -45,6 +46,8 @@ export type LibraryAction =
   | { type: 'library/addVideo'; media: Media; blob?: string }
   /** Unused photos go to Atlas's ideas (Sam's click on Suggest, Juno's on Act). */
   | { type: 'library/toAtlas'; ids: string[]; by: 'juno' | 'you' }
+  /** Tags on several assets at once (bulk Add tag, and its Undo). */
+  | { type: 'library/tags'; set: Record<string, string[]> }
   /** Undo: the ideas leave Atlas's list while nobody touched them. */
   | { type: 'library/unsend'; ids: string[] }
 
@@ -78,6 +81,8 @@ export function reduceLibrary(s: State, a: LibraryAction): State {
       if (!name || fs.some(f => f.id === a.id && f.name === name)) return s
       return { ...s, library: { ...s.library, folders: fs.some(f => f.id === a.id) ? fs.map(f => (f.id === a.id ? { ...f, name } : f)) : [...fs, { id: a.id, name }] } }
     }
+    case 'library/tags':
+      return Object.entries(a.set).reduce((x, [id, tags]) => reducePublishing(x, { type: 'publishing/mediaTags', id, tags }), s)
     case 'library/toAtlas':
       return toAtlas(s, a.ids, a.by)
     case 'library/unsend': {
