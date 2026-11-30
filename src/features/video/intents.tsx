@@ -7,7 +7,7 @@ import { defineIntent } from '../../app/agent-module'
 import { NETWORK_LABEL } from '../../data/agents'
 import { PEOPLE, TRANSCRIPT } from '../../data/video'
 import { Mark } from '../../ui'
-import { clipLengthOf, fitsLength, keywords, lengthSpec, versionFor as netVersion, trialPair, winnerOf, type Clip } from './model'
+import { holdOf, clipLengthOf, fitsLength, keywords, lengthSpec, versionFor as netVersion, trialPair, winnerOf, type Clip } from './model'
 import { canTrial, flopOf, holdReason, reduceVideo, recutOf, unreleased } from './slice'
 
 declare module '../../data/command' {
@@ -18,6 +18,7 @@ declare module '../../data/command' {
     clipVersion: { network: Network; q: string }
     clipTrial: { q: string; start: boolean }
     clipRecut: { q: string }
+    clipHold: { q: string }
   }
 }
 
@@ -205,3 +206,23 @@ export const clipRecut = defineIntent({
     return { replies: [{ from: 'juno', text: r.text, card: r.make ? { type: 'done', text: `New cut of “${r.clip!.title}”` } : undefined }], effects: r.make ? [(st: State) => reduceVideo(st, { type: 'video/recut', id: r.clip!.id })] : [] }
   },
 })
+
+/** Where viewers left a published clip: the same curve and numbers as its Results tab. */
+export const clipHold = defineIntent({
+  kind: 'clipHold', owner: 'juno', order: 33,
+  parse: t => /(stop(ped)? watching|drop.?off|where .*(left|leave)|retention|completion|watched (fully|to the end))/.test(t) ? { kind: 'clipHold', q: t } : undefined,
+  bar: (i, { s, go }) => {
+    const c = matchClip(s, i.q, s.video.clips.filter(x => x.status === 'published' && x.stats)) ?? bestClips(s)[0] ?? s.video.clips.find(x => x.status === 'published' && x.stats)
+    if (!c) return { text: 'No clip is out yet, so nobody has watched one.', ctas: [{ label: 'Open Video', run: () => go('/video') }] }
+    return { text: holdText(s, c), ctas: [{ label: 'Open its results', primary: true, run: () => go(`/video/clips/${c.id}`) }] }
+  },
+  chat: (i, { s }) => {
+    const c = matchClip(s, i.q, s.video.clips.filter(x => x.status === 'published' && x.stats)) ?? s.video.clips.find(x => x.status === 'published' && x.stats)
+    return { replies: [{ from: 'juno', text: c ? holdText(s, c) : 'No clip is out yet.', card: c ? { type: 'list', items: [{ title: c.title, agent: 'juno' as const, meta: 'Results', link: `/video/clips/${c.id}` }] } : undefined }], effects: [] }
+  },
+})
+function holdText(s: State, c: Clip) {
+  const h = holdOf(c, TRANSCRIPT[s.video.sources.find(x => x.id === c.source)?.transcript ?? c.source], c.stats!)
+  const mm = (x: number) => `${Math.floor(x / 60)}:${String(Math.round(x % 60)).padStart(2, '0')}`
+  return `“${c.title}”: ${h.completion}% watched to the end, ${h.at3}% still there at 3 s.${h.drop ? ` Most left at ${mm(h.drop.at)}, when it says “${h.drop.sentence}”` : ''}`
+}

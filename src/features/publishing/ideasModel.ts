@@ -290,11 +290,10 @@ export function applyInstruction(idea: Idea, input: string, ctx: Ctx): { idea: I
   let networks = idea.networks
   const did: string[] = []
   const text = drafts.map(d => d.text).join(' ').toLowerCase()
-  if (/code|promo|discount|% off/.test(t)) {
-    if (!/trail week|#fernwaytrailweek/.test(text) && idea.pillar !== 'Trail stories') return no('I can’t invent a promo code. The only live one is TRAIL10, for bags during Trail Week, and this post isn’t about Trail Week.')
-    drafts = drafts.map(d => ({ ...d, text: `${stop(tail(d.text).body)} 10% off bags with TRAIL10, 1 to 7 December.${tail(d.text).end}` }))
-    did.push('added the Trail Week code, TRAIL10')
-  }
+  // The Playbook says Trail Week has no discount (fact f-trailweek), and Atlas never invents a code.
+  if (/code|promo|discount|% off/.test(t)) return no(/trail week|#fernwaytrailweek/.test(text) || idea.pillar === 'Trail stories'
+    ? 'Trail Week has no promo code: it’s a free challenge, sign-ups are the goal.'
+    : 'I can’t invent a promo code: the Playbook has none live.')
   if (/price|€|cost|how much/.test(t)) {
     const p = PRICES.find(x => text.includes(x.name.toLowerCase()))
     if (!p) return no('I can’t add a price: this post isn’t about one product.')

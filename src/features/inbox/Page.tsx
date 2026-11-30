@@ -13,7 +13,7 @@ import { Btn, Empty, Filters as StateFilters, FlagText, Mark, Menu, Net, PageHea
 import { CountBadge, InlineConfirm } from '../../ui/Feedback'
 import { SocialAvatar } from '../../ui/SocialAvatar'
 import { BulkBar, SelectAll, SelectBox, useSelection } from '../../ui/Selection'
-import { canModerate, deleteWarning, dmId, fanOf, PUBLIC, needsYou, type ModOp, virtualConvs, waitOf, waitSince, waitingOn, type BulkOp } from './slice'
+import { canModerate, claireOn, deleteWarning, dmId, fanOf, PUBLIC, needsYou, type ModOp, virtualConvs, waitOf, waitSince, waitingOn, type BulkOp } from './slice'
 import { RulesSheet } from './RulesSheet'
 import { NeedsStack } from './Stack'
 import { translate } from './translate'
@@ -29,11 +29,11 @@ import { InfoPop, MoreInfo } from '../../ui/More'
 import { gist } from '../../ui/gist'
 import { cap, flagsOf, InboxOverview, Kind, lastAnswer, lastText, leadOf, Mood, NEED_RANK, needOf, plainDraft, reasonOf, ReplyLine, SENT, Trigger, TYPE_LABEL, WaitTag, WhyEscalated, type Need } from './parts'
 
-type View = 'needs' | 'team' | 'review' | 'leo' | 'yanis' | 'handled' | 'hidden' | 'all' | 'claire' | 'mine' | 'negative'
+type View = 'needs' | 'team' | 'approve' | 'review' | 'leo' | 'yanis' | 'handled' | 'hidden' | 'all' | 'claire' | 'mine' | 'negative'
 /** Views that are one person's work. */
 const PEOPLE: Partial<Record<View, Assignee>> = { mine: 'sam', claire: 'claire', leo: 'leo', yanis: 'yanis' }
 /** The states in the Filters row (matrix §14); the other views are in the Views menu. */
-const STATES: View[] = ['needs', 'team', 'review', 'handled', 'hidden', 'all']
+const STATES: View[] = ['needs', 'team', 'approve', 'review', 'handled', 'hidden', 'all']
 const DAY_START = (t: number) => { const d = new Date(t); return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() }
 const onTeam = (c: Conversation) => waitingOn(c) && !needsYou(c)
 const VIEWS: { id: View; label: string; match: (c: Conversation, now: number) => boolean; saved?: boolean }[] = [
@@ -41,6 +41,8 @@ const VIEWS: { id: View; label: string; match: (c: Conversation, now: number) =>
   { id: 'needs', label: 'Needs you', match: needsYou },
   // Waiting on Claire, or assigned to Léo or Yanis: nothing for Sam to do.
   { id: 'team', label: 'With the team', match: onTeam },
+  // Agorapulse's « To approve »: what waits on Claire's OK.
+  { id: 'approve', label: 'Waiting on Claire', match: c => c.status === 'claire' },
   // Agorapulse's core status: not looked at by anyone yet. Nova reviews what she settles alone.
   { id: 'review', label: 'To review', match: c => !c.reviewed },
   { id: 'handled', label: 'Handled by Nova', match: c => c.status === 'auto' },
@@ -82,6 +84,7 @@ function statusOf(c: Conversation) {
   if (c.status === 'takeover' && c.assignee && c.assignee !== 'sam') return { ...STATUS.takeover, label: `${ROSTER[c.assignee].short} is replying` }
   if (c.status === 'auto' && c.choice?.did === 'like') return { ...STATUS.auto, label: 'Liked, no reply' }
   if (c.status === 'auto' && c.queued) return { ...STATUS.auto, label: `Replies at ${hhmm(c.queued.at)}` }
+  if (c.status === 'claire' && c.nudged) return { ...STATUS.claire, label: `Waiting on Claire · nudged ${hhmm(c.nudged)}` }
   const hid = hiddenOf(c)
   if (hid) { const who = hid === 'rule' ? 'a rule' : HIDDEN_BY[hid]; return { ...STATUS.hidden, label: c.removed ? `Deleted by ${who}` : isSpam(c) ? `Spam · ${cap(who)}` : `Hidden by ${who}` } }
   return STATUS[c.status]
@@ -115,10 +118,11 @@ export default function InboxPage() {
   const [hiddenBy, setHiddenBy] = useState<HiddenBy>()
   const [spam, setSpam] = useState(false)
   const [removed, setRemoved] = useState(false)
-  const f: Filters = { network: network === 'all' ? undefined : network, type: type === 'all' ? undefined : type, sentiment: sentiment === 'all' ? undefined : sentiment, intent, date, who, review, label: label ?? undefined, q, post, account, hiddenBy, spam, removed }
+  const [approval, setApproval] = useState(false)
+  const f: Filters = { network: network === 'all' ? undefined : network, type: type === 'all' ? undefined : type, sentiment: sentiment === 'all' ? undefined : sentiment, intent, date, who, review, label: label ?? undefined, q, post, account, hiddenBy, spam, removed, approval }
   const apply = (x: Filters, to: View = 'all') => {
     setNetwork(x.network ?? 'all'); setType(x.type ?? 'all'); setSentiment(x.sentiment ?? 'all'); setIntent(!!x.intent)
-    setDate(x.date); setWho(x.who); setReview(x.review); setPost(x.post); setAccount(x.account); setLabel(x.label ?? null); setQ(x.q ?? ''); setHiddenBy(x.hiddenBy); setSpam(!!x.spam); setRemoved(!!x.removed); setView(to)
+    setDate(x.date); setWho(x.who); setReview(x.review); setPost(x.post); setAccount(x.account); setLabel(x.label ?? null); setQ(x.q ?? ''); setHiddenBy(x.hiddenBy); setSpam(!!x.spam); setRemoved(!!x.removed); setApproval(!!x.approval); setView(to)
   }
   // ⌘K opens the Inbox with filters in the URL ("negative Instagram DMs this week").
   const asking = params2.toString()
@@ -134,7 +138,7 @@ export default function InboxPage() {
     .sort((a, b) => sort === 'waiting' ? Number(waitingOn(b)) - Number(waitingOn(a)) || (waitingOn(a) ? waitSince(a) - waitSince(b) : b.at - a.at) : sort === 'oldest' ? a.at - b.at : sort === 'urgent' ? URGENCY[a.status] - URGENCY[b.status] || b.at - a.at : sort === 'intent' ? (b.intent ?? 0) - (a.intent ?? 0) || b.at - a.at : b.at - a.at)
     // Needs you: what only Sam can decide first, then the passages to check, then what is ready to send.
     .sort((a, b) => view === 'needs' ? NEED_RANK[needOf(a)] - NEED_RANK[needOf(b)] : 0),
-  [all, v, now, label, network, type, sentiment, intent, q, sort, date, who, review, post, account, hiddenBy, spam, removed]) // eslint-disable-line react-hooks/exhaustive-deps
+  [all, v, now, label, network, type, sentiment, intent, q, sort, date, who, review, post, account, hiddenBy, spam, removed, approval]) // eslint-disable-line react-hooks/exhaustive-deps
   const ids = useMemo(() => list.map(c => c.id), [list])
   const sel = useSelection(ids, `${view}|${toSearch(f)}`)
   const current = all.find(c => c.id === id)
@@ -189,6 +193,7 @@ export default function InboxPage() {
       items={[{ label: 'Any review status', onSelect: () => setReview(undefined) }, { label: 'To review', onSelect: () => setReview('todo') }, { label: 'Reviewed', onSelect: () => setReview('done') }]} />
     <Menu align="start" trigger={<button className="select-btn">{hiddenBy ? `Hidden by ${HIDDEN_BY[hiddenBy]}` : 'Hidden by anyone'}<ChevronDown size={14} /></button>}
       items={[{ label: 'Hidden by anyone', onSelect: () => setHiddenBy(undefined) }, 'sep', ...(Object.keys(HIDDEN_BY) as HiddenBy[]).map(k => ({ label: cap(HIDDEN_BY[k]), hint: <span className="num">{all.filter(c => hiddenOf(c) === k).length}</span>, onSelect: () => setHiddenBy(k) }))]} />
+    {claireOn(s) && <Switch checked={approval} onChange={setApproval} label="Waiting on Claire" />}
     <Switch checked={spam} onChange={setSpam} label="Marked as spam" />
     <Switch checked={removed} onChange={setRemoved} label="Deleted from the network" />
   </>
@@ -202,6 +207,7 @@ export default function InboxPage() {
     review && [review === 'todo' ? 'To review' : 'Reviewed', () => setReview(undefined)],
     intent && ['Buying intent', () => setIntent(false)],
     hiddenBy && [`Hidden by ${HIDDEN_BY[hiddenBy]}`, () => setHiddenBy(undefined)],
+    approval && ['Waiting on Claire', () => setApproval(false)],
     spam && ['Marked as spam', () => setSpam(false)],
     removed && ['Deleted', () => setRemoved(false)],
   ] as const).filter((x): x is [string, () => void] => !!x)
@@ -276,7 +282,7 @@ export default function InboxPage() {
             { label: drafts === sel.count ? `Send ${drafts}` : `Send ${drafts} of ${sel.count}`, icon: <Send size={14} />, primary: true, disabled: !drafts, onRun: () => run({ op: 'approve' }),
               title: drafts < sel.count ? `${sel.count - drafts} of them have no draft to send` : undefined },
             { label: allReviewed ? 'Mark not reviewed' : 'Mark reviewed', icon: <CheckCheck size={14} />, onRun: () => run({ op: 'reviewed', value: !allReviewed }) },
-            { label: 'Assign', icon: <UserRound size={14} />, items: assignItems(v2 => run({ op: 'assign', value: v2 })) },
+            { label: 'Assign', icon: <UserRound size={14} />, items: assignItems(v2 => run({ op: 'assign', value: v2 }), claireOn(s)) },
             { label: 'Label', icon: <Tag size={14} />, items: labels.map(l => ({ label: l, icon: <Tag size={14} />, onSelect: () => run({ op: 'label', value: l }) })),
               control: <LabelMenu trigger={<Btn size="sm" variant="ghost"><Tag size={14} />Label<ChevronDown size={12} /></Btn>} labels={labels} onPick={l => run({ op: 'label', value: l })} /> },
             { label: 'Sentiment', items: (Object.keys(SENT) as Sentiment[]).map(x => ({ label: <Mood s={x} />, onSelect: () => run({ op: 'sentiment', value: x }) })) },
@@ -410,7 +416,7 @@ function NeedRow({ c, need, sel, current, onOpen }: { c: Conversation; need: Nee
   const more: MenuItem[] = [
     ...(c.draft?.length ? [{ label: 'Edit Nova’s reply', icon: <Pencil size={14} />, onSelect: () => onOpen(true) }] : []),
     ...(need !== 'yours' ? [{ label: 'Take over', icon: <Hand size={14} />, onSelect: takeOver }] : []),
-    { label: 'Ask Claire', icon: <UserRound size={14} />, onSelect: () => d({ type: 'inbox/claire', id: c.id }) },
+    ...(claireOn(s) ? [{ label: 'Ask Claire', icon: <UserRound size={14} />, onSelect: () => d({ type: 'inbox/claire', id: c.id }) }] : []),
     { label: 'Hide', icon: <EyeOff size={14} />, onSelect: () => d({ type: 'inbox/hide', id: c.id, hidden: true }) },
   ]
   return (
@@ -456,7 +462,7 @@ function ClaireLine({ c }: { c: Conversation }) {
   const now = useNow(10000)
   const card = c.handoff ? s.handoffs.find(h => h.id === c.handoff) : undefined
   const reply = card?.claire?.reply
-  return <>{reply ? `“${gist(reply)}”` : card?.claire ? `Asked ${ago(card.claire.askedAt, now)}` : gist(c.note ?? 'Asked')}</>
+  return <>{reply ? `“${gist(reply)}”` : card?.claire ? `Asked ${ago(card.claire.askedAt, now)}` : gist(c.note ?? 'Asked')}{!reply && c.nudged && ` · Nova nudged her at ${hhmm(c.nudged)}`}</>
 }
 
 /** The post a filtered list is about. The rows say what Nova did with each comment. */
@@ -481,9 +487,9 @@ function English({ text, from }: { text: string; from?: boolean }) {
   return <p className="ib-tr"><span className="faint">{from ? `Translated from ${tr.lang}:` : `In English (sent in ${tr.lang}):`}</span> “{tr.en}”</p>
 }
 
-const assignItems = (go: (v?: Assignee) => void): MenuItem[] => [
+const assignItems = (go: (v?: Assignee) => void, claire: boolean): MenuItem[] => [
   { label: 'Me', icon: <SocialAvatar name="Sam Rivera" size={16} />, onSelect: () => go('sam') },
-  { label: 'Claire', icon: <Mark agent="claire" />, hint: 'Approves', onSelect: () => go('claire') },
+  ...(claire ? [{ label: 'Claire', icon: <Mark agent="claire" />, hint: 'Approves', onSelect: () => go('claire') }] : []),
   ...TEAMMATES.map(k => ({ label: ROSTER[k].short, icon: <SocialAvatar name={ROSTER[k].name} size={16} />, hint: ROSTER[k].role.split(' · ')[0], onSelect: () => go(k) })),
   'sep',
   { label: 'Nobody', onSelect: () => go(undefined) },
@@ -587,7 +593,7 @@ function ConversationPanel({ c, labels, onClose, onSaveReply, onPost }: { c: Con
 
       <div className="ib-panel-tools">
         <Menu align="start" trigger={<Btn size="sm" variant="ghost">{c.assignee ? <><AssigneeFace who={c.assignee} size={16} />{ROSTER[c.assignee].short}</> : <><UserRound size={14} />Assign</>}<ChevronDown size={12} /></Btn>}
-          items={assignItems(v => one({ op: 'assign', value: v }))} />
+          items={assignItems(v => one({ op: 'assign', value: v }), claireOn(s))} />
         <Btn size="sm" variant="ghost" onClick={() => one({ op: 'reviewed', value: !c.reviewed })}><CheckCheck size={14} />{c.reviewed ? 'Mark not reviewed' : 'Mark reviewed'}</Btn>
         {/* Sentiment, like and moderation: one menu (the sentiment is already in the header). */}
         <Menu align="start" trigger={<Btn size="sm" variant="ghost">More<ChevronDown size={12} /></Btn>} items={[
@@ -711,7 +717,7 @@ function ConversationPanel({ c, labels, onClose, onSaveReply, onPost }: { c: Con
                 )}
                 <Menu align="start" trigger={<Btn variant="ghost">More<ChevronDown size={12} /></Btn>} items={[
                   { label: 'Take over', hint: 'Nova stays out', icon: <Hand size={14} />, onSelect: () => d({ type: 'inbox/takeover', id: c.id }) },
-                  { label: 'Ask Claire', icon: <UserRound size={14} />, onSelect: () => d({ type: 'inbox/claire', id: c.id }) },
+                  ...(claireOn(s) ? [{ label: 'Ask Claire', icon: <UserRound size={14} />, onSelect: () => d({ type: 'inbox/claire', id: c.id }) }] : []),
                   { label: 'Hide', icon: <EyeOff size={14} />, onSelect: () => d({ type: 'inbox/hide', id: c.id, hidden: true }) },
                 ]} />
               </div>

@@ -1,5 +1,5 @@
 import type { ScriptEvent } from '../../data/script'
-import { shootScript } from '../library/slice'
+import { rawVideoScript, shootScript } from '../library/slice'
 import { captionsScript, moreMomentsScript, recutScript, trialScript, videoScript } from './slice'
 
 /** Juno's scripted events. `order` places each one in the shared feed (see the registry). */
@@ -14,5 +14,9 @@ export const SCRIPT: ScriptEvent[] = [
   { id: 'ev-video-recut', order: 88, label: 'Juno · a clip did worse than usual', agent: 'juno', ...recutScript },
   // Claire's Trail Week photos land in Media: Juno writes a note and alt text on each, by her level.
   { id: 'ev-library-shoot', order: 82, label: 'Juno · 4 new photos from the Trail Week shoot', agent: 'juno', ...shootScript },
+  // Claire drops a raw 1.4 GB MOV in Media: Juno converts it, compresses it and cuts it in Video.
+  // Moderator only (a no-op in the feed): opens a published clip's Results, where viewers left.
+  { id: 'ev-video-hold', order: 89, label: 'Juno · where viewers left a clip', agent: 'juno', tag: 'video', run: s => s },
+  { id: 'ev-library-video', order: 83, label: 'Juno · Claire’s raw GR20 video lands in Media', agent: 'juno', ...rawVideoScript },
   { id: 'ev-video-captions', order: 80, label: 'Juno · product names misheard in captions', agent: 'juno', ...captionsScript },
 ]

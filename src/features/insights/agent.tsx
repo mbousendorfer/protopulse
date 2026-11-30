@@ -7,7 +7,7 @@ import { Heatmap, HBars, LineChart } from '../../ui/charts'
 import { AGE_BANDS, ALERT_CONDITIONS, ALERT_SUBJECTS, ALERT_UNITS, BEST_CELL, DAILY_REACH, HEAT_COLS, HEAT_ROWS, dayLabels } from '../../data/insights'
 import { bestTime, change, fmt, formats, heat, kpi, tiktokViews, type SocialNet } from './metrics'
 import { AlertsTable } from './alerts'
-import { copyReport, onResolveInsights, onUndoInsights, reduceInsights, writeReport } from './slice'
+import { copyReport, describeEdit, parseScheduleEdit, onResolveInsights, onUndoInsights, reduceInsights, writeReport } from './slice'
 import { DEFAULT_SECTIONS, EDIT_HELP, enrich, parseEdits, parseManage, parseRecipe, parseScope, writeStudio } from './studio'
 import { actionOf, now, uid } from '../../app/core'
 import type { State } from '../../app/state'
@@ -31,6 +31,7 @@ declare module '../../data/command' {
     report: { days: number; networks: Network[]; audience: 'claire' | 'sam'; raw: string }
     reportEdit: { raw: string }
     reportCopy: { networks: Network[] }
+    scheduleEdit: { raw: string }
     schedule: { every: 'week' | 'month'; to: 'claire' | 'sam'; raw: string }
     roi: object
     audience: { network: Network | 'all' }
@@ -111,7 +112,7 @@ const schedule = defineIntent({
 /** “Make the report shorter and add the top 3 posts”: edits the last report Sam asked for. */
 const reportEdit = defineIntent({
   kind: 'reportEdit', owner: 'iris', order: 35,
-  parse: t => (/\breport\b/.test(t) && (/\b(shorter|longer|add|remove|drop|move|cut|include)\b/.test(t) || (/\b(only|just|instead|switch|change)\b/.test(t) && !!parseScope(t))) && !/\b(rule|post|reply|clip)\b/.test(t.replace(/top \d+ posts|top posts|best posts/, '')) ? { kind: 'reportEdit', raw: t } : undefined),
+  parse: (t, ctx) => (/\breport\b/.test(t) && (/\b(shorter|longer|add|remove|drop|move|cut|include)\b/.test(t) || (/\b(only|just|instead|switch|change)\b/.test(t) && !!parseScope(t))) && !/\b(rule|post|reply|clip)\b/.test(t.replace(/top \d+ posts|top posts|best posts/, '')) ? { kind: 'reportEdit', raw: /\bnote\b|\bcomment\b/.test(t) ? ctx.raw.replace(/^\s*iris[,:]?\s+/i, '').trim() : t } : undefined),
   bar: (i, { s, d, go }) => {
     const r = s.insights.reports.find(x => x.recipe)
     if (!r) return { text: 'There’s no report you asked for yet. Ask me for one first, for example “a monthly report for Claire on Instagram”.' }
@@ -131,6 +132,27 @@ const reportEdit = defineIntent({
     return {
       replies: [{ from: 'iris', text: `Done: ${said.join(', ')}.`, card: { type: 'list', items: [{ title: r.title, agent: 'iris', meta: said.join(', '), link: `/insights/reports/${r.id}` }] } }],
       effects: [st => reduceInsights(st, { type: 'insights/studioEdit', id: r.id, ops, said: said.join(', ') })],
+    }
+  },
+})
+
+/** “Make the weekly report monthly”, “send it to me instead”, “as a CSV”: changes a schedule (named, else the latest). */
+const scheduleEdit = defineIntent({
+  kind: 'scheduleEdit', owner: 'iris', order: 32,
+  parse: t => (/\b(instead|make it|make the|change|switch)\b|\bas an? (pdf|csv)\b/.test(t) && /\b(schedul\w*|report|send(ing)?|it)\b/.test(t) && Object.keys(parseScheduleEdit(t)).length && !/\b(post|reply|clip|rule)\b/.test(t) ? { kind: 'scheduleEdit', raw: t } : undefined),
+  bar: (i, { s, d }) => {
+    const sc = s.insights.schedules.find(x => i.raw.includes(x.name.toLowerCase())) ?? s.insights.schedules[s.insights.schedules.length - 1]
+    if (!sc) return { text: 'Nothing is scheduled yet. Ask me first, for example “send the weekly report to Claire every Monday”.' }
+    const edit = parseScheduleEdit(i.raw)
+    return { text: `Done: “${sc.name}” goes ${describeEdit({ every: sc.every, to: sc.to, format: sc.format ?? 'pdf', ...edit })}.`, after: () => d({ type: 'insights/scheduleEdit', id: sc.id, edit, via: 'You asked in the command bar' }) }
+  },
+  chat: (i, { s }) => {
+    const sc = s.insights.schedules.find(x => i.raw.includes(x.name.toLowerCase())) ?? s.insights.schedules[s.insights.schedules.length - 1]
+    if (!sc) return { replies: [{ from: 'iris', text: 'Nothing is scheduled yet. Ask me first, for example “send the weekly report to Claire every Monday”.' }], effects: [] }
+    const edit = parseScheduleEdit(i.raw)
+    return {
+      replies: [{ from: 'iris', text: `Done: “${sc.name}” goes ${describeEdit({ every: sc.every, to: sc.to, format: sc.format ?? 'pdf', ...edit })}.`, card: { type: 'done', text: describeEdit(edit) } }],
+      effects: [st => reduceInsights(st, { type: 'insights/scheduleEdit', id: sc.id, edit, via: 'You asked in a chat' })],
     }
   },
 })
@@ -307,7 +329,7 @@ const iris: AgentModule = {
   onUndo: onUndoInsights,
   due: (s, t) => anomaliesDue(s) || reportsDue(s, t) || schedulesDue(s, t),
   tick: (s, t) => { const r = reportsDue(s, t) ? tickReports(s, t) : s; return tickAnomalies(schedulesDue(r, t) ? tickSchedules(r, t) : r) },
-  intents: [reportCopy, schedule, reportEdit, report, besttime, audience, roi, tiktok, compare, performance],
+  intents: [scheduleEdit, reportCopy, schedule, reportEdit, report, besttime, audience, roi, tiktok, compare, performance],
   profileTabs: [{ id: 'alerts', label: 'Alerts', count: s => s.insights.alerts.filter(x => x.on).length, render: () => <Alerts /> }],
   presets: { calm: { keep: ['h-tiktok', 'h-report'] }, competitor: { keep: ['h-report'] }, trust: { keep: ['h-report'] } },
   // Moderator › Hard to see: what a tester rarely stumbles on (⇧D).

@@ -16,10 +16,11 @@ import { WINDOW_TOPIC, resolveWindow } from './window'
 import { approved, cardOfPost, forceDecision, sendToClaire, waitsFor } from './approvals'
 import { ROSTER, type Assignee } from '../../data/inbox'
 import { FIRST_COMMENT, FORMATS } from './formats'
+import { approverOf } from '../settings/team'
 import { SORT_TOPIC, UNCATEGORIZED, deleteCategory, moveDrafts, renameCategory, resolveSort } from './drafts'
 import { withFormat } from './formats'
 import { fillQueues } from './queues'
-import { perfOf, recycleSeed } from './perf'
+import { METRIC_LABEL, perfOf, recycleSeed, reuseSeeds, type TopMetric } from './perf'
 import { editLabels, withLabels } from './labels'
 import { NOTES, avoidQuiet, onQuietDays, quietCardText, startOfDay, type DayNote } from './notes'
 import {
@@ -88,6 +89,7 @@ export type PublishingAction =
   | { type: 'publishing/queueSlot'; queue: string; index: number; weekday?: number; time?: string }
   | { type: 'publishing/fillQueue'; queue?: string; days?: number; from?: number }
   | { type: 'publishing/recycle'; id: string }
+  | { type: 'publishing/reuseTop'; metric: TopMetric; days: number }
   | { type: 'publishing/labels'; ids: string[]; add?: string[]; remove?: string[] }
   | { type: 'publishing/noteAdd'; day: number; text: string; quiet: boolean }
   | { type: 'publishing/noteRemove'; id: string }
@@ -329,6 +331,13 @@ export function reducePublishing(s: State, a: PublishingAction): State {
       if (a.ids.length < 2) return next
       return pushLog(next, { agent: 'atlas', text: `Labelled ${a.ids.length} posts${a.add?.length ? ` “${a.add.join('”, “')}”` : ''}`, status: 'approved', reason: 'Your call from Publishing', link: '/publishing/calendar' })
     }
+    case 'publishing/reuseTop': {
+      const seeds = reuseSeeds(s, a.metric, a.days, now(s))
+      if (!seeds.length) return notify(s, `Atlas already reused your top posts by ${METRIC_LABEL[a.metric]} of the last ${a.days} days. They’re in Ideas.`, { link: { to: '/publishing', label: 'Open Ideas' } })
+      const next = track(arriveIdeas(s, seeds, 'continuous', 'atlas'), 'ideas/reuseTop', { metric: a.metric, days: a.days })
+      const n = seeds.filter(x => next.publishing.ideas.some(i => i.key === x.key)).length
+      return notify(next, `Atlas ranked your posts by ${METRIC_LABEL[a.metric]} over ${a.days} days and wrote ${n} reprise${n > 1 ? 's' : ''} in Ideas.`, { link: { to: '/publishing', label: 'Review them' } })
+    }
     case 'publishing/recycle': {
       const p = s.publishing.posts.find(x => x.id === a.id)
       const perf = p && perfOf(s, p)
@@ -446,6 +455,7 @@ function bulk(s: State, a: Extract<PublishingAction, { type: 'publishing/bulk' }
       break
     }
     case 'claire':
+      if (approverOf(s).status !== 'active') return s
       for (const p of picked) { const r = toClaire(next, p); next = r.s; handoffs.push(r.hid) }
       label = `${many('sent')} to Claire`
       break

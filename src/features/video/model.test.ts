@@ -3,7 +3,7 @@ import { T } from '../../app/time'
 import type { Network } from '../../app/types'
 import { FORMATS } from '../publishing/formats'
 import {
-  applyAsk, buildVersions, captionAt, captionLines, clipPosts, coverFrames, duration, safeY, versionIssues, versionOf, extend, fillers, findMoments, keptSegments, playableAt, removeFillers, rescore, shortsTitle, versionFor,
+  applyAsk, buildVersions, captionAt, captionLines, clipPosts, coverFrames, duration, safeY, versionIssues, versionOf, extend, fillers, findMoments, keptSegments, playableAt, removeFillers, rescore, shortsTitle, versionFor, holdOf,
   silences, toClipTime, toSourceTime, toSRT, type Clip, type Transcript, type Word,
 } from './model'
 import { SEEDS, SOURCE_DEFS, TRANSCRIPT, clipFromSeed } from '../../data/video'
@@ -166,4 +166,15 @@ test('hook trials: Juno opposes a number to no number, and counts the wins of nu
   expect(trialHold('42 stitches. 20 minutes. €0.')).toBeGreaterThan(trialHold('This repair cost the owner nothing.'))
   const r = (a: string, b: string) => ({ title: 't', hooks: [a, b] as [string, string], held: [trialHold(a), trialHold(b)] as [number, number], at: 0 })
   expect(numberWins([r('3 days of rain.', 'The forecast said sun.'), r('Sweat is water too.', 'It didn’t stop.')])).toHaveLength(1)
+})
+
+test('hold: the curve starts at 100, averages Iris’s retention, and its drop sits on a transcript sentence', () => {
+  const c = clipFromSeed(SEEDS.repair[0], { ...SOURCE_DEFS.repair, status: 'ready' }, 0)
+  const h = holdOf(c, TRANSCRIPT.repair, { views: 10000, retention: 42 })
+  expect(h.curve[0]).toBe(100)
+  expect(Math.abs(h.curve.reduce((a, x) => a + x, 0) / h.curve.length - 42)).toBeLessThan(1.5)
+  expect(h.curve.every((x, i) => i === 0 || x <= h.curve[i - 1])).toBe(true)
+  expect(h.drop?.sentence.length).toBeGreaterThan(0)
+  expect(h.drop!.after).toBeLessThan(h.drop!.before)
+  expect(h.fully).toBe(Math.round(10000 * h.completion / 100))
 })

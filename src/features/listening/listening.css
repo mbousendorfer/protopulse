@@ -187,3 +187,16 @@
   .ls-feature h2 { font-size: var(--t-lg); }
   .ls-feature-head { flex-wrap: wrap; }
 }
+.sl-trends { margin: 0 0 var(--s3); flex-wrap: wrap; }
+
+/* Your searches (Mentions): a competitor card's frame, as a button that opens the search. */
+.ls-search-card { text-align: left; font: inherit; cursor: pointer; }
+.ls-search-read { display: flex; gap: var(--s2); align-items: flex-start; font-size: var(--t-sm); }
+.ls-search-card .ls-comp-nums .num { font-size: var(--t-lg); font-weight: 600; }
+.ls-search-card .ls-comp-head, .ls-search-card .ls-comp-head .grow, .ls-search-card .ls-comp-nums { display: flex; }
+.ls-search-card .ls-comp-nums { display: grid; width: 100%; }
+.ls-search-card .ls-comp-nums > span { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.ls-report-sections { flex-wrap: wrap; gap: var(--s2) var(--s5); }
+.ls-report { margin: 0; padding: var(--s4); max-height: 50vh; overflow: auto; border: 1px solid var(--line); border-radius: var(--r-ctl); background: var(--sunk); color: var(--ink); font-size: var(--t-sm); line-height: 1.6; display: flex; flex-direction: column; gap: var(--s2); }
+.ls-report p, .ls-report ul, .ls-report h3, .ls-report h4 { margin: 0; }
+.ls-report ul { padding-left: var(--s5); }
