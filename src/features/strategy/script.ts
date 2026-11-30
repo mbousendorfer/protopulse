@@ -4,7 +4,8 @@ import { actionOf, pushHandoff } from '../../app/core'
 import { endCampaign, nextMoment, onResolveStrategy, raiseMoment, trackCampaigns } from './slice'
 import { now } from '../../app/core'
 import { keepLists, reduceAdvocacy } from '../advocacy/slice'
-import { addKit, buildKit } from '../advocacy/campaigns'
+import { addKit, buildKit, sendKit, startKit } from '../advocacy/campaigns'
+import { twoDaysLater } from '../advocacy/stats'
 
 /** Community under target: Sage proposes 2 more Instagram posts a week and 1 fewer on Facebook. At Act, it changes the cadence itself. */
 const PILLAR_CARD: Omit<Handoff, 'id' | 'at'> = {
@@ -76,6 +77,16 @@ export const SCRIPT: ScriptEvent[] = [
     run: s => {
       const c = s.strategy.campaigns.find(x => x.status === 'live' && !s.strategy.kits.some(k => k.campaignId === x.id))
       return c ? addKit(s, buildKit(s, { about: c.messages[0] ?? c.name, campaignId: c.id })) : s
+    },
+  },
+  {
+    // Moderator only: the live advocacy campaign two days after its email (results in, Sage's reminder due).
+    id: 'ev-adv-results', order: 272, agent: 'sage', label: 'Sage · Two days after an advocacy email',
+    run: (s, manual) => {
+      if (!manual) return s
+      const c = s.strategy.campaigns.find(x => x.status === 'live')
+      const ready = s.strategy.kits.some(k => !k.seeded && k.status !== 'archived') || !c ? s : addKit(s, buildKit(s, { about: c.messages[0] ?? c.name, campaignId: c.id }))
+      return twoDaysLater(ready, now(ready), sendKit, (st, id) => startKit(st, id, { why: 'Moderator' }))
     },
   },
 ]
