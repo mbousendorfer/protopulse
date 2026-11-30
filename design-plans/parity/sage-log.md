@@ -30,3 +30,6 @@
 - 30/11/2026 · Pitch A6 (« Share with advocates » sur un post d'Atlas, départ à la publication) · **Go** (humain).
 - 30/11/2026 · Pitch T2 (revue mensuelle du 1er) · **Drop** (humain, sans commentaire).
 - 30/11/2026 · Pitch P2+P3 (profil de voix et sa source, « Re-read the website » → règles proposées) · **Go** (humain).
+- 30/11/2026 · Recrutement · candidats lus dans l'état : mentions positives que Nova a remerciées, créateurs positifs et non signés d'Echo (`creatorsOf`), une nouvelle de l'atelier (seed, l'équipe est à Admin) ; 5 au plus par carte · liste fixe de candidats · « des données qui vivent ».
+- 30/11/2026 · Recrutement · `sage-invite` verrouillée sur Suggest (« An invitation is an email from Fernway ») ; « Not now » retire ces personnes des propositions · cran Draft.
+- 30/11/2026 · Recrutement · coller des emails : @fernway.co = interne (Annecy office), le reste = client externe ; doublons et advocates connus ignorés ; relance J+3 une fois (`sage-resend`, Act), pas d'Undo (un email ne se rattrape pas).

@@ -6,6 +6,7 @@ import { now } from '../../app/core'
 import { keepLists, reduceAdvocacy } from '../advocacy/slice'
 import { addKit, buildKit, sendKit, startKit } from '../advocacy/campaigns'
 import { twoDaysLater } from '../advocacy/stats'
+import { raiseCandidates } from '../advocacy/recruit'
 
 /** Community under target: Sage proposes 2 more Instagram posts a week and 1 fewer on Facebook. At Act, it changes the cadence itself. */
 const PILLAR_CARD: Omit<Handoff, 'id' | 'at'> = {
@@ -88,5 +89,10 @@ export const SCRIPT: ScriptEvent[] = [
       const ready = s.strategy.kits.some(k => !k.seeded && k.status !== 'archived') || !c ? s : addKit(s, buildKit(s, { about: c.messages[0] ?? c.name, campaignId: c.id }))
       return twoDaysLater(ready, now(ready), sendKit, (st, id) => startKit(st, id, { why: 'Moderator' }))
     },
+  },
+  {
+    // Sage proposes people to invite: a new team member, fans Nova thanked, creators Echo found. Always a card.
+    id: 'ev-adv-candidates', order: 236, agent: 'sage', label: 'Sage · People to invite as advocates',
+    run: s => raiseCandidates(s),
   },
 ]

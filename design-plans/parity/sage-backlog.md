@@ -54,9 +54,9 @@ Colonnes : `# · Zone · Capacité Agorapulse (EN) · État · Version agentique
 | S3 | Stats | Audience par advocate (opened, clicked, shared…), remove, tri | Missing | Table ; Sage marque les inactifs | 2 | S | done (Advocacy stats) |
 | S4 | Stats | Bilan de fin avec partages et visites | Partial (bilan Sage) | La leçon devient une proposition | 2 | S | à pitcher |
 | V1 | Advocates | Advocates table (email, locale, type, last contacted, participation, visits, shares, likes, comments) | Missing | Table dense §6.0 | 3 | M | done (Advocates) |
-| V2 | Advocates | Create advocate / in bulk (emails) | Missing | Sage propose des candidats (Suggest) ; Sam colle des emails | 2 | M | go |
+| V2 | Advocates | Create advocate / in bulk (emails) | Missing | Sage propose des candidats (Suggest) ; Sam colle des emails | 2 | M | done (Recruiting) |
 | V3 | Advocates | Internal / External, transfer | Missing | Posé par Sage selon l'origine | 2 | S | done (Advocates) |
-| V4 | Advocates | Invitation Pending / Confirmed, Resend | Missing | Sage relance après 3 jours (Act) | 2 | S | go |
+| V4 | Advocates | Invitation Pending / Confirmed, Resend | Missing | Sage relance après 3 jours (Act) | 2 | S | done (Recruiting) |
 | V5 | Advocates | Edit, bulk edit, delete, add to list | Missing | Lots de Sam, Undo | 2 | S | done (Advocates) |
 | V6 | Advocates | Diffusion lists (CRUD) | Missing | Listes tenues par Sage, ajouts en Act journalisés | 2 | M | done (Advocates) |
 | V7 | Advocates | Locale (en/fr/es/de) | Missing | Atlas écrit dans la langue de l'advocate (`r-german`) | 1 | S | à pitcher |
