@@ -8,6 +8,7 @@ export type Cited = string | { n: string; source: string }
 export type SectionKind = 'summary' | 'top' | 'dips' | 'besttime' | 'pillars' | 'community' | 'campaign' | 'label' | 'roi' | 'audience' | 'benchmark' | 'team'
 /** How Iris writes a report on request: its window, networks, reader and sections. Saved as a template, it can be asked for again. */
 export type Recipe = { days: number; networks: Network[]; audience: 'claire' | 'sam'; sections: SectionKind[]; /** Sage's campaign id. */ campaign?: string; /** A label on Atlas's posts. */ label?: string
+  /** A window ending `offset` days ago (0 = today), and its calendar name (“October”, “Yesterday”). */ offset?: number; period?: string
   /** Sections Sam set to their own window or networks (“top posts on TikTok only”). */ scopes?: Partial<Record<SectionKind, Scope>> }
 /** A section's own window and networks, over the report's. */
 export type Scope = { days?: number; networks?: Network[] }

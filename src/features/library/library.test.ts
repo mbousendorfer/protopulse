@@ -3,8 +3,8 @@ import { reducer } from '../../app/reducer'
 import { initialState, type State } from '../../app/state'
 import type { Autonomy } from '../../app/types'
 import juno from '../video/agent'
-import { altOf, creatorOf, describe, folderOf, foldersOf, infoOf, libraryOf, placementOf, sizeOf, toCheck, toDescribe, toFile } from './model'
-import { shootScript } from './slice'
+import { MAX_VIDEO_KB, altOf, conversionOf, kindOfFile, creatorOf, describe, folderOf, foldersOf, infoOf, libraryOf, placementOf, sizeOf, toCheck, toDescribe, toFile } from './model'
+import { rawVideoScript, shootScript } from './slice'
 import { MEDIA } from '../../data/library'
 
 const at = (level: Autonomy) => reducer(initialState(), { type: 'core/autonomy', agent: 'juno', action: 'juno-describe', level })
@@ -95,4 +95,32 @@ test('Sam renames, adds and moves; a move undoes back to where it was', () => {
   s = reducer(s, { type: 'library/folderRemove', id: 'f-new' })
   expect(foldersOf(s).some(f => f.id === 'f-new')).toBe(false)
   expect(reducer(s, { type: 'library/folderRemove', id: 'f-repair' })).toBe(s)
+})
+
+test('upload errors are named: a PDF is refused with what Juno takes; a MOV is a video', () => {
+  expect(kindOfFile({ name: 'brief.pdf', type: 'application/pdf' })).toMatchObject({ error: expect.stringMatching(/isn’t a photo or a video.*MP4, MOV/) })
+  expect(kindOfFile({ name: 'raw.MOV', type: '' })).toEqual({ kind: 'video' })
+  expect(conversionOf('raw.mov', 1_468_006)).toEqual({ from: 'MOV', size: Math.round(1_468_006 * 0.3) })
+  expect(conversionOf('clip.mp4', 20_000)).toEqual({ from: undefined, size: 20_000 })
+})
+
+test('Claire’s raw MOV: converted, compressed under 512 MB, filed, and cut in Video as a source', () => {
+  let s = rawVideoScript.run(initialState())
+  s = juno.tick!(s, 0)
+  const v = s.library.videos![0]
+  expect(v).toMatchObject({ id: 'md-v1', from: 'MOV', source: 'gr20' })
+  expect(v.size!).toBeLessThan(MAX_VIDEO_KB)
+  expect(s.video.sources.some(x => x.id === 'gr20')).toBe(true)
+  expect(s.log.find(l => /^“GR20 rain test”: converted it from MOV to MP4 and compressed it/.test(l.text))?.text).toMatch(/cutting clips from it in Video/)
+  expect(libraryOf(s).some(m => m.id === 'md-v1')).toBe(false) // Atlas's photo picker stays photos only
+  expect(folderOf(s, v)).toBe('f-trailweek')
+  // The same file again doesn't cut twice.
+  expect(rawVideoScript.run(s)).toBe(s)
+})
+
+test('a short video of yours is just converted; no Video source', () => {
+  const s = reducer(initialState(), { type: 'library/addVideo', media: { id: 'md-y', name: 'video:md-y', title: 'quick tip', tags: ['Upload'], rights: 'Fernway · uploaded by you', used: 0, added: '30 Nov', kind: 'video', duration: 40, size: 30_000, from: 'WEBM' } })
+  expect(s.library.videos![0].source).toBeUndefined()
+  expect(s.video.sources).toHaveLength(initialState().video.sources.length)
+  expect(s.log[0].text).toMatch(/converted it from WEBM to MP4/)
 })

@@ -38,7 +38,7 @@ describe('agent registry', () => {
   it('calls every onResolve when a card is settled, and every onUndo when it is undone', () => {
     const resolves = spyOn('onResolve')
     const undos = spyOn('onUndo')
-    expect(resolves.length).toBe(6)
+    expect(resolves.length).toBe(7)
     let s = reducer(initialState(), { type: 'core/resolve', id: 'h-plan', decision: { kind: 'approve' } })
     for (const r of resolves) expect(r.spy, r.id).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ id: 'h-plan' }), { kind: 'approve' })
     const line = s.log.find(l => l.restore?.some(h => h.id === 'h-plan'))!
