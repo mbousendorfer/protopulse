@@ -1,6 +1,6 @@
 import { Fragment, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { Check, ChevronDown, Focus as FocusIcon } from 'lucide-react'
+import { Check, ChevronDown, Focus as FocusIcon, Undo2 } from 'lucide-react'
 import type { AgentId, Decision, DoneItem, Handoff } from '../../app/types'
 import { useNow, useStore } from '../../app/store'
 import { hhmm } from '../../app/time'
@@ -17,7 +17,7 @@ import BatchDetail, { batchesOf, type Batch } from './Batch'
 import Thread from './Thread'
 import { SNOOZE, byPriority, useHandoffActions } from './parts'
 import { BulkBar, SelectBox, useSelection } from '../../ui/Selection'
-import { CountBadge, Notice, UndoBar } from '../../ui/Feedback'
+import { CountBadge } from '../../ui/Feedback'
 import { Brief } from './widgets'
 import './desk.css'
 import './today.css'
@@ -135,7 +135,6 @@ export default function Desk() {
           items={[{ label: 'All agents', onSelect: () => setAgent('all') }, ...AGENTS.map(a => ({ label: a.name, hint: a.dept, onSelect: () => setAgent(a.id) }))]} />
         <Btn size="sm" variant="ghost" onClick={() => nav('/focus')} disabled={!counts.need} kbd="F"><FocusIcon size={13} />Focus</Btn>
       </div>
-      <Notice scope="desk" />
 
 
       <div className="today-grid">
@@ -278,9 +277,13 @@ function DoneView({ x, onNext }: { x: DoneItem; onNext?: () => void }) {
   const act = useHandoffActions()
   return (
     <div className="done-view">
-      <UndoBar onUndo={() => act.restore(x.h)} action={onNext && <Btn size="xs" variant="ghost" onClick={onNext}>Next item</Btn>}>
-        <b>{x.text}</b> <span className="faint">· settled at {hhmm(x.at)}</span>
-      </UndoBar>
+      {/* What this card became, like the detail stamp: it describes the object, so it stays here, not in the dock. */}
+      <div className="done-head">
+        <Check size={14} aria-hidden />
+        <p><b>{x.text}</b> <span className="faint">· settled at {hhmm(x.at)}</span></p>
+        <Btn size="xs" variant="ghost" onClick={() => act.restore(x.h)}><Undo2 size={12} />Undo</Btn>
+        {onNext && <Btn size="xs" variant="ghost" onClick={onNext}>Next item</Btn>}
+      </div>
       <div className="dimmed" aria-hidden><Detail h={x.h} keys={false} /></div>
     </div>
   )

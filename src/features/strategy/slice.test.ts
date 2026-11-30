@@ -336,7 +336,7 @@ test('Strategy needs: plans, raised moments and Sage’s changes; a decline is c
   const { c, a } = adjustments[0]
   s = reducer(s, { type: 'strategy/adjust', id: c.id, adj: a.id, accept: false })
   expect(strategyNeedsCount(s)).toBe(n - 1)
-  expect(s.notice?.scope).toBe('strategy')
+  expect(s.notice).toBeDefined()
   s = reducer(s, { type: 'core/undo', id: s.notice!.undo! })
   expect(strategyNeedsCount(s)).toBe(n)
 })

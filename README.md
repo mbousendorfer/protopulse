@@ -19,7 +19,7 @@ The full product spec, which is also the prompt that generates the prototype, li
 
 Every action has an autonomy level (**Suggest**, **Draft**, **Act**). Agents ask for more autonomy when they've earned it and step back after undos.
 
-The **Desk** lists the day in three groups (Needs you, Worth a look, Good news) and shows one item at a time. Similar items come as batches you can approve in one go ("Send 4 ready"), with one Undo.
+The **Desk** lists the day in three groups (Needs you, Worth a look, Good news) and shows one item at a time. Similar items come as batches you can approve in one go ("Send 4 ready"). Every action of yours, alone or on a selection, confirms in one dock at the bottom of the page, with Undo for 10 seconds there and 10 minutes from the bell and Activity.
 
 ## Running a test session
 

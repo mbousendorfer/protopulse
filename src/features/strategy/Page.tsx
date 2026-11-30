@@ -10,7 +10,7 @@ import { GOAL_UNITS, MOMENT_LEAD, PRODUCT_NAMES, readBrief, readGoal, readLaunch
 import { PUBLISH_NETWORKS } from '../../data/publishing'
 import { accountLastWeek, dayLabels, labelStats, labelWords, lastWeekOf, launchBlock, mixOf, pillarCheck, pillarStatus, strategyNeeds, targetsOf, type StrategyAction } from './slice'
 import { Btn, Empty, Mark, Menu, Modal, Net, PageHead, Pill, Tabs, Thinking } from '../../ui'
-import { Notice, Reopen } from '../../ui/Feedback'
+import { Reopen } from '../../ui/Feedback'
 import { DecisionRow } from '../../ui/Decisions'
 import { gist } from '../../ui/gist'
 import { LineChart } from '../../ui/charts'
@@ -149,7 +149,6 @@ function Campaigns() {
   const SHORT = 4
   return (
     <div className="stack lg">
-      <Notice scope="strategy" />
       <SageOverview now={now} />
 
       <section className="stack" aria-labelledby="st-needs">
@@ -746,7 +745,6 @@ function Pillars() {
   const repair = accountLastWeek(s, 'ig-repair', now)
   return (
     <div className="stack lg">
-      <Notice scope="strategy" />
       <div className="grid-2 pillars-grid">
         <section className={`card pad ${edit ? 'span-all' : ''}`}>
           <div className="row between">

@@ -331,7 +331,7 @@ export function reduceStrategy(s: State, a: StrategyAction): State {
   const next = reduceStrategyRaw(s, a)
   if (!DECIDED[a.type] || next === s || next.log[0] === s.log[0]) return next
   const l = next.log[0]
-  return notify(next, 'strategy', `${l.text}.`, l.undoUntil ? { undo: l.id } : {})
+  return notify(next, `${l.text}.`, l.undoUntil ? { undo: l.id } : {})
 }
 
 function reduceStrategyRaw(s: State, a: StrategyAction): State {

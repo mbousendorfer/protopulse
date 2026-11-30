@@ -5,7 +5,6 @@ import { useStore } from '../../app/store'
 import { pronoun } from '../../app/reducer'
 import { agentName } from '../../data/agents'
 import { Btn, Mark } from '../../ui'
-import { UndoBar } from '../../ui/Feedback'
 import { DecisionRow } from '../../ui/Decisions'
 import { autonomyRequests } from './needs'
 
@@ -21,15 +20,13 @@ const featuredOf = (requests: Handoff[]) =>
  */
 export function Requests({ agent }: { agent?: AgentId }) {
   const { s, d } = useStore()
-  const [done, setDone] = useState<{ text: string; card: Handoff } | null>(null)
   const requests = autonomyRequests(s.handoffs, agent)
-  if (!requests.length && !done) return null
-  const decide: Decide = (h, decision, text) => { d({ type: 'core/resolve', id: h.id, decision }); setDone({ text, card: h }) }
+  if (!requests.length) return null
+  const decide: Decide = (h, decision, text) => d({ type: 'core/resolve', id: h.id, decision, notice: text })
   const top = featuredOf(requests)
   const rest = requests.filter(h => h !== top)
   return (
     <div className="stack">
-      {done && <UndoBar onDismiss={() => setDone(null)} onUndo={() => { d({ type: 'core/restore', handoff: done.card }); setDone(null) }}>{done.text}</UndoBar>}
       {top && <FeaturedRequest h={top} decide={decide} />}
       {rest.length > 0 && (
         <section className="card" aria-label="Other requests">

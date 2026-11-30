@@ -8,7 +8,7 @@ import { NETWORK_LABEL } from '../../data/agents'
 import { ROSTER, type Assignee } from '../../data/inbox'
 import { BEST_SLOT, type Pillar, type Post } from '../../data/publishing'
 import { Btn, Empty, Mark, Menu, Modal, Net, Pill, Pop, Seg, Sheet, Tabs, Thinking } from '../../ui'
-import { UndoBar } from '../../ui/Feedback'
+import { Reopen } from '../../ui/Feedback'
 import Photo from '../../ui/Photo'
 import { NetworkPreview } from './Previews'
 import { slotComment } from './slice'
@@ -357,7 +357,8 @@ export default function Composer({ open, onClose, post, initial }: { open: boole
                     {!inQueue && <Btn size="sm" variant="ghost" title="Adds a LinkedIn version: no emoji, one line of context, a question to close." onClick={() => think('Adapting for LinkedIn', 'Atlas added a LinkedIn version', () => { setAccounts(a => (a.includes('linkedin') ? a : [...a, 'linkedin'])); setVariants(v => ({ ...v, linkedin: forLinkedIn(text) })); setScope('linkedin') })}><Wand2 size={14} />Adapt for LinkedIn</Btn>}
                   </>}
             </div>
-            {undo && <UndoBar onUndo={restore} onDismiss={() => setUndo(null)}>{undo.label}.</UndoBar>}
+            {/* An edit to the draft in hand, not an action on the account: it stays next to the text, as Reopen. */}
+            {undo && <Reopen label={undo.label} onUndo={restore} />}
             {ideas && !busy && (
               <div className="cmp-ideas" role="group" aria-label="Atlas’s variants">
                 {ideas.length ? ideas.map(v => (

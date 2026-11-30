@@ -37,6 +37,9 @@ div.sources ul { display: flex; flex-direction: column; gap: 2px; min-width: 0; 
 
 /* Done view & all clear */
 .done-view { display: flex; flex-direction: column; gap: var(--s4); }
+.done-head { display: flex; align-items: center; gap: var(--s2); min-height: 40px; padding: 4px 6px 4px var(--s3); border-radius: var(--r-ctl); background: var(--lift); font-size: var(--t-sm); color: var(--ink); }
+.done-head > svg:first-child { color: var(--ok); flex: none; }
+.done-head p { flex: 1; min-width: 0; }
 .dimmed { opacity: 0.5; pointer-events: none; }
 .all-clear { display: flex; flex-direction: column; align-items: center; text-align: center; gap: var(--s3); padding: var(--s10) var(--s4); }
 .all-clear h2 { font-size: var(--t-3xl); font-weight: 600; letter-spacing: -0.02em; }
@@ -76,13 +79,9 @@ div.sources ul { display: flex; flex-direction: column; gap: 2px; min-width: 0; 
 .day-li > .day-row { flex: 1; min-width: 0; }
 .day-li > .select-box { margin-left: -4px; width: 28px; }
 .day-li.picked > .day-row { background: var(--signal-wash); }
-/* In a 340–400 px column the toolbar wraps instead of scrolling its actions out of sight. */
-.day-list .bulk-bar { position: sticky; bottom: var(--s2); margin: var(--s3) var(--s2) 0; width: auto; flex-wrap: wrap; overflow: visible; row-gap: 2px; }
-.day-list .bulk-bar .sep { display: none; }
-.day-list .bulk-bar > b { flex-basis: 100%; }
 
 /* Master-detail at screen height: the list and the pane scroll on their own */
-.day-list { position: sticky; top: calc(var(--topbar) + var(--s3)); max-height: calc(100vh - var(--topbar) - var(--s6)); overflow-y: auto; }
+.day-list { position: sticky; top: calc(var(--topbar) + var(--s3)); max-height: calc(100vh - var(--topbar) - var(--s6)); overflow-y: auto; padding-bottom: var(--dock-space, 0px); }
 .day-pane { position: sticky; top: calc(var(--topbar) + var(--s3)); min-height: 0; display: flex; flex-direction: column; }
 @media (max-width: 900px) {
   .day-list, .day-pane { position: static; max-height: none; }

@@ -9,7 +9,6 @@ import { PUBLISH_NETWORKS, type Post, type PostStatus } from '../../data/publish
 import { Btn, Confidence, Mark, Menu, Modal, Net, Pill, Seg, Sheet, Tip, type MenuItem } from '../../ui'
 import { Ask, Metrics, ObjectBody, Props, Section, Timeline, Who, type By, type Line } from '../../ui/ObjectPanel'
 import { BulkBar, type Selection } from '../../ui/Selection'
-import { Notice, UndoBar } from '../../ui/Feedback'
 import { SocialAvatar } from '../../ui/SocialAvatar'
 import { InfoPop } from '../../ui/More'
 import { NetworkPreview, SLOT } from './Previews'
@@ -110,29 +109,23 @@ function Dialogs({ dialog, onClose, onDone }: { dialog: Dialog; onClose: () => v
   )
 }
 
-/** The bar shown while posts are selected, plus the 10 s undo strip after a bulk change. */
+/** The bar shown in the dock while posts are selected. Its notice (and Undo) comes from the journal, in the dock too. */
 export function PostsBulk({ sel, posts }: { sel: Selection; posts: Post[] }) {
-  const { s, d } = useStore()
-  const now = useNow(1000)
+  const { d } = useStore()
   const [dialog, setDialog] = useState<Dialog>(null)
   const picked = posts.filter(p => sel.has(p.id))
   const approvable = picked.filter(p => p.status === 'needs' || p.status === 'draft').length
-  const undo = s.publishing.undo && s.publishing.undo.until > now ? s.publishing.undo : undefined
   const ids = [...sel.selected]
   return (
     <>
       <BulkBar count={sel.count} noun={sel.count > 1 ? 'posts selected' : 'post selected'} onClear={sel.clear} actions={[
         { label: `Approve${approvable && approvable < sel.count ? ` ${approvable}` : ''}`, icon: <Check size={14} />, primary: true, disabled: !approvable, note: approvable < sel.count ? `${approvable} of ${sel.count} can be approved, the rest are already scheduled or published` : undefined, onRun: () => { d({ type: 'publishing/bulk', ids, op: 'approve' }); sel.clear() } },
         { label: 'Reschedule', icon: <CalendarClock size={14} />, onRun: () => setDialog({ kind: 'reschedule', ids }) },
-        { label: 'Duplicate', icon: <Copy size={14} />, onRun: () => setDialog({ kind: 'duplicate', ids }) },
         { label: 'Label', icon: <Tag size={14} />, onRun: () => setDialog({ kind: 'label', ids }) },
         { label: 'Ask Claire', icon: <UserRound size={14} />, onRun: () => { d({ type: 'publishing/bulk', ids, op: 'claire' }); sel.clear() } },
-        { label: 'Delete', icon: <Trash2 size={14} />, onRun: () => setDialog({ kind: 'delete', ids }) },
+        { label: 'Duplicate', icon: <Copy size={14} />, onRun: () => setDialog({ kind: 'duplicate', ids }) },
+        { label: 'Delete', icon: <Trash2 size={14} />, danger: true, onRun: () => setDialog({ kind: 'delete', ids }) },
       ]} />
-      {!sel.count && undo && (
-        <UndoBar className="mb-3" until={undo.until} onUndo={() => d({ type: 'publishing/restore' })}>{undo.label}</UndoBar>
-      )}
-      {!sel.count && <Notice scope="publishing" className="mb-3" />}
       <Dialogs dialog={dialog} onClose={() => setDialog(null)} onDone={sel.clear} />
     </>
   )
@@ -319,8 +312,6 @@ export function PostPreview() {
             }
           }
 
-          // A decision taken on this post's Desk card (here or on the Desk) can be undone from here while its window lasts.
-          const undo = s.log.find(l => l.status !== 'undone' && (l.undoUntil ?? 0) > now && l.restore?.some(h => h.ref === p.id || h.id === p.handoff || h.id === p.approval?.card))
 
           // Activity: the Desk card, its thread, the post's history and comments, oldest first.
           const commentAt = new Set((p.comments ?? []).map(c => c.at))
@@ -345,7 +336,6 @@ export function PostPreview() {
           return (
             <div className="obj-panel">
               {ask && <Ask agents={ask.agents} title={ask.title} actions={ask.acts}>{ask.body}</Ask>}
-              {undo && <UndoBar until={undo.undoUntil} onUndo={() => d({ type: 'core/undo', id: undo.id })}>{undo.text}</UndoBar>}
               <ObjectBody
                 main={<>
                   <NetworkPreview network={p.network} who={account} aspect={clipAspect(s, p)} text={shown} fill={typed ? [typed] : []} media={pending?.media ?? p.media} words={[]} stats={p.stats} status={p.status} at={p.at} format={p.format} firstComment={commentOf(p)} />

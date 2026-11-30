@@ -162,7 +162,7 @@ function reduceListeningRaw(s: State, a: ListeningAction): State {
       if (!exists && a.w.tracking && watchedCount(s) >= competitorCap(s)) return capped(s, `Echo already watches ${competitorCap(s)} competitors, your cap. Pause one first, or raise the cap in Echo’s guardrails.`)
       const watch = exists ? s.listening.watch.map(w => (w.id === a.w.id ? a.w : w)) : [...s.listening.watch, { ...a.w, since: now(s) }]
       const next = { ...s, listening: { ...s.listening, watch } }
-      return exists ? next : notify(pushLog(next, { agent: 'echo', text: `Started watching ${a.w.name} on ${a.w.accounts.length} account${a.w.accounts.length > 1 ? 's' : ''}`, status: 'done', reason: 'You added a competitor' }), 'listening', `Echo is reading ${a.w.name}’s last 30 days. Benchmark in about 10 minutes, first events within the hour.`)
+      return exists ? next : notify(pushLog(next, { agent: 'echo', text: `Started watching ${a.w.name} on ${a.w.accounts.length} account${a.w.accounts.length > 1 ? 's' : ''}`, status: 'done', reason: 'You added a competitor' }), `Echo is reading ${a.w.name}’s last 30 days. Benchmark in about 10 minutes, first events within the hour.`)
     }
     case 'listening/watchToggle': {
       const w = s.listening.watch.find(x => x.id === a.id)!
@@ -182,7 +182,7 @@ function reduceListeningRaw(s: State, a: ListeningAction): State {
       const next = applyMove(withoutEventCards(s, ev), ev, move)
       const st = next.listening.events[ev.id]
       return st && next.notice === s.notice
-        ? notify(next, 'listening', `${competitorName(s, ev.competitor)}: ${st.result}`, st.status === 'handed' ? { link: { to: '/', label: 'Review on Desk' } } : {})
+        ? notify(next, `${competitorName(s, ev.competitor)}: ${st.result}`, st.status === 'handed' ? { link: { to: '/', label: 'Review on Desk' } } : {})
         : next
     }
     case 'listening/dismiss': {
@@ -216,7 +216,7 @@ function reduceListeningRaw(s: State, a: ListeningAction): State {
       if (!m) return s
       const next = patch(s, { mentions: { ...s.listening.mentions, [a.id]: a.action } })
       return a.action === 'replied'
-        ? notify(pushLog(next, { agent: 'nova', text: `Drafted a reply to ${m.author} on ${m.network}`, status: 'done', reason: 'You asked from Listening' }), 'listening', `Nova is drafting a reply to ${m.author}.`, { link: { to: '/', label: 'Review on Desk' } })
+        ? notify(pushLog(next, { agent: 'nova', text: `Drafted a reply to ${m.author} on ${m.network}`, status: 'done', reason: 'You asked from Listening' }), `Nova is drafting a reply to ${m.author}.`, { link: { to: '/', label: 'Review on Desk' } })
         : pushLog(next, { agent: 'echo', text: `Hid ${m.author}’s mention from the feed`, status: 'done', reason: 'You hid it' })
     }
     case 'listening/searchSave': {
@@ -226,7 +226,7 @@ function reduceListeningRaw(s: State, a: ListeningAction): State {
       const fresh = !exists && !a.search.id
       const searches = exists ? s.listening.searches.map(x => (x.id === a.search.id ? a.search : x)) : [fresh ? { ...a.search, id: uid('s'), volume: 0, startedAt: now(s) } : a.search, ...s.listening.searches]
       const next = patch(s, { searches })
-      return fresh ? notify(pushLog(next, { agent: 'echo', text: `Started tracking “${a.search.name}”`, status: 'done', reason: 'You created a search', link: '/listening/mentions?searches=manage' }), 'listening', `Echo is collecting the last 7 days for “${a.search.name}”. Results in about 10 minutes.`) : next
+      return fresh ? notify(pushLog(next, { agent: 'echo', text: `Started tracking “${a.search.name}”`, status: 'done', reason: 'You created a search', link: '/listening/mentions?searches=manage' }), `Echo is collecting the last 7 days for “${a.search.name}”. Results in about 10 minutes.`) : next
     }
     case 'listening/searchToggle': {
       const x = s.listening.searches.find(y => y.id === a.id)
@@ -269,9 +269,35 @@ function novaDraft(m: Mention, mood: Sentiment) {
   return `Hi ${n}, thanks for the mention. Happy to help if you have any question about ${m.product ?? 'our gear'}.`
 }
 
+/** One change of yours on many mentions: one journal line, undoable 10 min (it puts these mentions back as they were and takes back the cards it raised), and its notice in the dock. */
 function mentionsBulk(s: State, a: Extract<ListeningAction, { type: 'listening/mentions' }>): State {
+  const r = mentionsChange(s, a)
+  if (!r) return s
+  const L = s.listening
+  const pick = <T,>(o: Record<string, T>) => Object.fromEntries(a.ids.filter(id => id in o).map(id => [id, o[id]]))
+  const cards = r.next.handoffs.filter(h => !s.handoffs.some(x => x.id === h.id)).map(h => h.id)
+  const out = pushLog(r.next, {
+    agent: r.agent, text: r.log, status: 'done', reason: 'Your call from Listening', link: '/listening/mentions', undoMinutes: 10,
+    mentionsBefore: { ids: a.ids, mentions: pick(L.mentions), tags: pick(L.tags), sentiment: pick(L.sentiment), cards },
+  })
+  return notify(out, r.notice ?? r.log, { undo: out.log[0].id, link: r.link })
+}
+
+/** What putting mentions back as they were looks like (see mentionsBulk). */
+function undoMentions(s: State, b: NonNullable<LogEntry['mentionsBefore']>): State {
+  const back = <T,>(cur: Record<string, T>, was: Record<string, T>) => {
+    const o = { ...cur }
+    for (const id of b.ids) { if (id in was) o[id] = was[id]; else delete o[id] }
+    return o
+  }
+  const L = s.listening
+  return patch({ ...s, handoffs: s.handoffs.filter(h => !b.cards.includes(h.id)) }, { mentions: back(L.mentions, b.mentions), tags: back(L.tags, b.tags), sentiment: back(L.sentiment, b.sentiment) })
+}
+
+type MentionsChange = { next: State; agent: 'echo' | 'nova' | 'atlas'; log: string; notice?: string; link?: { to: string; label: string } }
+function mentionsChange(s: State, a: Extract<ListeningAction, { type: 'listening/mentions' }>): MentionsChange | undefined {
   const ms = a.ids.map(id => mentionOf(s, id)).filter((m): m is Mention => !!m)
-  if (!ms.length) return s
+  if (!ms.length) return undefined
   const n = ms.length
   const noun = `${n} mention${n > 1 ? 's' : ''}`
   switch (a.op) {
@@ -291,26 +317,25 @@ function mentionsBulk(s: State, a: Extract<ListeningAction, { type: 'listening/m
         next = patch(next, { mentions: { ...next.listening.mentions, [m.id]: 'replied' } })
       }
       const made = n - skipped.length
-      next = pushLog(next, { agent: 'nova', text: `Drafted ${made} repl${made === 1 ? 'y' : 'ies'} to mentions, waiting on your Desk`, status: 'done', reason: 'You asked from Listening' })
-      return notify(next, 'listening', `Nova drafted ${made} repl${made === 1 ? 'y' : 'ies'}${skipped.length ? `. ${skipped.length} on ${[...new Set(skipped)].join(' and ')} can’t be answered from here.` : '.'}`, { link: { to: '/', label: 'Review on Desk' } })
+      return { next, agent: 'nova', log: `Drafted ${made} repl${made === 1 ? 'y' : 'ies'} to mentions, waiting on your Desk`, notice: `Nova drafted ${made} repl${made === 1 ? 'y' : 'ies'}${skipped.length ? `. ${skipped.length} on ${[...new Set(skipped)].join(' and ')} can’t be answered from here.` : '.'}`, link: { to: '/', label: 'Review on Desk' } }
     }
     case 'hide':
     case 'unhide': {
       const mentions = { ...s.listening.mentions }
       for (const m of ms) { if (a.op === 'hide') mentions[m.id] = 'hidden'; else delete mentions[m.id] }
-      return pushLog(patch(s, { mentions }), { agent: 'echo', text: `${a.op === 'hide' ? 'Hid' : 'Brought back'} ${noun}`, status: 'done', reason: 'Your call from Listening' })
+      return { next: patch(s, { mentions }), agent: 'echo', log: `${a.op === 'hide' ? 'Hid' : 'Brought back'} ${noun}` }
     }
     case 'tag': {
-      if (!a.tag) return s
+      if (!a.tag) return undefined
       const tags = { ...s.listening.tags }
       for (const m of ms) tags[m.id] = [...new Set([...(tags[m.id] ?? []), a.tag])]
-      return patch(s, { tags })
+      return { next: patch(s, { tags }), agent: 'echo', log: `Tagged ${noun} “${a.tag}”` }
     }
     case 'sentiment': {
-      if (!a.sentiment) return s
+      if (!a.sentiment) return undefined
       const sentiment = { ...s.listening.sentiment }
       for (const m of ms) sentiment[m.id] = a.sentiment
-      return pushLog(patch(s, { sentiment }), { agent: 'echo', text: `You marked ${noun} as ${a.sentiment}. Echo learns from it.`, status: 'edited', reason: 'Sentiment correction' })
+      return { next: patch(s, { sentiment }), agent: 'echo', log: `You marked ${noun} as ${a.sentiment}. Echo learns from it.` }
     }
     case 'atlas': {
       let next = s
@@ -323,13 +348,13 @@ function mentionsBulk(s: State, a: Extract<ListeningAction, { type: 'listening/m
         })
         next = patch(next, { mentions: { ...next.listening.mentions, [m.id]: next.listening.mentions[m.id] ?? 'handed' } })
       }
-      return notify(next, 'listening', `Atlas drafted ${n} post${n > 1 ? 's' : ''} from these mentions.`, { link: { to: '/', label: 'Review on Desk' } })
+      return { next, agent: 'atlas', log: `Atlas drafted ${n} post${n > 1 ? 's' : ''} from these mentions.`, link: { to: '/', label: 'Review on Desk' } }
     }
   }
 }
 
 const withoutEventCards = (s: State, ev: CompEvent): State => ({ ...s, handoffs: s.handoffs.filter(h => !(h.topic === 'Competitor' && EVENT_OF(s, h)?.id === ev.id)) })
-const told = (s: State, next: State, n: number) => (next === s ? s : notify(next, 'listening', n > 1 ? `Atlas is drafting ${n} trend posts. They’re on your Desk.` : 'Atlas is drafting the trend post. It’s on your Desk.', { link: { to: '/', label: 'Review on Desk' } }))
+const told = (s: State, next: State, n: number) => (next === s ? s : notify(next, n > 1 ? `Atlas is drafting ${n} trend posts. They’re on your Desk.` : 'Atlas is drafting the trend post. It’s on your Desk.', { link: { to: '/', label: 'Review on Desk' } }))
 
 const EVENT_OF = (s: State, h: Handoff): CompEvent | undefined => {
   const own = h.ref ? s.listening.customEvents.find(e => e.id === h.ref) : undefined
@@ -475,6 +500,7 @@ function markSpikeReplied(s: State, on: boolean): State {
 /** Undo puts the spike back as it was: Atlas back on, the statement and the replies withdrawn. */
 export function onUndoListening(s: State, entry: LogEntry): State {
   let next = undoTags(s, entry.tagsBefore, entry.tagDef)
+  if (entry.mentionsBefore) next = undoMentions(next, entry.mentionsBefore)
   if (entry.restore?.some(h => h.ref === TAG_BATCH) && next.listening.lastBatch) {
     const b = next.listening.lastBatch
     next = patch(undoTags(next, b.before), { pendingTags: b.pending, lastBatch: undefined })
@@ -546,7 +572,7 @@ function sendSales(s: State, ev: CompEvent, body: string, reason: string): State
 /** Suggest: Echo says what sales should know. Draft: the email waits on your Desk. Act: Echo sends it. */
 function tellSales(s: State, ev: CompEvent, move: Move): State {
   const level = actionOf(s, 'echo', 'echo-sales')?.autonomy ?? 'draft'
-  if (level === 'act') return notify(sendSales(s, ev, salesEmail(ev), 'Sales digest, set to Act'), 'listening', `Echo emailed the sales team about ${ev.title}. Emails can’t be unsent.`)
+  if (level === 'act') return notify(sendSales(s, ev, salesEmail(ev), 'Sales digest, set to Act'), `Echo emailed the sales team about ${ev.title}. Emails can’t be unsent.`)
   if (level === 'suggest') {
     return setEvent(s, ev.id, { status: 'done', move: move.label, result: `Echo suggests telling sales: ${ev.impactWhy} She doesn’t email at this level.` })
   }
@@ -593,7 +619,7 @@ export function checkAlerts(s: State): State {
 /* ---------- Caps and guardrails ---------- */
 
 const SEARCH_CAP = (s: State) => `All ${searchCap(s)} search slots are in use. Pause a search first, or raise the cap in Echo’s guardrails.`
-const capped = (s: State, text: string) => notify(s, 'listening', text, { link: { to: '/agents/echo?tab=guardrails', label: 'Echo’s guardrails' } })
+const capped = (s: State, text: string) => notify(s, text, { link: { to: '/agents/echo?tab=guardrails', label: 'Echo’s guardrails' } })
 
 /** The counts in Echo's guardrails follow the state; the cap after “of” stays Sam's. */
 function syncGuardrails(s: State): State {
@@ -610,6 +636,8 @@ declare module '../../app/types' {
   interface LogEntry {
     /** A creator Echo shortlisted on her own: Undo takes them off the list. */
     creator?: string
+    /** A change of yours on many mentions: how they were, and the cards it raised. */
+    mentionsBefore?: { ids: string[]; mentions: Record<string, 'replied' | 'hidden' | 'handed'>; tags: Record<string, string[]>; sentiment: Record<string, Sentiment>; cards: string[] }
   }
 }
 
@@ -669,5 +697,5 @@ function testFormat(s: State, n: Network, id: string): State {
     rules: ['Never name a competitor in a post'],
     preview: { type: 'post', network: n, slot: 'This week', text: [top ? `Our take on “${top.title.toLowerCase()}”, with the Ridge 28L and a real customer. Draft v1.` : `Our version of what works on ${netLabel(n)} right now. Draft v1.`] },
   })
-  return notify(next, 'listening', `Atlas is drafting a ${format} for ${netLabel(n)}. It’s on your Desk.`, { link: { to: '/', label: 'Review on Desk' } })
+  return notify(next, `Atlas is drafting a ${format} for ${netLabel(n)}. It’s on your Desk.`, { link: { to: '/', label: 'Review on Desk' } })
 }

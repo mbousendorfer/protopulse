@@ -157,6 +157,13 @@ export function Tip({ label, children, side = 'top' }: { label: ReactNode; child
   )
 }
 
+/**
+ * Pointer and focus events that started in the action dock. It floats over open sheets: using its Undo must not
+ * close them. Marked at the source because on touch Radix checks "outside" on click, once Undo has re-rendered the dock.
+ */
+export const fromDock = new WeakSet<Event>()
+const keepForDock = (e: CustomEvent<{ originalEvent: Event }>) => { if (fromDock.has(e.detail.originalEvent)) e.preventDefault() }
+
 export type MenuItem = { label: ReactNode; onSelect: () => void; hint?: ReactNode; icon?: ReactNode; disabled?: boolean } | 'sep' | { heading: string }
 export function Menu({ trigger, items, align = 'end' }: { trigger: ReactNode; items: MenuItem[]; align?: 'start' | 'end' | 'center' }) {
   return (
@@ -202,7 +209,7 @@ export function Sheet({ open, onOpenChange, title, children, footer, wide, head,
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
         <Dialog.Overlay className="overlay" />
-        <Dialog.Content className={`sheet ${wide ? 'wide' : ''}`} aria-describedby={undefined} onKeyDown={keys}>
+        <Dialog.Content className={`sheet ${wide ? 'wide' : ''}`} aria-describedby={undefined} onKeyDown={keys} onPointerDownOutside={keepForDock} onInteractOutside={keepForDock}>
           <div className={`sheet-head ${shown.length ? 'obj' : ''}`}>
             {head}
             <div className="sheet-title">
@@ -235,7 +242,7 @@ export function Modal({ open, onOpenChange, title, children, footer }: { open: b
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
         <Dialog.Overlay className="overlay" />
-        <Dialog.Content className="modal" aria-describedby={undefined}>
+        <Dialog.Content className="modal" aria-describedby={undefined} onPointerDownOutside={keepForDock} onInteractOutside={keepForDock}>
           <div className="sheet-head">
             <Dialog.Title asChild><h2>{title}</h2></Dialog.Title>
             <Dialog.Close asChild><Btn variant="ghost" icon size="sm" aria-label="Close"><X size={16} /></Btn></Dialog.Close>
