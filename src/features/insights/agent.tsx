@@ -111,7 +111,7 @@ const schedule = defineIntent({
 /** “Make the report shorter and add the top 3 posts”: edits the last report Sam asked for. */
 const reportEdit = defineIntent({
   kind: 'reportEdit', owner: 'iris', order: 35,
-  parse: t => (/\breport\b/.test(t) && (/\b(shorter|longer|add|remove|drop|move|cut|include)\b/.test(t) || (/\b(only|just|instead|switch|change)\b/.test(t) && !!parseScope(t))) && !/\b(rule|post|reply|clip)\b/.test(t.replace(/top \d+ posts|top posts|best posts/, '')) ? { kind: 'reportEdit', raw: t } : undefined),
+  parse: (t, ctx) => (/\breport\b/.test(t) && (/\b(shorter|longer|add|remove|drop|move|cut|include)\b/.test(t) || (/\b(only|just|instead|switch|change)\b/.test(t) && !!parseScope(t))) && !/\b(rule|post|reply|clip)\b/.test(t.replace(/top \d+ posts|top posts|best posts/, '')) ? { kind: 'reportEdit', raw: /\bnote\b|\bcomment\b/.test(t) ? ctx.raw.replace(/^\s*iris[,:]?\s+/i, '').trim() : t } : undefined),
   bar: (i, { s, d, go }) => {
     const r = s.insights.reports.find(x => x.recipe)
     if (!r) return { text: 'There’s no report you asked for yet. Ask me for one first, for example “a monthly report for Claire on Instagram”.' }
