@@ -12,7 +12,7 @@ import { NETWORK_LABEL } from '../../data/agents'
 import { FERNWAY_ROW, LESSONS, TOP_POSTS, type Mention, type Search, type Sentiment } from '../../data/listening'
 import { canReply, MENTION_NET, type MentionOp } from './slice'
 import { RULE_LABEL, ruleText, type TagDef, type TagRule } from './tags'
-import { yourSearches, learnCandidate, learnedFor, relearned, eventState, listeningNeedsCount, seenOf, unseenNeeds, benchNetworks, networkRead, networkRows, ourTop, theirTop, inSearch, searchLive, searchMentions, searchRead, moodCount, share, BACKFILL_MS, competitorName, competitorOf, competitorReady, competitorsOf, eventsOf, shareOfVoice, activeSearches, allMentions, searchCap, searchVolume, sentimentOf, sovTrend, competitorMood } from './model'
+import { conversationTrends, yourSearches, learnCandidate, learnedFor, relearned, eventState, listeningNeedsCount, seenOf, unseenNeeds, benchNetworks, networkRead, networkRows, ourTop, theirTop, inSearch, searchLive, searchMentions, searchRead, moodCount, share, BACKFILL_MS, competitorName, competitorOf, competitorReady, competitorsOf, eventsOf, shareOfVoice, activeSearches, allMentions, searchCap, searchVolume, sentimentOf, sovTrend, competitorMood } from './model'
 import { BulkBar, SelectAll, SelectBox, useSelection } from '../../ui/Selection'
 import { downloadFile, toCSV } from '../insights/alerts'
 import { Btn, Empty, Filters, Mark, Menu, Modal, Net, PageHead, Pill, Seg, Sheet, Tabs } from '../../ui'
@@ -322,7 +322,9 @@ function Mentions() {
   const search = s.listening.searches.find(x => x.id === params.get('search'))
   const TAGS = s.listening.tagDefs.map(t => t.name)
   const mood = (m: Mention) => sentimentOf(s, m)
-  const feed = search ? allMentions(s).filter(m => inSearch(search, m)) : allMentions(s)
+  const trends = search ? conversationTrends(s, search) : []
+  const topic = trends.find(t => t.id === params.get('topic'))
+  const feed = search ? allMentions(s).filter(m => inSearch(search, m) && (!topic || topic.ids.includes(m.id))) : allMentions(s)
   const visible = feed.filter(m => s.listening.mentions[m.id] !== 'hidden')
   const narrowed = (ms: Mention[]) => ms.filter(m => (product === 'all' || m.product === product) && (tag === 'all' || (s.listening.tags[m.id] ?? []).includes(tag)))
   const of = (k: MShow) => narrowed(k === 'hidden' ? feed.filter(m => s.listening.mentions[m.id] === 'hidden') : k === 'all' ? visible : k === 'risk' ? visible.filter(m => m.risk) : visible.filter(m => mood(m) === k))
@@ -354,8 +356,8 @@ function Mentions() {
         <Filters label="Show" value={show} onChange={v => { setShow(v); setPage(PAGE) }} items={shownFilters.map(k => ({ value: k, label: MSHOW_LABEL[k], count: counts[k] }))} />
         <div className="sl-menus">
           <Menu align="end" trigger={<Btn size="sm" variant="ghost">{search?.name ?? 'All searches'}<ChevronDown size={12} /></Btn>} items={[
-            { label: 'All searches', onSelect: () => setParam('search') },
-            ...s.listening.searches.filter(x => !x.paused).map(x => ({ label: x.name, hint: search?.id === x.id ? <Check size={14} aria-label="Current" /> : undefined, onSelect: () => setParam('search', x.id) })),
+            { label: 'All searches', onSelect: () => setAll({ search: undefined, topic: undefined }) },
+            ...s.listening.searches.filter(x => !x.paused).map(x => ({ label: x.name, hint: search?.id === x.id ? <Check size={14} aria-label="Current" /> : undefined, onSelect: () => setAll({ search: x.id, topic: undefined }) })),
             'sep', { label: 'Manage searches…', onSelect: () => setParam('searches', 'manage') },
           ]} />
           <Menu align="end" trigger={<Btn size="sm" variant="ghost">{narrowLabel}<ChevronDown size={12} /></Btn>} items={[
@@ -371,6 +373,13 @@ function Mentions() {
           {search.keywords}{search.exclude && <> · excluding {search.exclude}</>} · <span className="num">{sv.volume.toLocaleString('en-GB')}</span> mentions in 7 days{sv.collecting ? `, collecting ${Math.round(sv.progress * 100)}%` : ''} · {share(sc.negative, sc.total)} negative{' '}
           <InfoPop label="Echo’s read">{searchRead(s, search)}</InfoPop>
         </p>
+      )}
+      {trends.length > 0 && (
+        <div className="row tight sl-trends">
+          <span className="t-sm">Talked about</span>
+          <Filters label="Conversation trends" value={topic?.id ?? 'all'} onChange={v => setParam('topic', v === 'all' ? undefined : v)}
+            items={[{ value: 'all', label: 'Every topic' }, ...trends.map(t => ({ value: t.id, label: t.name, count: t.ids.length }))]} />
+        </div>
       )}
       {!search && <YourSearches onPick={id => setParam('search', id)} />}
       <LearnAsk />

@@ -276,7 +276,7 @@ export type TopicSeed = { id: string; name: string; search: string; words: strin
 export const TOPIC_SEEDS: TopicSeed[] = [
   { id: 'tp-moss', name: 'The Moss colourway', search: 's2', words: ['moss'] },
   { id: 'tp-hose', name: 'Hose tests', search: 's1', words: ['hose'] },
-  { id: 'tp-repair', name: 'Free repairs', search: 's1', words: ['repair', 'repairs', 'repaired', 'fixed'] },
+  { id: 'tp-repair', name: 'Free repairs', search: 's1', words: ['repair', 'repairs', 'repaired'] },
   { id: 'tp-layer', name: 'Layering the Ember Fleece', search: 's1', words: ['layer', 'layering', 'layers'] },
 ]
 /** Script event (ev-topic-layer): four mentions about layering the fleece arrive and the topic is born. */
