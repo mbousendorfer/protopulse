@@ -76,7 +76,7 @@ Then every remaining `todo` row, lowest score first.
 | calendar-filters-pop | calendar › Filters | CalendarFilters | 1 | 6 facets | – | todo | |
 | posts-bulk-bar + modals | select posts | publishing/Bulk.tsx | 1 | 5 + 4 modals | – | todo | |
 | post-sheet | ?post=:id | publishing/Bulk.tsx PostPreview | 4 (approve/fix, results, metadata, comments) | 3–8 | – | todo | |
-| composer | #/publishing/new | publishing/Composer.tsx, ComposerParts, Previews | 4 (write, adapt, schedule, route) | 25+ | – | todo | |
+| composer | #/publishing/new | publishing/Composer.tsx, ComposerParts, Previews | 4 (write, adapt, schedule, route) | **~15 measured 28/11** (was ~25 before #179/#180) | 4 | done pass 1, no change | – |
 | publishing-queues | #/publishing/queues | publishing/QueuesTab.tsx | 1 | per queue | – | todo | |
 | publishing-media | #/publishing/media | publishing/Page.tsx MediaLibrary | 1 | 3 + grid | – | todo | |
 | media-sheet | media tile | publishing/Page.tsx | 1 | 4 | – | todo | |
@@ -105,7 +105,7 @@ Then every remaining `todo` row, lowest score first.
 | video-clips | #/video | video/Page.tsx | 2 | 1–3 per card | – | todo | |
 | video-sources | #/video/sources | video/Sources.tsx | 1 | – | – | todo | |
 | video-source-detail | #/video/sources/:id | Sources.tsx SourceDetail | 2 | – | – | todo | |
-| clip-editor | #/video/clips/:id | video/Editor.tsx (681), Timeline, Player | 4 (trim, design, post, approve) | ~35 | – | todo | |
+| clip-editor | #/video/clips/:id | video/Editor.tsx (681), Timeline, Player | 4 (trim, design, post, approve) | ~35 (dense on purpose: a pro editor) | 3.5 | done pass 1, no change — check: a Published clip opens fully editable | – |
 | video-settings | #/video/settings | video/BrandKit.tsx | 2 | – | – | todo | |
 | agents-team | #/agents | agents/Agents.tsx, AgentDecisions.tsx | 2 | 3–4 per request + 6 cards | – | todo | |
 | agent-profile | #/agents/:id | Agents.tsx, autonomy.tsx | 3 | Seg per action | – | todo | |
@@ -143,11 +143,11 @@ Then every remaining `todo` row, lowest score first.
 | Answer one negative review | Inbox | list → row → panel (~14 actions) → Edit → Send: 4 clicks, 3 decisions | ≤ 3 clicks |
 | Reschedule Thursday's post | Publishing | Publishing → Calendar tab → drag (or sheet ⋯ › Reschedule › modal) | 2 steps |
 | Approve next week's plan | Desk or Publishing | Desk card or Publishing Needs row → plan page → Approve | 2 clicks |
-| Write and schedule a post | Publishing | New post → composer (25+ controls) → When → Primary | fewer controls at rest |
+| Write and schedule a post | Publishing | **measured 28/11**: New post → caption → Schedule = 3 steps; ~15 controls at rest (details folded); empty Schedule focuses the caption and says « Write the caption and 1 more to fix · Fix » | done pass 1 |
 | Know if the campaign works | Strategy | Strategy → campaign card → 9-block page | answer above the fold |
 | See how last week went | Insights / Desk | Desk band, Insights Overview, or a report: 3 places | one answer |
 | Handle a competitor move | Listening | Listening → Featured or row → event page → counter-move | 2 clicks |
-| Ship a clip from a live | Video | Video → clip → editor (~35 actions) → Send to Atlas | review-first, edit on demand |
+| Ship a clip from a live | Video | **measured 28/11**: Video landing → featured clip → primary send (1 click); Review / Not now beside it; the editor is opt-in | done pass 1 (already review-first) |
 | Give an agent more autonomy | Desk / Agents | request card on Desk, Agents Team, or profile | one place |
 | Add a "never say X" rule | anywhere | 6 sources of rule proposals + Shared rules › Add | one sheet reused everywhere |
 | Ask an agent a question | anywhere | ⌘K or Chats or 4 in-context docks | one conversation model |
