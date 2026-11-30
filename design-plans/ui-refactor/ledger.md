@@ -100,7 +100,7 @@ Then every remaining `todo` row, lowest score first.
 | competitors-manage | …/competitors/manage | listening/Manage.tsx | 1 | – | – | todo | |
 | strategy-campaigns | #/strategy | strategy/Page.tsx (815) | 3 | ~10 | – | todo | |
 | strategy-new-brief | #/strategy/new | strategy/Page.tsx NewBrief | 1 | – | – | todo | |
-| campaign-view | #/strategy/campaigns/:id | strategy/Page.tsx CampaignView | 3 (approve, monitor, delegate) | ~10 + Move | – | todo | |
+| campaign-view | #/strategy/campaigns/:id | strategy/Page.tsx CampaignView | 3 (approve, monitor, delegate) | 16, page 2,175 px | 3.5 | done pass 1 (chart days) — todo: actual line lags the « day N » header; 9 blocks | campaign-chart |
 | strategy-pillars | #/strategy/pillars | strategy/Page.tsx Pillars | 2 | ± per network | – | todo | |
 | video-clips | #/video | video/Page.tsx | 2 | 1–3 per card | – | todo | |
 | video-sources | #/video/sources | video/Sources.tsx | 1 | – | – | todo | |
@@ -144,7 +144,7 @@ Then every remaining `todo` row, lowest score first.
 | Reschedule Thursday's post | Publishing | Publishing → Calendar tab → drag (or sheet ⋯ › Reschedule › modal) | 2 steps |
 | Approve next week's plan | Desk or Publishing | Desk card or Publishing Needs row → plan page → Approve | 2 clicks |
 | Write and schedule a post | Publishing | **measured 28/11**: New post → caption → Schedule = 3 steps; ~15 controls at rest (details folded); empty Schedule focuses the caption and says « Write the caption and 1 more to fix · Fix » | done pass 1 |
-| Know if the campaign works | Strategy | Strategy → campaign card → 9-block page | answer above the fold |
+| Know if the campaign works | Strategy | **measured 30/11**: Strategy → campaign → answer above the fold (154 of 300, 128 % of trajectory, chart); the chart's x axis said Day 0–8 for a 14-day campaign (fixed) | done pass 1 |
 | See how last week went | Insights / Desk | Desk band, Insights Overview, or a report: 3 places | one answer |
 | Handle a competitor move | Listening | Listening → Featured or row → event page → counter-move | 2 clicks |
 | Ship a clip from a live | Video | **measured 28/11**: Video landing → featured clip → primary send (1 click); Review / Not now beside it; the editor is opt-in | done pass 1 (already review-first) |

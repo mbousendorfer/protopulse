@@ -189,6 +189,8 @@ export function onUndoStrategy(s: State, entry: LogEntry): State {
 /** The plan has 9 points from start to end; results arrive at the same pace. */
 const POINTS = 9
 const stepOf = (c: Campaign) => (c.end - c.start) / (POINTS - 1)
+/** The chart's x labels: each point is a step of the campaign, labelled with its real day (« Day 0 … Day 14 »). */
+export const dayLabels = (c: Campaign) => c.planned.map((_, i) => `Day ${Math.round((i * stepOf(c)) / DAY)}`)
 const seed = (id: string) => [...id].reduce((n, ch) => (n * 31 + ch.charCodeAt(0)) % 997, 7)
 // ponytail: results are simulated, drifting toward a pace per campaign; Iris's real attribution replaces this when she exposes it.
 export const paceOf = (c: Campaign) => c.pace ?? 0.8 + (seed(c.id) % 45) / 100

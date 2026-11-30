@@ -8,7 +8,7 @@ import { DAY } from '../../app/time'
 import { AGENTS, NETWORK_LABEL } from '../../data/agents'
 import { GOAL_UNITS, MOMENT_LEAD, PRODUCT_NAMES, readBrief, readGoal, readLaunch, type BriefGap, type BriefInput, type Campaign, type CampaignStatus, type GoalUnit, type Moment, type Pillar } from '../../data/strategy'
 import { PUBLISH_NETWORKS } from '../../data/publishing'
-import { accountLastWeek, labelStats, labelWords, lastWeekOf, launchBlock, mixOf, pillarCheck, pillarStatus, strategyNeeds, targetsOf, type StrategyAction } from './slice'
+import { accountLastWeek, dayLabels, labelStats, labelWords, lastWeekOf, launchBlock, mixOf, pillarCheck, pillarStatus, strategyNeeds, targetsOf, type StrategyAction } from './slice'
 import { Btn, Empty, Mark, Menu, Modal, Net, PageHead, Pill, Tabs, Thinking } from '../../ui'
 import { Notice, Reopen } from '../../ui/Feedback'
 import { DecisionRow } from '../../ui/Decisions'
@@ -209,7 +209,7 @@ function CampaignCard({ c, now, large }: { c: Campaign; now: number; large?: boo
       </div>
       {large && c.planned.length > 1 && (
         <div className="campaign-curve">
-          <LineChart label={`${c.name}: planned and actual ${unitOf(c)}`} labels={c.planned.map((_, i) => `Day ${i}`)} h={150}
+          <LineChart label={`${c.name}: planned and actual ${unitOf(c)}`} labels={dayLabels(c)} h={150}
             series={[{ name: 'Planned', data: c.planned, dashed: true, tone: 'faint' }, { name: 'Actual', data: c.actual, color: 'var(--a-sage)' }]} />
         </div>
       )}
@@ -528,7 +528,7 @@ function CampaignView() {
                 )}
               </div>
               <GoalBar c={c} />
-              <LineChart label="Plan versus actual" labels={c.planned.map((_, i) => `Day ${i}`)} h={180}
+              <LineChart label="Plan versus actual" labels={dayLabels(c)} h={180}
                 series={[{ name: 'Planned', data: c.planned, dashed: true, tone: 'faint' }, { name: 'Actual', data: c.actual, color: 'var(--a-sage)' }]} />
             </section>
           )}
