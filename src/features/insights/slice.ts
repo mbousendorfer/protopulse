@@ -9,6 +9,7 @@ import { bestReturn } from './roi'
 import { audienceTips } from './audience'
 import { benchmarkRead, benchmarkRows } from './benchmark'
 import type { Alert } from './alerts'
+import { NETWORK_LABEL } from '../../data/agents'
 import { bestTime, change, fmt, formats, kpi, tiktokViews } from './metrics'
 
 export type AnomalyState = { open: boolean; resolution?: string; at?: number }
@@ -111,6 +112,9 @@ export type InsightsAction =
   | { type: 'insights/scheduleDelete'; id: string }
   | { type: 'insights/tellSage'; via: string }
   | { type: 'insights/audienceBrief'; network: Network; via: string }
+  | { type: 'insights/reportRename'; id: string; title: string }
+  | { type: 'insights/reportDelete'; id: string }
+  | { type: 'insights/reportCopy'; id: string; newId: string; networks: Network[]; via: string }
 
 const patch = (s: State, p: Partial<InsightsState>): State => ({ ...s, insights: { ...s.insights, ...p } })
 
@@ -132,6 +136,15 @@ export function writeCampaignReport(s: State, c: Campaign): State {
 export function writeReport(s: State, recipe: Recipe, id: string, via: string): State {
   const r = writeStudio(s, recipe, id, now(s))
   return pushLog(patch(s, { reports: [r, ...s.insights.reports.filter(x => x.id !== id)] }), { agent: 'iris', text: `Wrote “${r.title}”`, status: 'done', reason: via, undoMinutes: 30, link: `/insights/reports/${id}`, report: { id } })
+}
+
+/** A copy of a report Sam asked for, on the networks Sam names, rewritten from the state now. */
+export function copyReport(s: State, r: Report, id: string, networks: Network[]): Report {
+  const recipe: Recipe = { ...r.recipe!, ...(networks.length ? { networks } : {}) }
+  const w = writeStudio(s, recipe, id, now(s))
+  const on = networks.map(n => NETWORK_LABEL[n]).join(' and ')
+  const keep = r.named || r.recipe!.campaign || r.recipe!.label
+  return { ...w, title: keep || !networks.length ? `${r.title}${on ? ` · ${on}` : ' (copy)'}` : w.title, named: r.named }
 }
 
 /** Seeded reports and the ones Iris wrote this session, newest first. */
@@ -334,6 +347,22 @@ export function reduceInsights(s: State, a: InsightsAction): State {
       const next = briefAudience({ ...s, handoffs: s.handoffs.filter(h => h.ref !== `aud:${a.network}`) }, a.network)
       return pushLog(next, { agent: 'iris', text: `Briefed Atlas for the ${a.network === 'x' ? 'X' : a.network[0].toUpperCase() + a.network.slice(1)} audience`, status: 'done', reason: a.via, undoMinutes: 30, link: '/insights/audience', audience: a.network })
     }
+    case 'insights/reportRename': {
+      const r = s.insights.reports.find(x => x.id === a.id)
+      const title = a.title.trim()
+      if (!r || !title || title === r.title) return s
+      return logAndNotify(patch(s, { reports: s.insights.reports.map(x => (x.id === a.id ? { ...x, title, named: true } : x)) }), { agent: 'iris', text: `Renamed “${r.title}” to “${title}”`, status: 'done', reason: 'You renamed it', link: `/insights/reports/${a.id}`, report: { id: a.id, before: r } })
+    }
+    case 'insights/reportDelete': {
+      const r = s.insights.reports.find(x => x.id === a.id)
+      if (!r?.recipe) return s
+      return logAndNotify(patch(s, { reports: s.insights.reports.filter(x => x.id !== a.id) }), { agent: 'iris', text: `Deleted “${r.title}”`, status: 'done', reason: 'You deleted it', link: `/insights/reports/${a.id}`, report: { id: a.id, before: r } })
+    }
+    case 'insights/reportCopy': {
+      const r = s.insights.reports.find(x => x.id === a.id)
+      if (!r?.recipe) return s
+      return pushLog(patch(s, { reports: [copyReport(s, r, a.newId, a.networks), ...s.insights.reports] }), { agent: 'iris', text: `Duplicated “${r.title}”${a.networks.length ? ` for ${a.networks.map(n => NETWORK_LABEL[n]).join(' and ')}` : ''}`, status: 'done', reason: a.via, undoMinutes: 30, link: `/insights/reports/${a.newId}`, report: { id: a.newId } })
+    }
     case 'insights/scheduleDelete': {
       const schedule = s.insights.schedules.find(x => x.id === a.id)
       if (!schedule) return s
@@ -441,7 +470,8 @@ export function onUndoInsights(s: State, entry: LogEntry): State {
   }
   if (entry.report) {
     const { id, before } = entry.report
-    return patch(s, { reports: before ? s.insights.reports.map(x => (x.id === id ? before : x)) : s.insights.reports.filter(x => x.id !== id) })
+    if (!before) return patch(s, { reports: s.insights.reports.filter(x => x.id !== id) })
+    return patch(s, { reports: s.insights.reports.some(x => x.id === id) ? s.insights.reports.map(x => (x.id === id ? before : x)) : [before, ...s.insights.reports] })
   }
   const cards = new Set((entry.restore ?? []).map(h => h.id))
   let next = entry.boost || cards.size ? dropBoosts(s, b => b.id !== entry.boost && !(b.card && cards.has(b.card))) : s
