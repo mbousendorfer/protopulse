@@ -79,3 +79,34 @@ export function fillQueues(s: State, opts: { queue?: string; days?: number; from
 export const unfill = (s: State, ids: string[]): State => ({ ...s, publishing: { ...s.publishing, posts: s.publishing.posts.filter(p => !ids.includes(p.id)) } })
 
 export const canFill = (s: State, manual: boolean) => manual || agentOf(s, 'atlas').status === 'on'
+
+/** Copy the queue hasn't used yet: what Atlas can still put in new slots before it starts over. */
+export const reserveOf = (s: State, q: Queue) => { const used = new Set(s.publishing.posts.filter(p => p.queue === q.id).map(p => p.text)); return q.copy.filter(c => !used.has(c)).length }
+
+/** Atlas's reading of a queue's reserve, against its slots a week. */
+export function reserveReading(s: State, q: Queue): string {
+  const n = reserveOf(s, q), per = q.slots.length
+  if (!per) return 'No slot yet: add one and Atlas fills it.'
+  if (!n) return 'Every post in the reserve has run once; Atlas starts over from the first.'
+  const weeks = Math.floor(n / per)
+  return `${n} post${n > 1 ? 's' : ''} in reserve, ${weeks ? `enough for ${weeks} week${weeks > 1 ? 's' : ''}` : 'less than a week'} at ${per} slot${per > 1 ? 's' : ''} a week.`
+}
+
+/** A new recurring slot. Atlas fills its next two weeks (on its level). */
+export function addSlot(s: State, queue: string, weekday: number, time: string): State {
+  const q = s.publishing.queues.find(x => x.id === queue)
+  if (!q || q.slots.some(sl => sl.weekday === weekday && sl.time === time)) return s
+  const next = { ...s, publishing: { ...s.publishing, queues: s.publishing.queues.map(x => (x.id === queue ? { ...x, slots: [...x.slots, { weekday, time }] } : x)) } }
+  return fillQueues(next, { queue, why: `You added a slot to ${q.name}.` })
+}
+
+/** The slot goes. Posts already planned on it keep their time and leave the queue. */
+export function removeSlot(s: State, queue: string, index: number): { s: State; kept: number } {
+  const q = s.publishing.queues.find(x => x.id === queue)
+  const sl = q?.slots[index]
+  if (!q || !sl) return { s, kept: 0 }
+  const rest = { ...q, slots: q.slots.filter((_, i) => i !== index) }
+  const onIt = new Set(upcoming(s, q, 60).filter(x => x.post && !occurrences(rest, now(s), now(s) + 60 * DAY).includes(x.at)).map(x => x.post!.id))
+  const posts = s.publishing.posts.map(p => (onIt.has(p.id) ? { ...p, queue: undefined, labels: p.labels?.filter(l => l !== q.name) } : p))
+  return { s: { ...s, publishing: { ...s.publishing, posts, queues: s.publishing.queues.map(x => (x.id === queue ? rest : x)) } }, kept: onIt.size }
+}
