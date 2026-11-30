@@ -9,6 +9,7 @@ import { reduceInbox } from '../inbox/slice'
 import { writeCampaignReport } from '../insights/slice'
 import type { IdeaSeed } from '../../data/ideas'
 import { T } from '../../app/time'
+import { kitsDue, kitsToSend, tickKits } from '../advocacy/campaigns'
 import { initialAdvocacy, keepLists, onResolveAdvocacy, reduceAdvocacy, toFile, type AdvocacyAction, type AdvocacyState, type AdvUndo } from '../advocacy/slice'
 import { DAY, dayLabel } from '../../app/time'
 
@@ -272,9 +273,9 @@ export function trackCampaigns(s: State, t: number, force?: { id: string; ratio:
 }
 
 /** Campaigns past their end date close themselves. */
-export const campaignsDue = (s: State, t: number) => s.strategy.campaigns.some(c => (c.status === 'live' && c.end < t) || resultsDue(c, t)) || pausedTasks(s).some(r => !raised(s, r)) || toFile(s).length > 0
+export const campaignsDue = (s: State, t: number) => s.strategy.campaigns.some(c => (c.status === 'live' && c.end < t) || resultsDue(c, t)) || pausedTasks(s).some(r => !raised(s, r)) || toFile(s).length > 0 || kitsDue(s, t)
 export function closeCampaigns(s: State, t: number): State {
-  let next = keepLists(coverPaused(trackCampaigns(s, t)))
+  let next = tickKits(keepLists(coverPaused(trackCampaigns(s, t))), t)
   for (const c of next.strategy.campaigns.filter(x => x.status === 'live' && x.end < t)) next = endCampaign(next, c.id)
   return next
 }
@@ -490,7 +491,7 @@ export function onResolveStrategy(s: State, h: Handoff, d: Decision): State {
     if (d.kind === 'reject') return discardPlan(s, h.ref, h)
   }
   if (k?.reassign) return yes ? reassignTasks(s, k.reassign, { card: h }) : s
-  if (h.adv) return onResolveAdvocacy(s, h, yes)
+  if (h.adv) return onResolveAdvocacy(s, h, yes, d.kind === 'reject')
   return s
 }
 
@@ -742,6 +743,7 @@ export function strategyNeeds(s: State, t = now(s)) {
     moments: s.strategy.moments.filter(m => !m.status && m.end > t && m.start - MOMENT_LEAD <= t),
     adjustments: s.strategy.campaigns.filter(c => c.status === 'live').flatMap(c => c.adjustments.filter(a => a.status === 'proposed').map(a => ({ c, a }))),
     proposals: s.strategy.proposals.filter(p => p.status === 'proposed'),
+    kits: kitsToSend(s),
   }
 }
 export const strategyNeedsCount = (s: State) => Object.values(strategyNeeds(s)).reduce((n, xs) => n + xs.length, 0)

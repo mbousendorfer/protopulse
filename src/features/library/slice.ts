@@ -1,9 +1,11 @@
 // Juno's media library state: what she wrote on each asset. Atlas's `s.publishing.uploads` / `mediaTags` stay where they are for now.
 import type { State } from '../../app/state'
-import { actionOf, pushLog } from '../../app/core'
+import { actionOf, agentOf, now, pushLog } from '../../app/core'
 import { SHOOT } from '../../data/library'
-import { describe, folderFor, foldersOf, infoOf, libraryOf, placementOf, postFor, tagsFor, toDescribe, toFile, type AssetInfo, type Placement } from './model'
-import type { Folder } from '../../data/library'
+import { LONG_VIDEO, assetsOf, conversionOf, describe, fileSize, folderFor, foldersOf, infoOf, lengthOf, placementOf, postFor, tagsFor, toDescribe, toFile, type AssetInfo, type Placement } from './model'
+import { RAW_VIDEO, type Folder, type Media } from '../../data/library'
+import { TRANSCRIPT } from '../../data/video'
+import { reduceVideo, videoEvent } from '../video/slice'
 
 export type LibraryState = {
   info: Record<string, AssetInfo>
@@ -11,6 +13,8 @@ export type LibraryState = {
   folders?: Folder[]
   /** Where each asset sits, once it moved from where Juno first filed it. */
   placed?: Record<string, Placement>
+  /** Videos added to the library, newest first. */
+  videos?: Media[]
 }
 export const initialLibrary = (): LibraryState => ({ info: {} })
 
@@ -31,6 +35,8 @@ export type LibraryAction =
   | { type: 'library/folder'; id: string; name: string }
   /** Undo of a new folder: removes it while it's empty. */
   | { type: 'library/folderRemove'; id: string }
+  /** A video lands in the library (`blob`: the file, playable this session). Juno converts it and, if long, cuts it in Video. */
+  | { type: 'library/addVideo'; media: Media; blob?: string }
 
 const setInfo = (s: State, patch: Record<string, AssetInfo>): State => ({ ...s, library: { ...s.library, info: { ...(s.library.info ?? {}), ...patch } } })
 
@@ -43,7 +49,7 @@ export function reduceLibrary(s: State, a: LibraryAction): State {
       return setInfo(s, { [a.id]: { note, alt, by: 'you', status: 'done' } })
     }
     case 'library/keep': {
-      const lib = libraryOf(s)
+      const lib = assetsOf(s)
       const next = setInfo(s, Object.fromEntries(a.ids.flatMap(id => { const i = infoOf(s, id); return i && i.status !== 'done' ? [[id, { ...i, status: 'done' as const }]] : [] })))
       return setPlaced(next, Object.fromEntries(a.ids.flatMap(id => { const m = lib.find(x => x.id === id); const p = m && placementOf(s, m); return p && p.status !== 'done' ? [[id, { ...p, status: 'done' as const }]] : [] })))
     }
@@ -54,7 +60,7 @@ export function reduceLibrary(s: State, a: LibraryAction): State {
     case 'library/place':
       return setPlaced(s, a.placed)
     case 'library/unfile': {
-      const lib = libraryOf(s)
+      const lib = assetsOf(s)
       return setPlaced(s, Object.fromEntries(a.ids.flatMap(id => { const m = lib.find(x => x.id === id); const p = m && placementOf(s, m); return p?.by === 'juno' ? [[id, { ...p, status: 'suggested' as const }]] : [] })))
     }
     case 'library/folder': {
@@ -62,8 +68,10 @@ export function reduceLibrary(s: State, a: LibraryAction): State {
       if (!name || fs.some(f => f.id === a.id && f.name === name)) return s
       return { ...s, library: { ...s.library, folders: fs.some(f => f.id === a.id) ? fs.map(f => (f.id === a.id ? { ...f, name } : f)) : [...fs, { id: a.id, name }] } }
     }
+    case 'library/addVideo':
+      return addVideo(s, a.media, a.blob)
     case 'library/folderRemove':
-      return libraryOf(s).some(m => placementOf(s, m)?.folder === a.id) ? s : { ...s, library: { ...s.library, folders: foldersOf(s).filter(f => f.id !== a.id) } }
+      return assetsOf(s).some(m => placementOf(s, m)?.folder === a.id) ? s : { ...s, library: { ...s.library, folders: foldersOf(s).filter(f => f.id !== a.id) } }
   }
 }
 
@@ -115,5 +123,43 @@ export const shootScript = {
     const have = new Set((s.publishing.uploads ?? []).map(m => m.id))
     const add = SHOOT.filter(m => !have.has(m.id)).map(m => ({ ...m, tags: tagsFor(m.title) }))
     return add.length ? { ...s, publishing: { ...s.publishing, uploads: [...add, ...(s.publishing.uploads ?? [])] } } : s
+  },
+}
+
+/**
+ * A video in the library: Juno converts it to MP4 under the networks' weight limit (one journal line, nothing to undo:
+ * the original isn't touched), and a video long enough to clip also goes to Video, where she cuts it as for any upload.
+ */
+export function addVideo(s: State, media: Media, blob?: string): State {
+  if ((s.library.videos ?? []).some(m => m.id === media.id)) return s
+  const conv = conversionOf(`${media.title}.${(media.from ?? 'mp4').toLowerCase()}`, media.size ?? 0)
+  let m: Media = { ...media, from: conv.from, size: conv.size }
+  let next: State = s
+  // Already cut in Video (the same file came from YouTube): the asset points to it, nothing is cut twice.
+  const known = !!m.source && s.video.sources.some(x => x.id === m.source)
+  const clipIt = !known && (m.duration ?? 0) > LONG_VIDEO && s.video.kit.watchUploads && agentOf(s, 'juno').status === 'on'
+  if (known) { /* keep m.source */ } else if (clipIt) {
+    // Claire's raw GR20 file is the real sample video; a file of yours plays as uploaded, with the sample transcript.
+    next = m.source && TRANSCRIPT[m.source] ? videoEvent(next, m.source, true) : reduceVideo(next, { type: 'video/addUpload', name: `${m.title}.mp4`, blob: blob ?? '' })
+    m = { ...m, source: m.source && TRANSCRIPT[m.source] ? m.source : next.video.sources[0]?.id }
+  } else m = { ...m, source: undefined }
+  next = { ...next, library: { ...next.library, videos: [m, ...(next.library.videos ?? [])] } }
+  const did = [conv.from && `converted it from ${conv.from} to MP4`, conv.size < (media.size ?? 0) && `compressed it from ${fileSize(media.size!)} to ${fileSize(conv.size)}`].filter(Boolean)
+  if (did.length || clipIt) {
+    next = pushLog(next, {
+      agent: 'juno', status: 'done', link: clipIt || known ? '/video/sources' : '/publishing/media',
+      text: `“${m.title}”: ${did.length ? `${did.join(' and ')}, so every network takes it` : 'added to Media'}${clipIt ? `. It’s ${lengthOf(m)} long: I’m cutting clips from it in Video` : known ? '. Its clips are already in Video' : ''}`,
+      reason: did.length ? 'Networks take MP4 videos under 512 MB' : 'Clip new uploads is on',
+    })
+  }
+  return next
+}
+
+/** Script event: Claire drops her raw GR20 rain test, a 1.4 GB MOV, in the library. */
+export const rawVideoScript = {
+  tag: 'library',
+  run: (s: State) => {
+    const words = TRANSCRIPT.gr20?.words ?? []
+    return addVideo(s, { ...RAW_VIDEO, duration: Math.round(words[words.length - 1]?.e ?? 252), added: new Date(now(s)).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) })
   },
 }

@@ -52,6 +52,10 @@ export function reduceAdmin(s: State, a: AdminAction): State {
     case 'admin/bell': return set({ bell: { ...ad.bell, [a.kind]: a.on } })
     case 'admin/read': return set({ read: [...new Set([...ad.read, ...a.ids])] })
     case 'admin/readAll': return set({ readUntil: a.at, read: [] })
-    case 'admin/account': return set({ accounts: { ...ad.accounts, [a.id]: { ...ad.accounts[a.id], ...a.patch } } })
+    case 'admin/account': {
+      const next = set({ accounts: { ...ad.accounts, [a.id]: { ...ad.accounts[a.id], ...a.patch } } })
+      // Renewed from Settings: the Desk card that asked for it goes too.
+      return a.patch.state === 'ok' ? { ...next, handoffs: next.handoffs.filter(h => h.ref !== `token:${a.id}`) } : next
+    }
   }
 }
