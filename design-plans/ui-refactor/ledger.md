@@ -87,9 +87,9 @@ Then every remaining `todo` row, lowest score first.
 | insights-audience | #/insights/audience | insights/AudienceTab.tsx | 1 | per tip | – | todo | |
 | insights-roi | #/insights/roi | insights/RoiTab.tsx | 1 | 1 | – | todo | |
 | alerts-tab | #/agents/iris?tab=alerts | insights/alerts.tsx | 1 | per rule | – | todo | |
-| listening-needs | #/listening | listening/Needs.tsx, Overview.tsx | 5 object kinds | list 46 rows → 11 (36 mentions = 1 batch row) | 2.5→3.5 | done pass 1 (mentions batch) — head CTA « Hand N trends » still acts on lower rows | listening-batch |
+| listening-needs | #/listening | listening/Needs.tsx, Overview.tsx | 5 object kinds | list 46 rows → 11 (36 mentions = 1 batch row) | 2.5→3.5 | done pass 1 (mentions batch; list-head bulk verb only on a one-kind filter) | listening-batch, listening-head |
 | creator-sheet | ?c=:handle | listening/Needs.tsx | 1 | – | – | todo | |
-| listening-mentions | #/listening/mentions | listening/Page.tsx Mentions | 4 (browse, route, tag, configure) | ~12 + bulk 5 | – | todo | |
+| listening-mentions | #/listening/mentions | listening/Page.tsx Mentions | 4 (browse, route, tag, configure) | 94 visible (feed of 77), standard §14 list | 3.5 | done pass 1, no change | – |
 | mention-sheet | mention author | listening/Page.tsx | 1 | ~5 | – | todo | |
 | searches-sheet + form | ?searches=manage | listening/Page.tsx | 1 | – | – | todo | |
 | mention-tags-modal | Product/tag › Manage | listening/Page.tsx | 1 | – | – | todo | |
@@ -126,7 +126,7 @@ Then every remaining `todo` row, lowest score first.
 | cross-ask-agent | ⌘K, Chats, desk-thread, idea-panel dock, report Ask Iris + Studio ask, clip-editor Ask Juno | ⌘K for one-shot, Chats for conversation; in-context asks open the same thread |
 | cross-journal | bell, Activity, Desk band, profile Record | Activity is the log; bell = last few + link; band and profile filter Activity |
 | cross-labels | Inbox labels, Publishing labels, Listening tags | One label system, one manager |
-| cross-why | MoreInfo sheet vs InfoPop | One rule: short definition = popover, reasoning = sheet |
+| cross-why (done pass 1, no change) | MoreInfo sheet vs InfoPop | checked 30/11: the 18 `InfoPop « Why? »` are status pills (§14) or inside an open sheet (§13); the 14 `MoreInfo` are agent reasoning on page rows. Consistent with the matrix. |
 | cross-theme | top bar + Settings | keep one |
 | cross-connect | Settings, onb-connect, connect-modal | one connect flow |
 | cross-pause-agent | team card, profile, ⌘K action, ⌘K intent | fine as is unless measurement says otherwise |
