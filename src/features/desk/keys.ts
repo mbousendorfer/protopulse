@@ -1,6 +1,8 @@
 import { useEffect } from 'react'
 import type { Handoff } from '../../app/types'
 import { REJECT_REASONS, SNOOZE, editable, useHandoffActions } from './parts'
+import { useStore } from '../../app/store'
+import { approverOf } from '../settings/team'
 
 export type Mode = 'idle' | 'edit' | 'reject' | 'snooze'
 export type Outcome = 'approved' | 'edited' | 'rejected' | 'snoozed' | 'claire' | 'decided'
@@ -20,6 +22,7 @@ export function useDecisionKeys({ h, enabled, mode, setMode, draft, startEdit, f
   finish: (outcome: Outcome, label: string, fn: () => void) => void
 }) {
   const act = useHandoffActions()
+  const claire = approverOf(useStore().s).status === 'active'
   useEffect(() => {
     if (!enabled || !h) return
     const onKey = (e: KeyboardEvent) => {
@@ -49,10 +52,10 @@ export function useDecisionKeys({ h, enabled, mode, setMode, draft, startEdit, f
         case 'e': if (editable(h)) startEdit(); break
         case 'r': setMode('reject'); break
         case 's': setMode('snooze'); break
-        case 'c': if (h.kind !== 'news') finish('claire', 'Asked Claire', () => act.claire(h)); break
+        case 'c': if (h.kind !== 'news' && claire) finish('claire', 'Asked Claire', () => act.claire(h)); break
       }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [h, enabled, mode, setMode, draft, startEdit, finish, act])
+  }, [h, enabled, mode, setMode, draft, startEdit, finish, act, claire])
 }

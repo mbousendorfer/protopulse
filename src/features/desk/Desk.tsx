@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Check, ChevronDown, Focus as FocusIcon, Undo2 } from 'lucide-react'
 import type { AgentId, Decision, DoneItem, Handoff } from '../../app/types'
 import { useNow, useStore } from '../../app/store'
+import { approverOf } from '../settings/team'
 import { hhmm } from '../../app/time'
 import { groupOf } from '../../app/reducer'
 import { AGENTS, agentName } from '../../data/agents'
@@ -144,7 +145,7 @@ export default function Desk() {
               note: approvable.length < picked.length ? 'decisions and missing info need you one by one' : undefined,
               onRun: () => runBulk(approvable.map(h => h.id), { decision: { kind: 'approve' } }, `Approved ${approvable.length} items from your Desk`) },
             { label: 'Snooze to tomorrow', onRun: () => tomorrow && runBulk(picked.map(h => h.id), { snooze: { until: tomorrow.until, label: tomorrow.label } }, `Snoozed ${picked.length} items until tomorrow 08:00`) },
-            { label: 'Ask Claire', onRun: () => runBulk(picked.map(h => h.id), { claire: true }, `Asked Claire about ${picked.length} items`) },
+            ...(approverOf(s).status === 'active' ? [{ label: 'Ask Claire', onRun: () => runBulk(picked.map(h => h.id), { claire: true }, `Asked Claire about ${picked.length} items`) }] : []),
             { label: 'Reject', onRun: () => { const ids = picked.filter(h => !h.options).map(h => h.id); runBulk(ids, { decision: { kind: 'reject', reason: 'Not now' } }, `Rejected ${ids.length} items`) } },
           ]} />
           <ul className="day-rows">

@@ -43,3 +43,13 @@ describe('connected accounts', () => {
     expect(rows.find(a => a.id === 'ig-repair')!.state).toBe('error')
   })
 })
+
+describe('asking Claire', () => {
+  it('does nothing while there is no active approver', () => {
+    const s = day1({})
+    const h = initialState().handoffs[0]
+    const withCard = { ...s, handoffs: [h] }
+    expect(reducer(withCard, { type: 'core/askClaire', id: h.id }).handoffs[0].lane).toBeUndefined()
+    expect(reducer(initialState(), { type: 'core/askClaire', id: h.id }).handoffs.find(x => x.id === h.id)!.lane).toBe('claire')
+  })
+})
