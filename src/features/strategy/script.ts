@@ -3,6 +3,7 @@ import type { Handoff } from '../../app/types'
 import { actionOf, pushHandoff } from '../../app/core'
 import { endCampaign, nextMoment, onResolveStrategy, raiseMoment, trackCampaigns } from './slice'
 import { now } from '../../app/core'
+import { keepLists, reduceAdvocacy } from '../advocacy/slice'
 
 /** Community under target: Sage proposes 2 more Instagram posts a week and 1 fewer on Facebook. At Act, it changes the cadence itself. */
 const PILLAR_CARD: Omit<Handoff, 'id' | 'at'> = {
@@ -58,6 +59,14 @@ export const SCRIPT: ScriptEvent[] = [
       // On Act, Sage does it: the same path as an approval, with its own Undo.
       const next = onResolveStrategy(s, { ...PILLAR_CARD, id: 'ev-pillar-act', at: 0 }, { kind: 'approve' })
       return { ...next, log: next.log.map((l, i) => (i === 0 ? { ...l, text: 'Added 2 Instagram posts a week for Community, 1 fewer on Facebook', status: 'done', reason: 'Cadence, set to Act', undoUntil: l.at + 30 * 60_000, sage: { ...l.sage, card: undefined } } : l)) }
+    },
+  },
+  {
+    // A pending advocate accepts the invitation; Sage files them in the lists of their team (Act, or a card).
+    id: 'ev-adv-confirm', order: 233, agent: 'sage', label: 'Sage · An advocate accepts the invitation',
+    run: s => {
+      const x = s.strategy.advocates.find(a => a.invite === 'pending')
+      return x ? keepLists(reduceAdvocacy(s, { type: 'strategy/adv/confirm', id: x.id })) : s
     },
   },
 ]

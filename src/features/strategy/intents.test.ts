@@ -33,3 +33,11 @@ test('“more Community” becomes a proposal that keeps the pillars at 100%, ad
   const after = a.effects.reduce((x, f) => f(x), s)
   expect(after.strategy.proposals[0].text).toBe(p.text)
 })
+
+test('“Who are our advocates?” is Sage’s, with the Advocates tab’s numbers', () => {
+  expect(kind('Who are our advocates?')).toBe('advocates')
+  expect(kind('Who shares the most on the leaderboard?')).toBe('advocates')
+  const s = initialState()
+  const a = intentDef('advocates')!.chat({ kind: 'advocates' } as never, { s } as never)
+  expect(a.replies[0].text).toContain(`${s.strategy.advocates.length} advocates`)
+})

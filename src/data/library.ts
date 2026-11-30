@@ -80,6 +80,13 @@ export const DESCRIPTIONS: Record<string, { note: string; alt: string }> = {
   'md-34': { note: 'Trail Week morning coffee, Summit Bottle in shot.', alt: 'Enamel mug and a slate water bottle on a rock at sunrise.' },
 }
 
+/** A Library folder. One level: Juno files by product, topic or campaign; Sam renames, adds, moves. */
+export type Folder = { id: string; name: string }
+export const FOLDERS: Folder[] = [
+  { id: 'f-trailweek', name: 'Trail Week' }, { id: 'f-products', name: 'Products' }, { id: 'f-repair', name: 'Repair' },
+  { id: 'f-community', name: 'Community' }, { id: 'f-landscapes', name: 'Landscapes' }, { id: 'f-life', name: 'Lifestyle and team' },
+]
+
 /** Claire's Trail Week shoot (script event `ev-library-shoot`): 4 photos Juno hasn't described yet. */
 export const SHOOT: Media[] = [
   { id: 'md-31', name: 'ridge', title: 'IMG_4102', tags: [], rights: 'Fernway', used: 0, added: '30 Nov', creator: 'Claire Dubois', size: 3820 },

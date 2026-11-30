@@ -7,7 +7,7 @@ import { backToTrialHook, onResolveVideo, reduceVideo, removeRecuts, stopTrials,
 import type { Lang } from './model'
 import { SCRIPT } from './script'
 import { libraryDue, tickLibrary } from '../library/slice'
-import { assetNotes } from '../library/intents'
+import { assetFolders, assetNotes } from '../library/intents'
 import { clipBest, clipFind, clipRecut, clipTrial, clipVersion, clipWhy } from './intents'
 
 declare module '../../app/types' {
@@ -84,7 +84,7 @@ const juno: AgentModule = {
   // Videos being processed move on; snoozed clips come back.
   due: (s, t) => videoDue(s, t) || libraryDue(s),
   tick: (s, t) => tickLibrary(tickVideo(s, t)),
-  intents: [assetNotes, clipWhy, clipBest, clipVersion, clipFind, clipTrial, clipRecut, clip],
+  intents: [assetNotes, assetFolders, clipWhy, clipBest, clipVersion, clipFind, clipTrial, clipRecut, clip],
   previews: { clip: p => <ClipPreview id={p.clip} /> },
   testerStats: ev => [
     ['Clips opened', ev.filter(e => e.kind === 'video/open').length],
@@ -98,6 +98,8 @@ const juno: AgentModule = {
     ['Recuts asked', ev.filter(e => e.kind === 'video/recut').length],
     ['Asset notes edited', ev.filter(e => e.kind === 'library/describe').length],
     ['Asset notes kept', ev.filter(e => e.kind === 'library/keep').length],
+    ['Assets moved', ev.filter(e => e.kind === 'library/move').length],
+    ['Folders named', ev.filter(e => e.kind === 'library/folder').length],
   ],
   // Moderator › Hard to see: what a tester rarely stumbles on (⇧D).
   // New upload: processing, then clips with a held one (Hugo, no release), captions fixed, dubs to review by level.
@@ -107,7 +109,7 @@ const juno: AgentModule = {
     { event: 'ev-video-more', to: '/video?source=repair', label: '4 more moments: “Send all” hits the 5-a-week quota' },
     { event: 'ev-video-recut', to: '/video', label: 'A published clip did worse than usual: Juno recuts it, product first' },
     { event: 'ev-video-trial', to: '/', label: 'Hook trial results: the winner, then a Playbook rule after 3 wins' },
-    { event: 'ev-library-shoot', to: '/publishing/media', label: 'Claire uploads 4 shoot photos: Juno writes their notes and alt text' },
+    { event: 'ev-library-shoot', to: '/publishing/media', label: 'Claire uploads 4 shoot photos: Juno describes them and files them in Trail Week' },
   ],
 }
 export default juno

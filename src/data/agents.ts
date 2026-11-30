@@ -151,6 +151,8 @@ export const AGENTS: Agent[] = [
         says: says('Sage suggests pillar changes with data. You decide.', '', '') },
       { id: 'sage-moments', perWeek: 1, example: 'First snow is due in 3 weeks', label: 'Plan for calendar moments', risk: 'safe', autonomy: 'suggest', reviewed: 0, approvedUnchanged: 0,
         says: says('Sage points out moments worth planning for. You add them.', 'Sage prepares the moment and its ideas, and asks you to add them.', 'Sage adds moments to the calendar and gives Atlas the ideas on its own.') },
+      { id: 'sage-lists', perWeek: 2, example: 'Nina from the Annecy office accepts her invitation', label: 'Keep diffusion lists up to date', risk: 'safe', autonomy: 'act', reviewed: 11, approvedUnchanged: 100,
+        says: says('Sage tells you who should join which list. You add them.', 'Sage asks before adding a confirmed advocate to the lists of their team.', 'Sage adds confirmed advocates to the lists of their team on its own. Someone you take out stays out. You can undo for 30 minutes.') },
     ],
     guardrails: [
       { id: 'g1', label: 'Every campaign has', value: 'One number goal' },
@@ -182,6 +184,8 @@ export const AGENTS: Agent[] = [
         says: says('Juno points out a word that could be re-voiced. You decide and confirm.', '', '') },
       { id: 'juno-describe', perWeek: 14, example: 'Claire uploaded 4 photos from the Trail Week shoot', label: 'Describe new assets (note and alt text)', risk: 'safe', autonomy: 'act', reviewed: 40, approvedUnchanged: 92,
         says: says('Juno suggests a note and alt text for each new photo in Media. You use them or write your own.', 'Juno writes a note and alt text for each new photo and asks you to check them in Media.', 'Juno writes the note and alt text of each new photo on her own. You can undo for 10 minutes.') },
+      { id: 'juno-file', perWeek: 14, example: 'The 4 Trail Week photos go to the Trail Week folder', label: 'File new assets in folders', risk: 'safe', autonomy: 'act', reviewed: 31, approvedUnchanged: 90,
+        says: says('Juno suggests a folder for each new photo in Media. You move it.', 'Juno files each new photo and asks you to check the folder in Media.', 'Juno files each new photo in its folder on her own. You can undo for 10 minutes.') },
     ],
     guardrails: [
       { id: 'g1', label: 'Clip length', value: '15–60 s · 90 s on LinkedIn' },
