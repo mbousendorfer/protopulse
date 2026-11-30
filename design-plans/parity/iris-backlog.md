@@ -59,9 +59,9 @@
 | 16 | Studio | Rename / duplicate / delete un rapport | Undo 30 min seulement | Renommer, supprimer (Undo), « same report for LinkedIn » duplique | 3 | S | done (PR report manage) |
 | 17 | Studio | Éditer le rapport hebdo | Outils seulement si `r.recipe` | Le rapport hebdo reçoit une recette | 2 | S | todo |
 | 18 | Export | Export PowerPoint | Missing | .pptx simulé ; utilité à trancher | 1 | M | todo |
-| 19 | Export | Export CSV d'un rapport | Missing | « Download data (.csv) » des chiffres cités | 2 | S | go (30/11) |
+| 19 | Export | Export CSV d'un rapport | Missing | « Download data (.csv) » des chiffres cités | 2 | S | done (PR export) |
 | 20 | Export | Format de l'envoi programmé (PDF, CSV, PPTX) | Missing | « as a PDF every Monday » | 1 | S | todo |
-| 21 | Export | Gérer les envois programmés (éditer) | Pause et suppression | « Make it monthly », « send it to me instead », Undo | 2 | S | go (30/11) |
+| 21 | Export | Gérer les envois programmés (éditer) | Pause et suppression | « Make it monthly », « send it to me instead », Undo | 2 | S | done (PR export) |
 | 22 | Export | CSV Builder | Dropped (#11) | Changé de nature : « a CSV of every Instagram post since September with reach and clicks » → colonnes, aperçu, export sauvegardé | 2 | M | todo |
 | 23 | Indicators | Règle d'alerte par réseau / profil | Une règle couvre tout (`slice.ts:68-73`) | Champ réseau ; Iris propose une règle quand Sam traite deux fois le même cas | 2 | S | todo |
 | 24 | ROI | Goals / événements GA4 | Missing | Iris propose quels événements comptent comme conversion (Suggest), Sam valide | 1 | S | todo |
