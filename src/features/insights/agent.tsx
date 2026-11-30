@@ -4,7 +4,7 @@ import { useStore } from '../../app/store'
 import { net } from '../../data/command'
 import { NETWORK_LABEL } from '../../data/agents'
 import { Heatmap, HBars, LineChart } from '../../ui/charts'
-import { AGE_BANDS, ALERT_CONDITIONS, ALERT_SUBJECTS, ALERT_UNITS, BEST_CELL, DAILY_REACH, HEAT_COLS, HEAT_ROWS, dayLabels } from '../../data/insights'
+import { NETWORKS_SOCIAL, AGE_BANDS, ALERT_CONDITIONS, ALERT_SUBJECTS, ALERT_UNITS, BEST_CELL, DAILY_REACH, HEAT_COLS, HEAT_ROWS, dayLabels } from '../../data/insights'
 import { bestTime, change, fmt, formats, heat, kpi, tiktokViews, type SocialNet } from './metrics'
 import { AlertsTable } from './alerts'
 import { copyReport, describeEdit, parseScheduleEdit, onResolveInsights, onUndoInsights, reduceInsights, writeReport } from './slice'
@@ -13,7 +13,7 @@ import { actionOf, now, uid } from '../../app/core'
 import type { State } from '../../app/state'
 import type { Network } from '../../app/types'
 import type { Recipe } from '../../data/insights'
-import { anomaliesDue, tickAnomalies } from './engine'
+import { anomaliesDue, ruleTip, tickAnomalies, tickRuleTip } from './engine'
 import { reportsDue, schedulesDue, tickReports, tickSchedules } from './reports'
 import { bestReturn, roiByNetwork, roiTotals } from './roi'
 import { audienceOf, audienceTips } from './audience'
@@ -314,7 +314,7 @@ const performance = defineIntent({
 function Alerts() {
   const { s, d } = useStore()
   return (
-    <AlertsTable agent="Iris" alerts={s.insights.alerts} intro="Iris checks these every few minutes against what she measures. When one fires she opens an anomaly in Insights and, unless “Raise anomalies” is on Suggest, brings it to your Desk."
+    <AlertsTable agent="Iris" networks={NETWORKS_SOCIAL} alerts={s.insights.alerts} intro="Iris checks these every few minutes against what she measures. When one fires she opens an anomaly in Insights and, unless “Raise anomalies” is on Suggest, brings it to your Desk."
       subjects={ALERT_SUBJECTS} conditions={ALERT_CONDITIONS} units={ALERT_UNITS}
       onSave={alert => d({ type: 'insights/alertSave', alert })} onToggle={id => d({ type: 'insights/alertToggle', id })} onDelete={id => d({ type: 'insights/alertDelete', id })} />
   )
@@ -327,8 +327,8 @@ const iris: AgentModule = {
   needs: s => insightsNeeds(s).count,
   onResolve: onResolveInsights,
   onUndo: onUndoInsights,
-  due: (s, t) => anomaliesDue(s) || reportsDue(s, t) || schedulesDue(s, t),
-  tick: (s, t) => { const r = reportsDue(s, t) ? tickReports(s, t) : s; return tickAnomalies(schedulesDue(r, t) ? tickSchedules(r, t) : r) },
+  due: (s, t) => anomaliesDue(s) || reportsDue(s, t) || schedulesDue(s, t) || !!ruleTip(s),
+  tick: (s, t) => { const r = reportsDue(s, t) ? tickReports(s, t) : s; return tickRuleTip(tickAnomalies(schedulesDue(r, t) ? tickSchedules(r, t) : r)) },
   intents: [scheduleEdit, reportCopy, schedule, reportEdit, report, besttime, audience, roi, tiktok, compare, performance],
   profileTabs: [{ id: 'alerts', label: 'Alerts', count: s => s.insights.alerts.filter(x => x.on).length, render: () => <Alerts /> }],
   presets: { calm: { keep: ['h-tiktok', 'h-report'] }, competitor: { keep: ['h-report'] }, trust: { keep: ['h-report'] } },
