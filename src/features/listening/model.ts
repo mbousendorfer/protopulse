@@ -2,7 +2,7 @@
 import type { State } from '../../app/state'
 import { now } from '../../app/core'
 import { DAY, MIN } from '../../app/time'
-import { BRAND_DAYS, COMP_MOOD, SOV_WEEKS, COMP_NETWORKS, COMPETITORS, CREATOR_INFO, TOP_POSTS, TRENDS, type NetStat, EVENTS, FERNWAY_ROW, MENTIONS, type CompEvent, type Competitor, type Mention, type Search, type Sentiment } from '../../data/listening'
+import { CANDIDATES, type Candidate, BRAND_DAYS, COMP_MOOD, SOV_WEEKS, COMP_NETWORKS, COMPETITORS, CREATOR_INFO, TOP_POSTS, TRENDS, type NetStat, EVENTS, FERNWAY_ROW, MENTIONS, type CompEvent, type Competitor, type Mention, type Search, type Sentiment } from '../../data/listening'
 import type { Network } from '../../app/types'
 import { NET_SHARE } from '../../data/insights'
 import { PERF_POSTS as POSTS } from '../../data/publishing'
@@ -14,8 +14,44 @@ import type { Alert } from '../insights/alerts'
 export const allMentions = (s: State): Mention[] => [...s.listening.live, ...MENTIONS]
 export const mentionOf = (s: State, id: string) => allMentions(s).find(m => m.id === id)
 
-/** The sentiment you see: your correction if you made one, Echo's otherwise. */
-export const sentimentOf = (s: State, m: Mention): Sentiment => s.listening.sentiment[m.id] ?? m.sentiment
+/** The sentiment you see: your correction if you made one, else a word Echo learned (its Playbook rule on), else Echo's. */
+export const sentimentOf = (s: State, m: Mention): Sentiment => s.listening.sentiment[m.id] ?? learnedFor(s, m)?.sentiment ?? m.sentiment
+
+/* ---------- What Echo learns from your corrections ---------- */
+
+const wordsOf = (t: string) => new Set(t.toLowerCase().split(/[^a-zà-ÿ]+/).filter(w => w.length > 3))
+/** A learned word applies while its Playbook rule exists and isn't paused: pausing the rule in the Playbook stops it. */
+export const learnedFor = (s: State, m: Mention) => {
+  const ls = s.listening.learned ?? []
+  if (!ls.length) return undefined
+  const ws = wordsOf(m.text)
+  return ls.find(l => ws.has(l.word) && s.playbook.rules.some(r => r.id === l.rule && !r.paused))
+}
+/** Product and brand words never become a sentiment word: “jacket” isn't negative because the Storm Jacket leaks. */
+const OWN = new Set(['fernway', ...MENTIONS.flatMap(m => (m.product ?? '').toLowerCase().split(/\s+/))])
+export const LEARN_AFTER = 3
+export const ruleTextFor = (word: string, mood: Sentiment) => `In a mention, “${word}” reads as ${mood}.`
+
+/** The word you corrected the same way on 3 mentions or more, that Echo had read otherwise. One candidate at a time. */
+export function learnCandidate(s: State): { word: string; sentiment: Sentiment; ids: string[] } | undefined {
+  const by = new Map<string, { sentiment: Sentiment; ids: string[] } | null>()
+  for (const [id, mood] of Object.entries(s.listening.sentiment)) {
+    const m = mentionOf(s, id)
+    if (!m || m.sentiment === mood) continue
+    for (const w of wordsOf(m.text)) {
+      if (OWN.has(w) || STOP.has(w)) continue
+      const cur = by.get(w)
+      if (cur === null) continue
+      by.set(w, cur && cur.sentiment !== mood ? null : { sentiment: mood, ids: [...(cur?.ids ?? []), id] })
+    }
+  }
+  const known = new Set([...(s.listening.learned ?? []).map(l => l.word), ...Object.keys(s.listening.skipLearn ?? {})])
+  const best = [...by].filter((e): e is [string, { sentiment: Sentiment; ids: string[] }] => !!e[1] && e[1].ids.length >= LEARN_AFTER && !known.has(e[0]))
+    .sort((a, b) => b[1].ids.length - a[1].ids.length)[0]
+  return best && { word: best[0], ...best[1] }
+}
+/** Mentions a new word would re-read: Echo read them otherwise and you haven't corrected them. */
+export const relearned = (s: State, word: string, mood: Sentiment) => allMentions(s).filter(m => !s.listening.sentiment[m.id] && m.sentiment !== mood && wordsOf(m.text).has(word))
 
 /** Mentions you haven't hidden. */
 export const visibleMentions = (s: State) => allMentions(s).filter(m => s.listening.mentions[m.id] !== 'hidden')
@@ -25,7 +61,7 @@ export const recent = (s: State, ms: number) => { const t = now(s); return visib
 
 export type MoodCount = Record<Sentiment, number> & { total: number }
 export function moodCount(s: State, ms: Mention[]): MoodCount {
-  const c: MoodCount = { positive: 0, neutral: 0, negative: 0, total: ms.length }
+  const c: MoodCount = { positive: 0, neutral: 0, negative: 0, undefined: 0, total: ms.length }
   for (const m of ms) c[sentimentOf(s, m)]++
   return c
 }
@@ -165,6 +201,22 @@ export const competitorsOf = (s: State): Competitor[] => s.listening.watch.filte
 export const competitorOf = (s: State, id: string) => competitorsOf(s).find(c => c.id === id)
 export const competitorName = (s: State, id: string) => s.listening.watch.find(w => w.id === id)?.name ?? seeded(id)?.name ?? id
 export const eventsOf = (s: State): CompEvent[] => [...s.listening.customEvents, ...EVENTS]
+
+/** Echo suggests a brand once this many mentions compare it with Fernway. */
+export const SUGGEST_MIN = 3
+export type Suggestion = Candidate & { mentions: Mention[]; product?: string; why: string }
+/** Brands your audience names next to Fernway that Echo doesn't watch, most compared first. Same list on the page and in ⌘K. */
+export function suggestedCompetitors(s: State): Suggestion[] {
+  const watched = new Set(s.listening.watch.map(w => w.name.toLowerCase()))
+  return CANDIDATES.filter(c => !watched.has(c.name.toLowerCase()) && !s.listening.skipSuggest?.[c.id]).map(c => {
+    const ms = visibleMentions(s).filter(m => m.text.toLowerCase().includes(c.name.toLowerCase()))
+    const by = new Map<string, number>()
+    for (const m of ms) if (m.product) by.set(m.product, (by.get(m.product) ?? 0) + 1)
+    const top = [...by].sort((a, b) => b[1] - a[1])[0]
+    const product = top && top[1] >= 2 ? top[0] : undefined
+    return { ...c, mentions: ms, product, why: `${ms.length} mentions compare ${c.name} with you${product ? `, mostly on the ${product}` : ''}.` }
+  }).filter(x => x.mentions.length >= SUGGEST_MIN).sort((a, b) => b.mentions.length - a.mentions.length)
+}
 
 /** Share of voice among what Echo watches: each brand's share, Fernway included, summing to 100. */
 export function shareOfVoice(s: State): Record<string, number> {

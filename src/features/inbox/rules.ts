@@ -53,7 +53,7 @@ export function effect(o: RuleOp, c: Conversation): Partial<Conversation> | unde
   switch (o.op) {
     case 'label': return c.labels?.includes(o.value) ? undefined : { labels: [...(c.labels ?? []), o.value] }
     case 'assign': return c.assignee === o.value ? undefined : { assignee: o.value, teamDue: TEAMMATES.includes(o.value) ? c.at + TEAM_DELAY : undefined }
-    case 'hide': return c.status === 'hidden' ? undefined : { ...hideFrom(c), note: 'Hidden by Nova · Inbox rule', reviewed: true, reviewedBy: 'nova' }
+    case 'hide': return c.status === 'hidden' ? undefined : { ...hideFrom(c, 'rule'), note: 'Hidden by Nova · Inbox rule', reviewed: true, reviewedBy: 'nova' }
     case 'review': return c.reviewed ? undefined : { reviewed: true, reviewedBy: 'nova' }
     case 'sentiment': return c.sentiment === o.value ? undefined : { sentiment: o.value }
   }

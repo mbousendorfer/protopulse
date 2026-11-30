@@ -4,10 +4,11 @@ import { useStore } from '../../app/store'
 import { AlertsTable } from '../insights/alerts'
 import { now } from '../../app/core'
 import type { Network } from '../../app/types'
+import type { Sentiment } from '../../data/listening'
 import { ago } from '../../app/time'
-import { counterDraft, listeningDue, onResolveListening, onUndoListening, tickListening } from './slice'
+import { counterDraft, learn, listeningDue, onResolveListening, onUndoListening, tickListening } from './slice'
 import { gist } from '../../ui/gist'
-import { listeningNeedsCount, competitorName, openEvents, strongestEvent, netLabel, networkRead, networkRows, creatorsOf, alertSubjects, moodCount, pct, recent, sentimentOf, topComplaints, WEEK } from './model'
+import { listeningNeedsCount, competitorName, openEvents, strongestEvent, netLabel, networkRead, networkRows, creatorsOf, suggestedCompetitors, alertSubjects, relearned, ruleTextFor, moodCount, pct, recent, sentimentOf, topComplaints, WEEK } from './model'
 import { SCRIPT } from './script'
 
 declare module '../../data/command' {
@@ -16,6 +17,8 @@ declare module '../../data/command' {
     mentions: object
     creators: { rival?: string }
     benchmark: { network: Network; rival?: string }
+    sentimentWord: { word: string; sentiment: Sentiment }
+    suggestCompetitors: object
   }
 }
 
@@ -88,6 +91,25 @@ const benchmark = defineIntent({
   },
 })
 
+/** « Which competitors should we watch? »: the same suggestions as Manage competitors. */
+const suggestCompetitors = defineIntent({
+  kind: 'suggestCompetitors', owner: 'echo', order: 99,
+  parse: t => (/(suggest\w*|should we (watch|track)|who else|missing)\b.*\b(competitors?|rivals?|brands?)\b|\b(competitors?|rivals?)\b.*\b(to (watch|track)|should we (watch|track)|we('re| are) missing|suggest\w*)\b/.test(t) ? { kind: 'suggestCompetitors' } : undefined),
+  bar: (_i, { s, go }) => {
+    const list = suggestedCompetitors(s)
+    return {
+      text: list.length ? `Your audience compares you with ${list.map(c => `${c.name} (${c.mentions.length} mentions)`).join(' and ')}, and I don’t watch ${list.length > 1 ? 'them' : 'it'} yet. ${list[0].why}` : 'Every brand your audience compares you with is already on my list.',
+      sources: [`Echo’s mention feed · brands named next to Fernway`],
+      ctas: [{ label: 'Open Manage competitors', primary: true, run: () => go('/listening/competitors/manage') }],
+    }
+  },
+  chat: (_i, { s }) => {
+    const list = suggestedCompetitors(s)
+    return { replies: [{ from: 'echo', text: list.length ? 'Brands your audience compares you with, that I don’t watch yet:' : 'Every brand your audience compares you with is already on my list.',
+      card: list.length ? { type: 'list', items: list.map(c => ({ title: c.name, agent: 'echo' as const, meta: c.why, link: '/listening/competitors/manage' })) } : undefined }], effects: [] }
+  },
+})
+
 /** Open competitor moves, all of them or one rival's: the same list as Listening › Needs you, for ⌘K and Chat alike. */
 const openMoves = (s: Parameters<typeof openEvents>[0], name: string) => { const id = RIVAL_ID[name]; return { id, open: openEvents(s).filter(e => !id || e.competitor === id) } }
 
@@ -122,6 +144,27 @@ const competitor = defineIntent({
   },
 })
 
+/** « Read “sick” as positive »: the same Playbook rule and re-reading as accepting Echo's proposal on Mentions. */
+const sentimentWord = defineIntent({
+  kind: 'sentimentWord', owner: 'echo', order: 25,
+  parse: t => { const m = t.match(/\b(?:read|treat|count)\s+["“'‘]?([a-zà-ÿ]{4,})["”'’]?\s+as\s+(positive|negative|neutral|undefined)\b/); return m ? { kind: 'sentimentWord', word: m[1], sentiment: m[2] as Sentiment } : undefined },
+  bar: (i, { s, d, go }) => {
+    const n = relearned(s, i.word, i.sentiment).length
+    const known = s.listening.learned?.some(l => l.word === i.word)
+    return {
+      text: known ? `I already read “${i.word}” with a Playbook rule.` : `I’ll read “${i.word}” as ${i.sentiment}: ${n ? `${n} mention${n > 1 ? 's' : ''} change${n === 1 ? 's' : ''} at once` : 'it applies to new mentions'}. The rule goes to the Playbook.`,
+      sources: [ruleTextFor(i.word, i.sentiment), `Echo’s mention feed · ${n} with “${i.word}” read otherwise`],
+      ctas: known ? [{ label: 'Open the Playbook', primary: true, run: () => go('/playbook') }] : [{ label: 'Add the rule', primary: true, run: () => d({ type: 'listening/learn', word: i.word, sentiment: i.sentiment }) }],
+    }
+  },
+  chat: (i, { s }) => {
+    const n = relearned(s, i.word, i.sentiment).length
+    if (s.listening.learned?.some(l => l.word === i.word)) return { replies: [{ from: 'echo', text: `I already read “${i.word}” with a Playbook rule.` }], effects: [] }
+    return { replies: [{ from: 'echo', text: `Done: I read “${i.word}” as ${i.sentiment} from now on${n ? ` and re-read ${n} mention${n > 1 ? 's' : ''}` : ''}. The rule is in the Playbook; undo it from the journal.` }],
+      effects: [x => learn(x, i.word, i.sentiment, 'You asked in Chat')] }
+  },
+})
+
 /** Echo's alert rules: when it raises something on the Desk, and to whom. */
 function Alerts() {
   const { s, d } = useStore()
@@ -141,7 +184,7 @@ const echo: AgentModule = {
   onUndo: onUndoListening,
   due: listeningDue,
   tick: tickListening,
-  intents: [mentions, creators, benchmark, competitor],
+  intents: [sentimentWord, mentions, creators, benchmark, suggestCompetitors, competitor],
   profileTabs: [{ id: 'alerts', label: 'Alerts', count: s => s.listening.alerts.filter(x => x.on).length, render: () => <Alerts /> }],
   presets: { competitor: { keep: ['h-peakline'], fire: ['ev-trailkind', 'ev-norro', 'ev-basecamp'] } },
   // Moderator › Hard to see: what a tester rarely stumbles on (⇧D).

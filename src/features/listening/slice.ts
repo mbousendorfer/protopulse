@@ -1,10 +1,10 @@
 import type { State } from '../../app/state'
 import type { Decision, Handoff, LogEntry, Network } from '../../app/types'
-import { actionOf, agentOf, now, pushHandoff, notify, pushLog, removeHandoff, uid } from '../../app/core'
+import { actionOf, addRule, agentOf, now, pushHandoff, notify, pushLog, removeHandoff, uid } from '../../app/core'
 import { DEMO_START, hhmm, MIN } from '../../app/time'
 import { EVENTS, LESSONS, SEARCHES, TRENDS, type CompEvent, type Mention, type Move, type Search, type Sentiment } from '../../data/listening'
 import { acceptPending, deleteTag, saveTag, seedTags, TAG_BATCH, TAG_DEFS, tagNew, undoTags, type TagDef } from './tags'
-import { trendWithAtlas, netLabel, theirTop, creatorOf, competitorName, eventsOf, firstEvent, FIRST_EVENT_MS, activeSearches, alertSentence, alertValue, alertWindow, competitorCap, mentionOf, negativeLastHour, searchCap, sentimentOf, spikeFactor, spikeMentions, USUAL_NEGATIVE_PER_HOUR, watchedCount } from './model'
+import { learnCandidate, relearned, ruleTextFor, trendWithAtlas, netLabel, theirTop, creatorOf, competitorName, eventsOf, firstEvent, FIRST_EVENT_MS, activeSearches, alertSentence, alertValue, alertWindow, competitorCap, mentionOf, negativeLastHour, searchCap, sentimentOf, spikeFactor, spikeMentions, USUAL_NEGATIVE_PER_HOUR, watchedCount } from './model'
 import type { Alert } from '../insights/alerts'
 import { briefSage } from '../strategy/slice'
 
@@ -54,6 +54,11 @@ export type ListeningState = {
   pendingTags: Record<string, string[]>
   /** The last batch approved from the Desk, so its Undo can take the tags off again. */
   lastBatch?: { before: Record<string, string[] | null>; pending: Record<string, string[]> }
+  /** Words Echo learned from your corrections, each backed by a Playbook rule; words you said no to. */
+  learned?: { word: string; sentiment: Sentiment; rule: string }[]
+  skipLearn?: Record<string, true>
+  /** Suggested competitors you dismissed. */
+  skipSuggest?: Record<string, true>
 }
 
 const ALERTS: Alert[] = [
@@ -62,7 +67,7 @@ const ALERTS: Alert[] = [
   { id: 'la3', subject: 's9', condition: 'gets more than', threshold: 1, unit: ' mention from press', to: 'claire', on: true },
 ]
 
-export const initialListening = (): ListeningState => ({ events: {}, lessons: {}, trends: {}, mentions: {}, searches: structuredClone(SEARCHES), sentiment: {}, tags: seedTags({ listening: { watch: WATCH } as ListeningState }), tagDefs: structuredClone(TAG_DEFS), filed: {}, seen: {}, pendingTags: {}, alerts: structuredClone(ALERTS), watch: structuredClone(WATCH), live: [],
+export const initialListening = (): ListeningState => ({ events: {}, lessons: {}, trends: {}, mentions: {}, searches: structuredClone(SEARCHES), sentiment: {}, tags: seedTags({ listening: { watch: WATCH } as ListeningState }), tagDefs: structuredClone(TAG_DEFS), filed: {}, seen: {}, pendingTags: {}, learned: [], skipLearn: {}, skipSuggest: {}, alerts: structuredClone(ALERTS), watch: structuredClone(WATCH), live: [],
   // The press mention on “PFAS rainwear” came in overnight: Echo already raised it (Nova's PFAS card).
   fired: { la3: DEMO_START }, hits: {}, customEvents: [], creators: {} })
 
@@ -96,6 +101,9 @@ export type ListeningAction =
   | { type: 'listening/seen'; ids: string[] }
   | { type: 'listening/tagDelete'; id: string }
   | { type: 'listening/tagAccept'; id?: string; tag?: string }
+  | { type: 'listening/learn'; word: string; sentiment: Sentiment }
+  | { type: 'listening/learnSkip'; word: string }
+  | { type: 'listening/suggestSkip'; id: string; back?: boolean }
 
 const patch = (s: State, p: Partial<ListeningState>): State => ({ ...s, listening: { ...s.listening, ...p } })
 const setEvent = (s: State, id: string, e: Omit<EventState, 'at'>): State => patch(s, { events: { ...s.listening.events, [id]: { ...e, at: now(s) } } })
@@ -258,6 +266,13 @@ function reduceListeningRaw(s: State, a: ListeningAction): State {
     case 'listening/tagSave': return saveTag(s, a.def)
     case 'listening/tagDelete': return deleteTag(s, a.id)
     case 'listening/tagAccept': return acceptPending(s, a.id && a.tag ? { id: a.id, tag: a.tag } : undefined)
+    case 'listening/suggestSkip': {
+      const skipSuggest = { ...s.listening.skipSuggest }
+      if (a.back) delete skipSuggest[a.id]; else skipSuggest[a.id] = true
+      return patch(s, { skipSuggest })
+    }
+    case 'listening/learn': return learn(s, a.word, a.sentiment, 'You approved it from Listening')
+    case 'listening/learnSkip': return patch({ ...s, handoffs: s.handoffs.filter(h => h.ref !== `learn:${a.word}`) }, { skipLearn: { ...s.listening.skipLearn, [a.word]: true } })
     case 'listening/creator':
       return a.op === 'propose' ? proposeCollab(s, a.handle, 'You asked from Listening › Creators.') : setCreator(s, a.handle, a.op === 'list' ? 'listed' : undefined)
   }
@@ -286,7 +301,8 @@ function mentionsBulk(s: State, a: Extract<ListeningAction, { type: 'listening/m
     agent: r.agent, text: r.log, status: 'done', reason: 'Your call from Listening', link: '/listening/mentions', undoMinutes: 10,
     mentionsBefore: { ids: a.ids, mentions: pick(L.mentions), tags: pick(L.tags), sentiment: pick(L.sentiment), cards },
   })
-  return notify(out, r.notice ?? r.log, { undo: out.log[0].id, link: r.link })
+  const told = notify(out, r.notice ?? r.log, { undo: out.log[0].id, link: r.link })
+  return a.op === 'sentiment' ? offerLearning(told) : told
 }
 
 /** What putting mentions back as they were looks like (see mentionsBulk). */
@@ -341,7 +357,7 @@ function mentionsChange(s: State, a: Extract<ListeningAction, { type: 'listening
       if (!a.sentiment) return undefined
       const sentiment = { ...s.listening.sentiment }
       for (const m of ms) sentiment[m.id] = a.sentiment
-      return { next: patch(s, { sentiment }), agent: 'echo', log: `You marked ${noun} as ${a.sentiment}. Echo learns from it.` }
+      return { next: patch(s, { sentiment }), agent: 'echo', log: `You marked ${noun} as ${a.sentiment}.` }
     }
     case 'atlas': {
       let next = s
@@ -382,6 +398,12 @@ export function onResolveListening(s: State, h: Handoff, d: Decision): State {
   if (h.agent === 'echo' && h.ref === SPIKE_REF && d.kind === 'option') return spikeMove(s, h, d.index)
   if (h.ref?.startsWith('statement:') && d.kind === 'approve') return resumeAtlas(s, 'Claire’s statement is out')
   if (h.ref === SPIKE_REPLIES && d.kind === 'approve') return markSpikeReplied(s, true)
+  if (h.ref?.startsWith('learn:')) {
+    const c = learnCandidate(s)
+    if (d.kind === 'approve' && c?.word === h.ref.slice(6)) return learn(s, c.word, c.sentiment, 'You approved it from the Desk')
+    if (d.kind === 'reject') return patch(s, { skipLearn: { ...s.listening.skipLearn, [h.ref.slice(6)]: true } })
+    return s
+  }
   if (h.ref === TAG_BATCH) {
     if (d.kind === 'reject') return patch(s, { pendingTags: {} })
     if (d.kind === 'approve') return acceptPending(s, undefined, true)
@@ -513,6 +535,7 @@ export function onUndoListening(s: State, entry: LogEntry): State {
   }
   if (entry.creator) next = setCreator(next, entry.creator, undefined)
   if (entry.trend) next = unhandTrend(next, entry.trend)
+  if (entry.learned) next = unlearn(next, entry.learned)
   for (const h of entry.restore ?? []) {
     if (h.ref === SPIKE_REF) {
       if (next.listening.pausedAtlas === h.id) next = resumeAtlas(next, 'You undid the spike decision')
@@ -649,6 +672,8 @@ declare module '../../app/types' {
     creator?: string
     /** A trend Echo handed to Atlas on her own: Undo withdraws Atlas's draft. */
     trend?: string
+    /** A word Echo learned: Undo takes its Playbook rule out. */
+    learned?: string
     /** A change of yours on many mentions: how they were, and the cards it raised. */
     mentionsBefore?: { ids: string[]; mentions: Record<string, 'replied' | 'hidden' | 'handed'>; tags: Record<string, string[]>; sentiment: Record<string, Sentiment>; cards: string[] }
   }
@@ -749,4 +774,42 @@ export function trendEvent(s: State, manual: boolean): State {
     title: 'Hand “repair over replace” to Atlas?', context: '+60% this month on LinkedIn and Instagram. Matches your repair pillar.',
     why: 'Handing trends to Atlas is set to Draft.', confidence: 82, link: '/listening?kind=trends',
   })
+}
+
+/* ---------- Learning from your sentiment corrections (echo-learn) ---------- */
+
+/**
+ * After a correction: if you corrected the same word the same way 3 times, Echo acts on her level.
+ * Suggest: the proposal shows on Mentions. Draft: it also waits on your Desk. Act: she adds the rule herself, with Undo.
+ */
+function offerLearning(s: State): State {
+  const c = learnCandidate(s)
+  if (!c || s.handoffs.some(h => h.ref === `learn:${c.word}`)) return s
+  const level = actionOf(s, 'echo', 'echo-learn')?.autonomy ?? 'draft'
+  if (level === 'act') return learn(s, c.word, c.sentiment, 'Learning from corrections, set to Act', true)
+  if (level === 'suggest') return s
+  const n = relearned(s, c.word, c.sentiment).length
+  return pushHandoff(s, {
+    agent: 'echo', kind: 'approval', urgency: 'week', topic: 'Learning', action: 'echo-learn', ref: `learn:${c.word}`,
+    title: `Read “${c.word}” as ${c.sentiment} from now on?`,
+    context: `You corrected ${c.ids.length} mentions with “${c.word}” to ${c.sentiment}.${n ? ` ${n} more would be re-read.` : ''}`,
+    why: 'Learning from your corrections is set to Draft: Echo asks before adding a Playbook rule.', confidence: 85, link: '/listening/mentions',
+    preview: { type: 'text', label: 'Playbook rule', body: ruleTextFor(c.word, c.sentiment) },
+  })
+}
+
+export function learn(s: State, word: string, mood: Sentiment, reason: string, alone = false): State {
+  if (s.listening.learned?.some(l => l.word === word)) return s
+  const n = relearned(s, word, mood).length
+  let next = addRule({ ...s, handoffs: s.handoffs.filter(h => h.ref !== `learn:${word}`) }, { kind: 'do', text: ruleTextFor(word, mood), agents: ['echo'], origin: 'Your sentiment corrections in Listening' })
+  next = patch(next, { learned: [...(next.listening.learned ?? []), { word, sentiment: mood, rule: next.playbook.rules[0].id }] })
+  const text = `${alone ? 'Learned' : 'Added a rule'}: “${word}” reads as ${mood}. ${n ? `Re-read ${n} more mention${n > 1 ? 's' : ''}.` : 'It applies to new mentions.'}`
+  next = pushLog(next, { agent: 'echo', text, status: 'done', reason, link: '/playbook', undoMinutes: 30, learned: word })
+  return notify(next, `Echo ${alone ? 'learned' : 'will read'} “${word}” as ${mood}. Rule added to the Playbook.`, { undo: next.log[0].id, link: { to: '/playbook', label: 'See the rule' } })
+}
+
+function unlearn(s: State, word: string): State {
+  const l = s.listening.learned?.find(x => x.word === word)
+  if (!l) return s
+  return patch({ ...s, playbook: { ...s.playbook, rules: s.playbook.rules.filter(r => r.id !== l.rule) } }, { learned: s.listening.learned!.filter(x => x.word !== word) })
 }

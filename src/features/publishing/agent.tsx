@@ -16,6 +16,7 @@ import { fillQueues, unfill } from './queues'
 import { tickWindow, windowDue } from './window'
 import { actionOf, now } from '../../app/core'
 import { hhmm } from '../../app/time'
+import { dayNamed, dayReading } from './day'
 
 declare module '../../app/types' {
   interface LogEntry {
@@ -33,6 +34,7 @@ declare module '../../data/command' {
     postClaire: { day?: string; network?: Network }
     firstComment: { day?: string; network?: Network; text: string }
     fillQueue: { queue?: string; nextWeek: boolean }
+    day: { said: string }
   }
 }
 
@@ -170,6 +172,20 @@ const fillQueue = defineIntent({
   },
 })
 
+/** "What's on Saturday?": Atlas reads the day (day.ts), the same words as the day timeline, and opens it. */
+const dayIntent = defineIntent({
+  kind: 'day', owner: 'atlas', order: 134,
+  parse: t => (!/claire/.test(t) && /^(what('|’)?s|what is|what do (we|i) have|show( me)?|open)\b/.test(t) && dayNamed(t, 0) !== undefined ? { kind: 'day', said: t } : undefined),
+  bar: (i, { s, go }) => {
+    const day = dayNamed(i.said, now(s))!
+    return {
+      text: dayReading(s, day, now(s)).text,
+      ctas: [{ label: `Open ${new Date(day).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric' })}`, primary: true, run: () => go(`/publishing/calendar?day=${day}`) }],
+    }
+  },
+  chat: (i, { s }) => ({ replies: [{ from: 'atlas', text: dayReading(s, dayNamed(i.said, now(s))!, now(s)).text }], effects: [] }),
+})
+
 const atlas: AgentModule = {
   id: 'atlas',
   script: SCRIPT,
@@ -187,7 +203,7 @@ const atlas: AgentModule = {
     if (licencesDue(next)) next = tickLicences(next)
     return guardsDue(next) ? tickGuards(next) : next
   },
-  intents: [post, postClaire, firstComment, fillQueue],
+  intents: [post, postClaire, firstComment, fillQueue, dayIntent],
   batches: [{
     // An idea with a short window stands on its own: it opens the idea, and its other networks live there.
     id: 'atlas', agent: 'atlas', match: h => h.kind === 'approval' && h.preview?.type === 'post' && !h.proposal && h.topic !== 'Idea',

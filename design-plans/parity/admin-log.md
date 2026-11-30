@@ -7,3 +7,6 @@
 - 2026-11-30 · Pitch F5 Notifications popover (+F16 invitation acceptée) · **Go** (humain) · — · réponse au pitch
 - 2026-11-30 · Pitch F6 Token expiry alerting · **Go** (humain) · — · réponse au pitch
 - 2026-11-30 · Demande Sage « Finish your Playbook » · en attente du contrat `playbookGaps` (Sage le livre si la section Brand est validée) · — · rien à faire avant
+- 2026-11-30 · Cloche · point bleu de non-lu, jamais un chiffre · badge numérique · un compteur veut dire « needs you » ; le bleu sert ici de marqueur temporel (nouveau depuis ta dernière visite)
+- 2026-11-30 · Préférences de notification · retiré « Every new card on the Desk », ajouté « A profile losing access » et « Your team: an invitation accepted » · garder les 6 d'origine · chaque carte nouvelle est déjà comptée par le badge du Desk ; la cloche ne double pas le Desk
+- 2026-11-30 · Cloche · dérivée de l'état (cartes urgentes, demandes d'autonomie, concurrents, réponses de Claire, invitation acceptée) + lignes du journal marquées `bell` · tout faire passer par le journal · pas de doublon dans Activity, et les autres sessions n'ont rien à changer pour que ça marche

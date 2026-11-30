@@ -558,3 +558,27 @@ describe('hide keeps the status it hid', () => {
     expect(s.inbox.banned).toEqual(['@maxoutside'])
   })
 })
+
+import { matchFilters, parseFilters } from './filters'
+import { now as clock } from '../../app/core'
+describe('hidden by, spam, deleted', () => {
+  it('records who hid it and why, filters on it, and forgets it on unhide', () => {
+    let s = reducer(initialState(), { type: 'inbox/hide', id: 'c-ana', hidden: true })
+    s = reducer(s, { type: 'inbox/moderate', ids: ['c-lea'], op: 'spam' })
+    s = reducer(s, { type: 'core/fire', eventId: 'ev-bots' })
+    const by = (f: Parameters<typeof matchFilters>[1]) => s.inbox.convs.filter(c => matchFilters(c, f, clock(s))).map(c => c.id)
+    expect(by({ hiddenBy: 'sam' })).toEqual(expect.arrayContaining(['c-ana', 'c-lea']))
+    expect(by({ hiddenBy: 'sam', spam: true })).toEqual(['c-lea'])
+    // Nova's three bots on Act, plus the seeded spam she hid before hiddenBy existed.
+    expect(by({ hiddenBy: 'nova', spam: true }).length).toBe(3 + 5)
+    s = reducer(s, { type: 'inbox/moderate', ids: ['c-ana'], op: 'delete' })
+    expect(by({ removed: true, hiddenBy: 'sam' })).toEqual(['c-ana'])
+    s = reducer(s, { type: 'inbox/hide', id: 'c-lea', hidden: false })
+    expect(conv(s, 'c-lea')).toMatchObject({ hiddenBy: undefined, spam: undefined })
+  })
+
+  it('⌘K: “what did Nova hide today” and “show spam” become filters', () => {
+    expect(parseFilters('what did nova hide today')).toEqual({ hiddenBy: 'nova', date: 'today' })
+    expect(parseFilters('show spam on instagram')).toMatchObject({ spam: true, network: 'instagram' })
+  })
+})
