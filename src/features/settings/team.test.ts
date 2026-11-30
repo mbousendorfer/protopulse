@@ -53,3 +53,23 @@ describe('asking Claire', () => {
     expect(reducer(initialState(), { type: 'core/askClaire', id: h.id }).handoffs.find(x => x.id === h.id)!.lane).toBe('claire')
   })
 })
+
+describe('removing a profile', () => {
+  it('leaves the list, names what agents stop, and Undo puts it back', async () => {
+    const { removedNets, removalImpact } = await import('./accounts')
+    let s = initialState()
+    const x = accountsOf(s).find(a => a.id === 'x')!
+    expect(removalImpact(x)).toMatch(/Nova stops replying on X/)
+    s = reducer(s, { type: 'core/do', do: { type: 'admin/remove', id: 'x' }, undo: [{ type: 'admin/remove', id: 'x', undo: true }], agent: 'atlas', text: 'You removed X' })
+    expect(accountsOf(s).some(a => a.id === 'x')).toBe(false)
+    expect(removedNets(s)).toEqual(['x'])
+    s = reducer(s, { type: 'core/undo', id: s.log[0].id })
+    expect(accountsOf(s).some(a => a.id === 'x')).toBe(true)
+    expect(removedNets(s)).toEqual([])
+  })
+  it('on Day 1 it is no longer connected', () => {
+    const s = reducer(day1({ connected: ['th', 'ig'] }), { type: 'admin/remove', id: 'th' })
+    expect(s.setup.connected).toEqual(['ig'])
+    expect(accountsOf(s).find(a => a.id === 'th')!.off).toBe(true)
+  })
+})

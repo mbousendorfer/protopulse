@@ -26,7 +26,7 @@ export type AdminState = {
   read: string[]
   readUntil: number
   /** Per connected profile (onboarding page ids, plus 'tp' and 'shop'): what changed since the seed. */
-  accounts: Record<string, { state?: AccountState; syncedAt?: number }>
+  accounts: Record<string, { state?: AccountState; syncedAt?: number; removed?: boolean }>
 }
 
 export const initialAdmin = (): AdminState => ({
@@ -43,6 +43,8 @@ export type AdminAction =
   | { type: 'admin/read'; ids: string[] }
   | { type: 'admin/readAll'; at: number }
   | { type: 'admin/account'; id: string; patch: AdminState['accounts'][string] }
+  /** Remove a connected profile (Settings), or put it back (`undo`, replayed by core/do). */
+  | { type: 'admin/remove'; id: string; undo?: boolean }
 
 export function reduceAdmin(s: State, a: AdminAction): State {
   const ad = s.admin
@@ -56,6 +58,13 @@ export function reduceAdmin(s: State, a: AdminAction): State {
       const next = set({ accounts: { ...ad.accounts, [a.id]: { ...ad.accounts[a.id], ...a.patch } } })
       // Renewed from Settings: the Desk card that asked for it goes too.
       return a.patch.state === 'ok' ? { ...next, handoffs: next.handoffs.filter(h => h.ref !== `token:${a.id}`) } : next
+    }
+    case 'admin/remove': {
+      const next = set({ accounts: { ...ad.accounts, [a.id]: { ...ad.accounts[a.id], removed: !a.undo } } })
+      // Day 1 counts what is connected from the sign-up list: keep it in step.
+      if (s.phase !== 'day1') return next
+      const connected = a.undo ? [...new Set([...s.setup.connected, a.id])] : s.setup.connected.filter(x => x !== a.id)
+      return { ...next, setup: { ...next.setup, connected } }
     }
   }
 }
