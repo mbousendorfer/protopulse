@@ -32,7 +32,8 @@ const clipAspect = (s: State, p: Post) => { const c = s.video.clips.find(x => `c
 export function useOpenPost() {
   const nav = useNavigate()
   const loc = useLocation()
-  return (id: string) => nav(`${loc.pathname}?post=${id}`)
+  // Other params stay (a day's timeline under it, a landing filter), so closing the post goes back to them.
+  return (id: string) => { const q = new URLSearchParams(loc.search); q.set('post', id); nav(`${loc.pathname}?${q}`) }
 }
 
 type Dialog = { kind: 'reschedule' | 'duplicate' | 'delete' | 'label' | 'assign'; ids: string[] } | null
@@ -199,8 +200,9 @@ export function PostPreview() {
   const [dialog, setDialog] = useState<Dialog>(null)
   const [answer, setAnswer] = useState('')
   useEffect(() => setAnswer(''), [id])
-  const close = () => nav(loc.pathname)
-  const go = (to?: Post) => to && nav(`${loc.pathname}?post=${to.id}`, { replace: true })
+  const without = () => { const q = new URLSearchParams(loc.search); q.delete('post'); return q }
+  const close = () => { const q = without(); nav(`${loc.pathname}${q.size ? `?${q}` : ''}`) }
+  const go = (to?: Post) => { if (!to) return; const q = without(); q.set('post', to.id); nav(`${loc.pathname}?${q}`, { replace: true }) }
   const net = p ? NETWORK_LABEL[p.network] : ''
 
   // Previous / next: the calendar's order, by publish time.
