@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type MouseEvent } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { ArrowUpRight, BookOpen, CalendarDays, ChartLine, Check, ChevronDown, ChevronRight, Flame, Layers, Lightbulb, MessageCircle, Radar, Recycle, Sparkles, TriangleAlert, X } from 'lucide-react'
+import { ArrowUpRight, BookOpen, CalendarDays, ChartLine, Check, ChevronDown, ChevronRight, Flame, Layers, Lightbulb, MessageCircle, Radar, Recycle, Sparkles, TriangleAlert } from 'lucide-react'
 import type { AgentId, Network } from '../../app/types'
 import { useNow, useStore } from '../../app/store'
 import { DAY, T, ago, hhmm } from '../../app/time'
@@ -8,7 +8,7 @@ import { NETWORK_LABEL, agentName } from '../../data/agents'
 import { MEDIA } from '../../data/publishing'
 import { BANNED } from '../../data/playbook'
 import type { Idea, IdeaSource } from '../../data/ideas'
-import { Btn, Empty, Filters, Mark, Menu, Net, Pill, Seg, Thinking } from '../../ui'
+import { Btn, Empty, Filters, Mark, Menu, Net, Pill, Seg, Sheet, Thinking } from '../../ui'
 import { BulkBar, SelectAll, SelectBox, useSelection } from '../../ui/Selection'
 import { Reopen } from '../../ui/Feedback'
 import { MoreInfo } from '../../ui/More'
@@ -316,7 +316,7 @@ export default function Ideas({ id }: { id?: string }) {
   const choose = (v: Show) => { setPick(v); nav(v === 'ideas' ? '/publishing' : `/publishing?show=${v}`, { replace: true }) }
 
   return (
-    <div className={`ideas-layout ${current || id ? 'has-current' : ''}`}>
+    <div className="ideas-layout">
       <div className="ideas-main">
         <Overview now={now} />
 
@@ -341,11 +341,11 @@ export default function Ideas({ id }: { id?: string }) {
         <div className="pub-objects-head">
           <Filters label="Show" value={show} onChange={choose} items={[{ value: 'ideas', label: 'Ideas', count: open.length }, ...(drafts.length ? [{ value: 'drafts' as const, label: 'Drafts', count: drafts.length }] : []), { value: 'topics', label: 'Topics', count: topics }]} />
           <span className="spacer" />
-          {show === 'ideas' && !current && <Menu align="end" trigger={<Btn size="sm" variant="ghost"><Recycle size={14} />Reuse top posts<ChevronDown size={14} /></Btn>} items={[
+          {show === 'ideas' && <Menu align="end" trigger={<Btn size="sm" variant="ghost"><Recycle size={14} />Reuse top posts<ChevronDown size={14} /></Btn>} items={[
             ...([7, 30] as const).flatMap((days, i) => [...(i ? ['sep' as const] : []), { heading: `Last ${days} days` },
               ...(['reach', 'er', 'clicks'] as const).map(metric => ({ label: `By ${METRIC_LABEL[metric]}`, onSelect: () => d({ type: 'publishing/reuseTop', metric, days }) }))]),
           ]} />}
-          {show === 'ideas' && ready.length > 1 && !current && <Btn size="sm" onClick={() => d({ type: 'publishing/ideaSchedule', ids: ready })}>Schedule {ready.length} ready</Btn>}
+          {show === 'ideas' && ready.length > 1 && <Btn size="sm" onClick={() => d({ type: 'publishing/ideaSchedule', ids: ready })}>Schedule {ready.length} ready</Btn>}
         </div>
 
         {show === 'topics' ? <TopicsList /> : show === 'drafts' ? (
@@ -365,7 +365,7 @@ export default function Ideas({ id }: { id?: string }) {
         )}
       </div>
       {current && <IdeaPanel key={current.id} i={current} onClose={() => nav('/publishing')} />}
-      {id && !current && <aside className="card idea-panel"><Empty title="This idea is gone" body="It may have expired or been cleared by a reset." action={<Btn onClick={() => nav('/publishing')}>Back to Ideas</Btn>} /></aside>}
+      {id && !current && <Sheet open onOpenChange={() => nav('/publishing')} title="Idea not found"><Empty title="This idea is gone" body="It may have expired or been cleared by a reset." action={<Btn onClick={() => nav('/publishing')}>Back to Ideas</Btn>} /></Sheet>}
     </div>
   )
 }
@@ -454,20 +454,15 @@ function IdeaPanel({ i, onClose }: { i: Idea; onClose: () => void }) {
   const fmt = (draft?.format ?? (shownNet === 'instagram' ? i.format : undefined))
 
   return (
-    <aside className="card idea-panel" aria-label={`Idea: ${i.title}`}>
-      <header className="idea-panel-head">
-        <Mark agent="atlas" />
-        <div className="grow">
-          <h2>{i.title}</h2>
-          <p className="row tight t-sm faint">
-            <Pill tone={i.status === 'ready' ? 'ok' : undefined}>{status}</Pill>
-            {fresh.soon && <Pill tone="caution">{fresh.label}</Pill>}
-            {i.kind === 'series' ? <>{i.steps?.length} posts · {i.networks.map(n => NETWORK_LABEL[n]).join(', ')}</> : <>{NETWORK_LABEL[shownNet]}{fmt ? ` ${fmt.split(' ·')[0].toLowerCase()}` : ''}{draft && ` · ${slot(draft.at)}`}</>}
-          </p>
-        </div>
-        <Btn variant="ghost" icon size="sm" aria-label="Close" onClick={onClose}><X size={16} /></Btn>
-      </header>
-
+    <Sheet open onOpenChange={o => !o && onClose()} title={i.title} head={<Mark agent="atlas" />}
+      status={<><Pill tone={i.status === 'ready' ? 'ok' : undefined}>{status}</Pill>{fresh.soon && <Pill tone="caution">{fresh.label}</Pill>}</>}
+      meta={i.kind === 'series' ? [`${i.steps?.length} posts`, i.networks.map(n => NETWORK_LABEL[n]).join(', ')] : [`${NETWORK_LABEL[shownNet]}${fmt ? ` ${fmt.split(' ·')[0].toLowerCase()}` : ''}`, draft && slot(draft.at)]}
+      footer={open ? <>
+        <span className="spacer" />
+        <NotNow i={i} onDone={() => nav('/publishing')} />
+        {i.kind === 'series' && <Btn onClick={() => d({ type: 'publishing/ideaSchedule', ids: [i.id] })}>Schedule the series</Btn>}
+        <Primary i={i} />
+      </> : undefined}>
       <div className="idea-panel-body">
         {!open && (
           <div className="idea-state">
@@ -610,15 +605,7 @@ function IdeaPanel({ i, onClose }: { i: Idea; onClose: () => void }) {
         </section>
       )}
 
-      {open && (
-        <footer className="idea-panel-foot">
-          <span className="spacer" />
-          <NotNow i={i} onDone={() => nav('/publishing')} />
-          {i.kind === 'series' && <Btn onClick={() => d({ type: 'publishing/ideaSchedule', ids: [i.id] })}>Schedule the series</Btn>}
-          <Primary i={i} />
-        </footer>
-      )}
-    </aside>
+    </Sheet>
   )
 }
 

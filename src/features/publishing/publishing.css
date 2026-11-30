@@ -490,18 +490,14 @@
 /* ---------- Ideas ---------- */
 /* Level 1: rows to scan. Level 2: the panel. Level 3: disclosures inside the panel. */
 .ideas-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s4); align-items: start; }
-.ideas-layout.has-current { grid-template-columns: minmax(0, 1fr) minmax(480px, 600px); }
 
 /* Panel: three zones that don't look alike. Why (Atlas speaks, on its wash) · The post (the preview at real size) · Ask Atlas (docked, like a chat bar). */
-/* Fits under the page header on first view, so the Ask Atlas bar and Schedule are always on screen. */
-.idea-panel { position: sticky; top: calc(var(--topbar) + var(--s4)); max-height: calc(100vh - 232px); min-height: 520px; display: flex; flex-direction: column; min-width: 0; overflow: hidden; animation: sheet-in var(--slow) var(--ease); }
-.idea-panel-head { display: flex; align-items: flex-start; gap: var(--s3); padding: var(--s3) var(--s4); border-bottom: 1px solid var(--line); }
-.idea-panel-head h2 { font-size: var(--t-lg); font-weight: 600; margin-bottom: 4px; }
+/* A full-height Sheet, like New post: the list stays put behind it. Only the detail scrolls, so the Ask Atlas bar stays docked above the footer. */
+.sheet-body:has(> .idea-panel-body) { padding: 0; overflow: hidden; display: flex; flex-direction: column; }
 .idea-panel-body { flex: 1; overflow-y: auto; display: flex; flex-direction: column; scrollbar-width: thin; }
 /* The app's scrollbar thumb is bordered with the page colour; inside a card that border shows as a grey track. */
-.idea-panel ::-webkit-scrollbar { width: 8px; height: 8px; }
-.idea-panel ::-webkit-scrollbar-thumb { border-color: transparent; background-clip: padding-box; border-width: 2px; }
-.idea-panel-foot { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s2) var(--s4); padding: var(--s3) var(--s4); border-top: 1px solid var(--line); }
+.idea-panel-body::-webkit-scrollbar { width: 8px; height: 8px; }
+.idea-panel-body::-webkit-scrollbar-thumb { border-color: transparent; background-clip: padding-box; border-width: 2px; }
 .idea-state { padding: var(--s3) var(--s5); border-bottom: 1px solid var(--line); }
 .idea-state p { display: flex; align-items: center; gap: 6px; }
 .idea-zone { padding: var(--s5); }
@@ -564,11 +560,6 @@
 .idea-versions .n { font-family: var(--mono); font-size: var(--t-xs); color: var(--ink-2); width: 24px; flex: none; }
 .block { display: block; }
 
-@media (max-width: 1100px) {
-  .ideas-layout.has-current { grid-template-columns: minmax(0, 1fr); }
-  .ideas-layout.has-current > .ideas-main { display: none; }
-  .idea-panel { position: static; max-height: none; }
-}
 @media (max-width: 640px) {
   .idea-variants, .idea-facts { grid-template-columns: minmax(0, 1fr); }
   .idea-zone { padding: var(--s4); }
@@ -680,10 +671,6 @@ button.dq-name { padding: 0; border: 0; background: none; font: inherit; font-we
 .idea-settled.wide { grid-column: 1 / -1; }
 .idea-settled > .idea-rule { margin: 0; align-self: stretch; }
 
-/* With an idea open, the cards are navigation only (Inbox pattern): the overview, Needs you and the card buttons go. */
-.ideas-layout.has-current .pub-overview, .ideas-layout.has-current .pub-needs, .ideas-layout.has-current .idea-acts, .ideas-layout.has-current .pub-objects-head .btn { display: none; }
-.ideas-layout.has-current .idea-feature { grid-template-columns: minmax(0, 1fr); }
-.ideas-layout.has-current .idea-feature .idea-visual { min-height: 0; aspect-ratio: 16 / 10; border-right: 0; border-bottom: 1px solid var(--line); }
 
 @media (max-width: 1200px) {
   .pub-overview { grid-template-columns: minmax(0, 1fr) auto; }
