@@ -12,10 +12,11 @@ import { roiByNetwork, roiTotals } from './roi'
 import { audienceOf } from './audience'
 import { benchmarkRead, benchmarkRows } from './benchmark'
 import { anomalyList } from './slice'
+import { teamRows } from './team'
 
 export const SECTION_LABEL: Record<SectionKind, string> = {
   summary: 'Results', top: 'Top 3 posts', dips: 'What didn’t work', besttime: 'Best times to post', pillars: 'By pillar', community: 'Community',
-  campaign: 'Campaign vs goal', label: 'Labelled posts', roi: 'Website results', audience: 'Audience', benchmark: 'Benchmark',
+  campaign: 'Campaign vs goal', label: 'Labelled posts', roi: 'Website results', audience: 'Audience', benchmark: 'Benchmark', team: 'Team',
 }
 
 /** What Iris can change in a report, naming every section she writes. */
@@ -36,6 +37,7 @@ export function enrich(s: State, raw: string, r: Recipe): Recipe {
     next = { ...next, campaign: c.id, days, networks: r.networks.length ? r.networks : nets, sections: ['campaign', ...r.sections.filter(k => k !== 'campaign')] }
   }
   if (l) next = { ...next, label: l[1].trim(), sections: ['label', ...next.sections.filter(k => k !== 'label')] }
+  if (/\bteam\b/.test(t)) next = { ...next, sections: ['team', ...next.sections.filter(k => k !== 'team')] }
   return next
 }
 export const DEFAULT_SECTIONS: SectionKind[] = ['summary', 'top', 'dips', 'besttime', 'community']
@@ -153,6 +155,17 @@ export function writeSection(s: State, report: Recipe, kind: SectionKind, short 
       ...(top ? [[`${NETWORK_LABEL[top.network]} brings the most: `, c(`€${fmt.int(top.revenue)}`, `GA4 · ${NETWORK_LABEL[top.network]} · ${window}`), ` from ${fmt.int(top.sessions)} sessions.`] as Cited[]] : []),
     ]
   }
+  if (kind === 'team') {
+    const rows = teamRows(s, r), sam = rows.find(x => x.who === 'sam')
+    const agents = rows.filter(x => x.agent)
+    const alone = agents.reduce((t, x) => t + x.alone + x.replies + x.posts, 0)
+    const top = agents[0]
+    paras = rows.length ? [[
+      'Your agents did ', c(`${fmt.int(alone)} things`, `Activity and Inbox · agents · ${window}`), ' on their own', top ? `, ${top.name} the most` : '', '. You took ', c(`${fmt.int(sam?.decisions ?? 0)} decisions`, `Activity · approved, edited or rejected by you · ${window}`),
+      ...(sam?.posts ? [', and published ', c(`${sam.posts} posts`, `Publishing · by you · ${window}`)] : []), '.',
+    ]] : [[`Nobody did anything on ${netNames(r)} in the last ${window}.`]]
+    chart = rows.length ? 'team' : undefined
+  }
   if (short) { paras = kind === 'top' || kind === 'dips' ? paras.slice(0, 1) : firstSentence(paras); if (kind === 'pillars' || kind === 'benchmark') chart = undefined }
   return { heading: SECTION_LABEL[kind], paras, chart, kind, short, scope: scopeWords(r, report.scopes?.[kind]) }
 }
@@ -203,6 +216,7 @@ export function applyOp(s: State, r: Report, o: StudioOp): Report {
 }
 
 const KIND_WORDS: [RegExp, SectionKind][] = [
+  [/\bteam\b|who did what|members?\b|by person/, 'team'],
   [/best time|timing|when to post|slot/, 'besttime'], [/\broi\b|revenue|sales|website|ga4/, 'roi'], [/benchmark|compet|peakline|norr|trailkind|share of voice/, 'benchmark'], [/audience|demograph|who follows|followers/, 'audience'], [/result|summary|reach|overview/, 'summary'], [/top \d|top three|top posts|best posts|\bposts\b/, 'top'],
   [/didn|dip|anomal|problem|\bbad\b/, 'dips'], [/pillar|theme/, 'pillars'], [/community|inbox|repl/, 'community'], [/campaign|goal/, 'campaign'], [/label/, 'label'],
 ]

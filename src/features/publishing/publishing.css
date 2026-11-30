@@ -707,3 +707,11 @@ button.dq-name { padding: 0; border: 0; background: none; font: inherit; font-we
   .pub-need-row .dq-acts { min-width: 0; }
   .pub-need-row .dq-acts .btn { max-width: 100%; white-space: normal; text-align: left; height: auto; min-height: 30px; padding-block: 4px; }
 }
+
+/* ---------- Day timeline (?day=) ---------- */
+.cal-day-open { display: inline-flex; align-items: center; gap: 6px; padding: 0; font-weight: 500; color: inherit; }
+.day-tl-read { flex-wrap: wrap; align-items: flex-start; }
+.day-tl-read p { flex: 1 1 240px; margin: 0; }
+.day-tl-posts .cal-post-text { -webkit-line-clamp: 3; }
+.day-tl-notes .cal-day-h { padding: 0; }
+.day-tl-notes .cal-addnote { opacity: 1; }

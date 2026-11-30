@@ -8,7 +8,7 @@ import type { Sentiment } from '../../data/listening'
 import { ago } from '../../app/time'
 import { counterDraft, learn, listeningDue, onResolveListening, onUndoListening, tickListening } from './slice'
 import { gist } from '../../ui/gist'
-import { listeningNeedsCount, competitorName, openEvents, strongestEvent, netLabel, networkRead, networkRows, creatorsOf, alertSubjects, relearned, ruleTextFor, moodCount, pct, recent, sentimentOf, topComplaints, WEEK } from './model'
+import { listeningNeedsCount, competitorName, openEvents, strongestEvent, netLabel, networkRead, networkRows, creatorsOf, suggestedCompetitors, alertSubjects, relearned, ruleTextFor, moodCount, pct, recent, sentimentOf, topComplaints, WEEK } from './model'
 import { SCRIPT } from './script'
 
 declare module '../../data/command' {
@@ -18,6 +18,7 @@ declare module '../../data/command' {
     creators: { rival?: string }
     benchmark: { network: Network; rival?: string }
     sentimentWord: { word: string; sentiment: Sentiment }
+    suggestCompetitors: object
   }
 }
 
@@ -87,6 +88,25 @@ const benchmark = defineIntent({
     const r = networkRead(s, i.network, i.rival)
     const rows = networkRows(s, i.network)
     return { replies: [{ from: 'echo', text: r.text, card: { type: 'list', items: rows.map(x => ({ title: `${x.rank}. ${x.name}`, agent: 'echo' as const, meta: `${x.er}% engagement · ${x.perWeek} posts a week · ${(x.followers / 1000).toFixed(0)}k followers`, link: `/listening/competitors?net=${i.network}` })) } }], effects: [] }
+  },
+})
+
+/** « Which competitors should we watch? »: the same suggestions as Manage competitors. */
+const suggestCompetitors = defineIntent({
+  kind: 'suggestCompetitors', owner: 'echo', order: 99,
+  parse: t => (/(suggest\w*|should we (watch|track)|who else|missing)\b.*\b(competitors?|rivals?|brands?)\b|\b(competitors?|rivals?)\b.*\b(to (watch|track)|should we (watch|track)|we('re| are) missing|suggest\w*)\b/.test(t) ? { kind: 'suggestCompetitors' } : undefined),
+  bar: (_i, { s, go }) => {
+    const list = suggestedCompetitors(s)
+    return {
+      text: list.length ? `Your audience compares you with ${list.map(c => `${c.name} (${c.mentions.length} mentions)`).join(' and ')}, and I don’t watch ${list.length > 1 ? 'them' : 'it'} yet. ${list[0].why}` : 'Every brand your audience compares you with is already on my list.',
+      sources: [`Echo’s mention feed · brands named next to Fernway`],
+      ctas: [{ label: 'Open Manage competitors', primary: true, run: () => go('/listening/competitors/manage') }],
+    }
+  },
+  chat: (_i, { s }) => {
+    const list = suggestedCompetitors(s)
+    return { replies: [{ from: 'echo', text: list.length ? 'Brands your audience compares you with, that I don’t watch yet:' : 'Every brand your audience compares you with is already on my list.',
+      card: list.length ? { type: 'list', items: list.map(c => ({ title: c.name, agent: 'echo' as const, meta: c.why, link: '/listening/competitors/manage' })) } : undefined }], effects: [] }
   },
 })
 
@@ -164,7 +184,7 @@ const echo: AgentModule = {
   onUndo: onUndoListening,
   due: listeningDue,
   tick: tickListening,
-  intents: [sentimentWord, mentions, creators, benchmark, competitor],
+  intents: [sentimentWord, mentions, creators, benchmark, suggestCompetitors, competitor],
   profileTabs: [{ id: 'alerts', label: 'Alerts', count: s => s.listening.alerts.filter(x => x.on).length, render: () => <Alerts /> }],
   presets: { competitor: { keep: ['h-peakline'], fire: ['ev-trailkind', 'ev-norro', 'ev-basecamp'] } },
   // Moderator › Hard to see: what a tester rarely stumbles on (⇧D).
