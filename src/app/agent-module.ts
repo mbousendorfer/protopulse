@@ -53,7 +53,8 @@ export type Batch = Omit<BatchDef, 'match' | 'ready' | 'title' | 'meta'> & { tit
 /* ---------- The module ---------- */
 
 export type AgentModule = {
-  id: AgentId
+  /** 'workspace': the Admin module (profiles, team, notifications). No agent of its own: its events and cards name who raises them. */
+  id: AgentId | 'workspace'
   /** Scripted events, played in `order` across all agents (see ScriptEvent). Custom events carry their own `run`. */
   script?: ScriptEvent[]
   /** A Desk card was settled: by Sam, Claire, a bulk action or Act. Called for every card, whoever raised it. */
