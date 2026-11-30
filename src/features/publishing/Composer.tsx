@@ -68,7 +68,7 @@ type Problem = { where: Where; text: string; acc?: string }
 type Snapshot = { label: string; text: string; variants: Partial<Record<string, string>>; accounts: string[] }
 type Kind = 'schedule' | 'now' | 'queue' | 'draft' | 'plan' | 'claire'
 
-export default function Composer({ open, onClose, post, initial }: { open: boolean; onClose: () => void; post?: Post; initial?: { media?: string; text?: string; at?: number; network?: Network } }) {
+export default function Composer({ open, onClose, post, initial }: { open: boolean; onClose: () => void; post?: Post; initial?: { media?: string[]; text?: string; at?: number; network?: Network } }) {
   const { s, d } = useStore()
   const now = useNow()
   const words = useBannedWords()
@@ -79,7 +79,7 @@ export default function Composer({ open, onClose, post, initial }: { open: boole
   const [accounts, setAccounts] = useState<string[]>(post ? [home!] : [initial?.network ?? 'instagram'])
   const [text, setText] = useState(post?.text ?? initial?.text ?? '')
   const [variants, setVariants] = useState<Partial<Record<string, string>>>({})
-  const [assets, setAssets] = useState<Asset[]>(() => (post ? assetsOf(post) : initial?.media ? [{ src: initial.media, alt: altOf(s, initial.media) }] : []))
+  const [assets, setAssets] = useState<Asset[]>(() => (post ? assetsOf(post) : initial?.media ? initial.media.map(src => ({ src, alt: altOf(s, src) })) : []))
   const media = mediaOf(assets)
   const [pillar, setPillar] = useState<Pillar>(post?.pillar ?? 'Trail stories')
   // One network switch for the whole sheet: the caption on screen, that network's settings and the preview.

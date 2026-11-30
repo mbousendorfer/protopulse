@@ -41,7 +41,7 @@ Revérifié dans `main` le 30/11/2026. Valeur pour le test : 3 = un SMM Agorapul
 | A2 | Approbation | **Force approve / force reject** + filtre **Rejected** | Missing / Partial | Sam tranche un post chez Claire ; journal, Undo | 3 | S | done |
 | Q2 | Queues | **Ajouter / retirer un créneau** | Missing (`QueuesTab.tsx`) | — | 3 | S | done |
 | P4 | Publiés | **Publish now** depuis la liste ou le panneau | Partial (composer seul) | — | 3 | S | done |
-| P1 | Publiés | Post publié → **ses commentaires dans l'Inbox** | Missing | Lien vers la vue By post de Nova ; Atlas résume | 3 | S | go |
+| P1 | Publiés | Post publié → **ses commentaires dans l'Inbox** | Missing | Lien vers la vue By post de Nova ; Atlas résume | 3 | S | go — bloqué : demande `nova-from-atlas-post-comments` |
 | C4 | Calendrier | **Drag & drop** sur une heure | Partial : au jour (B8 later) | Atlas commente le créneau, refuse un 4e post | 2 | S | to pitch |
 | C3 | Calendrier | Filtres **search, post type, notes, organic/paid, origin, link tracking** | Missing | Aussi en ⌘K : « unlabelled LinkedIn videos » | 2 | S | to pitch |
 | C2 | Calendrier | Saut à une date / un mois | Partial (prev/next/Today) | — | 2 | S | to pitch |

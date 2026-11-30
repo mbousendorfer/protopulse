@@ -62,7 +62,8 @@ export type ListeningState = {
 }
 
 const ALERTS: Alert[] = [
-  { id: 'la1', subject: 'brand', condition: 'gets more than', threshold: 15, unit: ' negative mentions in 1 h', to: 'claire', on: true },
+  // Large sensitivity: 3× Echo's usual 8 negative mentions an hour, the same bar as her spike guardrail.
+  { id: 'la1', subject: 'brand', condition: 'gets more than', threshold: 24, unit: ' negative mentions in 1 h', to: 'claire', on: true },
   { id: 'la2', subject: 'competitors', condition: 'gets more than', threshold: 200, unit: ' mentions in 1 h', to: 'desk', on: true },
   { id: 'la3', subject: 's9', condition: 'gets more than', threshold: 1, unit: ' mention from press', to: 'claire', on: true },
 ]

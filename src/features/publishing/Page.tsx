@@ -84,7 +84,7 @@ export default function PublishingPage() {
           <Sheet open onOpenChange={() => nav(back)} title="Post not found"><Empty title="This post no longer exists" body="It may have been deleted or merged." action={<Btn onClick={() => nav('/publishing/calendar')}>Back to the calendar</Btn>} /></Sheet>
         ) : (
           <Composer key={editId ?? `new${loc.search}`} open post={editPost} onClose={() => nav(back)}
-            initial={{ media: query.get('media') ?? undefined, text: query.get('text') ?? undefined, network: (query.get('network') as Network) ?? undefined, at: query.get('at') ? +query.get('at')! : undefined }} />
+            initial={{ media: query.get('media')?.split(',').filter(Boolean), text: query.get('text') ?? undefined, network: (query.get('network') as Network) ?? undefined, at: query.get('at') ? +query.get('at')! : undefined }} />
         )
       )}
     </div>

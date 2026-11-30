@@ -290,7 +290,29 @@ const SLIDERS = [
 function VoicePanel() {
   const { s, d } = useStore()
   const v = s.playbook.voice
+  const b = brandOf(s)
+  const read = s.playbook.read
+  const open = read?.found.filter(f => f.status === 'proposed') ?? []
   return (
+    <div className="stack">
+    <section className="card pad stack" aria-label="Voice profile">
+      <div className="row between wrap">
+        <h2 className="section-title flush">Voice profile</h2>
+        <Btn size="sm" variant="ghost" onClick={() => d({ type: 'playbook/reread' })}>Re-read the website</Btn>
+      </div>
+      <p className="pb-voice">“{b.voice || 'No voice profile yet.'}”</p>
+      <p className="t-sm muted">{b.voiceFrom}{read ? ` · Sage re-read fernway.co ${ago(read.at, now(s))}` : ''}</p>
+      {read && (open.length ? (
+        <ul className="rows" aria-label="What the website says that the Playbook doesn't">
+          {open.map(f => (
+            <li key={f.text} className="row between pb-found">
+              <span className="stack tight"><span><Pill>{f.kind === 'fact' ? 'Fact' : f.kind === 'do' ? 'Do' : 'Don’t'}</Pill> {f.text}</span><span className="t-sm muted row tight"><Mark agent="sage" />Found on {f.page}</span></span>
+              <span className="row tight"><Btn size="sm" onClick={() => d({ type: 'playbook/found', text: f.text, add: true })}><Check size={14} />Add</Btn><Btn size="sm" variant="ghost" onClick={() => d({ type: 'playbook/found', text: f.text, add: false })}>No</Btn></span>
+            </li>
+          ))}
+        </ul>
+      ) : <p className="t-sm row tight"><Mark agent="sage" />Nothing on the website that your Playbook doesn’t already say.</p>)}
+    </section>
     <div className="grid-2">
       <section className="card pad stack">
         <h2 className="section-title flush">How Fernway sounds</h2>
@@ -311,6 +333,7 @@ function VoicePanel() {
           <div className="pb-sample"><Mark agent="nova" /><p aria-live="polite">{voiceSample(v)}</p></div>
         </div>
       </section>
+    </div>
     </div>
   )
 }
