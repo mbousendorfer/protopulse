@@ -51,7 +51,7 @@ export const FACTS: PlaybookRule[] = [
   r('f-ridge40', 'fact', 'No bag larger than 28L is on sale. The Ridge 40L is not announced', ['nova', 'atlas'], 1, 'Added by you', -2),
   r('f-pfas', 'fact', 'All products are PFAS-free since January 2023 (lab report on fernway.co/materials)', ['nova', 'echo'], 9, 'Added by you', -16),
   r('f-lab', 'fact', 'Bottle lids tested BPA-free by SGS, report dated March 2025', ['nova'], 4, 'Added by you', -16),
-  r('f-trailweek', 'fact', 'Trail Week: 1 to 7 December, 10% off bags, code TRAIL10', ['nova', 'atlas'], 14, 'Strategy · Sage', -4),
+  r('f-trailweek', 'fact', 'Trail Week: 24 November to 7 December. A free challenge: hike any trail and share it with #FernwayTrailWeek. No discount and no promo code', ['nova', 'atlas'], 14, 'Strategy · Sage', -4),
   r('f-founded', 'fact', 'Founded in Annecy in 2019 by two mountain guides', ['atlas'], 6, 'Onboarding', -30),
   r('f-b2b', 'fact', 'Team and club orders over 20 units go to sales@fernway.co', ['nova'], 5, 'Help centre', -30),
 ]
@@ -113,7 +113,7 @@ export function checkMessage(text: string, banned: string[], preferred: { use: s
   const date = text.match(/\b(tomorrow|by (monday|tuesday|wednesday|thursday|friday|saturday|sunday)|in \d+ days?|guaranteed)\b/i)
   if (date) out.push({ rule: 'Never promise a delivery date. Say “usually within 2 days”', terms: [date[0]] })
   if (/lifetime warranty/i.test(text) && /\b(bag|ridge|backpack)\b/i.test(text)) out.push({ rule: 'Never mention the lifetime warranty for bags (bottles only)', terms: ['lifetime warranty'] })
-  if (/\b(code|promo)\b/i.test(text) && /\b[A-Z]{4,}\d{1,3}\b/.test(text) && !/TRAIL10/.test(text)) out.push({ rule: 'Never invent a promo code', terms: [text.match(/\b[A-Z]{4,}\d{1,3}\b/)![0]] })
+  if (/\b(code|promo)\b/i.test(text) && /\b[A-Z]{4,}\d{1,3}\b/.test(text)) out.push({ rule: 'Never invent a promo code', terms: [text.match(/\b[A-Z]{4,}\d{1,3}\b/)![0]] })
   const pref = preferred.filter(p => p.instead && new RegExp(`\\b${p.instead}\\b`, 'i').test(text))
   if (pref.length) out.push({ rule: `Preferred words: ${pref.map(p => `“${p.use}” instead of “${p.instead}”`).join(', ')}`, terms: pref.map(p => p.instead) })
   return out
