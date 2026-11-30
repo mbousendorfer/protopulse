@@ -6,7 +6,7 @@ import { DAY } from '../../app/time'
 import { actDecision, resolve } from '../../app/reducer'
 import { ALERT_SUBJECTS, SIGNALS, SPIKES, type Anomaly, type Signal } from '../../data/insights'
 import { ruleSentence, type Alert } from './alerts'
-import { anomalyList, patchInsights } from './slice'
+import { anomalyList, patchInsights, tipRule } from './slice'
 import { audienceTips } from './audience'
 import { fmt } from './metrics'
 
@@ -15,7 +15,7 @@ export const signals = (s: State): Signal[] => SIGNALS.map(x => (s.insights.spik
 
 /** Does this rule fire on this signal? Percent units compare the change, × units the ratio, minutes the value. */
 export function fires(r: Alert, x: Signal): boolean {
-  if (!r.on || r.subject !== x.subject) return false
+  if (!r.on || r.subject !== x.subject || (r.network && r.network !== x.network)) return false
   const pct = (x.value - x.base) / x.base * 100
   const ratio = x.value / x.base
   if (r.unit.trim().startsWith('min')) return r.condition === 'drops by more than' ? x.base - x.value > r.threshold : r.condition === 'rises above' ? x.value > r.threshold : x.value < r.threshold
@@ -96,4 +96,40 @@ export function raiseAudienceTip(s: State, network: Network = 'tiktok'): State {
   if (level !== 'act') return next
   const d = actDecision(next.handoffs.find(h => h.id === id)!)
   return d ? resolve(next, id, d, { act: '“Recommend content from the audience” is set to Act' }) : next
+}
+
+/**
+ * Two dips of the same kind handled (same network, else same metric): Iris proposes a rule that watches the latest
+ * one's network on its own, from a 20% drop (tighter than the account-wide rules). Once per kind; none if a rule
+ * already watches that metric on that network.
+ */
+export function ruleTip(s: State): { key: string; subject: string; network: Network; count: number; title: string } | undefined {
+  const tips = s.insights.ruleTips ?? {}
+  const closed = anomalyList(s).filter(a => !a.open && a.down && a.resolution).sort((a, b) => (s.insights.anomalies[b.id]?.at ?? b.detectedAt) - (s.insights.anomalies[a.id]?.at ?? a.detectedAt))
+  const subjectOf = (k: string) => k.split(':')[0]
+  for (const by of [(k: string, n: Network) => n as string, (k: string) => subjectOf(k)]) {
+    const groups = new Map<string, typeof closed>()
+    for (const a of closed) groups.set(by(a.key, a.network), [...(groups.get(by(a.key, a.network)) ?? []), a])
+    for (const g of groups.values()) {
+      if (g.length < 2) continue
+      const last = g[0], subject = subjectOf(last.key), key = `${subject}:${last.network}`
+      if (tips[key] || s.insights.alerts.some(r => r.subject === subject && r.network === last.network)) continue
+      if (!ALERT_SUBJECTS.some(x => x.value === subject)) continue
+      return { key, subject, network: last.network, count: g.length, title: last.metric }
+    }
+  }
+}
+
+/** Iris proposes the rule on the Desk (Suggest: Sam decides). */
+export function tickRuleTip(s: State): State {
+  const t = ruleTip(s)
+  if (!t) return s
+  const net = t.network === 'x' ? 'X' : t.network[0].toUpperCase() + t.network.slice(1)
+  const rule = ruleSentence(tipRule(t), ALERT_SUBJECTS)
+  return pushHandoff(patchInsights(s, { ruleTips: { ...(s.insights.ruleTips ?? {}), [t.key]: 'open' } }), {
+    id: `h-ruletip-${t.key.replace(':', '-')}`, agent: 'iris', kind: 'decision', urgency: 'week', group: 'look', topic: 'Alert rule', action: 'iris-anomaly', ref: `rule:${t.key}`,
+    title: `Watch ${t.title.toLowerCase()} on ${net} with its own rule?`, context: `You handled ${t.count} dips of this kind. A rule just for ${net} catches the next one earlier.`,
+    why: `Proposed rule: “${rule}”.`, confidence: 70, link: '/insights',
+    options: [{ label: 'Add the rule', recommended: true }, { label: 'Not now' }],
+  })
 }

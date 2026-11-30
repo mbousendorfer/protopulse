@@ -3,7 +3,7 @@ import { initialState, type State } from '../../app/state'
 import { reducer } from '../../app/reducer'
 import { intentDef } from '../../app/agents-registry'
 import { MIN } from '../../app/time'
-import { allMentions, brandWeek, listeningNeeds, listeningNeedsCount, moodCount, recent, shareOfVoice, sovTrend, strongestEvent, visibleMentions, WEEK } from './model'
+import { sentimentOf, allMentions, brandWeek, listeningNeeds, listeningNeedsCount, moodCount, recent, shareOfVoice, sovTrend, strongestEvent, visibleMentions, WEEK } from './model'
 
 const s0 = () => initialState()
 const fire = (s: State) => reducer(s, { type: 'core/fire', eventId: 'ev-spike' })
@@ -171,6 +171,26 @@ describe('Echo · searches, alert rules and guardrails', () => {
   it('raising the spike threshold in the guardrail keeps the spike off the Desk', () => {
     const s = fire(reducer(level(s0(), 'draft'), { type: 'core/guardrail', agent: 'echo', id: 'g1', value: '5× usual negative volume in 1 h' }))
     expect(spikeCard(s)).toBeUndefined()
+  })
+
+  it('a rule on a search Sam created fires on the mentions that search catches', () => {
+    let s = reducer(s0(), { type: 'listening/searchSave', search: { id: '', name: 'Seams', keywords: 'seams', exclude: '', volume: 0 } })
+    const id = s.listening.searches[0].id
+    s = reducer(s, { type: 'listening/alertSave', alert: { id: '', subject: id, condition: 'gets more than', threshold: 5, unit: ' mentions in 1 h', to: 'desk', on: true } })
+    s = fire(level(s, 'draft'))
+    expect(s.handoffs.some(x => x.ref?.startsWith('alert:') && /Seams/.test(x.title))).toBe(true)
+  })
+
+  it('“grows faster than” counts the increase on the hour before, not the volume', async () => {
+    const { alertValue } = await import('./model')
+    const s = fire(level(s0(), 'draft'))
+    const rule = { id: 'x', subject: 's3', threshold: 5, unit: ' mentions in 1 h', to: 'desk' as const, on: true }
+    const more = alertValue(s, { ...rule, condition: 'gets more than' }).value
+    const grows = alertValue(s, { ...rule, condition: 'grows faster than' }).value
+    expect(more).toBeGreaterThan(5)
+    expect(grows).toBeLessThanOrEqual(more)
+    const quiet = alertValue(s0(), { ...rule, condition: 'grows faster than' }).value
+    expect(quiet).toBeLessThan(5)
   })
 
   it('nothing fires on a fresh workspace', () => {
@@ -371,7 +391,7 @@ describe('Echo · Needs you', () => {
     const [e] = listeningNeeds(s).events
     s = reducer(s, { type: 'listening/move', event: e.id, index: 0 })
     expect(listeningNeedsCount(s)).toBe(n - 1)
-    expect(s.notice?.scope).toBe('listening')
+    expect(s.notice).toBeDefined()
     const [f] = listeningNeeds(s).events
     s = reducer(s, { type: 'listening/dismiss', event: f.id })
     expect(listeningNeeds(s).events.some(x => x.id === f.id)).toBe(false)
@@ -404,5 +424,285 @@ describe('Listening overview (matrix §15)', () => {
   })
   it('sets apart the highest-impact open move', () => {
     expect(strongestEvent(s0())?.impact).toBe('High')
+  })
+})
+
+describe('Echo · trends follow her level on “Hand a trend to Atlas”', () => {
+  const trend = (s: State, l: 'suggest' | 'draft' | 'act') => reducer(s, { type: 'core/autonomy', agent: 'echo', action: 'echo-trend', level: l })
+  const fireTrend = (s: State) => reducer(s, { type: 'core/fire', eventId: 'ev-trend-repair' })
+  const atlasCard = (s: State, id: string) => s.handoffs.find(h => h.ref === `trend:${id}`)
+
+  it('Suggest notes it, Draft asks, Act hands it to Atlas', () => {
+    let s = fireTrend(trend(s0(), 'suggest'))
+    expect(s.handoffs.some(h => h.ref === 'ev-trend-repair' || h.ref === 'trend:t3')).toBe(false)
+    expect(s.log[0].text).toMatch(/digest/)
+    s = fireTrend(trend(s0(), 'draft'))
+    const card = s.handoffs.find(h => h.ref === 'ev-trend-repair')!
+    s = reducer(s, { type: 'core/resolve', id: card.id, decision: { kind: 'approve' } })
+    expect(atlasCard(s, 't3')?.agent).toBe('atlas')
+    s = fireTrend(trend(s0(), 'act'))
+    expect(atlasCard(s, 't3')).toBeTruthy()
+    expect(s.listening.trends.t3).toBe('handed')
+  })
+
+  it('on Act the heartbeat hands the next high-fit trend, and Undo withdraws Atlas’s draft', () => {
+    let s = reducer(trend(s0(), 'act'), { type: 'core/heartbeat' })
+    const id = Object.keys(s.listening.trends)[0]
+    expect(atlasCard(s, id)).toBeTruthy()
+    expect(id).not.toBe('t1') // already with Atlas on the Desk (h-trend)
+    s = reducer(s, { type: 'core/undo', id: s.log.find(l => l.trend === id)!.id })
+    expect(atlasCard(s, id)).toBeUndefined()
+    expect(s.listening.trends[id]).toBeUndefined()
+    expect(reducer(trend(s0(), 'draft'), { type: 'core/heartbeat' }).listening.trends).toEqual({})
+  })
+})
+
+describe('Echo · fixes', () => {
+  it('⌘K and Chat count the same open competitor moves, and Atlas’s draft is the Desk’s', async () => {
+    const { openEvents } = await import('./model')
+    const { counterDraft } = await import('./slice')
+    const s = s0()
+    const def = intentDef('competitor')!
+    const ctx = { s, go: () => {} } as never
+    const chat = def.chat!({ kind: 'competitor', name: 'competitors' } as never, ctx) as { replies: { from: string; text: string; card?: { items?: unknown[]; text?: string } }[] }
+    const n = openEvents(s).length
+    expect(chat.replies[0].card?.items).toHaveLength(n)
+    expect((def.bar!({ kind: 'competitor', name: 'competitors' } as never, ctx) as { text: string }).text).toMatch(new RegExp(`^${n} competitor move`))
+    const atlas = chat.replies.find(r => r.from === 'atlas')
+    const { strongestEvent } = await import('./model')
+    expect(atlas?.card?.text).toBe(counterDraft(strongestEvent(s)!).text)
+  })
+
+  it('Nova’s reply is never offered where she can’t answer (Web, Reddit)', async () => {
+    const { canReply } = await import('./slice')
+    expect(canReply({ network: 'Reddit' } as never)).toBe(false)
+    expect(canReply({ network: 'Web' } as never)).toBe(false)
+    expect(canReply({ network: 'Instagram' } as never)).toBe(true)
+    // The overnight press alert (la3, Web only) carries no Nova option.
+    let s = reducer(s0(), { type: 'listening/alertSave', alert: { id: 'la3', subject: 's9', condition: 'gets more than', threshold: 1, unit: ' mention from press', to: 'desk', on: true } })
+    s = reducer({ ...s, listening: { ...s.listening, fired: {} } }, { type: 'core/heartbeat' })
+    const h = s.handoffs.find(x => x.ref === 'alert:la3')!
+    expect(h.options).toBeUndefined()
+    expect(h.cta?.to).toBe('/listening/mentions?search=s9')
+  })
+})
+
+describe('Echo · learns from your sentiment corrections', () => {
+  const lv = (s: State, l: 'suggest' | 'draft' | 'act') => reducer(s, { type: 'core/autonomy', agent: 'echo', action: 'echo-learn', level: l })
+  const correct = (s: State, ids: string[]) => ids.reduce((x, id) => reducer(x, { type: 'listening/mentions', ids: [id], op: 'sentiment', sentiment: 'positive' }), s)
+  const three = ['m-slang-1', 'm-slang-2', 'm-slang-3']
+
+  it('three corrections of “sick” make a candidate; product words never do', async () => {
+    const { learnCandidate } = await import('./model')
+    const s = correct(lv(s0(), 'suggest'), three)
+    const c = learnCandidate(s)!
+    expect(c.word).toBe('sick')
+    expect(c.sentiment).toBe('positive')
+    expect(s.handoffs.some(h => h.ref === 'learn:sick')).toBe(false)
+    expect(learnCandidate(correct(s0(), ['m-slang-1', 'm-slang-2']))).toBeUndefined()
+  })
+
+  it('Draft asks on the Desk; approving adds a rule that re-reads the 4th mention', async () => {
+    const { mentionOf } = await import('./model')
+    let s = correct(lv(s0(), 'draft'), three)
+    const h = s.handoffs.find(x => x.ref === 'learn:sick')!
+    expect(sentimentOf(s, mentionOf(s, 'm-slang-4')!)).toBe('negative')
+    s = reducer(s, { type: 'core/resolve', id: h.id, decision: { kind: 'approve' } })
+    expect(s.playbook.rules[0].text).toMatch(/“sick” reads as positive/)
+    expect(sentimentOf(s, mentionOf(s, 'm-slang-4')!)).toBe('positive')
+    // Pausing the rule in the Playbook really stops it.
+    const paused = { ...s, playbook: { ...s.playbook, rules: s.playbook.rules.map((r, i) => (i === 0 ? { ...r, paused: true } : r)) } }
+    expect(sentimentOf(paused, mentionOf(s, 'm-slang-4')!)).toBe('negative')
+  })
+
+  it('Act adds it herself, and Undo takes the rule out', async () => {
+    const { mentionOf } = await import('./model')
+    const before = s0().playbook.rules.length
+    let s = correct(lv(s0(), 'act'), three)
+    expect(s.playbook.rules.length).toBe(before + 1)
+    expect(sentimentOf(s, mentionOf(s, 'm-slang-4')!)).toBe('positive')
+    s = reducer(s, { type: 'core/undo', id: s.log.find(l => l.learned === 'sick')!.id })
+    expect(s.playbook.rules.length).toBe(before)
+    expect(sentimentOf(s, mentionOf(s, 'm-slang-4')!)).toBe('negative')
+  })
+
+  it('“Not now” stops the proposal; Chat adds the same rule', () => {
+    let s = correct(lv(s0(), 'draft'), three)
+    s = reducer(s, { type: 'listening/learnSkip', word: 'sick' })
+    expect(s.handoffs.some(h => h.ref === 'learn:sick')).toBe(false)
+    const def = intentDef('sentimentWord')!
+    const i = def.parse('read “sick” as positive', {} as never)!
+    const ans = def.chat(i, { s: s0() } as never)
+    const after = ans.effects.reduce((x, f) => f(x), s0())
+    expect(after.listening.learned?.[0].word).toBe('sick')
+  })
+})
+
+describe('Echo · suggested competitors', () => {
+  it('suggests the brands compared with Fernway; watching one takes a slot and ends the suggestion', async () => {
+    const { suggestedCompetitors, watchedCount } = await import('./model')
+    let s = s0()
+    const [first] = suggestedCompetitors(s)
+    expect(first.name).toBe('Wildroot')
+    expect(first.why).toMatch(/^5 mentions compare Wildroot/)
+    s = reducer(s, { type: 'listening/watchSave', w: { id: first.id, name: first.name, website: first.website, accounts: first.accounts, tracking: true, since: 0, custom: true } })
+    expect(watchedCount(s)).toBe(5)
+    expect(suggestedCompetitors(s).some(c => c.id === first.id)).toBe(false)
+    // At the cap (6), Start watching is refused by the same guardrail.
+    const alpen = suggestedCompetitors(s)[0]
+    s = reducer(s, { type: 'core/guardrail', agent: 'echo', id: 'g2', value: '5 of 5' })
+    s = reducer(s, { type: 'listening/watchSave', w: { id: alpen.id, name: alpen.name, website: alpen.website, accounts: alpen.accounts, tracking: true, since: 0, custom: true } })
+    expect(watchedCount(s)).toBe(5)
+  })
+
+  it('Dismiss hides one, and ⌘K reads the same list', async () => {
+    const { suggestedCompetitors } = await import('./model')
+    const s = reducer(s0(), { type: 'listening/suggestSkip', id: 'c-wildroot' })
+    expect(suggestedCompetitors(s).map(c => c.id)).toEqual(['c-alpenfox'])
+    const def = intentDef('suggestCompetitors')!
+    expect(def.parse('which competitors should we watch', {} as never)).toBeTruthy()
+    expect((def.bar({ kind: 'suggestCompetitors' } as never, { s: s0(), go: () => {} } as never)).text).toMatch(/Wildroot \(5 mentions\)/)
+  })
+})
+
+describe('Echo · Topic Feed born from searches', () => {
+  const trendLv = (s: State, l: 'suggest' | 'draft' | 'act') => reducer(s, { type: 'core/autonomy', agent: 'echo', action: 'echo-trend', level: l })
+  const fireTopic = (s: State) => reducer(s, { type: 'core/fire', eventId: 'ev-topic-layer' })
+
+  it('topics are counted in the searches, and the contract says To review / Used / Ignored', async () => {
+    const { searchTopics, topicsOf, topicMentions } = await import('./model')
+    const s = s0()
+    const ids = searchTopics(s).map(t => t.id)
+    expect(ids).toContain('tp-moss')
+    expect(ids).not.toContain('tp-layer')
+    const moss = searchTopics(s).find(t => t.id === 'tp-moss')!
+    expect(moss.growth).toBe(`${topicMentions(s, 'tp-moss').length} mentions in 7 days`)
+    expect(topicsOf(s).find(t => t.id === 'tp-moss')!.status).toBe('review')
+    const used = reducer(s, { type: 'listening/trend', id: 'tp-moss', hand: true })
+    expect(topicsOf(used).find(t => t.id === 'tp-moss')!.status).toBe('used')
+    expect(used.handoffs.find(h => h.ref === 'trend:tp-moss')?.agent).toBe('atlas')
+    const ignored = reducer(s, { type: 'listening/trend', id: 'tp-moss', hand: false })
+    expect(topicsOf(ignored).find(t => t.id === 'tp-moss')!.status).toBe('ignored')
+  })
+
+  it('pausing the search kills its topics', async () => {
+    const { searchTopics } = await import('./model')
+    const s = reducer(s0(), { type: 'listening/searchToggle', id: 's2' })
+    expect(searchTopics(s).some(t => t.id === 'tp-moss')).toBe(false)
+  })
+
+  it('a new topic: Suggest notes it, Draft asks, Act hands it to Atlas', async () => {
+    const { topicsOf } = await import('./model')
+    let s = fireTopic(trendLv(s0(), 'suggest'))
+    expect(topicsOf(s).find(t => t.id === 'tp-layer')?.status).toBe('review')
+    expect(s.log[0].text).toMatch(/Layering the Ember Fleece/)
+    s = fireTopic(trendLv(s0(), 'draft'))
+    const card = s.handoffs.find(h => h.ref === 'topic:tp-layer')!
+    s = reducer(s, { type: 'core/resolve', id: card.id, decision: { kind: 'approve' } })
+    expect(s.handoffs.some(h => h.ref === 'trend:tp-layer' && h.agent === 'atlas')).toBe(true)
+    s = fireTopic(trendLv(s0(), 'act'))
+    expect(topicsOf(s).find(t => t.id === 'tp-layer')?.status).toBe('used')
+  })
+})
+
+describe('Echo · your searches', () => {
+  it('the spike moves the Brand search to the top with a named read; ⌘K says the same', async () => {
+    const { yourSearches, searchStats, sentimentScore } = await import('./model')
+    expect(sentimentScore({ positive: 1, neutral: 2, negative: 1, undefined: 5, total: 9 })).toBe(50)
+    let s = s0()
+    expect(yourSearches(s).every(r => r.st.delta === undefined)).toBe(true)
+    s = fire(level(s, 'draft'))
+    const [top] = yourSearches(s)
+    expect(top.x.id).toBe('s1')
+    expect(top.st.delta).toBeLessThan(0)
+    expect(top.st.read).toMatch(/seams/)
+    expect(searchStats(s, top.x).volume).toBeGreaterThan(1840)
+    const bar = intentDef('searches')!.bar({ kind: 'searches' } as never, { s, go: () => {} } as never)
+    expect(bar.text).toMatch(/^1 of your \d+ searches moves: Brand/)
+  })
+})
+
+describe('Echo · conversation trends', () => {
+  it('names the 3 topics a search talks about most, with the mentions behind each', async () => {
+    const { conversationTrends, searchMentions } = await import('./model')
+    const s = s0()
+    const brand = s.listening.searches.find(x => x.id === 's1')!
+    const ts = conversationTrends(s, brand)
+    expect(ts.length).toBeGreaterThan(0)
+    expect(ts.length).toBeLessThanOrEqual(3)
+    expect(ts.map(t => t.ids.length)).toEqual([...ts.map(t => t.ids.length)].sort((a, b) => b - a))
+    const inBrand = new Set(searchMentions(s, brand).map(m => m.id))
+    expect(ts.every(t => t.ids.every(id => inBrand.has(id)))).toBe(true)
+    expect(conversationTrends(s, s.listening.searches.find(x => x.id === 's9')!)).toEqual([])
+  })
+})
+
+describe('Echo · Listening report (Export search)', () => {
+  it('writes the screen’s numbers, sends to Claire, and Undo withdraws it', async () => {
+    const { listeningReport, searchStats } = await import('./model')
+    let s = s0()
+    const x = s.listening.searches.find(y => y.id === 's1')!
+    const r = listeningReport(s, x, ['volume', 'sentiment'])
+    expect(r.text).toContain(`${searchStats(s, x).volume.toLocaleString('en-GB')} mentions`)
+    expect(r.text).toContain(`Sentiment score ${searchStats(s, x).score} / 100`)
+    expect(r.text).not.toContain('Conversation trends')
+    s = reducer(s, { type: 'listening/reportClaire', search: 's1', sections: ['volume'] })
+    const h = s.handoffs.find(y => y.ref === 'report:s1')!
+    expect(h.lane).toBe('claire')
+    s = reducer(s, { type: 'core/undo', id: s.log.find(l => l.reportCard === h.id)!.id })
+    expect(s.handoffs.some(y => y.ref === 'report:s1')).toBe(false)
+  })
+
+  it('⌘K finds the search named in the query', () => {
+    const def = intentDef('listeningReport')!
+    const i = def.parse('listening report on storm jacket', {} as never)!
+    const bar = def.bar(i, { s: s0(), d: () => {}, go: () => {} } as never)
+    expect(bar.text).toMatch(/^Listening report · Storm Jacket/)
+  })
+})
+
+describe('Echo · alert sensitivity', () => {
+  it('turns small / medium / large into thresholds from her usual volume; picking one is the rule that fires', async () => {
+    const { sensitivityThresholds, sensitivityOf, alertValue } = await import('./model')
+    let s = s0()
+    const la1 = s.listening.alerts.find(a => a.id === 'la1')!
+    expect(sensitivityThresholds(s, la1)).toEqual({ small: 12, medium: 16, large: 24 })
+    expect(sensitivityOf(s, la1)).toBe('large')
+    expect(sensitivityThresholds(s, s.listening.alerts.find(a => a.id === 'la3')!)).toBeUndefined()
+    const grow = { ...la1, condition: 'grows faster than' }
+    expect(sensitivityThresholds(s, grow)!.large).toBe(16)
+    // A positive-mentions rule counts only positive mentions.
+    s = fire(level(s, 'draft'))
+    const pos = { ...la1, id: 'p', unit: ' positive mentions in 1 h', threshold: 1 }
+    expect(alertValue(s, pos).ms.every(m => sentimentOf(s, m) === 'positive')).toBe(true)
+  })
+})
+
+describe('Echo · likes and reposts on X', () => {
+  const lv = (s: State, l: 'suggest' | 'draft' | 'act') => reducer(s, { type: 'core/autonomy', agent: 'echo', action: 'echo-like', level: l })
+  const beat = (s: State) => reducer(s, { type: 'core/heartbeat' })
+
+  it('Act likes the positive X mentions with an Undo; Draft asks once; Suggest leaves them', async () => {
+    const { likeable } = await import('./slice')
+    const n = likeable(s0()).length
+    expect(n).toBeGreaterThan(0)
+    let s = beat(lv(s0(), 'act'))
+    expect(likeable(s)).toHaveLength(0)
+    s = reducer(s, { type: 'core/undo', id: s.log.find(l => l.likedIds)!.id })
+    expect(likeable(s)).toHaveLength(n)
+    s = beat(lv(s0(), 'draft'))
+    const card = s.handoffs.find(h => h.ref === 'like-batch')!
+    expect(card.title).toBe(`Like ${n} positive mention${n > 1 ? 's' : ''} on X?`)
+    s = reducer(s, { type: 'core/resolve', id: card.id, decision: { kind: 'approve' } })
+    expect(likeable(s)).toHaveLength(0)
+    expect(beat(lv(s0(), 'suggest')).listening.liked).toEqual({})
+  })
+
+  it('a repost waits on the Desk and is logged once approved', () => {
+    let s = reducer(s0(), { type: 'listening/repost', id: 'm3' })
+    const h = s.handoffs.find(x => x.ref === 'repost:m3')!
+    expect(h.context).toMatch(/no Undo/)
+    s = reducer(s, { type: 'core/resolve', id: h.id, decision: { kind: 'approve' } })
+    expect(s.listening.reposted?.m3).toBe(true)
   })
 })

@@ -5,11 +5,15 @@ import { T } from '../app/time'
 export type Cited = string | { n: string; source: string }
 
 /** What a Report Studio section is about; Iris rewrites it from this. */
-export type SectionKind = 'summary' | 'top' | 'dips' | 'besttime' | 'pillars' | 'community' | 'campaign' | 'label' | 'roi' | 'audience' | 'benchmark'
+export type SectionKind = 'summary' | 'top' | 'dips' | 'besttime' | 'pillars' | 'community' | 'campaign' | 'label' | 'roi' | 'audience' | 'benchmark' | 'team'
 /** How Iris writes a report on request: its window, networks, reader and sections. Saved as a template, it can be asked for again. */
-export type Recipe = { days: number; networks: Network[]; audience: 'claire' | 'sam'; sections: SectionKind[]; /** Sage's campaign id. */ campaign?: string; /** A label on Atlas's posts. */ label?: string }
+export type Recipe = { days: number; networks: Network[]; audience: 'claire' | 'sam'; sections: SectionKind[]; /** Sage's campaign id. */ campaign?: string; /** A label on Atlas's posts. */ label?: string
+  /** A window ending `offset` days ago (0 = today), and its calendar name (“October”, “Yesterday”). */ offset?: number; period?: string
+  /** Sections Sam set to their own window or networks (“top posts on TikTok only”). */ scopes?: Partial<Record<SectionKind, Scope>> }
+/** A section's own window and networks, over the report's. */
+export type Scope = { days?: number; networks?: Network[] }
 
-export type ReportSection = { heading: string; paras: Cited[][]; chart?: 'reach' | 'tiktok' | 'pillars' | 'campaign' | 'benchmark'; kind?: SectionKind; short?: boolean }
+export type ReportSection = { heading: string; paras: Cited[][]; chart?: 'reach' | 'tiktok' | 'pillars' | 'campaign' | 'benchmark' | 'team'; kind?: SectionKind; short?: boolean; /** Its own window or networks, in words (“Instagram · 30 days”). */ scope?: string }
 
 export type Report = {
   id: string
@@ -23,6 +27,8 @@ export type Report = {
   draft?: boolean
   /** Asked for by Sam: Iris can rewrite each section. */
   recipe?: Recipe
+  /** Sam named it: Iris keeps the title when she rewrites it. */
+  named?: boolean
 }
 
 const c = (n: string, source: string) => ({ n, source })
@@ -134,11 +140,11 @@ export const KPIS: Record<Period, Kpi[]> = {
   ],
 }
 
-/** Share of reach, followers and clicks per network; engagement rate per network. */
-export const NET_SHARE: Record<Network, { share: number; er: number }> = {
-  instagram: { share: 0.46, er: 3.6 }, tiktok: { share: 0.24, er: 2.4 }, linkedin: { share: 0.1, er: 3.9 },
-  facebook: { share: 0.13, er: 1.8 }, youtube: { share: 0.05, er: 2.7 }, x: { share: 0.02, er: 0.9 },
-  google: { share: 0, er: 0 }, trustpilot: { share: 0, er: 0 },
+/** Share of reach, followers and clicks per network; engagement rate per network, now and over the period before. */
+export const NET_SHARE: Record<Network, { share: number; er: number; erPrev: number }> = {
+  instagram: { share: 0.46, er: 3.6, erPrev: 3.3 }, tiktok: { share: 0.24, er: 2.4, erPrev: 2.8 }, linkedin: { share: 0.1, er: 3.9, erPrev: 3.4 },
+  facebook: { share: 0.13, er: 1.8, erPrev: 1.9 }, youtube: { share: 0.05, er: 2.7, erPrev: 2.5 }, x: { share: 0.02, er: 0.9, erPrev: 1.0 },
+  google: { share: 0, er: 0, erPrev: 0 }, trustpilot: { share: 0, er: 0, erPrev: 0 },
 }
 
 export const NETWORKS_SOCIAL: Network[] = ['instagram', 'tiktok', 'linkedin', 'facebook', 'youtube', 'x']

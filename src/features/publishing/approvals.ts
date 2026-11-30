@@ -1,10 +1,12 @@
 // Approvals: a post goes to Claire (To approve), her answer acts on it. Atlas sends her what the Playbook says she owns.
 import type { State } from '../../app/state'
 import type { Handoff } from '../../app/types'
-import { agentOf, now, pushHandoff, pushLog, uid, updateHandoff } from '../../app/core'
+import { agentOf, now, pushHandoff, pushLog, removeHandoff, uid, updateHandoff } from '../../app/core'
 import { hhmm } from '../../app/time'
 import type { Post } from '../../data/publishing'
 import { shorten } from './ideasModel'
+import { NEEDS_MEDIA, needsVideo } from './checks'
+import { CAP } from './guards'
 
 export type Comment = NonNullable<Post['comments']>[number]
 
@@ -43,6 +45,30 @@ export function sendToClaire(s: State, post: Post, why: string, by: 'you' | 'atl
  */
 export const cardOfPost = (s: State, p: Post): Handoff | undefined =>
   s.handoffs.find(h => h.topic !== 'Publishing failed' && (h.id === p.handoff || h.id === p.approval?.card || h.ref === p.id))
+
+/**
+ * What a post still waits for before it can go out, or nothing. Approve skips it and its card stays open:
+ * a promo code to type, a visual or a video to find, a blank left in the caption.
+ */
+export function waitsFor(s: State, p: Post): string | undefined {
+  const card = cardOfPost(s, p)
+  if (card?.field) return `the ${card.field.label.toLowerCase()}`
+  if (p.waiting === 'visual' || card?.topic === 'Missing visual') return 'a visual'
+  if (/\[[a-z ]+\]/i.test(p.text)) return 'a blank in the caption'
+  if (NEEDS_MEDIA.includes(p.network) && !p.media) return 'a visual'
+  if (needsVideo(p.network, p.media)) return 'a video'
+  if (card?.options?.length) return 'your answer on the Desk'
+}
+
+/** Why a post can't be published right now, or nothing: it waits for something, it's with Claire, or its network has had its 3 posts today. */
+export function cantPublishNow(s: State, p: Post): string | undefined {
+  if (!['scheduled', 'draft', 'needs'].includes(p.status)) return p.status === 'unapproved' ? 'it’s with Claire' : `it’s ${p.status}`
+  const w = waitsFor(s, p)
+  if (w) return `it still needs ${w}`
+  const t = now(s), day = new Date(t).setHours(0, 0, 0, 0)
+  const today = s.publishing.posts.filter(x => x.id !== p.id && x.network === p.network && (x.account ?? '') === (p.account ?? '') && x.status === 'published' && x.at >= day && x.at <= t).length
+  if (today >= CAP) return `${p.network === 'x' ? 'X' : p.network[0].toUpperCase() + p.network.slice(1)} already had ${CAP} posts today`
+}
 
 /** History lines are plain sentences: whoever they name first did it ("Approved by you", "Atlas sent it to Claire"). */
 export const actorOf = (text: string): 'you' | 'claire' | 'atlas' | undefined => {
@@ -92,6 +118,24 @@ export function followClaire(s: State): State {
     }
   }
   return next
+}
+
+/**
+ * Sam decides in Claire's place (Agorapulse: force approve / force reject): her card leaves her lane, the post is
+ * scheduled or goes back to drafts, and Atlas tells Claire in the post's comments.
+ */
+export function forceDecision(s: State, p: Post, verdict: 'approve' | 'reject', reason?: string): State {
+  const t = now(s)
+  const card = cardOfPost(s, p)
+  const base = card ? removeHandoff(s, card.id) : s
+  const ok = verdict === 'approve'
+  const told = ok ? 'Sam approved it without waiting for you, Claire. It’s scheduled.' : `Sam rejected it${reason ? `: ${reason.toLowerCase()}` : ''}. It’s back in drafts.`
+  return setPost(base, {
+    ...p, status: ok ? 'scheduled' : 'draft', note: ok ? undefined : `Rejected by you${reason ? `: ${reason.toLowerCase()}` : ''}.`,
+    approval: { ...(p.approval ?? { at: t }), state: ok ? 'approved' : 'declined', at: t, forced: true },
+    comments: [...(p.comments ?? []), { from: 'atlas', text: told, at: t }],
+    history: [...(p.history ?? []), { at: t, text: ok ? 'Approved by you, without Claire' : 'Rejected by you, in Claire’s place' }],
+  })
 }
 
 const setPost = (s: State, p: Post): State => ({ ...s, publishing: { ...s.publishing, posts: s.publishing.posts.map(x => (x.id === p.id ? p : x)) } })

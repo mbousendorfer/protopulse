@@ -58,7 +58,7 @@ test('Pause all holds everything ahead, including what Atlas schedules meanwhile
   const added = run(fillSoon(actFill(s)))
   expect(ahead(added)).toHaveLength(0)
   // Undo restores everything; resume clears the hold.
-  const undone = reducePublishing(s, { type: 'publishing/restore' })
+  const undone = reducer(s, { type: 'core/undo', id: s.log[0].id })
   expect(undone.publishing.hold).toBeUndefined()
   expect(ahead(undone).length).toBeGreaterThan(0)
   const resumed = reducePublishing(s, { type: 'publishing/resumeAll' })

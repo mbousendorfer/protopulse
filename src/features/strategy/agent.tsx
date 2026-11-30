@@ -4,6 +4,11 @@ import { defineIntent, type AgentModule } from '../../app/agent-module'
 import { HBars, LineChart } from '../../ui/charts'
 import { campaignStatus, campaignsDue, closeCampaigns, findCampaign, onResolveStrategy, onUndoStrategy, pillarProposal, pillarStatus } from './slice'
 import { SCRIPT } from './script'
+import { leaderboard, participation } from '../../data/advocacy'
+import { addKit, audienceLine, audienceOf, buildFromPost, buildKit, listNames } from '../advocacy/campaigns'
+import { kitStats } from '../advocacy/stats'
+import { brandOf, ctaUrls } from '../playbook/slice'
+import type { State } from '../../app/state'
 
 declare module '../../data/command' {
   interface IntentTypes {
@@ -11,6 +16,10 @@ declare module '../../data/command' {
     campaignStatus: { name?: string }
     pillars: { pillar?: string }
     pillarChange: { pillar: string; more: boolean }
+    advocates: { list?: string }
+    kit: { about: string; campaignId?: string }
+    kitStats: { name?: string }
+    brand: object
   }
 }
 
@@ -111,6 +120,110 @@ const pillarChange = defineIntent({
   },
 })
 
+/** “How many advocates do we have?”, “Who shares the most?”: the Advocates tab's numbers, read from the state. */
+function advocatesAnswer(s: State, list?: string) {
+  const l = list ? s.strategy.lists.find(x => x.name.toLowerCase().includes(list)) : undefined
+  const xs = l ? s.strategy.advocates.filter(a => l.members.includes(a.id)) : s.strategy.advocates
+  const internal = xs.filter(a => a.type === 'internal').length
+  const pending = xs.filter(a => a.invite === 'pending').length
+  const top = leaderboard(xs).slice(0, 3)
+  const text = `${l ? `${l.name} has` : 'You have'} ${xs.length} advocates: ${internal} internal and ${xs.length - internal} external${pending ? `, ${pending} with a pending invitation` : ''}. ${top.length ? `Top sharers: ${top.map(a => `${a.name} (${participation(a)}% of campaigns shared, ${a.stats.visits} visits)`).join(', ')}.` : ''}`.trim()
+  return { text, top, to: l ? '/strategy/advocates/lists' : '/strategy/advocates' }
+}
+const advocates = defineIntent({
+  kind: 'advocates', owner: 'sage', order: 47,
+  parse: t => (/\badvocates?\b|ambassadors?|diffusion list|leaderboard|who shares/.test(t) ? { kind: 'advocates', list: t.match(/(workshop|guides|whole team|customers|creators)/)?.[1] } : undefined),
+  bar: (i, { s, go }) => {
+    const a = advocatesAnswer(s, i.list)
+    return {
+      text: a.text,
+      visual: a.top.length ? <HBars items={leaderboard(s.strategy.advocates).slice(0, 5).map(x => ({ label: x.name, value: participation(x), sub: `${x.stats.shares} shares` }))} format={v => `${v}%`} color="var(--a-sage)" /> : undefined,
+      sources: ['Strategy › Advocates', 'Leaderboard: campaigns shared ÷ received'],
+      ctas: [{ label: 'Open Advocates', primary: true, run: () => go(a.to) }],
+    }
+  },
+  chat: (i, { s }) => {
+    const a = advocatesAnswer(s, i.list)
+    return { replies: [{ from: 'sage', text: a.text, ...(a.top.length ? { card: { type: 'list' as const, items: a.top.map(x => ({ title: x.name, agent: 'sage' as const, meta: `${participation(x)}% shared · ${x.stats.visits} visits`, link: '/strategy/advocates/leaderboard' })) } } : {}) }], effects: [] }
+  },
+})
+
+/** Atlas's post a sentence names (« the Lac Blanc reel »). */
+function postFor(s: State, about: string) {
+  if (!/\b(post|reel|video|carousel|photo|clip)\b/i.test(about)) return
+  const words = about.toLowerCase().replace(/\b(the|our|a|an|post|kit)\b/g, ' ').split(/\W+/).filter(w => w.length > 2)
+  if (words.length < 2) return
+  const score = (t: string) => words.filter(w => t.toLowerCase().includes(w)).length
+  // The post sharing the most words (2 at least), the latest on a tie.
+  const best = [...s.publishing.posts].sort((a, b) => score(b.text) - score(a.text) || b.at - a.at)[0]
+  return best && score(best.text) >= 2 ? best : undefined
+}
+/** “Send Trail Week to our advocates”, “An advocacy campaign about the repair programme”: Sage prepares the kit. */
+const kit = defineIntent({
+  kind: 'kit', owner: 'sage', order: 43,
+  parse: (t, { raw }) => {
+    if (!/advocacy (campaign|kit)|(to|with) (our |the )?advocates|ambassadors? campaign/.test(t)) return
+    const live = /trail week|repair friday|gift guide/.exec(t)?.[0]
+    const about = raw.replace(/^\s*(sage[,:]?\s*)?/i, '').replace(/^(prepare|send|make|create|start|run|share)\s+(an?\s+)?/i, '').replace(/advocacy (campaign|kit)\s*(about|for|on)?\s*/i, '').replace(/\s*(to|with) (our |the )?advocates\.?$/i, '').trim()
+    return { kind: 'kit', about: live ? live.replace(/\b\w/g, c => c.toUpperCase()) : about || 'Our latest news' }
+  },
+  bar: (i, { s, d, go }) => {
+    const c = s.strategy.campaigns.find(x => x.status === 'live' && x.name.toLowerCase() === i.about.toLowerCase())
+    const p = c ? undefined : postFor(s, i.about)
+    const k = (p && buildFromPost(s, p.id)) || buildKit(s, { about: c ? c.messages[0] ?? c.name : i.about, campaignId: c?.id })
+    if (p) return {
+      text: `I’ll make “${k.name}” from Atlas’s post for ${listNames(s, k)}: ${audienceLine(audienceOf(s, k))}. ${k.why.split('. ').slice(1).join('. ') || 'It waits for your approval.'}`,
+      sources: ['Publishing › Atlas’s post', 'Strategy › Advocates'],
+      ctas: [{ label: 'Prepare it', primary: true, run: () => { d({ type: 'strategy/adv/fromPost', postId: p.id }); go('/strategy') } }],
+    }
+    return {
+      text: `I’ll prepare “${k.name}” for ${listNames(s, k)}: ${audienceLine(audienceOf(s, k))}, ${k.copies.length} suggested copies. It waits for your approval, and the emails leave 10 minutes after it.`,
+      sources: ['Strategy › Advocates', 'Guardrail: 1 advocacy email per advocate a week'],
+      ctas: [{ label: 'Prepare it', primary: true, run: () => { d({ type: 'strategy/adv/prepare', input: { about: k.about, campaignId: c?.id } }); go('/strategy') } }],
+    }
+  },
+  chat: (i, { s }) => {
+    const c = s.strategy.campaigns.find(x => x.status === 'live' && x.name.toLowerCase() === i.about.toLowerCase())
+    const p = c ? undefined : postFor(s, i.about)
+    const k = (p && buildFromPost(s, p.id)) || buildKit(s, { about: c ? c.messages[0] ?? c.name : i.about, campaignId: c?.id })
+    return {
+      replies: [{ from: 'sage', text: `Prepared “${k.name}” for ${listNames(s, k)}: ${audienceLine(audienceOf(s, k))}. It’s in Strategy › Campaigns, waiting for your approval.`, card: { type: 'list', items: [{ title: k.name, agent: 'sage', meta: 'Advocacy campaign · draft', link: '/strategy' }] } }],
+      effects: [st => addKit(st, { ...k }, { asked: true })],
+    }
+  },
+})
+
+/** “How did the Trail Week kit do?”: the kit page's Overview, in a sentence. */
+function kitAnswer(s: State, name?: string) {
+  const sent = s.strategy.kits.filter(k => k.sent).sort((a, b) => b.sent! - a.sent!)
+  const k = (name && sent.find(x => x.name.toLowerCase().includes(name))) || sent[0]
+  if (!k) return { text: 'No advocacy campaign has gone out yet. Ask me to prepare one.' }
+  const st = kitStats(k)
+  const best = st.best && s.strategy.advocates.find(a => a.id === st.best!.id)
+  return { k, st, text: `${k.name}: ${st.contacted} contacted, ${st.opened} opened, ${st.clicked} clicked, ${st.shares} shares by ${st.sharers} advocates, ${st.visits} visits.${best ? ` Best advocate: ${best.name} (${st.best!.visits} visits).` : ''}` }
+}
+const kitStatsIntent = defineIntent({
+  kind: 'kitStats', owner: 'sage', order: 42,
+  parse: t => (/\bkit\b|advocacy campaign/.test(t) && /how|did|doing|going|results|stats|shares|visits/.test(t) ? { kind: 'kitStats', name: t.match(/(trail week|repair friday|storm jacket)/)?.[1] } : undefined),
+  bar: (i, { s, go }) => {
+    const a = kitAnswer(s, i.name)
+    return { text: a.text, sources: a.k ? [`Strategy › ${a.k.name}`] : [], ctas: a.k ? [{ label: 'Open the campaign', primary: true, run: () => go(`/strategy/advocacy/${a.k!.id}/performance`) }] : [] }
+  },
+  chat: (i, { s }) => ({ replies: [{ from: 'sage', text: kitAnswer(s, i.name).text }], effects: [] }),
+})
+
+/** “Who is our audience?”, “Which links do we push?”: the Playbook's Brand section, read from the state. */
+const brandAnswer = (s: State) => {
+  const b = brandOf(s)
+  return `Our primary audience is ${b.primary || 'not set'}${b.audiences.length > 1 ? `, then ${b.audiences.filter(x => x !== b.primary).join(', ')}` : ''}. Objective: ${b.objective || 'not set'}; the action we ask for: ${b.action || 'not set'}. Links for readers: ${ctaUrls(s).join(', ') || 'none yet'}. Language: ${b.language}.`
+}
+const brand = defineIntent({
+  kind: 'brand', owner: 'sage', order: 48,
+  parse: t => (/our (target )?audience|who (do|are) we (target|talk|write)|brand (brief|summary)|links? (do we|for readers)|cta url|our objective/.test(t) ? { kind: 'brand' } : undefined),
+  bar: (_i, { s, go }) => ({ text: brandAnswer(s), sources: ['Playbook › Brand'], ctas: [{ label: 'Open Brand', primary: true, run: () => go('/agents/rules?section=brand') }] }),
+  chat: (_i, { s }) => ({ replies: [{ from: 'sage', text: brandAnswer(s) }], effects: [] }),
+})
+
 const sage: AgentModule = {
   needs: strategyNeedsCount,
   id: 'sage',
@@ -119,8 +232,9 @@ const sage: AgentModule = {
   onUndo: onUndoStrategy,
   due: campaignsDue,
   tick: closeCampaigns,
-  intents: [campaign, campaignStatusIntent, pillars, pillarChange],
+  intents: [campaign, campaignStatusIntent, pillars, pillarChange, advocates, kit, kitStatsIntent, brand],
+  testerStats: ev => [['Advocacy changes', ev.filter(e => e.kind === 'advocacy/edit').length], ['Advocacy reminders sent', ev.filter(e => e.kind === 'advocacy/remind').length], ['Advocate invitations', ev.filter(e => e.kind === 'advocacy/invite').length]],
   // Moderator › Hard to see: what a tester rarely stumbles on (⇧D).
-  triggers: [{ event: 'ev-trajectory', to: '/strategy/campaigns/trail-week' }, { event: 'ev-campaign-end', to: '/strategy/campaigns/trail-week' }, { event: 'ev-moment', to: '/' }],
+  triggers: [{ event: 'ev-trajectory', to: '/strategy/campaigns/trail-week' }, { event: 'ev-campaign-end', to: '/strategy/campaigns/trail-week' }, { event: 'ev-moment', to: '/' }, { event: 'ev-adv-confirm', to: '/strategy/advocates/lists' }, { event: 'ev-adv-ready', to: '/strategy' }, { event: 'ev-adv-results', to: '/strategy' }, { event: 'ev-adv-candidates', to: '/strategy/advocates' }],
 }
 export default sage

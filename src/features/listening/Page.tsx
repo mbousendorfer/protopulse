@@ -4,20 +4,20 @@ import NeedsYou, { IMPACT_TONE } from './Needs'
 import { CompetitorCards, MoodBar } from './Overview'
 import { LineChart } from '../../ui/charts'
 import { Link, Navigate, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { ArrowLeft, ArrowRight, Check, ChevronDown, MoreHorizontal, Download, Eye, EyeOff, Frown, Meh, MessageSquareReply, Smile, Pause, Pencil, Play, Plus, Send, Settings2, Star, Tag, Trash2, TriangleAlert } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Check, ChevronDown, MoreHorizontal, Download, Eye, EyeOff, Frown, Heart, HelpCircle, Meh, MessageSquareReply, Smile, Pause, Pencil, Play, Plus, Send, Settings2, Star, Tag, Trash2, TriangleAlert } from 'lucide-react'
 import { useNow, useStore } from '../../app/store'
 import type { Network } from '../../app/types'
 import { ago, dayLabel } from '../../app/time'
 import { NETWORK_LABEL } from '../../data/agents'
 import { FERNWAY_ROW, LESSONS, TOP_POSTS, type Mention, type Search, type Sentiment } from '../../data/listening'
-import { MENTION_NET, type MentionOp } from './slice'
+import { canReply, MENTION_NET, type MentionOp } from './slice'
 import { RULE_LABEL, ruleText, type TagDef, type TagRule } from './tags'
-import { eventState, listeningNeedsCount, seenOf, unseenNeeds, benchNetworks, networkRead, networkRows, ourTop, theirTop, inSearch, searchLive, searchMentions, searchRead, moodCount, share, BACKFILL_MS, competitorName, competitorOf, competitorReady, competitorsOf, eventsOf, shareOfVoice, activeSearches, allMentions, searchCap, searchVolume, sentimentOf, sovTrend, competitorMood } from './model'
+import { listeningReport, REPORT_SECTIONS, type ReportSection, conversationTrends, yourSearches, learnCandidate, learnedFor, relearned, eventState, listeningNeedsCount, seenOf, unseenNeeds, benchNetworks, networkRead, networkRows, ourTop, theirTop, inSearch, searchLive, searchMentions, searchRead, moodCount, share, BACKFILL_MS, competitorName, competitorOf, competitorReady, competitorsOf, eventsOf, shareOfVoice, activeSearches, allMentions, searchCap, searchVolume, sentimentOf, sovTrend, competitorMood } from './model'
 import { BulkBar, SelectAll, SelectBox, useSelection } from '../../ui/Selection'
 import { downloadFile, toCSV } from '../insights/alerts'
-import { Btn, Empty, Filters, Mark, Menu, Modal, Net, PageHead, Pill, Seg, Sheet, Tabs } from '../../ui'
+import { Btn, Empty, Filters, Mark, Menu, Modal, Net, PageHead, Pill, Seg, Sheet, Switch, Tabs } from '../../ui'
 import { Ask, ObjectBody, Props } from '../../ui/ObjectPanel'
-import { Notice, Reopen, UndoBar } from '../../ui/Feedback'
+import { Reopen } from '../../ui/Feedback'
 import './listening.css'
 import { SocialAvatar } from '../../ui/SocialAvatar'
 import { InfoPop } from '../../ui/More'
@@ -47,7 +47,6 @@ export default function ListeningPage() {
         { value: 'mentions', label: 'Mentions' },
         { value: 'competitors', label: 'Competitors' },
       ]} />
-      <Notice scope="listening" className="mb-3" />
       <Routes>
         <Route index element={<NeedsYou />} />
         <Route path="competitors" element={<Benchmark />} />
@@ -103,7 +102,6 @@ function EventView() {
             <Check size={16} />
             <div><b>{st.move}</b><p>{st.result}</p>
               {st.status === 'handed' && <Link to="/" className="btn sm">Review on Desk</Link>}
-              {s.listening.events[e.id]?.status === 'dismissed' && <button type="button" className="link-btn t-sm" onClick={() => d({ type: 'listening/reopen', kind: 'events', id: e.id })}>Undo</button>}
             </div>
           </div>
         ) : (
@@ -185,7 +183,7 @@ function Benchmark() {
                   <b>{l.text}</b>
                   <p className="muted">Idea: {l.idea} <InfoPop label="Proof">{l.evidence}</InfoPop></p>
                 </div>
-                {st === 'tested' ? <Pill tone="signal">Test on your Desk</Pill> : st === 'dismissed' ? <Reopen onUndo={() => d({ type: 'listening/reopen', kind: 'lessons', id: l.id })} /> : (
+                {st === 'tested' ? <Pill>Test on your Desk</Pill> : st === 'dismissed' ? <Reopen onUndo={() => d({ type: 'listening/reopen', kind: 'lessons', id: l.id })} /> : (
                   <div className="row nowrap">
                     <Btn size="sm" variant="primary" onClick={() => d({ type: 'listening/lesson', id: l.id, test: true })}>Test it</Btn>
                     <Btn size="sm" variant="ghost" onClick={() => d({ type: 'listening/lesson', id: l.id, test: false })}>Dismiss</Btn>
@@ -299,10 +297,11 @@ function Profile() {
 
 /* ---------- Mentions ---------- */
 const PAGE = 20
-const SENT_LABEL: Record<Sentiment, string> = { positive: 'Positive', neutral: 'Neutral', negative: 'Negative' }
-const MOOD_ICON = { positive: Smile, neutral: Meh, negative: Frown } as const
+const SENT_LABEL: Record<Sentiment, string> = { positive: 'Positive', neutral: 'Neutral', negative: 'Negative', undefined: 'Undefined' }
+const MOODS: Sentiment[] = ['positive', 'neutral', 'negative', 'undefined']
+const MOOD_ICON = { positive: Smile, neutral: Meh, negative: Frown, undefined: HelpCircle } as const
 type MShow = 'all' | Sentiment | 'risk' | 'hidden'
-const MSHOW_LABEL: Record<MShow, string> = { all: 'All', negative: 'Negative', neutral: 'Neutral', positive: 'Positive', risk: 'At risk', hidden: 'Hidden' }
+const MSHOW_LABEL: Record<MShow, string> = { all: 'All', negative: 'Negative', neutral: 'Neutral', positive: 'Positive', undefined: 'Undefined', risk: 'At risk', hidden: 'Hidden' }
 
 /** The mention feed as a standard list (matrix §14): sentiment and state are filters, the search and product or tag
  *  are menus, searches are managed from the search menu. */
@@ -310,16 +309,23 @@ function Mentions() {
   const { s, d } = useStore()
   const now = useNow()
   const [params, setParams] = useSearchParams()
-  const [show, setShow] = useState<MShow>(() => (params.get('sentiment') as Sentiment) || 'all')
-  const [product, setProduct] = useState(() => params.get('product') || 'all')
+  // Show and product live in the address: ⌘K, the Desk and the spike link change them even when you're already here.
+  const show = ((params.get('sentiment') ?? 'all') in MSHOW_LABEL ? params.get('sentiment') ?? 'all' : 'all') as MShow
+  const product = params.get('product') || 'all'
   const [tag, setTag] = useState('all')
   const [managing, setManaging] = useState(false)
+  const [reporting, setReporting] = useState(false)
   const [openId, setOpenId] = useState<string | null>(null)
-  const setParam = (k: string, v?: string) => { const p = new URLSearchParams(params); if (v) p.set(k, v); else p.delete(k); setParams(p, { replace: true }) }
+  const setAll = (o: Record<string, string | undefined>) => { const p = new URLSearchParams(params); for (const [k, v] of Object.entries(o)) { if (v) p.set(k, v); else p.delete(k) } setParams(p, { replace: true }) }
+  const setParam = (k: string, v?: string) => setAll({ [k]: v })
+  const setShow = (v: MShow) => setParam('sentiment', v === 'all' ? undefined : v)
+  const setProduct = (v: string) => setParam('product', v === 'all' ? undefined : v)
   const search = s.listening.searches.find(x => x.id === params.get('search'))
   const TAGS = s.listening.tagDefs.map(t => t.name)
   const mood = (m: Mention) => sentimentOf(s, m)
-  const feed = search ? allMentions(s).filter(m => inSearch(search, m)) : allMentions(s)
+  const trends = search ? conversationTrends(s, search) : []
+  const topic = trends.find(t => t.id === params.get('topic'))
+  const feed = search ? allMentions(s).filter(m => inSearch(search, m) && (!topic || topic.ids.includes(m.id))) : allMentions(s)
   const visible = feed.filter(m => s.listening.mentions[m.id] !== 'hidden')
   const narrowed = (ms: Mention[]) => ms.filter(m => (product === 'all' || m.product === product) && (tag === 'all' || (s.listening.tags[m.id] ?? []).includes(tag)))
   const of = (k: MShow) => narrowed(k === 'hidden' ? feed.filter(m => s.listening.mentions[m.id] === 'hidden') : k === 'all' ? visible : k === 'risk' ? visible.filter(m => m.risk) : visible.filter(m => mood(m) === k))
@@ -334,6 +340,7 @@ function Mentions() {
   const ids = useMemo(() => shown.map(m => m.id), [shown.map(m => m.id).join()]) // eslint-disable-line react-hooks/exhaustive-deps
   const sel = useSelection(ids, `${show}-${product}-${tag}-${search?.id}`)
   const run = (op: MentionOp, extra: { tag?: string; sentiment?: Sentiment } = {}, which = [...sel.selected]) => { d({ type: 'listening/mentions', ids: which, op, ...extra }); sel.clear() }
+  const answerable = [...sel.selected].filter(id => { const m = feed.find(x => x.id === id); return m && canReply(m) })
   const exportCSV = () => downloadFile(`fernway-mentions-${new Date(now).toISOString().slice(0, 10)}.csv`, toCSV([
     ['Date', 'Author', 'Network', 'Sentiment', 'Reach', 'Product', 'At risk', 'Tags', 'Text'],
     ...list.map(m => [new Date(m.at).toISOString(), m.author, m.network, mood(m), m.reach, m.product ?? '', m.risk ? 'yes' : '', (s.listening.tags[m.id] ?? []).join('; '), m.text]),
@@ -350,8 +357,8 @@ function Mentions() {
         <Filters label="Show" value={show} onChange={v => { setShow(v); setPage(PAGE) }} items={shownFilters.map(k => ({ value: k, label: MSHOW_LABEL[k], count: counts[k] }))} />
         <div className="sl-menus">
           <Menu align="end" trigger={<Btn size="sm" variant="ghost">{search?.name ?? 'All searches'}<ChevronDown size={12} /></Btn>} items={[
-            { label: 'All searches', onSelect: () => setParam('search') },
-            ...s.listening.searches.filter(x => !x.paused).map(x => ({ label: x.name, hint: search?.id === x.id ? <Check size={14} aria-label="Current" /> : undefined, onSelect: () => setParam('search', x.id) })),
+            { label: 'All searches', onSelect: () => setAll({ search: undefined, topic: undefined }) },
+            ...s.listening.searches.filter(x => !x.paused).map(x => ({ label: x.name, hint: search?.id === x.id ? <Check size={14} aria-label="Current" /> : undefined, onSelect: () => setAll({ search: x.id, topic: undefined }) })),
             'sep', { label: 'Manage searches…', onSelect: () => setParam('searches', 'manage') },
           ]} />
           <Menu align="end" trigger={<Btn size="sm" variant="ghost">{narrowLabel}<ChevronDown size={12} /></Btn>} items={[
@@ -365,29 +372,36 @@ function Mentions() {
       {search && sv && sc && (
         <p className="sl-scope">
           {search.keywords}{search.exclude && <> · excluding {search.exclude}</>} · <span className="num">{sv.volume.toLocaleString('en-GB')}</span> mentions in 7 days{sv.collecting ? `, collecting ${Math.round(sv.progress * 100)}%` : ''} · {share(sc.negative, sc.total)} negative{' '}
-          <InfoPop label="Echo’s read">{searchRead(s, search)}</InfoPop>
+          <InfoPop label="Echo’s read">{searchRead(s, search)}</InfoPop>{' · '}
+          <button type="button" className="link-btn" onClick={() => setReporting(true)}>Export search</button>
         </p>
       )}
+      {reporting && search && <ReportModal search={search} onClose={() => setReporting(false)} />}
+      {trends.length > 0 && (
+        <div className="row tight sl-trends">
+          <span className="t-sm">Talked about</span>
+          <Filters label="Conversation trends" value={topic?.id ?? 'all'} onChange={v => setParam('topic', v === 'all' ? undefined : v)}
+            items={[{ value: 'all', label: 'Every topic' }, ...trends.map(t => ({ value: t.id, label: t.name, count: t.ids.length }))]} />
+        </div>
+      )}
+      {!search && <YourSearches onPick={id => setParam('search', id)} />}
+      <LearnAsk />
       {!list.length ? <Empty title={sv?.collecting ? 'Echo is still collecting' : hidden ? 'Nothing hidden' : 'No mentions match'} body={sv?.collecting ? 'Mentions show up here as Echo reads the last 7 days.' : undefined}
-        action={product !== 'all' || tag !== 'all' || show !== 'all' ? <Btn onClick={() => { setShow('all'); setProduct('all'); setTag('all') }}>Clear filters</Btn> : undefined} /> : (
+        action={product !== 'all' || tag !== 'all' || show !== 'all' ? <Btn onClick={() => { setAll({ sentiment: undefined, product: undefined }); setTag('all') }}>Clear filters</Btn> : undefined} /> : (
         <section className="card sl-list" aria-label="Mentions">
-          {sel.count > 0 ? (
-            <BulkBar count={sel.count} noun={sel.count > 1 ? 'mentions selected' : 'mention selected'} onClear={sel.clear} actions={[
-              { label: 'Ask Nova to reply', icon: <MessageSquareReply size={14} />, primary: true, onRun: () => run('nova') },
-              hidden ? { label: 'Unhide', icon: <Eye size={14} />, onRun: () => run('unhide') } : { label: 'Hide', icon: <EyeOff size={14} />, onRun: () => run('hide') },
-              { label: 'Hand to Atlas', icon: <Send size={14} />, onRun: () => run('atlas') },
-            ]}>
-              <Menu align="center" trigger={<Btn size="sm" variant="ghost"><Tag size={14} />Tag<ChevronDown size={12} /></Btn>} items={TAGS.map(t => ({ label: t, onSelect: () => run('tag', { tag: t }) }))} />
-              <Menu align="center" trigger={<Btn size="sm" variant="ghost">Sentiment<ChevronDown size={12} /></Btn>} items={(['positive', 'neutral', 'negative'] as Sentiment[]).map(x => ({ label: `Mark ${SENT_LABEL[x].toLowerCase()}`, onSelect: () => run('sentiment', { sentiment: x }) }))} />
-            </BulkBar>
-          ) : (
-            <div className="sl-head">
-              <SelectAll sel={sel} label="Select every mention shown" />
-              <span className="spacer" />
-              {unseen.length > 0 && <Btn size="sm" variant="ghost" onClick={() => d({ type: 'listening/seen', ids: unseen.map(m => m.id) })}><Check size={14} />Mark {unseen.length} as seen</Btn>}
-              <Btn size="sm" variant="ghost" onClick={exportCSV}><Download size={14} />Export CSV</Btn>
-            </div>
-          )}
+          <BulkBar count={sel.count} noun={sel.count > 1 ? 'mentions selected' : 'mention selected'} onClear={sel.clear} actions={[
+            ...(answerable.length ? [{ label: answerable.length === sel.count ? 'Ask Nova to reply' : `Ask Nova to reply to ${answerable.length}`, icon: <MessageSquareReply size={14} />, primary: true, onRun: () => run('nova', {}, answerable) }] : []),
+            hidden ? { label: 'Unhide', icon: <Eye size={14} />, onRun: () => run('unhide') } : { label: 'Hide', icon: <EyeOff size={14} />, onRun: () => run('hide') },
+            { label: 'Hand to Atlas', icon: <Send size={14} />, onRun: () => run('atlas') },
+            { label: 'Tag', icon: <Tag size={14} />, items: TAGS.map(t => ({ label: t, onSelect: () => run('tag', { tag: t }) })) },
+            { label: 'Sentiment', items: MOODS.map(x => ({ label: `Mark ${SENT_LABEL[x].toLowerCase()}`, onSelect: () => run('sentiment', { sentiment: x }) })) },
+          ]} />
+          <div className="sl-head">
+            <SelectAll sel={sel} label="Select every mention shown" />
+            <span className="spacer" />
+            {unseen.length > 0 && !sel.count && <Btn size="sm" variant="ghost" onClick={() => d({ type: 'listening/seen', ids: unseen.map(m => m.id) })}><Check size={14} />Mark {unseen.length} as seen</Btn>}
+            <Btn size="sm" variant="ghost" onClick={exportCSV}><Download size={14} />Export CSV</Btn>
+          </div>
           {/* A feed (matrix §15): who said it, where, how it sounds, what they said, how far it went. */}
           <ul className="ls-feed">
             {shown.map(m => {
@@ -405,24 +419,31 @@ function Mentions() {
                     <p className="ls-item-head">
                       <button type="button" className={`link-title ${seenOf(s, m) ? '' : 'new'}`} onClick={openIt}>{m.author}</button>
                       <span className="ls-item-where">{m.network} · {ago(m.at, now)}</span>
-                      <span className={`ls-mood ${md}`}><MoodIcon size={12} aria-hidden />{SENT_LABEL[md]}{s.listening.sentiment[m.id] ? ' · corrected' : ''}</span>
+                      <span className={`ls-mood ${md}`}><MoodIcon size={12} aria-hidden />{SENT_LABEL[md]}{s.listening.sentiment[m.id] ? ' · corrected' : learnedFor(s, m) ? ' · learned' : ''}</span>
                       {m.risk && <Pill tone="alert"><TriangleAlert size={12} />At risk</Pill>}
                     </p>
                     <p className="ls-item-text">{m.text}</p>
                     <p className="ls-item-meta">
                       <span>Reach <b className="num">{m.reach.toLocaleString('en-GB')}</b></span>
+                      {s.listening.liked?.[m.id] && <span className="row tight"><Heart size={12} aria-hidden />Liked</span>}
+                      {s.listening.reposted?.[m.id] && <span>Reposted</span>}
                       {m.product && <span>{m.product}</span>}
                       {tags.map(t => <span key={t} className="chip ls-tag">{t}</span>)}
                       {pending.map(t => <Btn key={t} size="xs" variant="ghost" aria-label={`Add Echo’s suggested tag ${t}`} onClick={() => d({ type: 'listening/tagAccept', id: m.id, tag: t })}><Plus size={12} />{t}</Btn>)}
                     </p>
                   </div>
                   <div className="ls-item-acts">
-                    {st === 'replied' ? <Pill tone="ok"><Check size={12} />Reply on your Desk</Pill> : st === 'handed' ? <Pill tone="signal">With Atlas</Pill>
-                      : <Btn size="sm" onClick={() => run('nova', {}, [m.id])} aria-label={`Ask Nova to reply to ${m.author}`}><Mark agent="nova" />Reply</Btn>}
+                    {st === 'replied' ? <Pill tone="ok"><Check size={12} />Reply on your Desk</Pill> : st === 'handed' ? <Pill>With Atlas</Pill>
+                      : canReply(m) ? <Btn size="sm" onClick={() => run('nova', {}, [m.id])} aria-label={`Ask Nova to reply to ${m.author}`}><Mark agent="nova" />Reply</Btn>
+                      : <Btn size="sm" onClick={() => run('atlas', {}, [m.id])} aria-label={`Hand ${m.author}’s mention to Atlas`}><Mark agent="atlas" />Hand to Atlas</Btn>}
                     <Menu trigger={<Btn size="sm" variant="ghost" aria-label={`More for ${m.author}’s mention`}>More<ChevronDown size={12} /></Btn>} items={[
                       { label: 'Open', onSelect: openIt },
                       { label: hidden ? 'Unhide' : 'Hide', onSelect: () => run(hidden ? 'unhide' : 'hide', {}, [m.id]) },
-                      ...(st ? [] : [{ label: 'Hand to Atlas', onSelect: () => run('atlas', {}, [m.id]) }]),
+                      ...(m.network === 'X' ? [
+                        { label: s.listening.liked?.[m.id] ? 'Unlike on X' : 'Like on X', onSelect: () => d({ type: 'listening/like', ids: [m.id], on: !s.listening.liked?.[m.id] }) },
+                        ...(s.listening.reposted?.[m.id] || s.handoffs.some(h => h.ref === `repost:${m.id}`) ? [] : [{ label: 'Repost on X…', onSelect: () => d({ type: 'listening/repost', id: m.id }) }]),
+                      ] : []),
+                      ...(st || !canReply(m) ? [] : [{ label: 'Hand to Atlas', onSelect: () => run('atlas', {}, [m.id]) }]),
                     ]} />
                   </div>
                 </li>
@@ -453,7 +474,12 @@ function Mentions() {
               state === 'hidden' ? { label: 'Unhide', icon: <Eye size={14} />, onSelect: () => run('unhide', {}, [open.id]) } : { label: 'Hide', icon: <EyeOff size={14} />, onSelect: () => { run('hide', {}, [open.id]); setOpenId(null) } },
             ]} />}>
             <div className="obj-panel">
-              {!state && !withAtlas && (
+              {!state && !withAtlas && !canReply(open) && (
+                <Ask agents={['echo']} title="Worth a post?" actions={<Btn variant="primary" onClick={toAtlas}><Send size={14} />Hand to Atlas</Btn>}>
+                  <p>Nova can’t answer on {open.network} from here. If it’s worth sharing, Atlas turns it into a post for your approval.</p>
+                </Ask>
+              )}
+              {!state && !withAtlas && canReply(open) && (
                 <Ask agents={['echo']} title={`Reply to ${open.author}?`} actions={<>
                   <Btn variant="primary" onClick={() => run('nova', {}, [open.id])}><MessageSquareReply size={14} />Ask Nova to reply</Btn>
                   <Btn onClick={toAtlas}><Send size={14} />Hand to Atlas</Btn>
@@ -467,8 +493,8 @@ function Mentions() {
                   { label: 'Reach', value: <span className="num">{open.reach.toLocaleString('en-GB')} people</span> },
                   { label: 'Sentiment', value: <>
                     <Seg size="sm" name={`mood-${open.id}`} label="Sentiment" value={mood(open)} onChange={x => d({ type: 'listening/mentions', ids: [open.id], op: 'sentiment', sentiment: x })}
-                      options={(['positive', 'neutral', 'negative'] as Sentiment[]).map(x => ({ value: x, label: SENT_LABEL[x] }))} />
-                    {s.listening.sentiment[open.id] && <span className="muted t-sm">You corrected Echo</span>}
+                      options={MOODS.map(x => ({ value: x, label: SENT_LABEL[x] }))} />
+                    {s.listening.sentiment[open.id] ? <span className="muted t-sm">You corrected Echo</span> : learnedFor(s, open) && <span className="muted t-sm">Echo read “{learnedFor(s, open)!.word}” with your Playbook rule</span>}
                   </> },
                   { label: 'Product', value: open.product },
                   { label: 'Tags', value: tags.length ? <>{tags.map(t => <span key={t} className="chip ls-tag">{t}</span>)}{addTag}</> : undefined, empty: addTag },
@@ -482,12 +508,89 @@ function Mentions() {
   )
 }
 
+/** Export search: Echo writes the report from the screen's numbers; Sam picks the sections, downloads it or sends it to Claire. */
+function ReportModal({ search, onClose }: { search: Search; onClose: () => void }) {
+  const { s, d } = useStore()
+  const now = useNow()
+  const [on, setOn] = useState<ReportSection[]>(REPORT_SECTIONS.map(x => x.id))
+  const r = listeningReport(s, search, on)
+  const toggle = (id: ReportSection, v: boolean) => setOn(cur => REPORT_SECTIONS.map(x => x.id).filter(x => (x === id ? v : cur.includes(x))))
+  const sent = s.handoffs.some(h => h.ref === `report:${search.id}` && h.lane === 'claire')
+  return (
+    <Modal open onOpenChange={o => !o && onClose()} title={`Export “${search.name}”`}
+      footer={<><span className="row tight faint t-sm"><Mark agent="echo" />Written by Echo from this search</span><span className="spacer" />
+        <Btn disabled={!on.length || sent} onClick={() => { d({ type: 'listening/reportClaire', search: search.id, sections: on }); onClose() }}>{sent ? 'With Claire' : 'Send to Claire'}</Btn>
+        <Btn variant="primary" disabled={!on.length} onClick={() => downloadFile(`fernway-listening-${search.name.toLowerCase().replace(/\W+/g, '-')}-${new Date(now).toISOString().slice(0, 10)}.md`, r.text, 'text/markdown')}><Download size={14} />Download</Btn></>}>
+      <div className="stack">
+        <div className="row ls-report-sections" role="group" aria-label="Sections">
+          {REPORT_SECTIONS.map(x => <Switch key={x.id} label={x.label} checked={on.includes(x.id)} onChange={v => toggle(x.id, v)} />)}
+        </div>
+        {on.length ? <div className="ls-report">{r.text.split('\n\n').map((b, i) => b.startsWith('# ') ? <h3 key={i} className="obj-sec-h">{b.slice(2)}</h3>
+          : b.startsWith('## ') ? <h4 key={i} className="section-title flush">{b.slice(3)}</h4>
+          : b.startsWith('- ') ? <ul key={i}>{b.split('\n').map(l => <li key={l}>{l.slice(2)}</li>)}</ul>
+          : <p key={i}>{b}</p>)}</div> : <Empty title="Pick at least one section" />}
+      </div>
+    </Modal>
+  )
+}
+
+/** Your searches, 7 days: the ones that move first with Echo's read, the calm ones folded after the first four. */
+function YourSearches({ onPick }: { onPick: (id: string) => void }) {
+  const { s } = useStore()
+  const [all, setAll] = useState(false)
+  const list = yourSearches(s)
+  const moving = list.filter(r => r.st.delta !== undefined).length
+  const shown = all ? list : list.slice(0, Math.max(4, moving))
+  if (!list.length) return null
+  return (
+    <section className="stack mb-3" aria-label="Your searches">
+      <div className="row between">
+        <h2 className="section-title flush">Your searches <span className="faint">· last 7 days</span></h2>
+        <span className="row tight faint"><Mark agent="echo" />{moving ? `${moving} moving, ${list.length - moving} calm` : `All ${list.length} calm`}</span>
+      </div>
+      <ul className="ls-comp-grid">
+        {shown.map(({ x, st }) => (
+          <li key={x.id}>
+            <button type="button" className="card hoverable ls-comp ls-search-card" onClick={() => onPick(x.id)}>
+              <span className="ls-comp-head"><span className="grow"><b>{x.name}</b>
+                <span className="ls-comp-sub">{st.collecting ? 'Echo is collecting the last 7 days' : `${st.volume.toLocaleString('en-GB')} mentions`}</span></span></span>
+              {st.read ? <span className="ls-search-read"><Mark agent="echo" />{st.read}</span> : <span className="ls-comp-sub">Calm this week</span>}
+              <span className="ls-comp-nums">
+                <span><span className="ls-ov-k">Engagement</span><b className="num">{st.engagement ? st.engagement.toLocaleString('en-GB') : '–'}</b></span>
+                <span><span className="ls-ov-k">Sentiment score{st.score !== undefined && ' / 100'}</span><b className="num">{st.score ?? '–'}</b></span>
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      {list.length > shown.length && <Btn size="sm" variant="ghost" className="self-start" onClick={() => setAll(true)}>Show {list.length - shown.length} calm searches<ChevronDown size={14} aria-hidden /></Btn>}
+    </section>
+  )
+}
+
+/** The word you keep correcting: Echo offers to make it a Playbook rule (on Act she already did, see the journal). */
+function LearnAsk() {
+  const { s, d } = useStore()
+  const c = learnCandidate(s)
+  if (!c) return null
+  const n = relearned(s, c.word, c.sentiment).length
+  return (
+    <div className="mb-3">
+      <Ask agents={['echo']} title={`Read “${c.word}” as ${c.sentiment} from now on?`} actions={<>
+        <Btn variant="primary" onClick={() => d({ type: 'listening/learn', word: c.word, sentiment: c.sentiment })}>Add to Playbook</Btn>
+        <Btn variant="ghost" onClick={() => d({ type: 'listening/learnSkip', word: c.word })}>Not now</Btn>
+      </>}>
+        <p>You corrected {c.ids.length} mentions with “{c.word}” to {c.sentiment}. A Playbook rule makes Echo read it that way{n ? `, starting with ${n} more mention${n > 1 ? 's' : ''}` : ''}.</p>
+      </Ask>
+    </div>
+  )
+}
+
 /* ---------- Searches: a setting of Mentions ---------- */
 function ManageSearches({ open, onClose, onPick }: { open: boolean; onClose: () => void; onPick: (id: string) => void }) {
   const { s, d } = useStore()
   const now = useNow()
   const [edit, setEdit] = useState<Search | null>(null)
-  const [removed, setRemoved] = useState<Search | null>(null)
   const blank: Search = { id: '', name: '', keywords: '', exclude: '', volume: 0 }
   const full = activeSearches(s) >= searchCap(s)
   return (
@@ -496,7 +599,6 @@ function ManageSearches({ open, onClose, onPick }: { open: boolean; onClose: () 
         footer={<><Link to="/agents/echo?tab=alerts" className="link-btn t-sm">Echo’s alert rules</Link><span className="spacer" /><Btn variant="primary" onClick={() => setEdit(blank)} disabled={full}><Plus size={14} />New search</Btn></>}>
         <div className="stack">
           <p className="muted"><span className="num">{activeSearches(s)} of {searchCap(s)}</span> search slots in use <InfoPop label="How Echo searches">Echo checks every search every 15 minutes across social networks, news, blogs and forums.</InfoPop></p>
-          {removed && <UndoBar onUndo={() => { d({ type: 'listening/searchSave', search: removed }); setRemoved(null) }} onDismiss={() => setRemoved(null)}>Deleted “{removed.name}”. Echo stopped tracking it.</UndoBar>}
           {s.listening.searches.length ? (
             <ul className="rows ls-searches">
               {s.listening.searches.map(x => {
@@ -510,7 +612,7 @@ function ManageSearches({ open, onClose, onPick }: { open: boolean; onClose: () 
                     </div>
                     <Btn size="xs" variant="ghost" icon aria-label={`Edit ${x.name}`} onClick={() => setEdit(x)}><Pencil size={12} /></Btn>
                     <Btn size="xs" variant="ghost" icon aria-label={x.paused ? `Resume ${x.name}` : `Pause ${x.name}`} onClick={() => d({ type: 'listening/searchToggle', id: x.id })}>{x.paused ? <Play size={12} /> : <Pause size={12} />}</Btn>
-                    <Btn size="xs" variant="ghost" icon aria-label={`Delete ${x.name}`} onClick={() => { setRemoved(x); d({ type: 'listening/searchDelete', id: x.id }) }}><Trash2 size={12} /></Btn>
+                    <Btn size="xs" variant="ghost" icon aria-label={`Delete ${x.name}`} onClick={() => d({ type: 'core/do', agent: 'echo', do: { type: 'listening/searchDelete', id: x.id }, undo: [{ type: 'listening/searchSave', search: x }], text: `Deleted “${x.name}”. Echo stopped tracking it.` })}><Trash2 size={12} /></Btn>
                   </li>
                 )
               })}

@@ -15,15 +15,15 @@ describe('inbox bulk actions', () => {
     expect(ids.every(id => conv(s, id).labels?.includes('Refund'))).toBe(true)
     s = reducer(s, { type: 'inbox/bulk', ids, op: 'reviewed', value: true })
     expect(ids.every(id => conv(s, id).reviewed)).toBe(true)
-    s = reducer(s, { type: 'inbox/undo' })
+    s = reducer(s, { type: 'core/undo', id: s.notice!.undo! })
     expect(ids.every(id => !conv(s, id).reviewed)).toBe(true)
-    expect(s.inbox.undo).toBeUndefined()
+    expect(s.notice).toBeUndefined()
 
     const before = s.handoffs.length
     s = reducer(s, { type: 'inbox/bulk', ids, op: 'hide' })
     expect(ids.every(id => conv(s, id).status === 'hidden')).toBe(true)
     expect(s.handoffs.length).toBe(before - 2)
-    s = reducer(s, { type: 'inbox/undo' })
+    s = reducer(s, { type: 'core/undo', id: s.notice!.undo! })
     expect(ids.every(id => conv(s, id).status === 'draft')).toBe(true)
     expect(s.handoffs.length).toBe(before)
   })
@@ -37,7 +37,7 @@ describe('inbox bulk actions', () => {
     expect(conv(s, 'c-tom').status).toBe('auto')
     expect(s.handoffs.some(h => h.id === 'h-sophie' || h.id === 'h-ana')).toBe(false)
     expect(s.log.length).toBe(logs + 1)
-    const back = reducer(s, { type: 'inbox/undo' })
+    const back = reducer(s, { type: 'core/undo', id: s.notice!.undo! })
     expect(back.handoffs.some(h => h.id === 'h-sophie')).toBe(true)
     expect(conv(back, 'c-sophie').status).toBe('draft')
     expect(back.log[0].status).toBe('undone')
@@ -115,7 +115,7 @@ describe('review', () => {
     expect(todo.length).toBeGreaterThan(0)
     s = reducer(s, { type: 'inbox/bulk', ids: todo, op: 'reviewed', value: true })
     expect(s.inbox.convs.every(c => c.reviewed)).toBe(true)
-    s = reducer(s, { type: 'inbox/undo' })
+    s = reducer(s, { type: 'core/undo', id: s.notice!.undo! })
     expect(s.inbox.convs.filter(c => !c.reviewed).map(c => c.id)).toEqual(todo)
   })
 })
@@ -358,7 +358,7 @@ describe('moderation', () => {
     expect(conv(s, 'c-dish').status).toBe('hidden')
     const words = s.inbox.rules.find(r => r.id === 'ir-spam')!.words
     expect(words.length).toBe(6)
-    s = reducer(s, { type: 'inbox/undo' })
+    s = reducer(s, { type: 'core/undo', id: s.notice!.undo! })
     expect(conv(s, 'c-dish').status).toBe('auto')
     expect(s.inbox.rules.find(r => r.id === 'ir-spam')!.words.length).toBe(5)
   })
@@ -530,5 +530,110 @@ describe('Rhythm: Nova doesn’t answer everything', () => {
     const b = s.inbox.convs.find(c => c.id === liked[1].id)!.draft?.[0]
     expect(a).not.toBe(String(b).replace(/\w+!?\.?$/, ''))
     expect(String(b).split(',')[0]).not.toBe(a.split(',')[0])
+  })
+})
+
+describe('hide keeps the status it hid', () => {
+  it('unhide and unban put back what it was, never an empty draft or a fake auto-reply', () => {
+    let s = reducer(initialState(), { type: 'inbox/hide', id: 'c-marc', hidden: true })
+    expect(conv(s, 'c-marc')).toMatchObject({ status: 'hidden', prevStatus: 'escalated' })
+    s = reducer(s, { type: 'inbox/hide', id: 'c-marc', hidden: false })
+    expect(conv(s, 'c-marc').status).toBe('escalated')
+    expect(conv(s, 'c-marc').prevStatus).toBeUndefined()
+    // Seed spam, hidden before prevStatus existed, never answered: back to New.
+    s = reducer(s, { type: 'inbox/bulk', ids: ['c-spam1'], op: 'unhide' })
+    expect(conv(s, 'c-spam1').status).toBe('new')
+    s = reducer(s, { type: 'inbox/moderate', ids: ['c-max'], op: 'ban' })
+    s = reducer(s, { type: 'inbox/moderate', ids: ['c-max'], op: 'unban' })
+    expect(conv(s, 'c-max').status).toBe('draft')
+  })
+
+  it('reviews are never hidden: not by hide, spam or a ban', () => {
+    const s0 = initialState()
+    expect(reducer(s0, { type: 'inbox/moderate', ids: ['c-thomas'], op: 'ban' })).toBe(s0)
+    expect(reducer(s0, { type: 'inbox/bulk', ids: ['c-thomas'], op: 'hide' })).toBe(s0)
+    expect(reducer(s0, { type: 'inbox/hide', id: 'c-thomas', hidden: true })).toBe(s0)
+    const s = reducer(s0, { type: 'inbox/moderate', ids: ['c-thomas', 'c-max'], op: 'ban' })
+    expect(conv(s, 'c-thomas').status).toBe('draft')
+    expect(s.inbox.banned).toEqual(['@maxoutside'])
+  })
+})
+
+import { matchFilters, parseFilters } from './filters'
+import { now as clock } from '../../app/core'
+describe('hidden by, spam, deleted', () => {
+  it('records who hid it and why, filters on it, and forgets it on unhide', () => {
+    let s = reducer(initialState(), { type: 'inbox/hide', id: 'c-ana', hidden: true })
+    s = reducer(s, { type: 'inbox/moderate', ids: ['c-lea'], op: 'spam' })
+    s = reducer(s, { type: 'core/fire', eventId: 'ev-bots' })
+    const by = (f: Parameters<typeof matchFilters>[1]) => s.inbox.convs.filter(c => matchFilters(c, f, clock(s))).map(c => c.id)
+    expect(by({ hiddenBy: 'sam' })).toEqual(expect.arrayContaining(['c-ana', 'c-lea']))
+    expect(by({ hiddenBy: 'sam', spam: true })).toEqual(['c-lea'])
+    // Nova's three bots on Act, plus the seeded spam she hid before hiddenBy existed.
+    expect(by({ hiddenBy: 'nova', spam: true }).length).toBe(3 + 5)
+    s = reducer(s, { type: 'inbox/moderate', ids: ['c-ana'], op: 'delete' })
+    expect(by({ removed: true, hiddenBy: 'sam' })).toEqual(['c-ana'])
+    s = reducer(s, { type: 'inbox/hide', id: 'c-lea', hidden: false })
+    expect(conv(s, 'c-lea')).toMatchObject({ hiddenBy: undefined, spam: undefined })
+  })
+
+  it('⌘K: “what did Nova hide today” and “show spam” become filters', () => {
+    expect(parseFilters('what did nova hide today')).toEqual({ hiddenBy: 'nova', date: 'today' })
+    expect(parseFilters('show spam on instagram')).toMatchObject({ spam: true, network: 'instagram' })
+  })
+})
+
+import { assignNoteOf } from '../../data/inbox'
+describe('assign with a note', () => {
+  it('Nova writes the handoff note when a conversation goes to a teammate; Sam can rewrite or clear it', () => {
+    let s = reducer(initialState(), { type: 'inbox/bulk', ids: ['c-max'], op: 'assign', value: 'leo' })
+    expect(assignNoteOf(conv(s, 'c-max'))).toEqual({ by: 'nova', text: expect.stringMatching(/^Order #48333 .* processing.*My draft is ready/) })
+    s = reducer(s, { type: 'inbox/assignNote', id: 'c-max', text: 'Call the carrier first' })
+    expect(assignNoteOf(conv(s, 'c-max'))).toEqual({ by: 'sam', text: 'Call the carrier first' })
+    s = reducer(s, { type: 'inbox/assignNote', id: 'c-max', text: ' ' })
+    expect(assignNoteOf(conv(s, 'c-max'))).toBeUndefined()
+    s = reducer(s, { type: 'inbox/bulk', ids: ['c-max'], op: 'assign', value: 'sam' })
+    expect(assignNoteOf(conv(s, 'c-max'))).toBeUndefined()
+  })
+
+  it('a rule that assigns writes the note too (⇧D money-back question goes to Léo)', () => {
+    const s = reducer(initialState(), { type: 'core/fire', eventId: 'ev-refund-ask' })
+    const c = s.inbox.convs.find(x => x.author === 'Hélène Dubois')!
+    expect(c.assignee).toBe('leo')
+    expect(assignNoteOf(c)?.text).toMatch(/order #48402/)
+  })
+})
+
+describe('no approver on Day 1', () => {
+  it('no Ask Claire, no assigning or routing to Claire until she has joined', () => {
+    const s0 = { ...initialState(), phase: 'day1' as const, setup: { ...initialState().setup, validator: undefined } }
+    expect(reducer(s0, { type: 'inbox/claire', id: 'c-max' })).toBe(s0)
+    expect(reducer(s0, { type: 'inbox/bulk', ids: ['c-max'], op: 'assign', value: 'claire' })).toBe(s0)
+    const s = reducer(s0, { type: 'inbox/ingest', mention: { id: 'p1', author: '@kim.t', network: 'x', text: '@fernway I’m a reporter, writing a piece on rain gear' } })
+    expect(conv(s, 'c-in-p1').assignee).toBeUndefined()
+  })
+})
+
+import { nudgeClaire } from './slice'
+describe('waiting on Claire', () => {
+  it('Nova nudges Claire once when a reply waiting on her nears or passes its target; Claire then answers fast; Undo takes the nudge back', () => {
+    let s = reducer(initialState(), { type: 'core/fire', eventId: 'ev-claire-late' })
+    const c = conv(s, 'c-max')
+    expect(c.status).toBe('claire')
+    expect(c.nudged).toBeDefined()
+    expect(s.log[0].text).toMatch(/^Nudged Claire about @maxoutside: past its 1 h target/)
+    const card = s.handoffs.find(h => h.id === c.handoff)!
+    expect(card.claire!.dueAt - clock(s)).toBeLessThanOrEqual(20_000)
+    expect(s.inbox.convs.filter(x => matchFilters(x, { approval: true }, clock(s))).map(x => x.id)).toEqual(['c-max'])
+    expect(parseFilters('show what is waiting on claire')).toMatchObject({ approval: true })
+    s = reducer(s, { type: 'core/undo', id: s.log[0].id })
+    expect(conv(s, 'c-max').nudged).toBeUndefined()
+    expect(nudgeClaire(s, clock(s))).toBe(s)
+  })
+
+  it('on Draft Nova does not nudge: the response-time card goes to Sam', () => {
+    let s = reducer(initialState(), { type: 'core/autonomy', agent: 'nova', action: 'nova-nudge', level: 'draft' })
+    s = reducer(s, { type: 'core/fire', eventId: 'ev-claire-late' })
+    expect(conv(s, 'c-max').nudged).toBeUndefined()
   })
 })

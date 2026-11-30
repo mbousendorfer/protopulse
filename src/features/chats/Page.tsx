@@ -1,19 +1,17 @@
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { MessageSquarePlus, Trash2 } from 'lucide-react'
 import { useNow, useStore } from '../../app/store'
 import { uid } from '../../app/core'
 import { ago } from '../../app/time'
 import type { AgentId } from '../../app/types'
-import type { Chat } from './slice'
 import { Btn, Empty, Mark, PageHead } from '../../ui'
-import { CountBadge, UndoBar } from '../../ui/Feedback'
+import { CountBadge } from '../../ui/Feedback'
 import ChatThread from './Thread'
 import './chats.css'
 
 export default function ChatsPage() {
   const { s, d } = useStore()
-  const [removed, setRemoved] = useState<{ chat: Chat; index: number } | null>(null)
   const { id } = useParams()
   const nav = useNavigate()
   const now = useNow()
@@ -30,9 +28,6 @@ export default function ChatsPage() {
       </PageHead>
       <div className="chats-grid">
         <nav className="card chats-list" aria-label="Conversations">
-          {removed && (
-            <UndoBar className="m-2" onUndo={() => { d({ type: 'chats/restore', ...removed }); nav(`/chats/${removed.chat.id}`); setRemoved(null) }} onDismiss={() => setRemoved(null)}>Deleted “{removed.chat.title}”</UndoBar>
-          )}
           {sorted.map(c => {
             const who = [...new Set(c.messages.filter(m => m.from !== 'you').map(m => m.from as AgentId))]
             const last = c.messages.filter(m => m.at <= now).slice(-1)[0]
@@ -53,7 +48,7 @@ export default function ChatsPage() {
             <>
               <div className="chats-head">
                 <h2 className="ellipsis">{chat.title}</h2>
-                <Btn size="sm" variant="ghost" onClick={() => { setRemoved({ chat, index: s.chats.list.indexOf(chat) }); d({ type: 'chats/delete', id: chat.id }); nav('/chats') }}><Trash2 size={14} />Delete</Btn>
+                <Btn size="sm" variant="ghost" onClick={() => { d({ type: 'core/do', agent: 'nova', do: { type: 'chats/delete', id: chat.id }, undo: [{ type: 'chats/restore', chat, index: s.chats.list.indexOf(chat) }], text: `Deleted the chat “${chat.title}”`, link: `/chats/${chat.id}` }); nav('/chats') }}><Trash2 size={14} />Delete</Btn>
               </div>
               <ChatThread key={chat.id} chat={chat} />
             </>

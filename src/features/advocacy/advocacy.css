@@ -1,0 +1,34 @@
+/* Strategy › Advocates. Built on .table, .rows, .card and the overview band. */
+.adv-table tbody tr { cursor: pointer; }
+.adv-table tr.adv-picked td { background: var(--signal-wash); }
+.adv-who { display: inline-flex; align-items: center; gap: 10px; min-width: 0; }
+.adv-who > span:last-child { display: flex; flex-direction: column; min-width: 0; }
+.adv-col-lists { max-width: 220px; }
+.adv-chips { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+.adv-chip { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 4px 0 10px; border-radius: 12px; background: var(--lift-2); font-size: var(--t-sm); }
+.adv-chip button { border: 0; background: none; width: 20px; height: 20px; border-radius: 10px; color: inherit; cursor: pointer; }
+.adv-chip button:hover { background: var(--row-hover); }
+.adv-lists { display: grid; grid-template-columns: 280px 1fr; gap: var(--s4); align-items: start; }
+.adv-list-btn { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; padding: 12px var(--s4); border: 0; background: none; text-align: left; color: inherit; cursor: pointer; }
+.adv-list-btn:hover { background: var(--row-hover); }
+.adv-list-btn.current { background: var(--brand-soft); }
+.adv-members > li { padding: 10px 0; gap: var(--s3); }
+.adv-board > li { display: grid; grid-template-columns: 32px minmax(0, 1fr) repeat(3, 110px); align-items: center; gap: var(--s3); padding: 12px var(--s4); }
+.adv-rank { font-weight: 600; text-align: center; }
+.adv-board-n { display: flex; flex-direction: column; align-items: flex-end; }
+@media (max-width: 900px) {
+  .adv-col-lists, .adv-col-lang, .adv-col-last, .adv-col-n { display: none; }
+  .adv-lists { grid-template-columns: 1fr; }
+  .adv-board > li { grid-template-columns: 24px minmax(0, 1fr) 90px; }
+  .adv-board-n:nth-child(n + 4) { display: none; }
+}
+.kit-row { display: flex; align-items: center; gap: var(--s3); padding: 12px var(--s4); color: inherit; text-decoration: none; }
+.kit-row:hover { background: var(--row-hover); }
+.kit-main { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.kit-nums { display: flex; gap: var(--s4); white-space: nowrap; }
+.kit-copy { align-items: flex-start; }
+.kit-copy-text { flex: 1; }
+@media (max-width: 600px) { .kit-row { flex-wrap: wrap; } }
+.kit-funnel > li { display: flex; flex-direction: column; gap: 6px; }
+.kit-bar { display: block; height: 8px; border-radius: 4px; background: var(--lift-2); overflow: hidden; }
+.kit-bar i { display: block; height: 100%; background: var(--a-sage); }

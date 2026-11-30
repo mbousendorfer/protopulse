@@ -1,6 +1,6 @@
 import type { ScriptEvent } from '../../data/script'
 import { ideaScript } from '../publishing/slice'
-import { creatorEvent, raiseSpike } from './slice'
+import { creatorEvent, raiseSpike, topicEvent, trendEvent } from './slice'
 
 /** Echo's scripted events. `order` places each one in the shared feed (see the registry). */
 export const SCRIPT: ScriptEvent[] = [
@@ -24,13 +24,8 @@ export const SCRIPT: ScriptEvent[] = [
       options: [{ label: 'Brief Sage: a “Repair Week” campaign in January', recommended: true }, { label: 'Atlas posts our repair numbers (1,200 bags fixed)' }, { label: 'Tell the sales team' }] },
     auto: { text: 'Briefed Sage on a Repair Week response', reason: 'Counter-moves, set to Act', link: '/strategy' },
   },
-  {
-    id: 'ev-trend-repair', order: 220, label: 'Echo · “repair over replace” trend',
-    handoff: { agent: 'echo', kind: 'approval', urgency: 'week', topic: 'Trend', action: 'echo-trend', chain: ['echo'],
-      title: 'Hand “repair over replace” to Atlas?', context: '+60% this month on LinkedIn and Instagram. Matches your repair pillar.',
-      why: 'Handing trends to Atlas is set to Draft.', confidence: 82, link: '/listening?kind=trends' },
-    auto: { text: 'Handed “repair over replace” to Atlas', reason: 'Trends, set to Act', link: '/listening?kind=trends' },
-  },
+  { id: 'ev-topic-layer', order: 225, label: 'Echo · new topic in a search (layering the fleece)', agent: 'echo', tag: 'trend', run: (s, manual) => topicEvent(s, manual) },
+  { id: 'ev-trend-repair', order: 220, label: 'Echo · “repair over replace” trend', agent: 'echo', tag: 'trend', run: (s, manual) => trendEvent(s, manual) },
   {
     id: 'ev-basecamp', order: 230, label: 'Echo · Basecamp Co. recall',
     handoff: { agent: 'echo', kind: 'decision', urgency: 'today', topic: 'Competitor', action: 'echo-counter',

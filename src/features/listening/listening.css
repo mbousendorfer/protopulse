@@ -50,7 +50,7 @@
 .ls-mood { display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border-radius: 999px; font-size: var(--t-xs); font-weight: 600; }
 .ls-mood.negative { background: var(--alert-tint); color: var(--alert-strong); }
 .ls-mood.positive { background: var(--ok-tint); color: var(--ok-strong); }
-.ls-mood.neutral { color: var(--ink-3); box-shadow: inset 0 0 0 1px var(--line-strong); }
+.ls-mood.neutral, .ls-mood.undefined { color: var(--ink-3); box-shadow: inset 0 0 0 1px var(--line-strong); }
 .ls-tag { background: var(--a-echo-wash); color: var(--a-echo-ink); }
 .ls-quote { margin: 0; padding: var(--s3) var(--s4); border-radius: var(--r-ctl); background: var(--sunk); font-size: var(--t-lg); line-height: 1.5; }
 
@@ -74,7 +74,7 @@
 .ls-tag-used { min-width: 96px; text-align: right; }
 
 /* Card heads and the bulk bar wrap on a narrow screen instead of squeezing or hiding their controls. */
-.listening .card-head, .listening .bulk-bar { flex-wrap: wrap; }
+.listening .card-head { flex-wrap: wrap; }
 /* Tinted tags need no dot between them. */
 .chip + .chip.ls-tag::before { content: none; }
 .sl-bar.flush { margin-bottom: 0; }
@@ -187,3 +187,17 @@
   .ls-feature h2 { font-size: var(--t-lg); }
   .ls-feature-head { flex-wrap: wrap; }
 }
+.sl-trends { margin: 0 0 var(--s3); flex-wrap: wrap; }
+
+/* Your searches (Mentions): a competitor card's frame, as a button that opens the search. */
+.ls-search-card { text-align: left; font: inherit; cursor: pointer; }
+.ls-search-read { display: flex; gap: var(--s2); align-items: flex-start; font-size: var(--t-sm); }
+.ls-search-card .ls-comp-nums .num { font-size: var(--t-lg); font-weight: 600; }
+.ls-search-card .ls-comp-head, .ls-search-card .ls-comp-head .grow, .ls-search-card .ls-comp-nums { display: flex; }
+.ls-search-card .ls-comp-nums { display: grid; width: 100%; }
+.ls-search-card .ls-comp-nums > span { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.ls-report-sections { flex-wrap: wrap; gap: var(--s2) var(--s5); }
+.ls-report { margin: 0; padding: var(--s4); max-height: 50vh; overflow: auto; border: 1px solid var(--line); border-radius: var(--r-ctl); background: var(--sunk); color: var(--ink); font-size: var(--t-sm); line-height: 1.6; display: flex; flex-direction: column; gap: var(--s2); }
+.ls-report p, .ls-report ul, .ls-report h3, .ls-report h4 { margin: 0; }
+.ls-report ul { padding-left: var(--s5); }
+.ls-sens { padding: var(--s3) var(--s5); align-items: flex-start; }

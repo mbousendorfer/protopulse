@@ -116,7 +116,7 @@ export function CaptionTools({ field, value, onInsert, pillar, networks, campaig
 /* ---------- Visuals ---------- */
 
 /** Up to `max` visuals: reorder by drag or arrow keys, alt text each, add from the library or an upload. */
-export function Visuals({ value, onChange, library, onUpload, max }: { value: Asset[]; onChange: (v: Asset[]) => void; library: Media[]; onUpload: () => void; max: number }) {
+export function Visuals({ value, onChange, library, onUpload, max, altOf }: { value: Asset[]; onChange: (v: Asset[]) => void; library: Media[]; onUpload: () => void; max: number; altOf?: (name: string) => string | undefined }) {
   const [picking, setPicking] = useState(false)
   const drag = useRef<number | null>(null)
   const move = (from: number, to: number) => {
@@ -154,7 +154,7 @@ export function Visuals({ value, onChange, library, onUpload, max }: { value: As
             <div className="cmp-picker" role="listbox" aria-multiselectable aria-label="Media library">
               {library.map(m => (
                 <button key={m.id} type="button" role="option" aria-selected={has(m.name)} className={has(m.name) ? 'on' : ''} title={m.title} aria-label={m.title}
-                  onClick={() => onChange(has(m.name) ? value.filter(a => a.src !== m.name) : value.length < max ? [...value, { src: m.name, alt: m.title }] : value)}>
+                  onClick={() => onChange(has(m.name) ? value.filter(a => a.src !== m.name) : value.length < max ? [...value, { src: m.name, alt: altOf?.(m.name) ?? m.title }] : value)}>
                   <Photo name={m.name} />
                 </button>
               ))}

@@ -14,7 +14,7 @@ import { Spark } from '../../ui/charts'
 import { SocialAvatar } from '../../ui/SocialAvatar'
 import { MoreInfo } from '../../ui/More'
 import { gist } from '../../ui/gist'
-import { dur, fanOf, needsYou, PUBLIC, waitOf, waitingOn } from './slice'
+import { claireOn, dur, fanOf, needsYou, PUBLIC, waitOf, waitingOn } from './slice'
 import { translate } from './translate'
 
 export const TYPE_LABEL: Record<ConvType, string> = { comment: 'Comment', dm: 'Message', mention: 'Mention', review: 'Review', ad: 'Ad comment' }
@@ -200,7 +200,7 @@ export function FeaturedConv({ c, onOpen }: { c: Conversation; onOpen: (edit?: b
           <Btn onClick={() => onOpen(true)}>Edit</Btn>
           <Btn variant="ghost" onClick={takeOver}><Hand size={14} />Take over</Btn>
         </> : <Btn variant="primary" onClick={takeOver}><Hand size={14} />Take over</Btn>}
-        {need === 'call' && c.status !== 'claire' && <Btn variant="ghost" onClick={() => d({ type: 'inbox/claire', id: c.id })}><UserRound size={14} />Ask Claire</Btn>}
+        {need === 'call' && c.status !== 'claire' && claireOn(s) && <Btn variant="ghost" onClick={() => d({ type: 'inbox/claire', id: c.id })}><UserRound size={14} />Ask Claire</Btn>}
       </div>
     </section>
   )

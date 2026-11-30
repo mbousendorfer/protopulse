@@ -7,7 +7,7 @@ import { PILLAR_PERF } from '../../data/insights'
 import { BANNED, FACTS } from '../../data/playbook'
 import { CADENCE, PILLARS, targetsFrom, type Targets } from '../../data/strategy'
 import { GAP_COPY, IDEA_SEEDS, LOAD_SEEDS, type Idea, type IdeaDraft, type IdeaOrigin, type IdeaSeed, type IdeaVersion } from '../../data/ideas'
-import { EMOJI } from './checks'
+import { EMOJI, needsVideo } from './checks'
 
 export const MAX_OPEN = 8
 export const OPEN_STATUSES = ['new', 'ready'] as const
@@ -166,7 +166,10 @@ type Ctx = { now: number; posts: Post[]; rules?: PlaybookRule[]; competitors?: s
 const baseDraft = (idea: Idea, network: Network, ctx: Ctx): IdeaDraft => {
   const first = idea.copy[network] ?? Object.values(idea.copy)[0] ?? idea.title
   const text = idea.copy[network] ?? (network === 'linkedin' ? forLinkedIn(first) : first)
-  return { network, text, media: idea.media, brief: idea.media ? undefined : idea.brief, at: pickSlot(network, idea.day, ctx.posts, ctx.now), format: network === 'instagram' ? idea.format : undefined }
+  // YouTube takes a video: the idea's photo stays off it, and the draft waits for Juno's clip.
+  const media = needsVideo(network, idea.media) ? undefined : idea.media
+  const brief = media ? undefined : network === 'youtube' ? 'a short clip from Juno' : idea.brief
+  return { network, text, media, brief, at: pickSlot(network, idea.day, ctx.posts, ctx.now), format: network === 'instagram' ? idea.format : undefined }
 }
 
 /** Atlas writes the idea: one draft per network, then applies the rules you taught it. */
@@ -287,11 +290,10 @@ export function applyInstruction(idea: Idea, input: string, ctx: Ctx): { idea: I
   let networks = idea.networks
   const did: string[] = []
   const text = drafts.map(d => d.text).join(' ').toLowerCase()
-  if (/code|promo|discount|% off/.test(t)) {
-    if (!/trail week|#fernwaytrailweek/.test(text) && idea.pillar !== 'Trail stories') return no('I can’t invent a promo code. The only live one is TRAIL10, for bags during Trail Week, and this post isn’t about Trail Week.')
-    drafts = drafts.map(d => ({ ...d, text: `${stop(tail(d.text).body)} 10% off bags with TRAIL10, 1 to 7 December.${tail(d.text).end}` }))
-    did.push('added the Trail Week code, TRAIL10')
-  }
+  // The Playbook says Trail Week has no discount (fact f-trailweek), and Atlas never invents a code.
+  if (/code|promo|discount|% off/.test(t)) return no(/trail week|#fernwaytrailweek/.test(text) || idea.pillar === 'Trail stories'
+    ? 'Trail Week has no promo code: it’s a free challenge, sign-ups are the goal.'
+    : 'I can’t invent a promo code: the Playbook has none live.')
   if (/price|€|cost|how much/.test(t)) {
     const p = PRICES.find(x => text.includes(x.name.toLowerCase()))
     if (!p) return no('I can’t add a price: this post isn’t about one product.')

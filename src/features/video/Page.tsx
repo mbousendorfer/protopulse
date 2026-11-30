@@ -8,7 +8,7 @@ import { PHASES, PHASE_MS, TRANSCRIPT, type Source } from '../../data/video'
 import { Btn, Empty, Filters, Mark, Menu, Net, PageHead, Pill, Sheet, Tabs } from '../../ui'
 import { Spark } from '../../ui/charts'
 import { BulkBar, SelectAll, SelectBox, useSelection, type Selection } from '../../ui/Selection'
-import { CountBadge, Notice } from '../../ui/Feedback'
+import { CountBadge } from '../../ui/Feedback'
 import { InfoPop } from '../../ui/More'
 import { netAverage } from '../insights/metrics'
 import { LANG_LABEL, NETWORK_FIT, captionSlips, winnerOf, type Clip } from './model'
@@ -329,7 +329,7 @@ function Clips() {
     : published.map(c => {
         const recut = recutOf(s, c)
         return card(c, <>
-          {c.stats ? <span className="t-sm vc-views"><b className="num">{k1(c.stats.views)}</b> views · {c.stats.er}% engagement</span> : <Pill>Published</Pill>}
+          {c.stats ? <span className="t-sm vc-views"><b className="num">{k1(c.stats.views)}</b> views · {c.stats.er}% engagement{c.stats.retention !== undefined && <> · {c.stats.retention}% retention</>}</span> : <Pill>Published</Pill>}
           {recut && <Link className="link-btn t-sm" to={`/video/clips/${recut.id}`}>{recut.status === 'ready' ? 'New cut to review' : 'New cut sent'}</Link>}
         </>)
       })
@@ -347,18 +347,18 @@ function Clips() {
             items={[{ label: 'All videos', onSelect: () => pickSource('all') }, ...withClips.map(x => ({ label: x.title, onSelect: () => pickSource(x.id) }))]} />
         )}
       </div>
-      <Notice scope="video" className="video-notice" />
       {acts.length > 0 && <ul className="vc-acts-row" aria-label="Videos and clips to act on">{acts}</ul>}
       {show === 'needs' && featured && (
         <Featured c={featured} src={srcOf(featured)} sending={batch.go.length} sel={sel} onSend={sel.count ? undefined : () => d({ type: 'video/send', ids: sendIds })} />
       )}
       {show === 'needs' && grid.length > 0 && (
-        sel.count > 0
-          ? <BulkBar count={sel.count} noun={sel.count > 1 ? 'clips selected' : 'clip selected'} onClear={sel.clear} actions={[
-              { label: `Send ${sel.count} to Atlas`, primary: true, onRun: () => { d({ type: 'video/send', ids: [...sel.selected] }); sel.clear() } },
-              { label: 'Not now', onRun: () => { d({ type: 'video/snooze', ids: [...sel.selected] }); sel.clear() } },
-            ]} />
-          : toSend.length > 0 && <div className="vc-grid-head"><SelectAll sel={sel} label="Select every clip ready to send" /><span>{plural(ready.length - (featured ? 1 : 0), 'more clip')} to review</span></div>
+        <>
+          <BulkBar count={sel.count} noun={sel.count > 1 ? 'clips selected' : 'clip selected'} onClear={sel.clear} actions={[
+            { label: `Send ${sel.count} to Atlas`, primary: true, onRun: () => { d({ type: 'video/send', ids: [...sel.selected] }); sel.clear() } },
+            { label: 'Not now', onRun: () => { d({ type: 'video/snooze', ids: [...sel.selected] }); sel.clear() } },
+          ]} />
+          {toSend.length > 0 && <div className="vc-grid-head"><SelectAll sel={sel} label="Select every clip ready to send" /><span>{plural(ready.length - (featured ? 1 : 0), 'more clip')} to review</span></div>}
+        </>
       )}
       {show === 'making' && making.length > 0 && <ul className="vs-grid" aria-label={SHOW_LABEL.making}>{making.map(x => <SourceCard key={x.id} src={x} now={now} />)}</ul>}
       {grid.length > 0 && <ul className="vc-grid" aria-label={SHOW_LABEL[show]}>{grid}</ul>}

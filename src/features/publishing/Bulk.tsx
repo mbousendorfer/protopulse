@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { BookOpen, CalendarCheck, CalendarClock, Check, ChevronDown, Copy, Hand, ImageUp, MoreHorizontal, Pencil, Play, Plus, Recycle, RotateCw, Tag, Trash2, TriangleAlert, UserRound, X } from 'lucide-react'
+import { BookOpen, CalendarCheck, FolderInput, Zap, CalendarClock, Check, ChevronDown, Copy, Hand, ImageUp, MoreHorizontal, Pencil, Play, Plus, Recycle, RotateCw, Tag, Trash2, TriangleAlert, UserRound, X } from 'lucide-react'
 import type { AgentId, Decision, Flagged, Network } from '../../app/types'
 import { useNow, useStore } from '../../app/store'
 import { DAY, ago, hhmm } from '../../app/time'
@@ -9,7 +9,6 @@ import { PUBLISH_NETWORKS, type Post, type PostStatus } from '../../data/publish
 import { Btn, Confidence, Mark, Menu, Modal, Net, Pill, Seg, Sheet, Tip, type MenuItem } from '../../ui'
 import { Ask, Metrics, ObjectBody, Props, Section, Timeline, Who, type By, type Line } from '../../ui/ObjectPanel'
 import { BulkBar, type Selection } from '../../ui/Selection'
-import { Notice, UndoBar } from '../../ui/Feedback'
 import { SocialAvatar } from '../../ui/SocialAvatar'
 import { InfoPop } from '../../ui/More'
 import { NetworkPreview, SLOT } from './Previews'
@@ -18,7 +17,10 @@ import { RETRY_OPTIONS, failureCardOf, type Retry } from './failures'
 import { FORMAT_LABEL } from './formats'
 import { perfOf } from './perf'
 import { STATUS_LABEL, knownLabels } from './labels'
-import { actorOf, cardOfPost } from './approvals'
+import { actorOf, cantPublishNow, cardOfPost, waitsFor } from './approvals'
+import { ROSTER, type Assignee } from '../../data/inbox'
+import { UNCATEGORIZED, categoriesOf } from './drafts'
+import { approverOf } from '../settings/team'
 import { WINDOW_TOPIC } from './window'
 import { captionOf, commentOf, query, shown as shownLink } from './links'
 import { accountOf } from './accounts'
@@ -32,10 +34,11 @@ const clipAspect = (s: State, p: Post) => { const c = s.video.clips.find(x => `c
 export function useOpenPost() {
   const nav = useNavigate()
   const loc = useLocation()
-  return (id: string) => nav(`${loc.pathname}?post=${id}`)
+  // Other params stay (a day's timeline under it, a landing filter), so closing the post goes back to them.
+  return (id: string) => { const q = new URLSearchParams(loc.search); q.set('post', id); nav(`${loc.pathname}?${q}`) }
 }
 
-type Dialog = { kind: 'reschedule' | 'duplicate' | 'delete' | 'label'; ids: string[] } | null
+type Dialog = { kind: 'reschedule' | 'duplicate' | 'delete' | 'label' | 'assign' | 'move'; ids: string[] } | null
 
 /** Reschedule, duplicate and delete dialogs, shared by the bulk bar and the preview panel. */
 function Dialogs({ dialog, onClose, onDone }: { dialog: Dialog; onClose: () => void; onDone?: () => void }) {
@@ -66,6 +69,31 @@ function Dialogs({ dialog, onClose, onDone }: { dialog: Dialog; onClose: () => v
           ))}
           <div className="field"><label htmlFor="new-label">New label</label><input id="new-label" className="input" value={fresh} onChange={e => setFresh(e.target.value)} placeholder="Black Friday" /></div>
         </div>
+      </Modal>
+    )
+  }
+  if (dialog.kind === 'move') {
+    const move = (category?: string) => { d({ type: 'publishing/moveDrafts', ids: dialog.ids, category }); setFresh(''); onClose(); onDone?.() }
+    return (
+      <Modal open onOpenChange={o => !o && onClose()} title={`Move ${noun} to a category`}
+        footer={<><span className="spacer" /><Btn variant="ghost" onClick={onClose}>Cancel</Btn><Btn variant="primary" disabled={!fresh.trim()} onClick={() => move(fresh)}><FolderInput size={14} />Move to “{fresh.trim() || 'new category'}”</Btn></>}>
+        <ul className="pub-dlg-list">
+          {categoriesOf(s).map(c => <li key={c}><Btn variant="ghost" onClick={() => move(c)}><FolderInput size={14} />{c}</Btn></li>)}
+          <li><Btn variant="ghost" onClick={() => move(undefined)}><FolderInput size={14} />{UNCATEGORIZED}</Btn></li>
+        </ul>
+        <div className="field"><label htmlFor="new-cat">New category</label><input id="new-cat" className="input" value={fresh} onChange={e => setFresh(e.target.value)} placeholder="Black Friday" /></div>
+      </Modal>
+    )
+  }
+  if (dialog.kind === 'assign') {
+    const assign = (to?: Assignee) => { d({ type: 'publishing/assign', ids: dialog.ids, to }); onClose(); onDone?.() }
+    return (
+      <Modal open onOpenChange={o => !o && onClose()} title={`Assign ${noun}`}
+        footer={<><span className="spacer" /><Btn variant="ghost" onClick={onClose}>Cancel</Btn><Btn variant="ghost" onClick={() => assign(undefined)}>Unassign</Btn></>}>
+        <p className="muted">Who owns {n > 1 ? 'them' : 'it'} next. It shows on the post and in Filters › Assigned to.</p>
+        <ul className="pub-dlg-list">{(Object.keys(ROSTER) as Assignee[]).map(k => (
+          <li key={k}><Btn variant="ghost" onClick={() => assign(k)}><UserRound size={14} />{ROSTER[k].name}<span className="muted t-sm">{ROSTER[k].role}</span></Btn></li>
+        ))}</ul>
       </Modal>
     )
   }
@@ -110,29 +138,31 @@ function Dialogs({ dialog, onClose, onDone }: { dialog: Dialog; onClose: () => v
   )
 }
 
-/** The bar shown while posts are selected, plus the 10 s undo strip after a bulk change. */
-export function PostsBulk({ sel, posts }: { sel: Selection; posts: Post[] }) {
+/** The bar shown in the dock while posts are selected. Its notice (and Undo) comes from the journal, in the dock too. */
+export function PostsBulk({ sel, posts, drafts }: { sel: Selection; posts: Post[]; drafts?: boolean }) {
   const { s, d } = useStore()
-  const now = useNow(1000)
   const [dialog, setDialog] = useState<Dialog>(null)
   const picked = posts.filter(p => sel.has(p.id))
-  const approvable = picked.filter(p => p.status === 'needs' || p.status === 'draft').length
-  const undo = s.publishing.undo && s.publishing.undo.until > now ? s.publishing.undo : undefined
+  const open = picked.filter(p => p.status === 'needs' || p.status === 'draft')
+  // A post that still waits for a code, a visual or a video isn't approved in bulk: its card says what's missing.
+  const held = [...new Set(open.map(p => waitsFor(s, p)).filter(Boolean))]
+  const approvable = open.filter(p => !waitsFor(s, p)).length
   const ids = [...sel.selected]
+  const publishable = picked.filter(p => !cantPublishNow(s, p)).length
+  const why = held.length ? `the rest still wait for ${held.join(' or ')}` : 'the rest are already scheduled or published'
   return (
     <>
       <BulkBar count={sel.count} noun={sel.count > 1 ? 'posts selected' : 'post selected'} onClear={sel.clear} actions={[
-        { label: `Approve${approvable && approvable < sel.count ? ` ${approvable}` : ''}`, icon: <Check size={14} />, primary: true, disabled: !approvable, note: approvable < sel.count ? `${approvable} of ${sel.count} can be approved, the rest are already scheduled or published` : undefined, onRun: () => { d({ type: 'publishing/bulk', ids, op: 'approve' }); sel.clear() } },
+        { label: `Approve${approvable && approvable < sel.count ? ` ${approvable}` : ''}`, icon: <Check size={14} />, primary: true, disabled: !approvable, note: approvable < sel.count ? `${approvable} of ${sel.count} can be approved, ${why}` : undefined, onRun: () => { d({ type: 'publishing/bulk', ids, op: 'approve' }); sel.clear() } },
         { label: 'Reschedule', icon: <CalendarClock size={14} />, onRun: () => setDialog({ kind: 'reschedule', ids }) },
-        { label: 'Duplicate', icon: <Copy size={14} />, onRun: () => setDialog({ kind: 'duplicate', ids }) },
+        ...(publishable ? [{ label: `Publish now${publishable < sel.count ? ` ${publishable}` : ''}`, icon: <Zap size={14} />, onRun: () => { d({ type: 'publishing/publishNow', ids }); sel.clear() } }] : []),
         { label: 'Label', icon: <Tag size={14} />, onRun: () => setDialog({ kind: 'label', ids }) },
-        { label: 'Ask Claire', icon: <UserRound size={14} />, onRun: () => { d({ type: 'publishing/bulk', ids, op: 'claire' }); sel.clear() } },
-        { label: 'Delete', icon: <Trash2 size={14} />, onRun: () => setDialog({ kind: 'delete', ids }) },
+        ...(drafts ? [{ label: 'Move to category', icon: <FolderInput size={14} />, onRun: () => setDialog({ kind: 'move', ids }) }] : []),
+        { label: 'Assign', icon: <UserRound size={14} />, onRun: () => setDialog({ kind: 'assign', ids }) },
+        ...(approverOf(s).status === 'active' ? [{ label: 'Ask Claire', icon: <UserRound size={14} />, onRun: () => { d({ type: 'publishing/bulk', ids, op: 'claire' }); sel.clear() } }] : []),
+        { label: 'Duplicate', icon: <Copy size={14} />, onRun: () => setDialog({ kind: 'duplicate', ids }) },
+        { label: 'Delete', icon: <Trash2 size={14} />, danger: true, onRun: () => setDialog({ kind: 'delete', ids }) },
       ]} />
-      {!sel.count && undo && (
-        <UndoBar className="mb-3" until={undo.until} onUndo={() => d({ type: 'publishing/restore' })}>{undo.label}</UndoBar>
-      )}
-      {!sel.count && <Notice scope="publishing" className="mb-3" />}
       <Dialogs dialog={dialog} onClose={() => setDialog(null)} onDone={sel.clear} />
     </>
   )
@@ -170,7 +200,7 @@ const until = (t: number, now: number) => {
   return d === 1 ? 'tomorrow' : `in ${d} days`
 }
 const flat = (parts: Flagged[]) => parts.map(x => (typeof x === 'string' ? x : x.text)).join('')
-const TONE: Record<PostStatus, 'alert' | 'caution' | 'ok' | 'signal' | undefined> = { needs: 'caution', paused: 'caution', failed: 'alert', published: 'ok', unapproved: 'signal', scheduled: undefined, draft: undefined }
+const TONE: Record<PostStatus, 'alert' | 'caution' | 'ok' | undefined> = { needs: 'caution', paused: 'caution', failed: 'alert', published: 'ok', unapproved: undefined, scheduled: undefined, draft: undefined }
 const APPROVAL: Record<NonNullable<Post['approval']>['state'], string> = { pending: 'Waiting on Claire', approved: 'Approved by Claire', changes: 'Claire asked for changes', declined: 'Declined by Claire' }
 
 /**
@@ -188,8 +218,9 @@ export function PostPreview() {
   const [dialog, setDialog] = useState<Dialog>(null)
   const [answer, setAnswer] = useState('')
   useEffect(() => setAnswer(''), [id])
-  const close = () => nav(loc.pathname)
-  const go = (to?: Post) => to && nav(`${loc.pathname}?post=${to.id}`, { replace: true })
+  const without = () => { const q = new URLSearchParams(loc.search); q.delete('post'); return q }
+  const close = () => { const q = without(); nav(`${loc.pathname}${q.size ? `?${q}` : ''}`) }
+  const go = (to?: Post) => { if (!to) return; const q = without(); q.set('post', to.id); nav(`${loc.pathname}?${q}`, { replace: true }) }
   const net = p ? NETWORK_LABEL[p.network] : ''
 
   // Previous / next: the calendar's order, by publish time.
@@ -200,6 +231,9 @@ export function PostPreview() {
 
   const more: MenuItem[] = p ? [
     ...(p.status !== 'published' ? [{ label: 'Reschedule', icon: <CalendarClock size={14} />, onSelect: () => setDialog({ kind: 'reschedule', ids: [p.id] }) }] : []),
+    ...(['scheduled', 'draft', 'needs'].includes(p.status) ? [cantPublishNow(s, p)
+      ? { label: 'Publish now', icon: <Zap size={14} />, hint: `Not yet: ${cantPublishNow(s, p)}`, disabled: true, onSelect: () => {} }
+      : { label: 'Publish now', icon: <Zap size={14} />, onSelect: () => d({ type: 'publishing/publishNow', ids: [p.id] }) }] : []),
     { label: 'Duplicate', icon: <Copy size={14} />, onSelect: () => setDialog({ kind: 'duplicate', ids: [p.id] }) },
     'sep',
     { label: 'Delete', icon: <Trash2 size={14} />, onSelect: () => setDialog({ kind: 'delete', ids: [p.id] }) },
@@ -214,7 +248,7 @@ export function PostPreview() {
         status={p && <Pill tone={TONE[p.status]}>{STATUS_LABEL[p.status]}</Pill>}
         nav={p ? { noun: 'post', prev: at > 0 ? () => go(order[at - 1]) : undefined, next: at < order.length - 1 ? () => go(order[at + 1]) : undefined } : undefined}
         tools={p && <>
-          {p.status !== 'published' && <Tip label="Edit post"><Btn variant="ghost" icon size="sm" aria-label="Edit post" onClick={() => nav(`/publishing/post/${p.id}`)}><Pencil size={16} /></Btn></Tip>}
+          {p.status !== 'published' && <Tip label="Edit post"><Btn variant="ghost" icon size="sm" aria-label="Edit post" onClick={() => nav(`/publishing/post/${p.id}`, { state: { from: loc.pathname + loc.search } })}><Pencil size={16} /></Btn></Tip>}
           <Menu align="end" trigger={<Btn variant="ghost" icon size="sm" aria-label="More actions"><MoreHorizontal size={16} /></Btn>} items={more} />
         </>}>
         {!p || !account ? <p className="muted">This post no longer exists.</p> : (() => {
@@ -222,7 +256,7 @@ export function PostPreview() {
           const pending = card?.preview?.type === 'post' ? card.preview : undefined
           const perf = perfOf(s, p)
           const queue = p.queue && s.publishing.queues.find(q => q.id === p.queue)
-          const edit = <Btn onClick={() => nav(`/publishing/post/${p.id}`)}><Pencil size={14} />Edit</Btn>
+          const edit = <Btn onClick={() => nav(`/publishing/post/${p.id}`, { state: { from: loc.pathname + loc.search } })}><Pencil size={14} />Edit</Btn>
           const resolve = (decision: Decision) => card && d({ type: 'core/resolve', id: card.id, decision })
           const approveAlone = () => d({ type: 'publishing/bulk', ids: [p.id], op: 'approve' })
 
@@ -260,7 +294,18 @@ export function PostPreview() {
               </>,
             }
           } else if (p.status === 'unapproved' || card?.lane === 'claire') {
-            // Sam has nothing to do: the header pill and Details say it's with Claire; Activity has what was sent.
+            // With Claire: nothing is asked of Sam, but Sam can decide in her place (Agorapulse: force approve / reject).
+            ask = {
+              title: `Waiting on Claire${p.approval?.state === 'pending' ? ` since ${hhmm(p.approval.at)}` : ''}`,
+              body: <p>Nothing to do: it goes out once she approves. You can also decide in her place; Atlas tells her in the post’s comments.</p>,
+              acts: <>
+                <Btn onClick={() => d({ type: 'publishing/force', id: p.id, verdict: 'approve' })}><Check size={14} />Approve anyway</Btn>
+                <Menu align="start" trigger={<Btn variant="ghost">Reject<ChevronDown size={14} /></Btn>} items={[
+                  { heading: 'Why?' },
+                  ...['Off brand', 'Wrong timing', 'Wrong facts'].map(reason => ({ label: reason, onSelect: () => d({ type: 'publishing/force', id: p.id, verdict: 'reject', reason }) })),
+                ]} />
+              </>,
+            }
           } else if (card) {
             const chain: AgentId[] = card.chain?.length ? card.chain : [card.agent]
             const last = card.thread?.at(-1)
@@ -309,6 +354,8 @@ export function PostPreview() {
                 ? <Link className="btn primary" to={`/publishing/media?for=${p.id}`}><ImageUp size={14} />Upload it in Media</Link>
                 : <><Btn variant="primary" onClick={approveAlone}><Check size={14} />Approve and schedule</Btn>{edit}</>,
             }
+          } else if (p.status === 'draft' && waitsFor(s, p)) {
+            ask = { title: 'This draft isn’t ready', body: <p>It still needs {waitsFor(s, p)} before it can be scheduled.</p>, acts: edit }
           } else if (p.status === 'draft') {
             ask = {
               title: p.at > now ? 'Schedule this draft?' : 'Its slot has passed',
@@ -319,8 +366,6 @@ export function PostPreview() {
             }
           }
 
-          // A decision taken on this post's Desk card (here or on the Desk) can be undone from here while its window lasts.
-          const undo = s.log.find(l => l.status !== 'undone' && (l.undoUntil ?? 0) > now && l.restore?.some(h => h.ref === p.id || h.id === p.handoff || h.id === p.approval?.card))
 
           // Activity: the Desk card, its thread, the post's history and comments, oldest first.
           const commentAt = new Set((p.comments ?? []).map(c => c.at))
@@ -338,14 +383,14 @@ export function PostPreview() {
           const caption = pending ? flat(pending.text) : captionOf(p)
           const shown = typed ? caption.replace(SLOT, typed) : caption
 
-          const approval = p.approval ? `${APPROVAL[p.approval.state]}${p.approval.state === 'pending' ? ` since ${hhmm(p.approval.at)}` : `, ${shortWhen(p.approval.at)}`}`
+          const approval = p.approval?.forced ? (p.approval.state === 'approved' ? `Approved by you, without Claire, ${shortWhen(p.approval.at)}` : `Rejected by you, ${shortWhen(p.approval.at)}`)
+            : p.approval ? `${APPROVAL[p.approval.state]}${p.approval.state === 'pending' ? ` since ${hhmm(p.approval.at)}` : `, ${shortWhen(p.approval.at)}`}`
             : card?.kind === 'approval' || (p.status === 'needs' && !card?.field && p.waiting !== 'visual') ? 'Waiting on you' : 'Not needed'
           const idea = perf?.worth && s.publishing.ideas.find(i => i.key === `recycle-${p.id}`)
 
           return (
             <div className="obj-panel">
               {ask && <Ask agents={ask.agents} title={ask.title} actions={ask.acts}>{ask.body}</Ask>}
-              {undo && <UndoBar until={undo.undoUntil} onUndo={() => d({ type: 'core/undo', id: undo.id })}>{undo.text}</UndoBar>}
               <ObjectBody
                 main={<>
                   <NetworkPreview network={p.network} who={account} aspect={clipAspect(s, p)} text={shown} fill={typed ? [typed] : []} media={pending?.media ?? p.media} words={[]} stats={p.stats} status={p.status} at={p.at} format={p.format} firstComment={commentOf(p)} />
@@ -379,6 +424,8 @@ export function PostPreview() {
                     queue && { label: 'Queue', value: <Link to="/publishing/queues">{queue.name}</Link> },
                     { label: 'Written by', value: <><Who by={p.author === 'atlas' ? 'atlas' : 'you'} /><span>{p.author === 'atlas' ? 'Atlas' : 'You'}</span></> },
                     { label: 'Approval', value: approval },
+                    { label: 'Assigned to', value: <Menu align="start" trigger={<Btn size="xs" variant="ghost">{p.assignee ? ROSTER[p.assignee].name : 'Nobody'}<ChevronDown size={12} /></Btn>}
+                      items={[{ label: 'Nobody', onSelect: () => d({ type: 'publishing/assign', ids: [p.id] }) }, ...(Object.keys(ROSTER) as Assignee[]).map(k => ({ label: ROSTER[k].name, hint: ROSTER[k].role, onSelect: () => d({ type: 'publishing/assign', ids: [p.id], to: k }) }))]} /> },
                     p.link && { label: 'Link', value: <span className="pd-link"><span className="mono">{shownLink(p.link)}</span>{p.link.utm && <span className="muted t-xs"> → {p.link.url}?{query(p.link)}</span>}</span> },
                     p.firstComment && { label: 'First comment', value: p.firstComment },
                     { label: 'Labels', value: p.labels?.length ? <LabelsEdit p={p} /> : undefined, empty: <LabelsEdit p={p} /> },

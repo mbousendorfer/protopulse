@@ -10,7 +10,7 @@ import { GOAL_UNITS, MOMENT_LEAD, PRODUCT_NAMES, readBrief, readGoal, readLaunch
 import { PUBLISH_NETWORKS } from '../../data/publishing'
 import { accountLastWeek, dayLabels, labelStats, labelWords, lastWeekOf, launchBlock, mixOf, pillarCheck, pillarStatus, strategyNeeds, targetsOf, type StrategyAction } from './slice'
 import { Btn, Empty, Mark, Menu, Modal, Net, PageHead, Pill, Tabs, Thinking } from '../../ui'
-import { Notice, Reopen } from '../../ui/Feedback'
+import { Reopen } from '../../ui/Feedback'
 import { DecisionRow } from '../../ui/Decisions'
 import { gist } from '../../ui/gist'
 import { LineChart } from '../../ui/charts'
@@ -18,8 +18,10 @@ import { InfoPop, MoreInfo } from '../../ui/More'
 import './strategy.css'
 import { Status } from '../listening/list'
 import '../insights/insights.css'
+import Advocates from '../advocacy/Advocates'
+import { KitList, KitRow, KitView } from '../advocacy/Kits'
 
-const STATUS: Record<CampaignStatus, { label: string; tone?: 'ok' | 'caution' | 'signal' }> = {
+const STATUS: Record<CampaignStatus, { label: string; tone?: 'ok' | 'caution' }> = {
   brief: { label: 'Brief' }, review: { label: 'Plan to review', tone: 'caution' }, live: { label: 'Live', tone: 'ok' }, done: { label: 'Done' },
 }
 const fmtDate = (t: number) => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
@@ -37,20 +39,23 @@ export default function StrategyPage() {
   const loc = useLocation()
   const nav = useNavigate()
   const seg = loc.pathname.split('/')[2] ?? ''
-  const tab = seg === 'pillars' ? 'pillars' : 'campaigns'
+  const tab = seg === 'pillars' ? 'pillars' : seg === 'advocates' ? 'advocates' : 'campaigns'
   return (
     <div className="page strategy">
       <PageHead agent="sage" title="Strategy">
         {/* Only on the lists: on the brief it would point to itself, in a campaign it would compete with Approve. */}
         {(seg === '' || seg === 'pillars') && <Btn variant="primary" onClick={() => nav('/strategy/new')}><Sparkles size={14} />New campaign brief</Btn>}
       </PageHead>
-      {seg !== 'new' && <Tabs value={tab} onChange={v => nav(v === 'campaigns' ? '/strategy' : '/strategy/pillars')} items={[{ value: 'campaigns', label: 'Campaigns' }, { value: 'pillars', label: 'Pillars and cadence' }]} />}
+      {seg !== 'new' && <Tabs value={tab} onChange={v => nav(v === 'campaigns' ? '/strategy' : `/strategy/${v}`)} items={[{ value: 'campaigns', label: 'Campaigns' }, { value: 'advocates', label: 'Advocates' }, { value: 'pillars', label: 'Pillars and cadence' }]} />}
       <Routes>
         <Route index element={<Campaigns />} />
         <Route path="campaigns" element={<Campaigns />} />
         <Route path="campaigns/:id" element={<CampaignView />} />
+        <Route path="advocacy/:id" element={<KitView />} />
+        <Route path="advocacy/:id/:tab" element={<KitView />} />
         <Route path="new" element={<NewBrief />} />
         <Route path="pillars" element={<Pillars />} />
+        <Route path="advocates/*" element={<Advocates />} />
         <Route path="*" element={<Campaigns />} />
       </Routes>
     </div>
@@ -138,6 +143,7 @@ function Campaigns() {
   const later = s.strategy.moments.filter(m => !m.status && m.start - MOMENT_LEAD > now)
   const rows: ReactNode[] = [
     ...needs.plans.map(c => <PlanRow key={c.id} c={c} />),
+    ...needs.kits.map(k => <KitRow key={k.id} k={k} />),
     ...needs.moments.map(m => <MomentRow key={m.id} m={m} />),
     // Sage writes “reason. move.”: the move is the row's title, the reason its line.
     ...needs.adjustments.map(({ c, a }) => { const [move, reason] = moveFirst(a.text); return <ChangeRow key={a.id} text={move} on={c.name} why={reason}
@@ -149,7 +155,6 @@ function Campaigns() {
   const SHORT = 4
   return (
     <div className="stack lg">
-      <Notice scope="strategy" />
       <SageOverview now={now} />
 
       <section className="stack" aria-labelledby="st-needs">
@@ -168,6 +173,8 @@ function Campaigns() {
           ? <ul className="campaigns">{campaigns.map((c, i) => <li key={c.id} className={i === 0 && c.status === 'live' ? 'wide' : ''}><CampaignCard c={c} now={now} large={i === 0 && c.status === 'live'} /></li>)}</ul>
           : <p className="muted">No campaign yet. <Link to="/strategy/new">Brief Sage</Link> to plan one.</p>}
       </section>
+
+      <KitList />
 
       {later.length > 0 && (
         <section className="stack" aria-labelledby="st-later">
@@ -601,7 +608,7 @@ function CampaignView() {
       </section>
 
       <Modal open={discard} onOpenChange={setDiscard} title={`Discard ${c.name}?`} footer={<><span className="spacer" /><Btn variant="ghost" onClick={() => setDiscard(false)}>Keep it</Btn><Btn variant="danger" onClick={() => { d({ type: 'strategy/discard', id: c.id }); nav('/strategy') }}>Discard plan</Btn></>}>
-        <p className="muted">The plan and its Desk card go away. Sage keeps the brief in the journal.</p>
+        <p className="muted">The plan and its Desk card go away. You can undo it from the journal for 10 minutes.</p>
       </Modal>
     </div>
   )
@@ -746,7 +753,6 @@ function Pillars() {
   const repair = accountLastWeek(s, 'ig-repair', now)
   return (
     <div className="stack lg">
-      <Notice scope="strategy" />
       <div className="grid-2 pillars-grid">
         <section className={`card pad ${edit ? 'span-all' : ''}`}>
           <div className="row between">

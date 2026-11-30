@@ -3,6 +3,10 @@ import type { Handoff } from '../../app/types'
 import { actionOf, pushHandoff } from '../../app/core'
 import { endCampaign, nextMoment, onResolveStrategy, raiseMoment, trackCampaigns } from './slice'
 import { now } from '../../app/core'
+import { keepLists, reduceAdvocacy } from '../advocacy/slice'
+import { addKit, buildKit, sendKit, startKit } from '../advocacy/campaigns'
+import { twoDaysLater } from '../advocacy/stats'
+import { raiseCandidates } from '../advocacy/recruit'
 
 /** Community under target: Sage proposes 2 more Instagram posts a week and 1 fewer on Facebook. At Act, it changes the cadence itself. */
 const PILLAR_CARD: Omit<Handoff, 'id' | 'at'> = {
@@ -59,5 +63,36 @@ export const SCRIPT: ScriptEvent[] = [
       const next = onResolveStrategy(s, { ...PILLAR_CARD, id: 'ev-pillar-act', at: 0 }, { kind: 'approve' })
       return { ...next, log: next.log.map((l, i) => (i === 0 ? { ...l, text: 'Added 2 Instagram posts a week for Community, 1 fewer on Facebook', status: 'done', reason: 'Cadence, set to Act', undoUntil: l.at + 30 * 60_000, sage: { ...l.sage, card: undefined } } : l)) }
     },
+  },
+  {
+    // A pending advocate accepts the invitation; Sage files them in the lists of their team (Act, or a card).
+    id: 'ev-adv-confirm', order: 233, agent: 'sage', label: 'Sage · An advocate accepts the invitation',
+    run: s => {
+      const x = s.strategy.advocates.find(a => a.invite === 'pending')
+      return x ? keepLists(reduceAdvocacy(s, { type: 'strategy/adv/confirm', id: x.id })) : s
+    },
+  },
+  {
+    // A live campaign without a kit: Sage prepares one for the advocates (Desk card on Draft, started on Act).
+    id: 'ev-adv-ready', order: 152, agent: 'sage', label: 'Sage · An advocacy campaign is ready', history: true,
+    run: s => {
+      const c = s.strategy.campaigns.find(x => x.status === 'live' && !s.strategy.kits.some(k => k.campaignId === x.id))
+      return c ? addKit(s, buildKit(s, { about: c.messages[0] ?? c.name, campaignId: c.id })) : s
+    },
+  },
+  {
+    // Moderator only: the live advocacy campaign two days after its email (results in, Sage's reminder due).
+    id: 'ev-adv-results', order: 272, agent: 'sage', label: 'Sage · Two days after an advocacy email',
+    run: (s, manual) => {
+      if (!manual) return s
+      const c = s.strategy.campaigns.find(x => x.status === 'live')
+      const ready = s.strategy.kits.some(k => !k.seeded && k.status !== 'archived') || !c ? s : addKit(s, buildKit(s, { about: c.messages[0] ?? c.name, campaignId: c.id }))
+      return twoDaysLater(ready, now(ready), sendKit, (st, id) => startKit(st, id, { why: 'Moderator' }))
+    },
+  },
+  {
+    // Sage proposes people to invite: a new team member, fans Nova thanked, creators Echo found. Always a card.
+    id: 'ev-adv-candidates', order: 236, agent: 'sage', label: 'Sage · People to invite as advocates',
+    run: s => raiseCandidates(s),
   },
 ]

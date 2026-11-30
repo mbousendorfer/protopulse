@@ -168,7 +168,8 @@ export const LESSONS: Lesson[] = [
   { id: 'ls8', text: 'CEO voice works on LinkedIn', evidence: 'Norrø’s pricing post by their CEO: 5.5% engagement.', idea: 'A plain post from your founder on why repairs are free.' },
 ]
 
-export type Sentiment = 'positive' | 'neutral' | 'negative'
+/** Undefined: Echo couldn't tell (a photo, a joke, another language). */
+export type Sentiment = 'positive' | 'neutral' | 'negative' | 'undefined'
 /** `search`: the search that caught it (Searches tab), when Echo knows. */
 export type Mention = { id: string; author: string; network: string; text: string; sentiment: Sentiment; reach: number; at: number; product?: string; risk?: boolean; search?: string }
 
@@ -221,7 +222,34 @@ const NAMES = ['@lea.m', '@paul_outdoor', '@emma.trail', '@yanis.hike', '@chloe.
 /** The search that caught a seeded mention, by its number. */
 const SEARCH_OF: Record<number, string> = { 1: 's2', 2: 's5', 4: 's9', 5: 's2', 7: 's3', 9: 's11', 10: 's2', 11: 's4', 12: 's4', 16: 's3', 18: 's12', 19: 's10', 20: 's9', 21: 's4', 25: 's3' }
 
+/** Slang Echo misreads as negative: correct three of them and she learns the word (see learnCandidate). */
+const SLANG: [string, string, string, string?][] = [
+  ['@lou.climbs', 'TikTok', 'The new Ridge colours are sick. Ordering the moss one.', 'Ridge 28L'],
+  ['@kai.trails', 'Instagram', 'Sick views from the Aiguille du Midi, and the Storm Jacket kept me dry.', 'Storm Jacket'],
+  ['@remi.boulder', 'X', 'Fernway’s Trail Week video is honestly sick.'],
+  ['@noe.outdoor', 'TikTok', 'That hose test is sick, my old jacket would have drowned.', 'Storm Jacket'],
+]
+
+/** Brands people compare Fernway with that Echo doesn't watch yet (see suggestedCompetitors). Mentions below name them. */
+export type Candidate = { id: string; name: string; website: string; accounts: { network: Network; handle: string }[] }
+export const CANDIDATES: Candidate[] = [
+  { id: 'c-wildroot', name: 'Wildroot', website: 'wildroot.eu', accounts: [{ network: 'instagram', handle: '@wildroot' }, { network: 'tiktok', handle: '@wildroot' }] },
+  { id: 'c-alpenfox', name: 'Alpenfox', website: 'alpenfox.de', accounts: [{ network: 'instagram', handle: '@alpenfox' }, { network: 'youtube', handle: '@alpenfoxgear' }] },
+]
+const COMPARE: [string, string, string, Sentiment, string?][] = [
+  ['@eva.bivouac', 'Instagram', 'Storm Jacket or the Wildroot Gale for Scotland. Same price, tough call.', 'neutral', 'Storm Jacket'],
+  ['r/ultralight', 'Reddit', 'Switched from Wildroot to Fernway: the Ridge straps are way better.', 'positive', 'Ridge 28L'],
+  ['@matteo.trek', 'TikTok', 'Wildroot shell vs Fernway Storm Jacket, hose test round 2.', 'neutral', 'Storm Jacket'],
+  ['@laura.peaks', 'X', 'Wildroot is cheaper but Fernway repairs for free. Hard choice.', 'neutral'],
+  ['@ben_hikes', 'Instagram', 'Got the Wildroot Gale after the Storm Jacket seam thread. Sorry Fernway.', 'negative', 'Storm Jacket'],
+  ['@jonas.alpin', 'Instagram', 'Torn between Alpenfox and Fernway for my first winter pack.', 'neutral', 'Ridge 28L'],
+  ['r/CampingGear', 'Reddit', 'Alpenfox bottle vs Summit Bottle: the Fernway one keeps cold longer.', 'positive', 'Summit Bottle'],
+  ['@greta.ski', 'YouTube', 'Comparing Alpenfox and Fernway fleeces in my next video.', 'neutral', 'Ember Fleece'],
+]
+
 export const MENTIONS: Mention[] = [
+  ...COMPARE.map(([author, network, text, sentiment, product], i) => ({ id: `m-cmp-${i + 1}`, author, network, text, sentiment, product, reach: 900 + ((i * 731) % 5200), at: T(8, 0) - (i * 290 + 140) * MIN })),
+  ...SLANG.map(([author, network, text, product], i) => ({ id: `m-slang-${i + 1}`, author, network, text, sentiment: 'negative' as const, product, reach: 600 + i * 450, at: T(8, 0) - (i * 61 + 25) * MIN })),
   ...M.map(([author, network, text, sentiment, reach, product, risk], i) => ({ id: `m${i + 1}`, author, network, text, sentiment, reach, product, risk, search: SEARCH_OF[i + 1], at: T(8, 0) - (i * 47 + 12) * MIN })),
   ...NAMES.map((author, i) => {
     const [text, sentiment, product] = FILLER[i % FILLER.length]
@@ -229,7 +257,8 @@ export const MENTIONS: Mention[] = [
   }),
 ]
 
-export type Trend = { id: string; name: string; networks: string; growth: string; fit: 'High' | 'Medium' | 'Low'; fitWhy: string; examples: string[] }
+/** `search`: a topic born from one of your searches (see trendsOf), the others are trends Echo saw outside them. */
+export type Trend = { id: string; name: string; networks: string; growth: string; fit: 'High' | 'Medium' | 'Low'; fitWhy: string; examples: string[]; search?: string }
 
 export const TRENDS: Trend[] = [
   { id: 't1', name: 'Packing my bag videos', networks: 'TikTok, Reels', growth: '4× this week', fit: 'High', fitWhy: 'The Ridge is the hero product, and you have the footage.', examples: ['@trailkind · 890k views', '@peakline “what’s in my bag” · 3.1M across the series'] },
@@ -240,6 +269,22 @@ export const TRENDS: Trend[] = [
   { id: 't6', name: 'Rating gear 1 to 10', networks: 'TikTok', growth: '+90% this month', fit: 'Medium', fitWhy: 'Fun, but invites comparisons with Peakline’s cheaper bags.', examples: ['@trailkind duet · 560k views'] },
   { id: 't7', name: 'Buy-it-for-life lists', networks: 'Reddit, YouTube', growth: '+35% this month', fit: 'High', fitWhy: 'Your Summit Bottle already appears in r/BuyItForLife threads.', examples: ['r/BuyItForLife · 21k upvotes'] },
   { id: 't8', name: 'AI-generated trail maps', networks: 'X, Instagram', growth: '+120% this week', fit: 'Low', fitWhy: 'Nothing to do with your products, and your audience distrusts AI content.', examples: ['#aitrails · 40k posts'] },
+]
+
+/** Topics Echo listens for inside a search. One becomes a trend (Topic Feed) once 3 visible mentions of the last 7 days match. */
+export type TopicSeed = { id: string; name: string; search: string; words: string[] }
+export const TOPIC_SEEDS: TopicSeed[] = [
+  { id: 'tp-moss', name: 'The Moss colourway', search: 's2', words: ['moss'] },
+  { id: 'tp-hose', name: 'Hose tests', search: 's1', words: ['hose'] },
+  { id: 'tp-repair', name: 'Free repairs', search: 's1', words: ['repair', 'repairs', 'repaired'] },
+  { id: 'tp-layer', name: 'Layering the Ember Fleece', search: 's1', words: ['layer', 'layering', 'layers'] },
+]
+/** Script event (ev-topic-layer): four mentions about layering the fleece arrive and the topic is born. */
+export const LAYER_MENTIONS: [string, string, string][] = [
+  ['@ines.alpine', 'Instagram', 'Ember Fleece as a mid layer under the Storm Jacket: warm and dry at -8°C.'],
+  ['@paulo.trek', 'TikTok', 'My 3-layer winter system, Fernway fleece in the middle. Full list in comments.'],
+  ['@sam.boulders', 'Instagram', 'Layering tip: the Ember Fleece packs into its own pocket.'],
+  ['@lena.hikes', 'X', 'Finally found a fleece that layers without bulk. Thanks Fernway.'],
 ]
 
 /** A search created during the session fills up from `startedAt` (see searchVolume). */

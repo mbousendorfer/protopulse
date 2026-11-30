@@ -6,7 +6,7 @@ import { defineIntent, type AgentModule } from '../../app/agent-module'
 import { net } from '../../data/command'
 import { NETWORK_LABEL } from '../../data/agents'
 import { flagged } from '../desk/parts'
-import { actVisuals, licencesDue, tickLicences, ideasDue, onResolvePublishing, publishDue, publishingDue, tickIdeas, undoCards, unscheduleIdea, visualsDue } from './slice'
+import { actVisuals, applyPubUndo, reducePublishing, licencesDue, tickLicences, ideasDue, onResolvePublishing, publishDue, publishingDue, tickIdeas, undoCards, unscheduleIdea, visualsDue } from './slice'
 import { SCRIPT } from './script'
 import { guardsDue, tickGuards } from './guards'
 import { approvalsDue, sendToClaire, tickApprovals } from './approvals'
@@ -16,6 +16,9 @@ import { fillQueues, unfill } from './queues'
 import { tickWindow, windowDue } from './window'
 import { actionOf, now } from '../../app/core'
 import { hhmm } from '../../app/time'
+import { dayNamed, dayReading } from './day'
+import { draftsDue, tickDrafts } from './drafts'
+import { METRIC_LABEL, reuseSeeds, type TopMetric } from './perf'
 
 declare module '../../app/types' {
   interface LogEntry {
@@ -23,6 +26,8 @@ declare module '../../app/types' {
     idea?: string
     /** Queue slots Atlas filled on Act: Undo takes those posts out. */
     queuePosts?: string[]
+    /** A change of yours on many posts or ideas: what it changed, so Undo puts back exactly that. */
+    pubUndo?: import('./slice').CardUndo
   }
 }
 declare module '../../data/command' {
@@ -31,6 +36,8 @@ declare module '../../data/command' {
     postClaire: { day?: string; network?: Network }
     firstComment: { day?: string; network?: Network; text: string }
     fillQueue: { queue?: string; nextWeek: boolean }
+    day: { said: string }
+    reuseTop: { metric: TopMetric; days: number }
   }
 }
 
@@ -168,24 +175,61 @@ const fillQueue = defineIntent({
   },
 })
 
+/** "What's on Saturday?": Atlas reads the day (day.ts), the same words as the day timeline, and opens it. */
+const dayIntent = defineIntent({
+  kind: 'day', owner: 'atlas', order: 134,
+  parse: t => (!/claire/.test(t) && /^(what('|’)?s|what is|what do (we|i) have|show( me)?|open)\b/.test(t) && dayNamed(t, 0) !== undefined ? { kind: 'day', said: t } : undefined),
+  bar: (i, { s, go }) => {
+    const day = dayNamed(i.said, now(s))!
+    return {
+      text: dayReading(s, day, now(s)).text,
+      ctas: [{ label: `Open ${new Date(day).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric' })}`, primary: true, run: () => go(`/publishing/calendar?day=${day}`) }],
+    }
+  },
+  chat: (i, { s }) => ({ replies: [{ from: 'atlas', text: dayReading(s, dayNamed(i.said, now(s))!, now(s)).text }], effects: [] }),
+})
+
+/** "Reuse my top posts by engagement this month": Atlas ranks on that metric and writes 3 reprises in Ideas (perf.ts). */
+const reuseTop = defineIntent({
+  kind: 'reuseTop', owner: 'atlas', order: 133,
+  parse: t => {
+    if (!/\b(reuse|recycle|repurpose)\b/.test(t) || !/\b(top|best)\b/.test(t)) return
+    const metric: TopMetric = /engagement|\ber\b/.test(t) ? 'er' : /click/.test(t) ? 'clicks' : 'reach'
+    return { kind: 'reuseTop', metric, days: /\bweek|7 days/.test(t) ? 7 : 30 }
+  },
+  bar: (i, { s, d, go }) => {
+    const seeds = reuseSeeds(s, i.metric, i.days, now(s))
+    return {
+      text: seeds.length ? `Ranked by ${METRIC_LABEL[i.metric]} over ${i.days} days. ${seeds.map(x => x.why.split(':')[0]).join(', ')}: I wrote ${seeds.length} reprise${seeds.length > 1 ? 's' : ''} in Ideas.` : `I already reused your top posts by ${METRIC_LABEL[i.metric]} of the last ${i.days} days. They’re in Ideas.`,
+      after: seeds.length ? () => d({ type: 'publishing/reuseTop', metric: i.metric, days: i.days }) : undefined,
+      ctas: [{ label: 'Open Ideas', primary: true, run: () => go('/publishing') }],
+    }
+  },
+  chat: (i, { s }) => {
+    const seeds = reuseSeeds(s, i.metric, i.days, now(s))
+    return { replies: [{ from: 'atlas', text: seeds.length ? `Ranked by ${METRIC_LABEL[i.metric]} over ${i.days} days. I wrote ${seeds.length} reprise${seeds.length > 1 ? 's' : ''} in Ideas: ${seeds.map(x => `“${x.title.replace(/^Recycle: /, '')}”`).join(', ')}.` : 'I already reused those. They’re in Ideas.' }], effects: seeds.length ? [x => reducePublishing(x, { type: 'publishing/reuseTop', metric: i.metric, days: i.days })] : [] }
+  },
+})
+
 const atlas: AgentModule = {
   id: 'atlas',
   script: SCRIPT,
   onResolve: onResolvePublishing,
-  onUndo: (s, l) => undoCards(unfill(l.idea ? unscheduleIdea(s, l.idea) : s, l.queuePosts ?? []), l.restore ?? []),
+  onUndo: (s, l) => undoCards(unfill(l.idea ? unscheduleIdea(l.pubUndo ? applyPubUndo(s, l.pubUndo) : s, l.idea) : l.pubUndo ? applyPubUndo(s, l.pubUndo) : s, l.queuePosts ?? []), l.restore ?? []),
   // Ideas whose window closed leave; snoozed ones come back. On Act, posts held for a visual get one from Media.
   // Guardrail: during a critical alert, the next 24 h are paused; they resume when it's over.
   // Send window: what Atlas scheduled alone gets a Stop card 10 minutes before it goes out.
-  due: (s, t) => ideasDue(s, t) || visualsDue(s) || guardsDue(s) || approvalsDue(s) || publishingDue(s, t) || licencesDue(s) || windowDue(s),
+  due: (s, t) => ideasDue(s, t) || visualsDue(s) || guardsDue(s) || approvalsDue(s) || publishingDue(s, t) || licencesDue(s) || windowDue(s) || draftsDue(s),
   tick: (s, t) => {
     let next = publishDue(tickIdeas(s, t), t)
     if (windowDue(next)) next = tickWindow(next)
     if (visualsDue(next)) next = actVisuals(next)
     if (approvalsDue(next)) next = tickApprovals(next)
     if (licencesDue(next)) next = tickLicences(next)
+    if (draftsDue(next)) next = tickDrafts(next)
     return guardsDue(next) ? tickGuards(next) : next
   },
-  intents: [post, postClaire, firstComment, fillQueue],
+  intents: [post, postClaire, firstComment, fillQueue, dayIntent, reuseTop],
   batches: [{
     // An idea with a short window stands on its own: it opens the idea, and its other networks live there.
     id: 'atlas', agent: 'atlas', match: h => h.kind === 'approval' && h.preview?.type === 'post' && !h.proposal && h.topic !== 'Idea',
@@ -199,6 +243,7 @@ const atlas: AgentModule = {
     ['Ideas accepted as is', ev.filter(e => e.kind === 'ideas/decision' && e.detail?.outcome === 'as-is').length],
     ['Ideas accepted modified', ev.filter(e => e.kind === 'ideas/decision' && e.detail?.outcome === 'modified').length],
     ['Ideas rejected', ev.filter(e => e.kind === 'ideas/decision' && e.detail?.outcome === 'rejected').length],
+    ['Drafts moved by you', ev.filter(e => e.kind === 'drafts/move').length],
   ],
   presets: { calm: { keep: ['h-plan'] }, competitor: { keep: ['h-plan'] } },
   // Moderator › Hard to see: what a tester rarely stumbles on (⇧D).

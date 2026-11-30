@@ -45,7 +45,7 @@ export type Post = {
   note?: string
   group?: string
   /** Claire's approval: pending while the post is To approve, then her verdict. `card` is the Desk card in her lane. */
-  approval?: { state: 'pending' | 'approved' | 'changes' | 'declined'; at: number; card?: string }
+  approval?: { state: 'pending' | 'approved' | 'changes' | 'declined'; at: number; card?: string; forced?: boolean }
   /** Comments on the post, newest last: Atlas, Claire, you. */
   comments?: { from: 'atlas' | 'claire' | 'you'; text: string; at: number }[]
   /** Why the network refused it, while it is Failed. */
@@ -58,6 +58,8 @@ export type Post = {
   waiting?: 'visual'
   /** What happened to this post, newest last. */
   history?: { at: number; text: string }[]
+  /** A draft's category (Drafts). Unset: Atlas hasn't filed it yet; '': uncategorized on purpose. */
+  category?: string
   /** Atlas scheduled it alone (Act): it waits in the 10-minute send window. `cleared`: Sam let it go. */
   alone?: { why: string; cleared?: boolean }
 }
@@ -119,16 +121,16 @@ export const POSTS: Post[] = [
   P('p-clip-repair-unpick', 'tiktok', 2, 18, 30, 'How we replace a strap, one stitch at a time.', 'Repair & care', 'clip:clip-repair-unpick', { note: 'Clip by Juno: One stitch at a time' }),
   P('p-20', 'tiktok', 2, 18, 0, 'Trail Week teaser: 7 days, 7 trails.', 'Trail stories', 'mountain', { campaign: 'Trail Week' }),
   P('p-21', 'instagram', 2, 18, 0, 'Trail kit list: everything we pack for Trail Week.', 'Gear that lasts', 'pack', { campaign: 'Trail Week' }),
-  P('p-22', 'youtube', 2, 17, 0, 'Short: Summit Bottle, 12 hours hot. We timed it.', 'Gear that lasts', 'bottle'),
+  P('p-22', 'instagram', 2, 12, 0, 'Reel: Summit Bottle, 12 hours hot. We timed it.', 'Gear that lasts', 'bottle'),
   P('p-23', 'instagram', 3, 18, 30, 'Storm Jacket in Ember, back in stock.', 'Gear that lasts', 'jacket', { note: 'Moved from 12:00 to 18:30 by Atlas.' }),
   P('p-24', 'linkedin', 3, 8, 30, 'What a 4-day week taught our team about gear testing.', 'Community', 'team'),
   P('p-25', 'instagram', 4, 10, 0, 'Sunrise at Lac Blanc by @julien_trail.', 'Community', 'lake', { campaign: 'Trail Week' }),
   P('p-sale', 'facebook', 4, 16, 0, 'Weekend sale: 15% off bottles with code [code] until Sunday.', 'Gear that lasts', 'bottle', { status: 'needs', handoff: 'h-code', note: 'Atlas needs the promo code.' }),
   P('p-27', 'tiktok', 4, 18, 30, 'Bottle drop test, part 2: 5 metres.', 'Gear that lasts', 'bottle'),
   P('p-28', 'instagram', 5, 11, 0, 'Sunday reset: re-proofing your Storm Jacket in 3 steps.', 'Repair & care', 'jacket', { account: 'ig-repair' }),
-  // Drafts
-  P('p-d1', 'instagram', 3, 12, 0, 'Gift guide: one Fernway piece for every kind of hiker.', 'Gear that lasts', 'fleece', { status: 'draft' }),
-  P('p-d2', 'linkedin', 6, 8, 30, 'Why we say no to Black Friday, again.', 'Repair & care', 'workshop', { status: 'draft', author: 'you' }),
+  // Drafts. p-d3 has no category yet: Atlas files it on its first heartbeat (Act).
+  P('p-d1', 'instagram', 3, 12, 0, 'Gift guide: one Fernway piece for every kind of hiker.', 'Gear that lasts', 'fleece', { status: 'draft', category: 'Holiday season' }),
+  P('p-d2', 'linkedin', 6, 8, 30, 'Why we say no to Black Friday, again.', 'Repair & care', 'workshop', { status: 'draft', author: 'you', category: 'Holiday season' }),
   P('p-d3', 'x', 2, 12, 0, 'Hot take: the best jacket is the one you repair.', 'Repair & care', undefined, { status: 'draft' }),
 ]
 
@@ -143,7 +145,7 @@ export const PLAN: PlanItem[] = [
   I('n-04', 1, '19:00', 'facebook', 'Your Trail Week photos, day 1 and 2. Tag #FernwayTrailWeek.', 'Campaign', 'Community pillar is under target (9% vs 20%).', 'Community', 'trail'),
   I('n-05', 2, '08:30', 'linkedin', 'Repair over replace: why our bags come with a lifetime repair promise.', 'Trend', 'Echo: “repair over replace” +60% this month on LinkedIn.', 'Repair & care', 'workshop'),
   I('n-06', 2, '18:30', 'instagram', 'Storm Jacket vs. a garden hose, the winter cut.', 'Recycled', 'Recycled: 26k reach in November, top 3 post of the month.', 'Gear that lasts', 'jacket'),
-  I('n-07', 3, '17:00', 'youtube', 'Short: adjusting the Ridge back system on the trail.', 'Recycled', 'Recycled: 9.8k views, your best Short this quarter.', 'Gear that lasts', 'pack'),
+  I('n-07', 3, '17:00', 'youtube', 'Short: how we replace a strap, one stitch at a time.', 'Recycled', 'Juno’s clip goes out on TikTok on Wednesday: YouTube Shorts gets it the day after.', 'Repair & care', 'clip:clip-repair-unpick'),
   I('n-08', 3, '18:30', 'tiktok', 'Gorpcore, but make it functional: the Trail Week fit.', 'Trend', 'Echo: gorpcore city outfits +180% in 14 days.', 'Gear that lasts', 'city'),
   I('n-09', 4, '08:00', 'instagram', 'Story poll: where are you heading this weekend?', 'New', 'Polls get 3× more replies than questions on your stories.', 'Community', 'valley'),
   I('n-10', 4, '18:30', 'tiktok', 'Bottle drop test from 3 metres, Trail Week edition.', 'Recycled', 'Recycled: 210k views on TikTok in November.', 'Gear that lasts', 'bottle'),
@@ -160,7 +162,7 @@ export const PLAN_B: PlanItem[] = [
   PLAN[3],
   I('n-b05', 2, '08:30', 'linkedin', 'What 1,200 repairs taught our designers about zips.', 'New', 'Repair & care is LinkedIn’s best pillar (4.1% engagement).', 'Repair & care', 'workshop'),
   I('n-b06', 2, '18:30', 'instagram', 'Trail Week, day 3: the crew’s favourite viewpoint.', 'New', 'Trail stories reels average 22k reach on Instagram.', 'Trail stories', 'mountain'),
-  I('n-b07', 3, '17:00', 'youtube', 'Short: the Storm Jacket seam tape, up close.', 'New', 'Answers this week’s questions about seams in the Inbox.', 'Gear that lasts', 'jacket'),
+  I('n-b07', 3, '17:00', 'youtube', 'Short: fabric is the last thing to go. The bag outlives the small parts.', 'Recycled', 'Juno’s clip from Repair Friday, never shown on YouTube Shorts.', 'Repair & care', 'clip:clip-live-fabric'),
   I('n-b08', 3, '18:30', 'tiktok', 'Morning stove ritual at 2,000 m, Trail Week edition.', 'Recycled', 'Recycled: “Morning routine” got 41k views in October.', 'Trail stories', 'stove'),
   I('n-b09', 4, '08:00', 'instagram', 'Story quiz: which knot holds a tarp in the wind?', 'New', 'Quizzes get 2.4× the taps of plain stories on your account.', 'Community', 'map'),
   I('n-b10', 4, '18:30', 'tiktok', 'Storm Jacket vs. a garden hose, 15-second cut.', 'Recycled', 'Recycled: 26k reach on Instagram, TikTok never saw it.', 'Gear that lasts', 'jacket'),
@@ -176,43 +178,10 @@ export const PLAN_ALTERNATIVES: Partial<Record<Network, { text: string; reason: 
   tiktok: { text: '3-second hook test: the Ridge in the rain.', reason: 'Tests Iris’s hook hypothesis after the TikTok dip.', pillar: 'Gear that lasts', media: 'rain' },
   linkedin: { text: 'What 1,200 repairs taught us about design.', reason: 'New, replaces a removed post on LinkedIn.', pillar: 'Repair & care', media: 'workshop' },
   facebook: { text: 'Ask us anything about winter hiking, Thursday 19:00.', reason: 'Community pillar, live Q&A format.', pillar: 'Community', media: 'snow' },
-  youtube: { text: 'Short: the Storm Jacket seam tape, up close.', reason: 'Answers the questions about seams this week.', pillar: 'Gear that lasts', media: 'jacket' },
+  youtube: { text: 'Short: fabric is the last thing to go. The bag outlives the small parts.', reason: 'Juno’s clip from Repair Friday, never shown on YouTube Shorts.', pillar: 'Repair & care', media: 'clip:clip-live-fabric' },
 }
 
-export type Media = { id: string; name: string; title: string; tags: string[]; rights: string; used: number; added: string }
-
-export const MEDIA: Media[] = [
-  { id: 'md-01', name: 'mountain', title: 'Aiguilles Rouges at dusk', tags: ['Landscape', 'Trail Week'], rights: 'Fernway', used: 4, added: '12 Nov' },
-  { id: 'md-02', name: 'lake', title: 'Lac Blanc, sunrise', tags: ['Landscape', 'UGC'], rights: 'UGC · @julien_trail, permission granted', used: 2, added: '20 Nov' },
-  { id: 'md-03', name: 'pack', title: 'Ridge 28L · Moss, studio', tags: ['Product', 'Ridge'], rights: 'Fernway', used: 9, added: '3 Sep' },
-  { id: 'md-04', name: 'bottle', title: 'Summit Bottle · Slate, studio', tags: ['Product', 'Bottle'], rights: 'Fernway', used: 7, added: '3 Sep' },
-  { id: 'md-05', name: 'jacket', title: 'Storm Jacket · Ember, studio', tags: ['Product', 'Storm'], rights: 'Fernway', used: 6, added: '10 Oct' },
-  { id: 'md-06', name: 'fleece', title: 'Ember Fleece · Ember, studio', tags: ['Product', 'Fleece'], rights: 'Fernway', used: 3, added: '10 Oct' },
-  { id: 'md-07', name: 'workshop', title: 'Annecy repair workshop', tags: ['Repair', 'Behind the scenes'], rights: 'Fernway', used: 3, added: '14 Oct' },
-  { id: 'md-08', name: 'sunrise', title: 'Col de la Forclaz, 6am', tags: ['Landscape'], rights: 'Fernway', used: 2, added: '2 Nov' },
-  { id: 'md-09', name: 'trail', title: 'GR5 forest section', tags: ['Landscape', 'Trail'], rights: 'Fernway', used: 1, added: '18 Oct' },
-  { id: 'md-10', name: 'tent', title: 'Bivouac above Chamonix', tags: ['Camp'], rights: 'Creator · @camille.outdoors, licensed until Dec 2025', used: 1, added: '6 Nov' },
-  { id: 'md-11', name: 'camp', title: 'Camp at golden hour', tags: ['Camp', 'Landscape'], rights: 'Fernway', used: 0, added: '21 Nov' },
-  { id: 'md-12', name: 'ridge', title: 'GR20 ridge line', tags: ['Landscape', 'UGC'], rights: 'UGC · @lea.hikes, permission granted', used: 1, added: '15 Nov' },
-  { id: 'md-13', name: 'snow', title: 'First snow on the Semnoz', tags: ['Landscape', 'Winter'], rights: 'Fernway', used: 1, added: '19 Nov' },
-  { id: 'md-14', name: 'river', title: 'Gorges du Fier', tags: ['Landscape'], rights: 'Fernway', used: 0, added: '8 Nov' },
-  { id: 'md-15', name: 'forest', title: 'Bauges forest trail', tags: ['Landscape', 'Trail'], rights: 'Fernway', used: 2, added: '30 Sep' },
-  { id: 'md-16', name: 'rain', title: 'Rain test, GR5', tags: ['Product', 'Storm'], rights: 'Fernway', used: 3, added: '12 Oct' },
-  { id: 'md-17', name: 'valley', title: 'Vallée de Chamonix', tags: ['Landscape'], rights: 'Fernway', used: 1, added: '1 Oct' },
-  { id: 'md-18', name: 'boots', title: 'Boots drying by the hut', tags: ['Lifestyle'], rights: 'Fernway', used: 0, added: '22 Oct' },
-  { id: 'md-19', name: 'stove', title: 'Morning stove, studio', tags: ['Product', 'Lifestyle'], rights: 'Fernway', used: 1, added: '25 Sep' },
-  { id: 'md-20', name: 'map', title: 'Route planning, IGN map', tags: ['Lifestyle'], rights: 'Fernway', used: 2, added: '17 Sep' },
-  { id: 'md-21', name: 'mug', title: 'Coffee at 2,000 m', tags: ['Lifestyle'], rights: 'Fernway', used: 1, added: '20 Nov' },
-  { id: 'md-22', name: 'team', title: 'Team meeting, Annecy office', tags: ['Behind the scenes'], rights: 'Fernway', used: 2, added: '4 Nov' },
-  { id: 'md-23', name: 'night', title: 'Stars over the Aravis', tags: ['Landscape'], rights: 'Creator · @theo.wild, licensed until Jan 2026', used: 0, added: '9 Nov' },
-  { id: 'md-24', name: 'coast', title: 'Coastal path, Brittany', tags: ['Landscape'], rights: 'Fernway', used: 0, added: '28 Aug' },
-  { id: 'md-25', name: 'desert', title: 'Wadi Rum trek', tags: ['Landscape', 'UGC'], rights: 'UGC · @ana.climbs, permission granted', used: 1, added: '2 Oct' },
-  { id: 'md-26', name: 'city', title: 'Storm Jacket in Lyon', tags: ['Lifestyle', 'Storm'], rights: 'Fernway', used: 1, added: '14 Nov' },
-  { id: 'md-27', name: 'snow', title: 'Snowshoe tracks', tags: ['Winter'], rights: 'Fernway', used: 0, added: '22 Nov' },
-  { id: 'md-28', name: 'mountain', title: 'Mont Blanc from Brévent', tags: ['Landscape'], rights: 'Fernway', used: 3, added: '11 Sep' },
-  { id: 'md-29', name: 'pack', title: 'Ridge 28L · Glacier, on trail', tags: ['Product', 'Ridge', 'UGC'], rights: 'UGC · @camille.outdoors, permission granted', used: 2, added: '19 Nov' },
-  { id: 'md-30', name: 'workshop', title: 'Zip repair, close-up (October)', tags: ['Repair'], rights: 'Fernway', used: 0, added: '16 Oct' },
-]
+export { MEDIA, type Media } from './library'
 
 /** A queue: a kind of content on recurring slots (Agorapulse Library › Queues). Atlas fills it. weekday 0 = Monday. */
 export type Queue = { id: string; name: string; network: Network; pillar: Pillar; media: string; slots: { weekday: number; time: string }[]; copy: string[] }

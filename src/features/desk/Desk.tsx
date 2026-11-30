@@ -1,8 +1,9 @@
 import { Fragment, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { ArrowRight, Check, ChevronDown, Focus as FocusIcon } from 'lucide-react'
+import { Check, ChevronDown, Focus as FocusIcon, Undo2 } from 'lucide-react'
 import type { AgentId, Decision, DoneItem, Handoff } from '../../app/types'
 import { useNow, useStore } from '../../app/store'
+import { approverOf } from '../settings/team'
 import { hhmm } from '../../app/time'
 import { groupOf } from '../../app/reducer'
 import { AGENTS, agentName } from '../../data/agents'
@@ -17,7 +18,7 @@ import BatchDetail, { batchesOf, type Batch } from './Batch'
 import Thread from './Thread'
 import { SNOOZE, byPriority, useHandoffActions } from './parts'
 import { BulkBar, SelectBox, useSelection } from '../../ui/Selection'
-import { CountBadge, Notice, UndoBar } from '../../ui/Feedback'
+import { CountBadge } from '../../ui/Feedback'
 import { Brief } from './widgets'
 import './desk.css'
 import './today.css'
@@ -121,7 +122,6 @@ export default function Desk() {
   const nowT = useNow(60000)
   const idx = keys.indexOf(selected ?? '')
   const position = idx >= 0 ? `${idx + 1} of ${keys.length}` : undefined
-  const next = rows[idx + 1]
 
   return (
     <div className="page today">
@@ -136,7 +136,6 @@ export default function Desk() {
           items={[{ label: 'All agents', onSelect: () => setAgent('all') }, ...AGENTS.map(a => ({ label: a.name, hint: a.dept, onSelect: () => setAgent(a.id) }))]} />
         <Btn size="sm" variant="ghost" onClick={() => nav('/focus')} disabled={!counts.need} kbd="F"><FocusIcon size={13} />Focus</Btn>
       </div>
-      <Notice scope="desk" />
 
 
       <div className="today-grid">
@@ -146,7 +145,7 @@ export default function Desk() {
               note: approvable.length < picked.length ? 'decisions and missing info need you one by one' : undefined,
               onRun: () => runBulk(approvable.map(h => h.id), { decision: { kind: 'approve' } }, `Approved ${approvable.length} items from your Desk`) },
             { label: 'Snooze to tomorrow', onRun: () => tomorrow && runBulk(picked.map(h => h.id), { snooze: { until: tomorrow.until, label: tomorrow.label } }, `Snoozed ${picked.length} items until tomorrow 08:00`) },
-            { label: 'Ask Claire', onRun: () => runBulk(picked.map(h => h.id), { claire: true }, `Asked Claire about ${picked.length} items`) },
+            ...(approverOf(s).status === 'active' ? [{ label: 'Ask Claire', onRun: () => runBulk(picked.map(h => h.id), { claire: true }, `Asked Claire about ${picked.length} items`) }] : []),
             { label: 'Reject', onRun: () => { const ids = picked.filter(h => !h.options).map(h => h.id); runBulk(ids, { decision: { kind: 'reject', reason: 'Not now' } }, `Rejected ${ids.length} items`) } },
           ]} />
           <ul className="day-rows">
@@ -179,14 +178,8 @@ export default function Desk() {
 
         <section className="day-pane card" aria-live="polite">
           {doneSel ? <DoneView x={doneSel} onNext={idx < keys.length - 1 ? () => move(1) : undefined} />
-            : current?.b ? <>
-                <BatchDetail b={current.b} onBulk={() => setSelected(null)} onDiscuss={setThread} />
-                <NextLink e={next} onPick={setSelected} />
-              </>
-            : current?.h ? <>
-                <Detail key={current.h.id} h={current.h} position={position} onDiscuss={setThread} onSettled={() => setSelected(null)} />
-                <NextLink e={next} onPick={setSelected} />
-              </>
+            : current?.b ? <BatchDetail b={current.b} onBulk={() => setSelected(null)} onDiscuss={setThread} />
+            : current?.h ? <Detail key={current.h.id} h={current.h} position={position} onDiscuss={setThread} onSettled={() => setSelected(null)} />
             : show === 'need' && agent === 'all' ? <AllClear />
             : <p className="day-empty faint">Nothing to show.</p>}
         </section>
@@ -281,23 +274,17 @@ function Tile({ e, active, onClick, select }: { e: Entry; active: boolean; onCli
   )
 }
 
-/** One quiet line to move on, instead of a second list. */
-function NextLink({ e, onPick }: { e?: Entry; onPick: (key: string) => void }) {
-  if (!e) return null
-  return (
-    <button className="next-link" onClick={() => onPick(e.key)}>
-      <span className="faint">Next</span><span className="ellipsis">{e.b?.title ?? e.h!.title}</span><ArrowRight size={14} aria-hidden />
-    </button>
-  )
-}
-
 function DoneView({ x, onNext }: { x: DoneItem; onNext?: () => void }) {
   const act = useHandoffActions()
   return (
     <div className="done-view">
-      <UndoBar onUndo={() => act.restore(x.h)} action={onNext && <Btn size="xs" variant="ghost" onClick={onNext}>Next item</Btn>}>
-        <b>{x.text}</b> <span className="faint">· settled at {hhmm(x.at)}</span>
-      </UndoBar>
+      {/* What this card became, like the detail stamp: it describes the object, so it stays here, not in the dock. */}
+      <div className="done-head">
+        <Check size={14} aria-hidden />
+        <p><b>{x.text}</b> <span className="faint">· settled at {hhmm(x.at)}</span></p>
+        <Btn size="xs" variant="ghost" onClick={() => act.restore(x.h)}><Undo2 size={12} />Undo</Btn>
+        {onNext && <Btn size="xs" variant="ghost" onClick={onNext}>Next item</Btn>}
+      </div>
       <div className="dimmed" aria-hidden><Detail h={x.h} keys={false} /></div>
     </div>
   )

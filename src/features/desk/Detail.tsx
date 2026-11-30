@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ArrowRight, ArrowUpRight, Check, MessageSquare, Star } from 'lucide-react'
+import { ArrowRight, ArrowUpRight, Check, Clock, MessageSquare, Star, UserRound } from 'lucide-react'
 import type { Handoff } from '../../app/types'
 import { useNow, useStore } from '../../app/store'
+import { approverOf } from '../settings/team'
 import { ago } from '../../app/time'
 import { agentName } from '../../data/agents'
 import { Btn, Thinking } from '../../ui'
@@ -22,7 +23,8 @@ export default function Detail({ h, position, keys = true, onSettled, onDiscuss,
   big?: boolean
 }) {
   const act = useHandoffActions()
-  const { d } = useStore()
+  const { s, d } = useStore()
+  const claire = approverOf(s).status === 'active'
   const nav = useNavigate()
   const now = useNow()
   const [mode, setMode] = useState<Mode>('idle')
@@ -42,6 +44,7 @@ export default function Detail({ h, position, keys = true, onSettled, onDiscuss,
 
   const startEdit = useCallback(() => { setDraft(draftText(h)); setMode('edit') }, [h])
   const waiting = h.lane === 'claire'
+  const deferrable = !waiting && h.kind !== 'news' && mode === 'idle'
   useDecisionKeys({ h, enabled: keys && !waiting && !stamp, mode, setMode, draft, startEdit, finish })
 
   const publicFacts = h.preview?.type === 'reply' || h.preview?.type === 'post'
@@ -65,7 +68,9 @@ export default function Detail({ h, position, keys = true, onSettled, onDiscuss,
       <WhyLine h={h} sourcesShown={publicFacts} />
       <WontGuess h={h} />
 
-      <div className="detail-acts">
+      {/* One place to act: decide now (the main row), or not now (Snooze, Ask Claire). Open and Discuss are tools, kept apart on the right. */}
+      <section className="decide" aria-label="Your decision">
+      <div className="decide-main">
         {waiting ? (
           <div className="row">
             <Thinking label={`Waiting on Claire · asked ${ago(h.claire!.askedAt, now)}. If she approves, it goes out.`} />
@@ -123,14 +128,19 @@ export default function Detail({ h, position, keys = true, onSettled, onDiscuss,
         )}
       </div>
 
-      <footer className="detail-foot">
-        {!waiting && h.kind !== 'news' && mode === 'idle' && <>
-          <Btn size="sm" variant="ghost" onClick={() => setMode('snooze')} kbd="S">Snooze</Btn>
-          <Btn size="sm" variant="ghost" onClick={() => finish('claire', 'Asked Claire', () => act.claire(h))} kbd="C" title="If Claire approves, it goes out">Ask Claire</Btn>
-        </>}
-        {h.link && <Btn size="sm" variant="ghost" onClick={() => nav(h.link!)}><ArrowUpRight size={14} />Open</Btn>}
-        {onDiscuss && <Btn size="sm" variant="ghost" onClick={() => onDiscuss(h.id)}><MessageSquare size={14} />Discuss{h.thread?.length ? <span className="faint num">{h.thread.length}</span> : null}</Btn>}
-      </footer>
+      {(deferrable || h.link || onDiscuss) && (
+        <div className="decide-alt">
+          {deferrable && <>
+            <span className="decide-or">Not now?</span>
+            <Btn size="sm" onClick={() => setMode('snooze')} kbd="S"><Clock size={14} aria-hidden />Snooze</Btn>
+            {claire && <Btn size="sm" onClick={() => finish('claire', 'Asked Claire', () => act.claire(h))} kbd="C" title="If Claire approves, it goes out"><UserRound size={14} aria-hidden />Ask Claire</Btn>}
+          </>}
+          <span className="spacer" />
+          {h.link && <Btn size="sm" variant="ghost" onClick={() => nav(h.link!)}><ArrowUpRight size={14} aria-hidden />Open</Btn>}
+          {onDiscuss && <Btn size="sm" variant="ghost" onClick={() => onDiscuss(h.id)}><MessageSquare size={14} aria-hidden />Discuss{h.thread?.length ? <span className="count-badge num">{h.thread.length}</span> : null}</Btn>}
+        </div>
+      )}
+      </section>
     </article>
   )
 }

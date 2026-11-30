@@ -1,38 +1,40 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import {
-  Settings2,   ArrowUpDown, Check, CheckCheck, ChevronDown, ListFilter, EyeOff, Eye, Hand, Inbox as InboxIcon, Mail, MessageSquare, MoreHorizontal, Pencil,
+  Settings2,   ArrowUpDown, Check, CheckCheck, ChevronDown, ListFilter, EyeOff, Eye, Hand, Mail, MessageSquare, MoreHorizontal, Pencil,
   Ban, Heart, ListChecks, MessageSquareText, OctagonAlert, Trash2, Paperclip, Plus, Search, Sparkles, Send, ShoppingBag, StickyNote, Tag, Undo2, UserRound, X,
 } from 'lucide-react'
 import type { Network } from '../../app/types'
 import { useNow, useStore } from '../../app/store'
 import { ago, DAY, hhmm, left } from '../../app/time'
 import { NETWORK_LABEL } from '../../data/agents'
-import { CONTACTS, ROSTER, TEAMMATES, withTeam, type Assignee, type ConvStatus, type ConvType, type Conversation, type Sentiment } from '../../data/inbox'
+import { assignNoteOf, CONTACTS, hiddenOf, isSpam, ROSTER, TEAMMATES, withTeam, type HiddenBy, type Assignee, type ConvStatus, type ConvType, type Conversation, type Sentiment } from '../../data/inbox'
 import { Btn, Empty, Filters as StateFilters, FlagText, Mark, Menu, Net, PageHead, Pill, Pop, Switch, Tabs, type MenuItem } from '../../ui'
-import { CountBadge, InlineConfirm, UndoBar } from '../../ui/Feedback'
+import { CountBadge, InlineConfirm } from '../../ui/Feedback'
 import { SocialAvatar } from '../../ui/SocialAvatar'
-import { SelectAll, SelectBox, useSelection } from '../../ui/Selection'
-import { canModerate, deleteWarning, dmId, fanOf, PUBLIC, needsYou, type ModOp, virtualConvs, waitOf, waitSince, waitingOn, type BulkOp } from './slice'
+import { BulkBar, SelectAll, SelectBox, useSelection } from '../../ui/Selection'
+import { canModerate, claireOn, deleteWarning, dmId, fanOf, PUBLIC, needsYou, type ModOp, virtualConvs, waitOf, waitSince, waitingOn, type BulkOp } from './slice'
 import { RulesSheet } from './RulesSheet'
 import { NeedsStack } from './Stack'
 import { translate } from './translate'
 import { ACCOUNTS, accountById, accountLabel } from '../publishing/accounts'
-import { DATES, describe, fromSearch, isEmpty, matchFilters, postKey, toSearch, type Filters, type SavedView } from './filters'
+import { DATES, describe, fromSearch, HIDDEN_BY, isEmpty, matchFilters, postKey, toSearch, type Filters } from './filters'
 import { SavedSheet } from './SavedSheet'
 import { LabelsSheet } from './LabelsSheet'
 import { fill, toTemplate } from './saved'
 import { thenText, whenText } from './rules'
+import { historyOf, type Actor, type HistoryLine } from './history'
+import { itemsOf, personOf } from './person'
 import './inbox.css'
 import { InfoPop, MoreInfo } from '../../ui/More'
 import { gist } from '../../ui/gist'
 import { cap, flagsOf, InboxOverview, Kind, lastAnswer, lastText, leadOf, Mood, NEED_RANK, needOf, plainDraft, reasonOf, ReplyLine, SENT, Trigger, TYPE_LABEL, WaitTag, WhyEscalated, type Need } from './parts'
 
-type View = 'needs' | 'team' | 'review' | 'leo' | 'yanis' | 'handled' | 'hidden' | 'all' | 'claire' | 'mine' | 'negative'
+type View = 'needs' | 'team' | 'approve' | 'review' | 'leo' | 'yanis' | 'handled' | 'hidden' | 'all' | 'claire' | 'mine' | 'negative'
 /** Views that are one person's work. */
 const PEOPLE: Partial<Record<View, Assignee>> = { mine: 'sam', claire: 'claire', leo: 'leo', yanis: 'yanis' }
 /** The states in the Filters row (matrix §14); the other views are in the Views menu. */
-const STATES: View[] = ['needs', 'team', 'review', 'handled', 'hidden', 'all']
+const STATES: View[] = ['needs', 'team', 'approve', 'review', 'handled', 'hidden', 'all']
 const DAY_START = (t: number) => { const d = new Date(t); return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() }
 const onTeam = (c: Conversation) => waitingOn(c) && !needsYou(c)
 const VIEWS: { id: View; label: string; match: (c: Conversation, now: number) => boolean; saved?: boolean }[] = [
@@ -40,6 +42,8 @@ const VIEWS: { id: View; label: string; match: (c: Conversation, now: number) =>
   { id: 'needs', label: 'Needs you', match: needsYou },
   // Waiting on Claire, or assigned to Léo or Yanis: nothing for Sam to do.
   { id: 'team', label: 'With the team', match: onTeam },
+  // Agorapulse's « To approve »: what waits on Claire's OK.
+  { id: 'approve', label: 'Waiting on Claire', match: c => c.status === 'claire' },
   // Agorapulse's core status: not looked at by anyone yet. Nova reviews what she settles alone.
   { id: 'review', label: 'To review', match: c => !c.reviewed },
   { id: 'handled', label: 'Handled by Nova', match: c => c.status === 'auto' },
@@ -62,10 +66,11 @@ const GROUPS: { label: string; needs: Need[]; send?: boolean }[] = [
 const dayLabel = (t: number, now: number) => DAY_START(t) === DAY_START(now) ? 'Today' : DAY_START(t) === DAY_START(now - DAY) ? 'Yesterday' : new Date(t).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })
 
 type Sort = 'newest' | 'oldest' | 'urgent' | 'intent' | 'waiting'
+const REVIEWS_STAY = 'Reviews can’t be hidden, reported or deleted'
 const SORTS: { id: Sort; label: string }[] = [{ id: 'waiting', label: 'Waiting longest' }, { id: 'newest', label: 'Newest first' }, { id: 'oldest', label: 'Oldest first' }, { id: 'urgent', label: 'Most urgent' }, { id: 'intent', label: 'Buying intent' }]
 const URGENCY: Record<ConvStatus, number> = { escalated: 0, draft: 1, claire: 2, takeover: 3, new: 4, you: 5, auto: 6, hidden: 7 }
 
-const STATUS: Record<ConvStatus, { label: string; tone?: 'alert' | 'caution' | 'ok' | 'signal' }> = {
+const STATUS: Record<ConvStatus, { label: string; tone?: 'alert' | 'caution' | 'ok' }> = {
   auto: { label: 'Auto-replied', tone: 'ok' }, draft: { label: 'Draft ready', tone: 'caution' }, escalated: { label: 'Escalated', tone: 'alert' },
   hidden: { label: 'Hidden' }, new: { label: 'New' }, you: { label: 'You replied' }, claire: { label: 'Waiting on Claire' }, takeover: { label: 'You took over' },
 }
@@ -80,6 +85,9 @@ function statusOf(c: Conversation) {
   if (c.status === 'takeover' && c.assignee && c.assignee !== 'sam') return { ...STATUS.takeover, label: `${ROSTER[c.assignee].short} is replying` }
   if (c.status === 'auto' && c.choice?.did === 'like') return { ...STATUS.auto, label: 'Liked, no reply' }
   if (c.status === 'auto' && c.queued) return { ...STATUS.auto, label: `Replies at ${hhmm(c.queued.at)}` }
+  if (c.status === 'claire' && c.nudged) return { ...STATUS.claire, label: `Waiting on Claire · nudged ${hhmm(c.nudged)}` }
+  const hid = hiddenOf(c)
+  if (hid) { const who = hid === 'rule' ? 'a rule' : HIDDEN_BY[hid]; return { ...STATUS.hidden, label: c.removed ? `Deleted by ${who}` : isSpam(c) ? `Spam · ${cap(who)}` : `Hidden by ${who}` } }
   return STATUS[c.status]
 }
 
@@ -108,10 +116,14 @@ export default function InboxPage() {
   const [account, setAccount] = useState<string>()
   const [who, setWho] = useState<Filters['who']>()
   const [review, setReview] = useState<Filters['review']>()
-  const f: Filters = { network: network === 'all' ? undefined : network, type: type === 'all' ? undefined : type, sentiment: sentiment === 'all' ? undefined : sentiment, intent, date, who, review, label: label ?? undefined, q, post, account }
+  const [hiddenBy, setHiddenBy] = useState<HiddenBy>()
+  const [spam, setSpam] = useState(false)
+  const [removed, setRemoved] = useState(false)
+  const [approval, setApproval] = useState(false)
+  const f: Filters = { network: network === 'all' ? undefined : network, type: type === 'all' ? undefined : type, sentiment: sentiment === 'all' ? undefined : sentiment, intent, date, who, review, label: label ?? undefined, q, post, account, hiddenBy, spam, removed, approval }
   const apply = (x: Filters, to: View = 'all') => {
     setNetwork(x.network ?? 'all'); setType(x.type ?? 'all'); setSentiment(x.sentiment ?? 'all'); setIntent(!!x.intent)
-    setDate(x.date); setWho(x.who); setReview(x.review); setPost(x.post); setAccount(x.account); setLabel(x.label ?? null); setQ(x.q ?? ''); setView(to)
+    setDate(x.date); setWho(x.who); setReview(x.review); setPost(x.post); setAccount(x.account); setLabel(x.label ?? null); setQ(x.q ?? ''); setHiddenBy(x.hiddenBy); setSpam(!!x.spam); setRemoved(!!x.removed); setApproval(!!x.approval); setView(to)
   }
   // ⌘K opens the Inbox with filters in the URL ("negative Instagram DMs this week").
   const asking = params2.toString()
@@ -127,7 +139,7 @@ export default function InboxPage() {
     .sort((a, b) => sort === 'waiting' ? Number(waitingOn(b)) - Number(waitingOn(a)) || (waitingOn(a) ? waitSince(a) - waitSince(b) : b.at - a.at) : sort === 'oldest' ? a.at - b.at : sort === 'urgent' ? URGENCY[a.status] - URGENCY[b.status] || b.at - a.at : sort === 'intent' ? (b.intent ?? 0) - (a.intent ?? 0) || b.at - a.at : b.at - a.at)
     // Needs you: what only Sam can decide first, then the passages to check, then what is ready to send.
     .sort((a, b) => view === 'needs' ? NEED_RANK[needOf(a)] - NEED_RANK[needOf(b)] : 0),
-  [all, v, now, label, network, type, sentiment, intent, q, sort, date, who, review, post, account]) // eslint-disable-line react-hooks/exhaustive-deps
+  [all, v, now, label, network, type, sentiment, intent, q, sort, date, who, review, post, account, hiddenBy, spam, removed, approval]) // eslint-disable-line react-hooks/exhaustive-deps
   const ids = useMemo(() => list.map(c => c.id), [list])
   const sel = useSelection(ids, `${view}|${toSearch(f)}`)
   const current = all.find(c => c.id === id)
@@ -151,14 +163,6 @@ export default function InboxPage() {
     return () => window.removeEventListener('keydown', onKey)
   }, [current, ids, nav, sel.count])
 
-  // The Undo for the last group action stays 10 seconds.
-  const undo = s.inbox.undo
-  useEffect(() => {
-    if (!undo) return
-    const t = setTimeout(() => d({ type: 'inbox/dismissUndo' }), 10000)
-    return () => clearTimeout(t)
-  }, [undo, d])
-
   const filtersOn = !isEmpty(f)
   // Posts with comments, the ones with comments waiting on the team first.
   const posts = useMemo(() => {
@@ -178,8 +182,8 @@ export default function InboxPage() {
       items={[{ label: 'All networks', onSelect: () => setNetwork('all') }, ...(Object.keys(NETWORK_LABEL) as Network[]).map(n => ({ label: NETWORK_LABEL[n], icon: <Net n={n} />, onSelect: () => setNetwork(n) }))]} />
     <Menu align="start" trigger={<button className="select-btn">{type === 'all' ? 'All types' : TYPE_LABEL[type]}<ChevronDown size={14} /></button>}
       items={[{ label: 'All types', onSelect: () => setType('all') }, ...(Object.keys(TYPE_LABEL) as ConvType[]).map(t => ({ label: TYPE_LABEL[t], onSelect: () => setType(t) }))]} />
-    <Menu align="start" trigger={<button className="select-btn">{sentiment === 'all' ? 'Any sentiment' : SENT[sentiment]}<ChevronDown size={14} /></button>}
-      items={[{ label: 'Any sentiment', onSelect: () => setSentiment('all') }, ...(Object.keys(SENT) as Sentiment[]).map(t => ({ label: SENT[t], onSelect: () => setSentiment(t) }))]} />
+    <Menu align="start" trigger={<button className="select-btn">{sentiment === 'all' ? 'Any sentiment' : <Mood s={sentiment} />}<ChevronDown size={14} /></button>}
+      items={[{ label: 'Any sentiment', onSelect: () => setSentiment('all') }, ...(Object.keys(SENT) as Sentiment[]).map(t => ({ label: <Mood s={t} />, onSelect: () => setSentiment(t) }))]} />
     <Menu align="start" trigger={<button className="select-btn">{account ? accountLabel(accountById(account)) : 'All profiles'}<ChevronDown size={14} /></button>}
       items={[{ label: 'All profiles', onSelect: () => setAccount(undefined) }, ...ACCOUNTS.filter(a => all.some(c => (c.account ?? c.network) === a.id)).map(a => ({ label: accountLabel(a), icon: <Net n={a.network} />, hint: a.handle, onSelect: () => setAccount(a.id) }))]} />
     <Menu align="start" trigger={<button className="select-btn">{date ? DATES[date] : 'Any date'}<ChevronDown size={14} /></button>}
@@ -188,6 +192,11 @@ export default function InboxPage() {
       items={[{ label: 'Anyone', onSelect: () => setWho(undefined) }, { label: 'Not assigned', onSelect: () => setWho('none') }, 'sep', ...(Object.keys(ROSTER) as Assignee[]).map(k => ({ label: ROSTER[k].name, onSelect: () => setWho(k) }))]} />
     <Menu align="start" trigger={<button className="select-btn">{review === 'todo' ? 'To review' : review === 'done' ? 'Reviewed' : 'Any review status'}<ChevronDown size={14} /></button>}
       items={[{ label: 'Any review status', onSelect: () => setReview(undefined) }, { label: 'To review', onSelect: () => setReview('todo') }, { label: 'Reviewed', onSelect: () => setReview('done') }]} />
+    <Menu align="start" trigger={<button className="select-btn">{hiddenBy ? `Hidden by ${HIDDEN_BY[hiddenBy]}` : 'Hidden by anyone'}<ChevronDown size={14} /></button>}
+      items={[{ label: 'Hidden by anyone', onSelect: () => setHiddenBy(undefined) }, 'sep', ...(Object.keys(HIDDEN_BY) as HiddenBy[]).map(k => ({ label: cap(HIDDEN_BY[k]), hint: <span className="num">{all.filter(c => hiddenOf(c) === k).length}</span>, onSelect: () => setHiddenBy(k) }))]} />
+    {claireOn(s) && <Switch checked={approval} onChange={setApproval} label="Waiting on Claire" />}
+    <Switch checked={spam} onChange={setSpam} label="Marked as spam" />
+    <Switch checked={removed} onChange={setRemoved} label="Deleted from the network" />
   </>
   const chips = ([
     network !== 'all' && [NETWORK_LABEL[network], () => setNetwork('all')],
@@ -198,9 +207,12 @@ export default function InboxPage() {
     who && [who === 'none' ? 'Not assigned' : `Assigned to ${ROSTER[who].short}`, () => setWho(undefined)],
     review && [review === 'todo' ? 'To review' : 'Reviewed', () => setReview(undefined)],
     intent && ['Buying intent', () => setIntent(false)],
+    hiddenBy && [`Hidden by ${HIDDEN_BY[hiddenBy]}`, () => setHiddenBy(undefined)],
+    approval && ['Waiting on Claire', () => setApproval(false)],
+    spam && ['Marked as spam', () => setSpam(false)],
+    removed && ['Deleted', () => setRemoved(false)],
   ] as const).filter((x): x is [string, () => void] => !!x)
   const [naming, setNaming] = useState<string | null>(null)
-  const [dropped, setDropped] = useState<{ view: SavedView; index: number } | null>(null)
   const [savedId, setSavedId] = useState<string | null>(null)
   const labels = [...new Set([...s.inbox.labels, ...all.flatMap(c => c.labels ?? [])])]
   const labelsOpen = params2.get('labels') === '1'
@@ -262,52 +274,40 @@ export default function InboxPage() {
         <StateFilters label="Show" value={viewName ? ('' as View) : view} onChange={pickState} items={states.map(x => ({ value: x, label: VIEWS.find(y => y.id === x)!.label, count: count(x) }))} />
         <Menu align="end" trigger={<Btn size="sm" variant="ghost" aria-label="Team, saved views, posts and labels"><span className="ellipsis">{viewName ?? 'Views'}</span><ChevronDown size={12} /></Btn>} items={viewItems} />
       </div>
-      {dropped && <UndoBar className="mb-2" onUndo={() => { d({ type: 'inbox/viewRestore', ...dropped }); setDropped(null) }} onDismiss={() => setDropped(null)}>Deleted “{dropped.view.name}”</UndoBar>}
       {stack && <NeedsStack list={list} lead={leadOf(s, list, now)} hidden={!!current} onOpen={(c, edit) => open(c)(edit)} />}
       {(!stack || current) && (
       <div className={`ib-layout ${current ? 'has-current' : ''}`}>
         <section className="ib-list card" aria-label="Conversations">
-          {sel.count > 0 ? (
-            // While something is selected, the list header becomes the toolbar for the selection.
-            <div className="ib-list-head ib-selecting" role="toolbar" aria-label="Actions on the selected conversations">
-              <SelectAll sel={sel} label="Select every conversation in this view" />
-              <b className="num ib-sel-count">{sel.count} selected</b>
-              <Btn size="sm" variant="primary" disabled={!drafts} onClick={() => run({ op: 'approve' })}
-                title={drafts < sel.count ? `${sel.count - drafts} of them have no draft to send` : undefined}>
-                <Send size={14} />{drafts === sel.count ? `Send ${drafts}` : `Send ${drafts} of ${sel.count}`}
-              </Btn>
-              <Btn size="sm" variant="ghost" onClick={() => run({ op: 'reviewed', value: !allReviewed })}><CheckCheck size={14} />{allReviewed ? 'Mark not reviewed' : 'Mark reviewed'}</Btn>
-              <Menu align="start" trigger={<Btn size="sm" variant="ghost"><UserRound size={14} />Assign<ChevronDown size={12} /></Btn>} items={assignItems(v2 => run({ op: 'assign', value: v2 }))} />
-              <LabelMenu trigger={<Btn size="sm" variant="ghost"><Tag size={14} />Label<ChevronDown size={12} /></Btn>} labels={labels} onPick={l => run({ op: 'label', value: l })} />
-              <Menu align="end" trigger={<Btn size="sm" variant="ghost" aria-label="More actions">More<ChevronDown size={12} /></Btn>} items={[
-                { heading: 'Sentiment' }, ...(Object.keys(SENT) as Sentiment[]).map(x => ({ label: `Mark ${SENT[x].toLowerCase()}`, onSelect: () => run({ op: 'sentiment', value: x }) })), 'sep',
-                { label: allHidden ? 'Unhide' : 'Hide', icon: allHidden ? <Eye size={14} /> : <EyeOff size={14} />, onSelect: () => run({ op: allHidden ? 'unhide' : 'hide' }) },
-                { heading: 'Moderate' },
-                { label: 'Like', icon: <Heart size={14} />, onSelect: () => mod('like') },
-                { label: 'Report as spam', icon: <OctagonAlert size={14} />, onSelect: () => mod('spam') },
-                { label: 'Ban the authors', icon: <Ban size={14} />, onSelect: () => mod('ban') },
-                { label: 'Delete…', icon: <Trash2 size={14} />, onSelect: () => setConfirmDelete(true) },
-              ]} />
-              <span className="spacer" />
-              <Btn size="sm" variant="ghost" onClick={sel.clear}>Cancel</Btn>
-            </div>
-          ) : (
-            <div className="ib-list-head">
-              <SelectAll sel={sel} label="Select every conversation in this view" />
-              <div className="ib-search"><Search size={14} aria-hidden /><input className="input" placeholder="Search people and messages" value={q} onChange={e => setQ(e.target.value)} aria-label="Search conversations" /></div>
-              <Pop align="end" trigger={<Btn size="sm" variant="ghost" aria-label={chips.length ? `Filters, ${chips.length} on` : 'Filters'}><ListFilter size={14} /><span className="ib-sort-label">Filters</span>{chips.length > 0 && <CountBadge n={chips.length} />}</Btn>}>
-                <div className="ib-filter-pop" role="group" aria-label="Filters">
-                  {FILTER_MENUS}
-                  <Switch checked={intent} onChange={setIntent} label="Buying intent" />
-                </div>
-              </Pop>
-              <Menu align="end" trigger={<Btn size="sm" variant="ghost" aria-label={`Sort: ${SORTS.find(x => x.id === sort)!.label}`}><ArrowUpDown size={14} /><span className="ib-sort-label">{SORTS.find(x => x.id === sort)!.label}</span></Btn>}
-                items={SORTS.map(x => ({ label: x.label, hint: sort === x.id ? <Check size={14} aria-label="Current" /> : undefined, onSelect: () => setSort(x.id) }))} />
-              {view === 'review' && list.length > 0 && <Btn size="sm" onClick={() => d({ type: 'inbox/bulk', ids, op: 'reviewed', value: true })}><CheckCheck size={14} />Review all {list.length}</Btn>}
-            </div>
-          )}
+          {/* The selection's actions are in the dock; the list head stays as it is, with Select all. */}
+          <BulkBar count={sel.count} onClear={sel.clear} actions={[
+            { label: drafts === sel.count ? `Send ${drafts}` : `Send ${drafts} of ${sel.count}`, icon: <Send size={14} />, primary: true, disabled: !drafts, onRun: () => run({ op: 'approve' }),
+              title: drafts < sel.count ? `${sel.count - drafts} of them have no draft to send` : undefined },
+            { label: allReviewed ? 'Mark not reviewed' : 'Mark reviewed', icon: <CheckCheck size={14} />, onRun: () => run({ op: 'reviewed', value: !allReviewed }) },
+            { label: 'Assign', icon: <UserRound size={14} />, items: assignItems(v2 => run({ op: 'assign', value: v2 }), claireOn(s)) },
+            { label: 'Label', icon: <Tag size={14} />, items: labels.map(l => ({ label: l, icon: <Tag size={14} />, onSelect: () => run({ op: 'label', value: l }) })),
+              control: <LabelMenu trigger={<Btn size="sm" variant="ghost"><Tag size={14} />Label<ChevronDown size={12} /></Btn>} labels={labels} onPick={l => run({ op: 'label', value: l })} /> },
+            { label: 'Sentiment', items: (Object.keys(SENT) as Sentiment[]).map(x => ({ label: <Mood s={x} />, onSelect: () => run({ op: 'sentiment', value: x }) })) },
+            { label: allHidden ? 'Unhide' : 'Hide', icon: allHidden ? <Eye size={14} /> : <EyeOff size={14} />, onRun: () => run({ op: allHidden ? 'unhide' : 'hide' }), disabled: !allHidden && !deletable, title: !allHidden && !deletable ? REVIEWS_STAY : undefined },
+            { label: 'Like', icon: <Heart size={14} />, onRun: () => mod('like') },
+            { label: 'Report as spam', icon: <OctagonAlert size={14} />, onRun: () => mod('spam'), disabled: !deletable, title: deletable ? undefined : REVIEWS_STAY },
+            { label: 'Ban the authors', icon: <Ban size={14} />, onRun: () => mod('ban'), disabled: !deletable, title: deletable ? undefined : REVIEWS_STAY },
+            { label: 'Delete…', icon: <Trash2 size={14} />, danger: true, onRun: () => setConfirmDelete(true), disabled: !deletable, title: deletable ? undefined : REVIEWS_STAY },
+          ]} />
+          <div className="ib-list-head">
+            <SelectAll sel={sel} label="Select every conversation in this view" />
+            <div className="ib-search"><Search size={14} aria-hidden /><input className="input" placeholder="Search people and messages" value={q} onChange={e => setQ(e.target.value)} aria-label="Search conversations" /></div>
+            <Pop align="end" trigger={<Btn size="sm" variant="ghost" aria-label={chips.length ? `Filters, ${chips.length} on` : 'Filters'}><ListFilter size={14} /><span className="ib-sort-label">Filters</span>{chips.length > 0 && <CountBadge n={chips.length} />}</Btn>}>
+              <div className="ib-filter-pop" role="group" aria-label="Filters">
+                {FILTER_MENUS}
+                <Switch checked={intent} onChange={setIntent} label="Buying intent" />
+              </div>
+            </Pop>
+            <Menu align="end" trigger={<Btn size="sm" variant="ghost" aria-label={`Sort: ${SORTS.find(x => x.id === sort)!.label}`}><ArrowUpDown size={14} /><span className="ib-sort-label">{SORTS.find(x => x.id === sort)!.label}</span></Btn>}
+              items={SORTS.map(x => ({ label: x.label, hint: sort === x.id ? <Check size={14} aria-label="Current" /> : undefined, onSelect: () => setSort(x.id) }))} />
+            {view === 'review' && list.length > 0 && !sel.count && <Btn size="sm" onClick={() => d({ type: 'inbox/bulk', ids, op: 'reviewed', value: true })}><CheckCheck size={14} />Review all {list.length}</Btn>}
+          </div>
           {/* What narrows the list, said once, each one removable; then keep it as a view. */}
-          {filtersOn && !sel.count && (
+          {filtersOn && (
             <div className="ib-active" role="group" aria-label="Filters on">
               {label && <button type="button" className="filter" aria-pressed="true" aria-label={`Remove the label ${label}`} onClick={() => setLabel(null)}><Tag size={12} aria-hidden />{label}<X size={12} aria-hidden /></button>}
               {chips.map(([t, off]) => <button key={t} type="button" className="filter" aria-pressed="true" aria-label={`Remove the filter ${t}`} onClick={off}>{t}<X size={12} aria-hidden /></button>)}
@@ -315,7 +315,7 @@ export default function InboxPage() {
                 <button type="button" className="link-btn t-sm" onClick={() => { clear(); setSavedId(null) }}>Clear filters</button>
                 {savedId ? <button type="button" className="link-btn t-sm" onClick={() => {
                   const i = s.inbox.views.findIndex(x => x.id === savedId)
-                  if (i >= 0) { setDropped({ view: s.inbox.views[i], index: i }); d({ type: 'inbox/viewDelete', id: savedId }) }
+                  if (i >= 0) d({ type: 'core/do', agent: 'nova', do: { type: 'inbox/viewDelete', id: savedId }, undo: [{ type: 'inbox/viewRestore', view: s.inbox.views[i], index: i }], text: `Deleted the view “${s.inbox.views[i].name}”`, link: '/inbox' })
                   setSavedId(null)
                 }}>Delete this view</button>
                   : <button type="button" className="link-btn t-sm" onClick={() => setNaming(cap(describe(f)))}>Save as view</button>}
@@ -328,14 +328,11 @@ export default function InboxPage() {
               )}
             </div>
           )}
-          {post && !sel.count && <PostHead post={post} compact={!!current} convs={all.filter(c => postKey(c) === post)} onAll={() => setPost(undefined)} />}
+          {post && <PostHead post={post} compact={!!current} convs={all.filter(c => postKey(c) === post)} onAll={() => setPost(undefined)} />}
           {sel.count > 0 && confirmDelete && (
             <div className="m-2"><InlineConfirm danger confirm={`Delete ${deletable}`} onCancel={() => setConfirmDelete(false)} onConfirm={() => mod('delete')}>
               Deleting removes {deletable === 1 ? 'it' : `these ${deletable}`} from the networks for good. Nova keeps a copy here.{deletable < sel.count ? ` ${sel.count - deletable} reviews can’t be deleted.` : ''}
             </InlineConfirm></div>
-          )}
-          {!sel.count && undo && (
-            <UndoBar className="m-2" until={undo.at + 10_000} onUndo={() => d({ type: 'inbox/undo' })} onDismiss={() => d({ type: 'inbox/dismissUndo' })}>{undo.label}</UndoBar>
           )}
 
           {!list.length ? (
@@ -431,7 +428,7 @@ function NeedRow({ c, need, sel, current, onOpen }: { c: Conversation; need: Nee
   const more: MenuItem[] = [
     ...(c.draft?.length ? [{ label: 'Edit Nova’s reply', icon: <Pencil size={14} />, onSelect: () => onOpen(true) }] : []),
     ...(need !== 'yours' ? [{ label: 'Take over', icon: <Hand size={14} />, onSelect: takeOver }] : []),
-    { label: 'Ask Claire', icon: <UserRound size={14} />, onSelect: () => d({ type: 'inbox/claire', id: c.id }) },
+    ...(claireOn(s) ? [{ label: 'Ask Claire', icon: <UserRound size={14} />, onSelect: () => d({ type: 'inbox/claire', id: c.id }) }] : []),
     { label: 'Hide', icon: <EyeOff size={14} />, onSelect: () => d({ type: 'inbox/hide', id: c.id, hidden: true }) },
   ]
   return (
@@ -444,7 +441,7 @@ function NeedRow({ c, need, sel, current, onOpen }: { c: Conversation; need: Nee
           <Kind t={c.type} /><Mood s={c.sentiment} />
           {need === 'call' && <span className="ib-need-status"><Pill tone="alert">Your call</Pill>{reasonOf(c)}<InfoPop label="Why?">{c.trigger ? <WhyEscalated c={c} fan={fanOf(s, c)} /> : cap(c.note ?? 'A topic Nova never answers herself')}</InfoPop></span>}
           {need === 'check' && <span className="ib-need-status"><Pill tone="caution">Check a passage</Pill></span>}
-          {need === 'yours' && <span className="ib-need-status"><Pill tone="signal">You’re replying</Pill></span>}
+          {need === 'yours' && <span className="ib-need-status"><Pill>You’re replying</Pill></span>}
           {need === 'claire' && <span className="ib-need-status"><Pill>Waiting on Claire</Pill></span>}
           {need === 'team' && <span className="ib-need-status"><Pill>With {ROSTER[c.assignee!].short}</Pill></span>}
         </p>
@@ -477,7 +474,7 @@ function ClaireLine({ c }: { c: Conversation }) {
   const now = useNow(10000)
   const card = c.handoff ? s.handoffs.find(h => h.id === c.handoff) : undefined
   const reply = card?.claire?.reply
-  return <>{reply ? `“${gist(reply)}”` : card?.claire ? `Asked ${ago(card.claire.askedAt, now)}` : gist(c.note ?? 'Asked')}</>
+  return <>{reply ? `“${gist(reply)}”` : card?.claire ? `Asked ${ago(card.claire.askedAt, now)}` : gist(c.note ?? 'Asked')}{!reply && c.nudged && ` · Nova nudged her at ${hhmm(c.nudged)}`}</>
 }
 
 /** The post a filtered list is about. The rows say what Nova did with each comment. */
@@ -502,9 +499,9 @@ function English({ text, from }: { text: string; from?: boolean }) {
   return <p className="ib-tr"><span className="faint">{from ? `Translated from ${tr.lang}:` : `In English (sent in ${tr.lang}):`}</span> “{tr.en}”</p>
 }
 
-const assignItems = (go: (v?: Assignee) => void): MenuItem[] => [
+const assignItems = (go: (v?: Assignee) => void, claire: boolean): MenuItem[] => [
   { label: 'Me', icon: <SocialAvatar name="Sam Rivera" size={16} />, onSelect: () => go('sam') },
-  { label: 'Claire', icon: <Mark agent="claire" />, hint: 'Approves', onSelect: () => go('claire') },
+  ...(claire ? [{ label: 'Claire', icon: <Mark agent="claire" />, hint: 'Approves', onSelect: () => go('claire') }] : []),
   ...TEAMMATES.map(k => ({ label: ROSTER[k].short, icon: <SocialAvatar name={ROSTER[k].name} size={16} />, hint: ROSTER[k].role.split(' · ')[0], onSelect: () => go(k) })),
   'sep',
   { label: 'Nobody', onSelect: () => go(undefined) },
@@ -526,7 +523,7 @@ function LabelMenu({ trigger, labels, onPick }: { trigger: ReactNode; labels: st
   )
 }
 
-type PanelTab = 'conversation' | 'contact'
+type PanelTab = 'conversation' | 'contact' | 'history'
 
 function ConversationPanel({ c, labels, onClose, onSaveReply, onPost }: { c: Conversation; labels: string[]; onClose: () => void; onSaveReply: (text: string) => void; onPost: (post: string) => void }) {
   const { s, d } = useStore()
@@ -540,7 +537,6 @@ function ConversationPanel({ c, labels, onClose, onSaveReply, onPost }: { c: Con
   const [picked, setPicked] = useState<string>()
   const savedFrom = s.inbox.saved.find(r => r.id === c.savedFrom)
   const contact = CONTACTS.find(k => k.id === c.contact)
-  const others = s.inbox.convs.filter(x => x.contact && x.contact === c.contact && x.id !== c.id)
   const card = c.handoff ? s.handoffs.find(h => h.id === c.handoff) : undefined
   const draftPlain = (c.draft ?? []).map(x => (typeof x === 'string' ? x : x.text)).join('')
   const one = (op: BulkOp) => d({ type: 'inbox/bulk', ids: [c.id], ...op })
@@ -548,6 +544,8 @@ function ConversationPanel({ c, labels, onClose, onSaveReply, onPost }: { c: Con
   const nav = useNavigate()
   const [deleting, setDeleting] = useState(false)
   const banned = !!s.inbox.banned?.includes(c.author)
+  const history = historyOf(s, c, now)
+  const items = itemsOf(s, c)
 
   const loc = useLocation()
   const wantsEdit = !!(loc.state as { edit?: boolean } | null)?.edit
@@ -589,7 +587,7 @@ function ConversationPanel({ c, labels, onClose, onSaveReply, onPost }: { c: Con
       <header className="ib-panel-head">
         <SocialAvatar name={c.author} network={c.network} size={40} />
         <div className="ib-panel-title">
-          <h2 className="ellipsis">{c.author}</h2>
+          <h2 className="ellipsis"><button className="ib-author-btn" onClick={() => setTab('contact')} title={`Everything from ${c.author}`}>{c.author}</button></h2>
           <p className="ib-meta-line"><Kind t={c.type} /><Mood s={c.sentiment} /><span>{NETWORK_LABEL[c.network]}{c.account && c.account !== c.network ? ` · ${accountById(c.account).name}` : ''}</span><span>{ago(c.at, now)}</span></p>
           {/* The contact in one line; the Contact tab keeps the orders. */}
           {contact && (
@@ -607,12 +605,12 @@ function ConversationPanel({ c, labels, onClose, onSaveReply, onPost }: { c: Con
 
       <div className="ib-panel-tools">
         <Menu align="start" trigger={<Btn size="sm" variant="ghost">{c.assignee ? <><AssigneeFace who={c.assignee} size={16} />{ROSTER[c.assignee].short}</> : <><UserRound size={14} />Assign</>}<ChevronDown size={12} /></Btn>}
-          items={assignItems(v => one({ op: 'assign', value: v }))} />
+          items={assignItems(v => one({ op: 'assign', value: v }), claireOn(s))} />
         <Btn size="sm" variant="ghost" onClick={() => one({ op: 'reviewed', value: !c.reviewed })}><CheckCheck size={14} />{c.reviewed ? 'Mark not reviewed' : 'Mark reviewed'}</Btn>
         {/* Sentiment, like and moderation: one menu (the sentiment is already in the header). */}
         <Menu align="start" trigger={<Btn size="sm" variant="ghost">More<ChevronDown size={12} /></Btn>} items={[
           { heading: 'Sentiment' },
-          ...(Object.keys(SENT) as Sentiment[]).map(x => ({ label: SENT[x], hint: c.sentiment === x ? <Check size={14} aria-label="Current" /> : undefined, onSelect: () => one({ op: 'sentiment', value: x }) })),
+          ...(Object.keys(SENT) as Sentiment[]).map(x => ({ label: <Mood s={x} />, hint: c.sentiment === x ? <Check size={14} aria-label="Current" /> : undefined, onSelect: () => one({ op: 'sentiment', value: x }) })),
           'sep',
           { label: c.liked ? 'Unlike' : 'Like', icon: <Heart size={14} fill={c.liked ? 'currentColor' : 'none'} />, onSelect: () => modOne(c.liked ? 'unlike' : 'like') },
           ...(c.type !== 'dm' && c.type !== 'review' ? [{ label: 'Reply in private', hint: 'Nova drafts the DM', icon: <Mail size={14} />, onSelect: () => { d({ type: 'inbox/private', id: c.id }); nav(`/inbox/${c.id}-dm`) } }] : []),
@@ -628,6 +626,7 @@ function ConversationPanel({ c, labels, onClose, onSaveReply, onPost }: { c: Con
         <LabelMenu trigger={<Btn size="xs" variant="ghost" aria-label="Add a label"><Plus size={12} />Label</Btn>} labels={labels.filter(l => !c.labels?.includes(l))} onPick={l => one({ op: 'label', value: l })} />
       </div>
 
+      <AssignNote c={c} />
       {(c.suggested ?? []).map(id => s.inbox.rules.find(r => r.id === id && r.on)).filter(r => !!r).map(r => (
         <div key={r.id} className="ib-suggest" role="status">
           <Sparkles size={14} aria-hidden /><span className="grow"><b>Nova suggests: {thenText(r.then)}</b><span className="faint"> · rule: {whenText(r)}</span></span>
@@ -640,10 +639,11 @@ function ConversationPanel({ c, labels, onClose, onSaveReply, onPost }: { c: Con
       )}
       <Tabs value={tab} onChange={setTab} items={[
         { value: 'conversation', label: 'Conversation', count: c.messages.length },
-        { value: 'contact', label: 'Contact' },
+        { value: 'contact', label: 'Contact', count: items.length },
+        { value: 'history', label: 'History', count: history.length },
       ]} />
 
-      {tab === 'contact' ? <ContactTab c={c} others={others} /> : (
+      {tab === 'history' ? <HistoryTab c={c} lines={history} /> : tab === 'contact' ? <ContactTab c={c} items={items} /> : (
         <div className="ib-panel-body" ref={body}>
           <div className="ib-thread">
             {c.post && <div className="ib-post"><span className="faint">On</span> <button className="link-btn" onClick={() => onPost(postKey(c)!)} title="See every comment on this post">{c.post}</button></div>}
@@ -729,7 +729,7 @@ function ConversationPanel({ c, labels, onClose, onSaveReply, onPost }: { c: Con
                 )}
                 <Menu align="start" trigger={<Btn variant="ghost">More<ChevronDown size={12} /></Btn>} items={[
                   { label: 'Take over', hint: 'Nova stays out', icon: <Hand size={14} />, onSelect: () => d({ type: 'inbox/takeover', id: c.id }) },
-                  { label: 'Ask Claire', icon: <UserRound size={14} />, onSelect: () => d({ type: 'inbox/claire', id: c.id }) },
+                  ...(claireOn(s) ? [{ label: 'Ask Claire', icon: <UserRound size={14} />, onSelect: () => d({ type: 'inbox/claire', id: c.id }) }] : []),
                   { label: 'Hide', icon: <EyeOff size={14} />, onSelect: () => d({ type: 'inbox/hide', id: c.id, hidden: true }) },
                 ]} />
               </div>
@@ -787,25 +787,107 @@ function ConversationPanel({ c, labels, onClose, onSaveReply, onPost }: { c: Con
   )
 }
 
-function ContactTab({ c, others }: { c: Conversation; others: Conversation[] }) {
+/** Agorapulse's « Assign with a note »: Nova's handoff note for the teammate, which Sam can rewrite. */
+function AssignNote({ c }: { c: Conversation }) {
+  const { d } = useStore()
+  const [edit, setEdit] = useState<string | null>(null)
+  useEffect(() => setEdit(null), [c.id, c.assignee])
+  const who = c.assignee
+  if (!who || who === 'sam') return null
+  const note = assignNoteOf(c)
+  const name = ROSTER[who].short
+  const save = () => { d({ type: 'inbox/assignNote', id: c.id, text: edit ?? '' }); setEdit(null) }
+  if (!note && edit === null) return <div className="ib-assign-note"><button className="link-btn t-xs" onClick={() => setEdit('')}>Add a note for {name}</button></div>
+  return (
+    <div className="ib-assign-note" role="group" aria-label={`Note for ${name}`}>
+      <AssigneeFace who={who} />
+      <div className="grow">
+        <div className="t-xs"><b>Note for {name}</b><span className="faint"> · {note?.by === 'nova' ? 'written by Nova' : 'by you'}</span></div>
+        {edit === null ? <p>{note?.text}</p> : (
+          <>
+            <textarea className="textarea" rows={2} value={edit} onChange={e => setEdit(e.target.value)} aria-label={`Note for ${name}`} autoFocus
+              onKeyDown={e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); save() } if (e.key === 'Escape') { e.stopPropagation(); setEdit(null) } }} />
+            <div className="row tight"><Btn size="xs" onClick={save}>Save note</Btn><Btn size="xs" variant="ghost" onClick={() => setEdit(null)}>Cancel</Btn></div>
+          </>
+        )}
+      </div>
+      {edit === null && <Btn size="xs" variant="ghost" onClick={() => setEdit(note?.text ?? '')}>Edit</Btn>}
+    </div>
+  )
+}
+
+const ACTOR: Record<Actor, string> = { nova: 'Nova', rule: 'Inbox rule', echo: 'Echo', sam: 'You', claire: 'Claire', leo: 'Léo', yanis: 'Yanis' }
+
+/** Agorapulse's « Show history »: who did what to this conversation (Nova, a rule, Echo, you, a teammate), from the journal. */
+function HistoryTab({ c, lines }: { c: Conversation; lines: HistoryLine[] }) {
+  const { d } = useStore()
+  const first = c.messages[0]
+  return (
+    <div className="ib-panel-body">
+      <ol className="ib-history" aria-label={`History of the conversation with ${c.author}`}>
+        <li>
+          <span className="mono faint">{hhmm(first?.at ?? c.at)}</span>
+          <SocialAvatar name={c.author} network={c.network} size={24} />
+          <div className="grow"><b>{c.author}</b> {TYPE_LABEL[c.type].toLowerCase()} came in on {NETWORK_LABEL[c.network]}</div>
+        </li>
+        {lines.map(x => (
+          <li key={x.id} className={x.undone ? 'undone' : ''}>
+            <span className="mono faint">{hhmm(x.at)}</span>
+            {x.by === 'nova' || x.by === 'echo' || x.by === 'claire' ? <Mark agent={x.by} /> : x.by === 'rule' ? <span className="ib-history-rule" aria-hidden><ListChecks size={14} /></span> : <AssigneeFace who={x.by} />}
+            <div className="grow">
+              <b>{ACTOR[x.by]}</b> {x.text}
+              {x.reason && <div className="faint t-xs">{x.reason}</div>}
+            </div>
+            {x.undone ? <Pill>Undone</Pill> : x.undo && <Btn size="xs" variant="ghost" onClick={() => d({ type: 'core/undo', id: x.undo! })}><Undo2 size={12} />Undo</Btn>}
+          </li>
+        ))}
+      </ol>
+      {!lines.length && <p className="faint ib-history-empty">Nothing done on it yet. Nova, your rules and the team show up here.</p>}
+    </div>
+  )
+}
+
+/** Agorapulse's « User view »: Nova's line on who they are, then everything they sent, on every network. */
+function PersonItems({ c, items }: { c: Conversation; items: Conversation[] }) {
+  const { s } = useStore()
+  const now = useNow(30000)
+  return (
+    <>
+      <p className="ib-person"><Mark agent="nova" /><span>{personOf(s, c)}</span></p>
+      <div>
+        <div className="section-title">Everything from them <span className="faint num">· {items.length}</span></div>
+        <ul className="rows">{items.map(o => (
+          <li className="py-6" key={o.id}>
+            {o.id === c.id ? <div className="row nowrap tight"><Net n={o.network} /><Kind t={o.type} /><span className="ellipsis grow">{lastText(o)}</span><span className="faint">This one</span></div>
+              : <Link to={`/inbox/${o.id}`} className="row nowrap tight"><Net n={o.network} /><Kind t={o.type} /><span className="ellipsis grow">{lastText(o)}</span><span className="faint">{ago(o.at, now)}</span></Link>}
+          </li>
+        ))}</ul>
+      </div>
+    </>
+  )
+}
+
+function ContactTab({ c, items }: { c: Conversation; items: Conversation[] }) {
   const contact = CONTACTS.find(k => k.id === c.contact)
   if (!contact) return (
     <div className="ib-panel-body ib-contact">
       <div className="row nowrap"><SocialAvatar name={c.author} network={c.network} size={40} /><div><h3>{c.author}</h3><div className="faint">{NETWORK_LABEL[c.network]}</div></div></div>
-      <Empty icon={<InboxIcon size={18} />} title="No customer record" body="Nova matches profiles by handle and order email. Nothing matched this person yet." />
+      <PersonItems c={c} items={items} />
+      <p className="faint t-sm">No customer record: Nova matches profiles by handle and order email, and nothing matched this person yet.</p>
     </div>
   )
   return (
     <div className="ib-panel-body ib-contact">
       <div className="row nowrap"><SocialAvatar name={contact.name} network={contact.handles[0]?.network} size={40} /><div><h3>{contact.name}</h3><div className="faint">{contact.location}</div></div></div>
       <ul className="ib-handles">{contact.handles.map(h => <li key={h.handle + h.network}><Net n={h.network} />{h.handle}</li>)}</ul>
+      <PersonItems c={c} items={items} />
       <dl className="ib-facts">
         {contact.followers && <div><dt>Followers</dt><dd className="num">{contact.followers}</dd></div>}
         <div><dt>Customer since</dt><dd>{contact.since ?? 'Not a customer'}</dd></div>
         <div><dt>Lifetime value</dt><dd className="num">€{contact.orders.reduce((a, o) => a + o.total, 0)}</dd></div>
         <div><dt>Orders</dt><dd className="num">{contact.orders.length}</dd></div>
       </dl>
-      {!!contact.tags.length && <div className="row tight">{contact.tags.map(t => <Pill key={t} tone={t === 'At risk' ? 'caution' : t === 'VIP' || t === 'Creator' ? 'signal' : undefined}>{t}</Pill>)}</div>}
+      {!!contact.tags.length && <div className="row tight">{contact.tags.map(t => <Pill key={t} tone={t === 'At risk' ? 'caution' : undefined}>{t}</Pill>)}</div>}
       <div>
         <div className="section-title">Orders <span className="faint">· Shopify</span></div>
         {contact.orders.length ? (
@@ -820,12 +902,6 @@ function ContactTab({ c, others }: { c: Conversation; others: Conversation[] }) 
         ) : <p className="faint">No orders yet.</p>}
       </div>
       {contact.notes && <div><div className="section-title">About</div><p className="muted">{contact.notes}</p></div>}
-      {!!others.length && (
-        <div>
-          <div className="section-title">Other conversations</div>
-          <ul className="rows">{others.map(o => <li className="py-6" key={o.id}><Link to={`/inbox/${o.id}`} className="row nowrap tight"><Net n={o.network} /><span className="ellipsis">{o.messages[0]?.text}</span></Link></li>)}</ul>
-        </div>
-      )}
     </div>
   )
 }

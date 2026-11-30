@@ -336,7 +336,51 @@ test('Strategy needs: plans, raised moments and Sage’s changes; a decline is c
   const { c, a } = adjustments[0]
   s = reducer(s, { type: 'strategy/adjust', id: c.id, adj: a.id, accept: false })
   expect(strategyNeedsCount(s)).toBe(n - 1)
-  expect(s.notice?.scope).toBe('strategy')
+  expect(s.notice).toBeDefined()
   s = reducer(s, { type: 'core/undo', id: s.notice!.undo! })
   expect(strategyNeedsCount(s)).toBe(n)
+})
+
+test('refusing a plan on the Desk discards it with an Undo that brings plan and card back', () => {
+  let s = create(initialState())
+  const h = card(s, 'cmp-a')!
+  s = reducer(s, { type: 'core/resolve', id: h.id, decision: { kind: 'reject' } })
+  expect(s.strategy.campaigns.some(c => c.id === 'cmp-a')).toBe(false)
+  const line = s.log.find(l => l.text.startsWith('Discarded the'))!
+  expect(line.undoUntil).toBeGreaterThan(now(s))
+  s = reducer(s, { type: 'core/undo', id: line.id })
+  expect(cmp(s, 'cmp-a').status).toBe('review')
+  expect(card(s, 'cmp-a')).toBeDefined()
+})
+
+test('discarding from Strategy is undoable too', () => {
+  let s = reducer(create(initialState()), { type: 'strategy/discard', id: 'cmp-a' })
+  expect(card(s, 'cmp-a')).toBeUndefined()
+  s = reducer(s, { type: 'core/undo', id: s.log[0].id })
+  expect(cmp(s, 'cmp-a').status).toBe('review')
+  expect(card(s, 'cmp-a')).toBeDefined()
+})
+
+const pause = (s: State) => reducer(s, { type: 'core/agentStatus', agent: 'atlas', status: 'paused' })
+const beat = (s: State) => reducer(s, { type: 'core/heartbeat' })
+const atlasTasks = (s: State) => cmp(s, 'trail-week').tasks.filter(t => t.agent === 'atlas' && t.status !== 'done')
+
+test('reallocation at Act: Atlas paused, Sage moves his open Trail Week tasks to Juno; Undo puts them back for good', () => {
+  let s = beat(pause(initialState()))
+  expect(atlasTasks(s)).toHaveLength(0)
+  expect(cmp(s, 'trail-week').tasks.filter(t => t.agent === 'juno').length).toBe(2)
+  s = reducer(s, { type: 'core/undo', id: s.log.find(l => l.sage?.reassigned)!.id })
+  s = beat(s)
+  expect(atlasTasks(s)).toHaveLength(2)
+})
+
+test('reallocation at Draft: a Desk card, and approving it moves the tasks', () => {
+  let s = reducer(initialState(), { type: 'core/autonomy', agent: 'sage', action: 'sage-reassign', level: 'draft' })
+  s = beat(pause(s))
+  const h = s.handoffs.find(x => x.action === 'sage-reassign')!
+  expect(h.kind).toBe('approval')
+  expect(atlasTasks(s)).toHaveLength(2)
+  s = beat(reducer(s, { type: 'core/resolve', id: h.id, decision: { kind: 'approve' } }))
+  expect(atlasTasks(s)).toHaveLength(0)
+  expect(s.handoffs.filter(x => x.action === 'sage-reassign')).toHaveLength(0)
 })

@@ -3,7 +3,8 @@ import { initialState } from '../../app/state'
 import { reducer } from '../../app/reducer'
 import { parse } from '../../data/command'
 import { kpi } from './metrics'
-import { bestReturn, roiByNetwork, roiTotals } from './roi'
+import { bestReturn, postsByRevenue, roiByNetwork, roiCampaigns, roiTotals } from './roi'
+import { now } from '../../app/core'
 import { parseEdits, writeStudio, DEFAULT_SECTIONS } from './studio'
 
 describe('Social Media ROI', () => {
@@ -28,5 +29,17 @@ describe('Social Media ROI', () => {
     const s = initialState()
     const r = writeStudio(s, { days: 30, networks: [], audience: 'claire', sections: DEFAULT_SECTIONS }, 'r1', 0)
     expect(parseEdits('add the website results', r).ops).toEqual([{ op: 'add', kind: 'roi' }])
+  })
+
+  it('Atlas’s tracked links count: a Trail Week post out this session adds to the campaign and to posts that sold', () => {
+    const s0 = initialState()
+    const before = roiCampaigns(s0).find(c => c.id === 'trail-week')!
+    const post = { id: 'p-live', network: 'instagram' as const, at: now(s0) - 3600_000, text: 'Trail Week, day 3: the ridge at dawn.', pillar: 'Trail stories' as const, author: 'atlas' as const, status: 'published' as const, link: { url: 'fernway.com/trail-week', utm: { utm_source: 'instagram', utm_medium: 'social', utm_campaign: 'trail-week' } } }
+    const s = { ...s0, publishing: { ...s0.publishing, posts: [...s0.publishing.posts, post] } }
+    const after = roiCampaigns(s).find(c => c.id === 'trail-week')!
+    expect(after.sessions).toBeGreaterThan(before.sessions)
+    expect(after.revenue).toBeGreaterThanOrEqual(before.revenue)
+    expect(postsByRevenue(30, undefined, s).some(x => x.p.id === 'p-live')).toBe(true)
+    expect(postsByRevenue(30).some(x => x.p.id === 'p-live')).toBe(false)
   })
 })

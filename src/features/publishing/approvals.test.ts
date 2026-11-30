@@ -65,7 +65,7 @@ test('with the pricing escalation on, Atlas sends its priced posts to Claire on 
   const on: State = { ...s0, playbook: { ...s0.playbook, escalate: s0.playbook.escalate.map(e => (e.id === 'e-pricing' ? { ...e, on: true } : e)) } }
   const s = tick(on)
   expect(post(s, 'p-price').status).toBe('unapproved')
-  expect(s.log[0].reason).toMatch(/price changes and promo codes/)
+  expect(s.log.some(l => /price changes and promo codes/.test(l.reason ?? ''))).toBe(true)
 })
 
 test('“Send Friday’s post to Claire for approval” finds Friday’s post', () => {

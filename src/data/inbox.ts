@@ -62,8 +62,58 @@ export type Conversation = {
   choice?: { did: 'like' | 'answer'; why: string; wave: string }
   /** A reply Nova spreads out: it goes when the clock reaches `at` (see the heartbeat). */
   queued?: { text: string; at: number }
+  /** What it was before it was hidden (by hand, spam, a ban or a rule): unhide and unban put it back. */
+  prevStatus?: ConvStatus
+  /** Who hid (or deleted) it, and whether as spam: Agorapulse's « Hidden by », « Removed by », « Marked as spam ». Read with hiddenOf. */
+  hiddenBy?: HiddenBy
+  spam?: boolean
+  /** Agorapulse's « Assign with a note »: Nova writes it when she, a rule or Sam assigns; Sam can rewrite it. Read with assignNoteOf. */
+  assignNote?: { by: 'nova' | Assignee; text: string }
+  /** When Nova nudged Claire about it (waiting on Claire, response target close). */
+  nudged?: number
   /** Set when a Desk card settled this conversation: what it looked like before, so the card's Undo puts it back. */
   settled?: { card: string; created?: boolean; status: ConvStatus; draft?: Flagged[]; dm?: string; note?: string; unread?: boolean; reviewed?: boolean; reviewedBy?: Conversation['reviewedBy'] }
+}
+
+/** Hiding keeps what it was, so unhiding puts it back (already hidden: keep the first one). */
+export type HiddenBy = 'nova' | 'rule' | 'sam'
+export const hideFrom = (c: Pick<Conversation, 'status' | 'prevStatus'>, by: HiddenBy, spam?: boolean): Pick<Conversation, 'status' | 'prevStatus' | 'hiddenBy' | 'spam'> =>
+  ({ status: 'hidden', prevStatus: c.status === 'hidden' ? c.prevStatus : c.status, hiddenBy: by, spam: spam || undefined })
+/** Who hid it; states saved before hiddenBy existed say it in their note. */
+export const hiddenOf = (c: Pick<Conversation, 'status' | 'hiddenBy' | 'note'>): HiddenBy | undefined =>
+  c.status !== 'hidden' ? undefined : c.hiddenBy ?? (/rule/i.test(c.note ?? '') ? 'rule' : /nova/i.test(c.note ?? '') ? 'nova' : 'sam')
+export const isSpam = (c: Pick<Conversation, 'status' | 'spam' | 'note'>) => c.status === 'hidden' && (c.spam ?? /spam|\bbot\b/i.test(c.note ?? ''))
+/** Back from hidden: what it was; for old saved states, read it from the thread. */
+export const unhidden = (c: Conversation): Pick<Conversation, 'status' | 'prevStatus' | 'note' | 'hiddenBy' | 'spam'> => ({
+  status: c.prevStatus ?? (c.draft?.length ? 'draft' : c.messages.some(m => m.from === 'you') ? 'you' : c.messages.some(m => m.from === 'nova') ? 'auto' : 'new'),
+  prevStatus: undefined, note: undefined, hiddenBy: undefined, spam: undefined,
+})
+
+/**
+ * The handoff note Nova writes when a conversation goes to someone: the open order, how many times they asked, the mood,
+ * and whether her draft is ready. Falls back to what they said.
+ */
+export function handoffNote(c: Conversation): string {
+  const k = c.contact ? CONTACTS.find(x => x.id === c.contact) : undefined
+  const order = k?.orders.find(o => o.status !== 'Delivered' && o.status !== 'Refunded')
+  const said = c.messages.filter(m => m.from === 'them')
+  const asked = said.map(m => m.text).join(' ').match(/order\s*(#\d{4,})/i)?.[1]
+  const facts = [
+    order ? `order ${order.id} (${order.items}) ${order.status.toLowerCase()}` : asked && `about order ${asked}`,
+    said.length > 1 && `asked ${said.length} times`,
+    c.sentiment === 'negative' && 'upset',
+    (c.intent ?? 0) >= 0.6 && 'ready to buy',
+  ].filter(Boolean) as string[]
+  const last = said.at(-1)?.text ?? ''
+  const head = facts.length ? `${facts.join(', ').charAt(0).toUpperCase()}${facts.join(', ').slice(1)}.` : ''
+  // Without an order on file, their own words say what it is about.
+  const quote = !order && last ? `“${last.length > 80 ? `${last.slice(0, 79).trimEnd()}…` : last}”` : ''
+  return [head, quote, c.draft?.length && 'My draft is ready: send it or rewrite it.'].filter(Boolean).join(' ')
+}
+/** The note on an assigned conversation; seed ones were assigned by Nova's rules, so she wrote theirs. */
+export function assignNoteOf(c: Conversation): Conversation['assignNote'] {
+  const n = !c.assignee ? undefined : c.assignNote ?? (c.assignee === 'sam' ? undefined : { by: 'nova' as const, text: handoffNote(c) })
+  return n?.text ? n : undefined
 }
 
 export type Assignee = 'sam' | 'claire' | 'leo' | 'yanis'
@@ -287,6 +337,15 @@ export const CONVERSATIONS: Conversation[] = ([
   { id: 'c-spam3', author: '@promo_dealz_88', network: 'tiktok', type: 'comment', status: 'hidden', sentiment: 'neutral', at: T(6, 2), messages: [m('them', 'cheap bags 90% off at dealz88 shop', T(6, 2))], note: 'Spam · hidden by Nova', reviewed: true, reviewedBy: 'nova' },
   { id: 'c-spam4', author: '@bestfollows.co', network: 'facebook', type: 'ad', status: 'hidden', sentiment: 'neutral', at: T(4, 30), messages: [m('them', 'Your page could get 5x more reach. Message us for a free audit.', T(4, 30))], note: 'Spam on an ad · hidden by Nova', reviewed: true, reviewedBy: 'nova' },
   { id: 'c-spam5', author: '@win.iphone.17', network: 'x', type: 'mention', status: 'hidden', sentiment: 'neutral', at: T(2, 12), messages: [m('them', '@fernway congrats you won an iPhone 17 claim here', T(2, 12))], note: 'Bot · hidden by Nova', reviewed: true, reviewedBy: 'nova' },
+  // Léa's earlier DM, answered last week: the user view shows it next to today's complaint.
+  { id: 'c-lea-old', contact: 'k-lea', author: '@lea.hikes', network: 'instagram', type: 'dm', status: 'you', sentiment: 'positive', at: T(18, 5, -6), reviewed: true, reviewedBy: 'sam',
+    messages: [m('them', 'Hi! Can I swap the strap on my Ridge 28L for the padded one?', T(18, 5, -6)), m('you', 'You can, Léa: it’s €12 on the Ridge page, and it clips on in a minute.', T(18, 40, -6))] },
+  // What Agorapulse's rule templates catch: emoji-only and tag-a-friend comments, one swear word.
+  { id: 'c-emo1', author: '@marie.cimes', network: 'instagram', type: 'comment', status: 'auto', sentiment: 'positive', at: T(7, 35), post: 'Reel · “Trail Week starts now”', messages: [m('them', '🔥🔥🔥', T(7, 35))], liked: true, note: 'Liked, no reply · emoji only', reviewed: true, reviewedBy: 'nova' },
+  { id: 'c-emo2', author: '@paul.bivouac', network: 'instagram', type: 'comment', status: 'new', sentiment: 'positive', at: T(7, 58), post: 'Reel · “Trail Week starts now”', messages: [m('them', '😍🙌', T(7, 58))], unread: true },
+  { id: 'c-tag1', author: '@jules.trail', network: 'instagram', type: 'comment', status: 'new', sentiment: 'neutral', at: T(7, 12), post: 'Reel · “Trail Week starts now”', messages: [m('them', '@mara.hikes @tom.bivouac', T(7, 12))], unread: true },
+  { id: 'c-swear', author: 'Kevin Morel', network: 'facebook', type: 'comment', status: 'draft', sentiment: 'negative', at: T(6, 55), post: 'Facebook · “Storm Jacket restock”', unread: true,
+    messages: [m('them', 'Three weeks for a refund, this is bullshit', T(6, 55))], draft: ['Kevin, three weeks is too long and we’re sorry. Send us your order number by DM and I’ll chase the refund today.'] },
   // Handled alone
   ...AUTO.map(fromQ),
 ] as Conversation[]).map(withTeam)

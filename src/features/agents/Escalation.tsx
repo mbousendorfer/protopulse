@@ -5,7 +5,6 @@ import type { AgentId } from '../../app/types'
 import { useStore } from '../../app/store'
 import { AGENTS, agentName } from '../../data/agents'
 import { Btn, Empty, Mark, Menu, Seg, Switch } from '../../ui'
-import { UndoBar } from '../../ui/Feedback'
 import './rules.css'
 
 /** Ready-made escalation conditions. "N" is replaced by the number the user types. */
@@ -23,7 +22,7 @@ const CONDITIONS: { id: string; label: string; n?: string; agents: AgentId[] }[]
 type Cond = (typeof CONDITIONS)[number]
 const labelOf = (c: Cond, v = c.n) => (c.n ? c.label.replace('N', v || c.n) : c.label)
 
-/** Agents › Escalation: the one place to edit escalation. Agent profiles and Settings › Approver show it and link here. */
+/** Agents › Escalation: the one place to edit escalation. Agent profiles and the approver status in the top bar link here. */
 export default function Escalation() {
   const { s, d } = useStore()
   const [params, setParams] = useSearchParams()
@@ -33,7 +32,6 @@ export default function Escalation() {
   const [cond, setCond] = useState<Cond | undefined>(() => conditions.find(c => !s.playbook.escalate.some(r => r.label === labelOf(c))) ?? conditions[0])
   const [n, setN] = useState(cond?.n ?? '')
   const [to, setTo] = useState<'sam' | 'claire'>('sam')
-  const [removed, setRemoved] = useState<(typeof s.playbook.escalate)[number] | null>(null)
   const pick = (c: Cond | undefined) => { setCond(c); setN(c?.n ?? '') }
   const shown = s.playbook.escalate.filter(e => agent === 'all' || e.agents.includes(agent))
   const label = cond ? labelOf(cond, n) : ''
@@ -57,14 +55,11 @@ export default function Escalation() {
             </div>
             <Seg name={`esc-${e.id}`} label={`Who decides: ${e.label}`} size="sm" value={e.to} onChange={to => d({ type: 'playbook/escalate', id: e.id, to })}
               options={[{ value: 'sam', label: 'You' }, { value: 'claire', label: 'Claire' }]} />
-            <Btn size="xs" variant="ghost" icon aria-label={`Delete ${e.label}`} onClick={() => { setRemoved(e); d({ type: 'playbook/escalateDelete', id: e.id }) }}><Trash2 size={12} /></Btn>
+            <Btn size="xs" variant="ghost" icon aria-label={`Delete ${e.label}`} onClick={() => d({ type: 'core/do', agent: 'nova', do: { type: 'playbook/escalateDelete', id: e.id }, undo: [{ type: 'playbook/escalateAdd', rule: e }], text: `Deleted the escalation “${e.label}”`, link: '/agents/escalation' })}><Trash2 size={12} /></Btn>
           </li>
         ))}
       </ul>
       <div className="card-body">
-        {removed && (
-          <UndoBar className="mb-3" onUndo={() => { d({ type: 'playbook/escalateAdd', rule: removed }); setRemoved(null) }} onDismiss={() => setRemoved(null)}>Deleted “{removed.label}”</UndoBar>
-        )}
         <div className="section-title">Add a rule</div>
         {cond ? (
           <div className="row">

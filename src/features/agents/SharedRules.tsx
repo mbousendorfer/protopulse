@@ -6,17 +6,19 @@ import { useStore } from '../../app/store'
 import { ago } from '../../app/time'
 import { now } from '../../app/core'
 import { AGENTS, agentName } from '../../data/agents'
-import { checkMessage, voiceSample } from '../../data/playbook'
+import { ACTIONS, LANGUAGES, OBJECTIVES, checkMessage, validUrl, voiceSample, type Brand } from '../../data/playbook'
+import { Link } from 'react-router-dom'
+import { brandOf } from '../playbook/slice'
+import { Props } from '../../ui/ObjectPanel'
 import { Btn, Empty, Filters, Mark, Menu, Pill, Seg, Sheet, Switch } from '../../ui'
-import { UndoBar } from '../../ui/Feedback'
 import { InfoPop } from '../../ui/More'
 import { appliesTo } from './rules'
 import './rules.css'
 
 const TEAM = AGENTS.map(a => a.id)
 
-type Section = 'rules' | 'facts' | 'words' | 'voice'
-const SECTIONS: Section[] = ['rules', 'facts', 'words', 'voice']
+type Section = 'rules' | 'facts' | 'words' | 'voice' | 'brand'
+const SECTIONS: Section[] = ['rules', 'facts', 'words', 'voice', 'brand']
 
 /**
  * Agents › Shared rules: the Playbook, the one source of truth for what every agent knows and how it speaks.
@@ -37,7 +39,7 @@ export default function SharedRules() {
     <>
       <div className="row mb-3">
         <Seg name="pb-section" label="Section" value={section} onChange={v => set({ section: v === 'rules' ? null : v })}
-          options={[{ value: 'rules', label: 'Rules' }, { value: 'facts', label: 'Facts' }, { value: 'words', label: 'Words' }, { value: 'voice', label: 'Voice' }]} />
+          options={[{ value: 'rules', label: 'Rules' }, { value: 'facts', label: 'Facts' }, { value: 'words', label: 'Words' }, { value: 'voice', label: 'Voice' }, { value: 'brand', label: 'Brand' }]} />
         <InfoPop label="What’s the Playbook?">Everything your agents know about Fernway and how it speaks. Edit anything here and every agent picks it up at once.</InfoPop>
         <span className="spacer" />
         <Btn size="sm" variant="ghost" onClick={() => setTrying(true)}><Search size={14} />Check a message</Btn>
@@ -46,6 +48,7 @@ export default function SharedRules() {
       {section === 'facts' && <RuleList key="facts" items={s.playbook.rules.filter(r => r.kind === 'fact')} />}
       {section === 'words' && <Words />}
       {section === 'voice' && <VoicePanel />}
+      {section === 'brand' && <BrandPanel />}
       <TryMessage open={trying} onOpenChange={setTrying} />
     </>
   )
@@ -101,7 +104,6 @@ function RuleList({ items, kinds }: { items: PlaybookRule[]; kinds?: boolean }) 
   const [state, setState] = useState<State>('all')
   const [q, setQ] = useState('')
   const [adding, setAdding] = useState(false)
-  const [done, setDone] = useState<{ text: string; undo: () => void } | null>(null)
   const t = now(s)
   const noun = kinds ? 'rule' : 'fact'
 
@@ -116,15 +118,8 @@ function RuleList({ items, kinds }: { items: PlaybookRule[]; kinds?: boolean }) 
   const shownProposals = state === 'paused' ? [] : proposals
   const shownRules = state === 'proposed' ? [] : state === 'paused' ? paused : rules
 
-  const decide = (h: Handoff, add: boolean) => {
-    d({ type: 'core/resolve', id: h.id, decision: add ? { kind: 'approve' } : { kind: 'reject', reason: 'Not a rule' } })
-    setDone({ text: add ? `Added to the Playbook: “${h.proposal!.text}”` : `Dismissed “${h.proposal!.text}”`, undo: () => d({ type: 'core/restore', handoff: h }) })
-  }
-  const del = (r: PlaybookRule) => {
-    const index = s.playbook.rules.indexOf(r)
-    d({ type: 'playbook/deleteRule', id: r.id })
-    setDone({ text: `Deleted “${r.text}”`, undo: () => d({ type: 'playbook/restoreRule', rule: r, index }) })
-  }
+  const decide = (h: Handoff, add: boolean) => d({ type: 'core/resolve', id: h.id, decision: add ? { kind: 'approve' } : { kind: 'reject', reason: 'Not a rule' }, notice: add ? `Added to the Playbook: “${h.proposal!.text}”` : `Dismissed “${h.proposal!.text}”` })
+  const del = (r: PlaybookRule) => d({ type: 'core/do', agent: r.agents[0] ?? 'nova', do: { type: 'playbook/deleteRule', id: r.id }, undo: [{ type: 'playbook/restoreRule', rule: r, index: s.playbook.rules.indexOf(r) }], text: `Deleted the rule “${r.text}”`, link: '/agents/rules' })
   const agentLabel = agent === 'all' ? 'All agents' : agentName(agent)
 
   return (
@@ -139,13 +134,12 @@ function RuleList({ items, kinds }: { items: PlaybookRule[]; kinds?: boolean }) 
           {!adding && <Btn size="sm" onClick={() => setAdding(true)}><Plus size={14} />{kinds ? 'Add a rule' : 'Add a fact'}</Btn>}
         </div>
       </div>
-      {done && <UndoBar onUndo={() => { done.undo(); setDone(null) }} onDismiss={() => setDone(null)}>{done.text}</UndoBar>}
       <section className="card" aria-label={kinds ? 'Rules' : 'Facts'}>
         {(adding || (state === 'proposed' && proposals.length > 1)) && (
           <div className="pb-list-head">
             {adding ? <AddRule kinds={!!kinds} agent={agent === 'all' ? undefined : agent} onClose={() => setAdding(false)} /> : <>
               <span className="spacer" />
-              <Btn size="sm" variant="primary" onClick={() => { proposals.forEach(h => d({ type: 'core/resolve', id: h.id, decision: { kind: 'approve' } })); setDone({ text: `${proposals.length} rules added to the Playbook.`, undo: () => proposals.forEach(h => d({ type: 'core/restore', handoff: h })) }) }}>Add all {proposals.length} to Playbook</Btn>
+              <Btn size="sm" variant="primary" onClick={() => d({ type: 'core/bulk', ids: proposals.map(h => h.id), decision: { kind: 'approve' }, agent: proposals[0].agent, summary: `${proposals.length} rules added to the Playbook` })}>Add all {proposals.length} to Playbook</Btn>
             </>}
           </div>
         )}
@@ -296,7 +290,29 @@ const SLIDERS = [
 function VoicePanel() {
   const { s, d } = useStore()
   const v = s.playbook.voice
+  const b = brandOf(s)
+  const read = s.playbook.read
+  const open = read?.found.filter(f => f.status === 'proposed') ?? []
   return (
+    <div className="stack">
+    <section className="card pad stack" aria-label="Voice profile">
+      <div className="row between wrap">
+        <h2 className="section-title flush">Voice profile</h2>
+        <Btn size="sm" variant="ghost" onClick={() => d({ type: 'playbook/reread' })}>Re-read the website</Btn>
+      </div>
+      <p className="pb-voice">“{b.voice || 'No voice profile yet.'}”</p>
+      <p className="t-sm muted">{b.voiceFrom}{read ? ` · Sage re-read fernway.co ${ago(read.at, now(s))}` : ''}</p>
+      {read && (open.length ? (
+        <ul className="rows" aria-label="What the website says that the Playbook doesn't">
+          {open.map(f => (
+            <li key={f.text} className="row between pb-found">
+              <span className="stack tight"><span><Pill>{f.kind === 'fact' ? 'Fact' : f.kind === 'do' ? 'Do' : 'Don’t'}</Pill> {f.text}</span><span className="t-sm muted row tight"><Mark agent="sage" />Found on {f.page}</span></span>
+              <span className="row tight"><Btn size="sm" onClick={() => d({ type: 'playbook/found', text: f.text, add: true })}><Check size={14} />Add</Btn><Btn size="sm" variant="ghost" onClick={() => d({ type: 'playbook/found', text: f.text, add: false })}>No</Btn></span>
+            </li>
+          ))}
+        </ul>
+      ) : <p className="t-sm row tight"><Mark agent="sage" />Nothing on the website that your Playbook doesn’t already say.</p>)}
+    </section>
     <div className="grid-2">
       <section className="card pad stack">
         <h2 className="section-title flush">How Fernway sounds</h2>
@@ -317,6 +333,66 @@ function VoicePanel() {
           <div className="pb-sample"><Mark agent="nova" /><p aria-live="polite">{voiceSample(v)}</p></div>
         </div>
       </section>
+    </div>
+    </div>
+  )
+}
+
+/* ---------- Brand: Archie's « Audience and goals » and « Brand », kept by Sage ---------- */
+function BrandPanel() {
+  const { s, d } = useStore()
+  const b = brandOf(s)
+  const put = (patch: Partial<Brand>) => d({ type: 'playbook/brand', patch })
+  const [summary, setSummary] = useState(b.summary)
+  const [aud, setAud] = useState('')
+  const [url, setUrl] = useState('')
+  const bad = url.trim() !== '' && !validUrl(url)
+  const pick = (label: string, value: string, all: string[], key: 'objective' | 'action' | 'language') => (
+    <Menu align="start" trigger={<Btn size="sm" variant="ghost">{value || 'Choose'}<ChevronDown size={12} /></Btn>} items={all.map(x => ({ label: x, onSelect: () => put({ [key]: x }) }))} />
+  )
+  const competitors = s.listening.watch.filter(w => w.tracking)
+  return (
+    <div className="stack">
+      <p className="pb-brand-who t-sm"><Mark agent="sage" /><span>Sage keeps this from your Day 1 answers. Every agent reads it; Atlas puts your links in posts that ask readers to act.</span></p>
+      <div className="grid-2">
+        <section className="card pad" aria-label="Audience and goals">
+          <Props label="Audience and goals" rows={[
+            { label: 'Business summary', value: <textarea className="textarea" rows={3} aria-label="Business summary" value={summary} onChange={e => setSummary(e.target.value)} onBlur={() => summary.trim() !== b.summary && put({ summary: summary.trim() })} /> },
+            { label: 'Audiences', value: <span className="stack tight">
+              <span className="pb-chips">{b.audiences.map(x => (
+                <span key={x} className={`pb-chip ${x === b.primary ? 'on' : ''}`}>
+                  <button type="button" className="link-btn" aria-pressed={x === b.primary} title="Make it the primary audience" onClick={() => put({ primary: x })}>{x}{x === b.primary ? ' · primary' : ''}</button>
+                  <button type="button" aria-label={`Remove ${x}`} onClick={() => put({ audiences: b.audiences.filter(y => y !== x), primary: b.primary === x ? b.audiences.find(y => y !== x) ?? '' : b.primary })}><X size={12} /></button>
+                </span>))}</span>
+              <form className="row tight" onSubmit={e => { e.preventDefault(); const v = aud.trim(); if (v && !b.audiences.includes(v)) put({ audiences: [...b.audiences, v], primary: b.primary || v }); setAud('') }}>
+                <input className="input" aria-label="New audience" placeholder="Add an audience" value={aud} onChange={e => setAud(e.target.value)} />
+                <Btn size="sm" variant="ghost" type="submit" disabled={!aud.trim()}><Plus size={14} />Add</Btn>
+              </form>
+            </span> },
+            { label: 'Objective', value: pick('Objective', b.objective, OBJECTIVES, 'objective') },
+            { label: 'Content action', value: pick('Content action', b.action, ACTIONS, 'action') },
+            { label: 'Language', value: <span className="row tight">{pick('Language', b.language, LANGUAGES, 'language')}<span className="t-sm muted">Nova still answers in the customer’s language.</span></span> },
+          ]} />
+        </section>
+        <div className="stack">
+          <section className="card pad stack" aria-label="Links for readers">
+            <h2 className="section-title flush" id="cta">Links for readers <span className="faint num">{b.ctaUrls.length}</span></h2>
+            {b.ctaUrls.length ? <ul className="rows">{b.ctaUrls.map(u => (
+              <li key={u} className="row between pb-cta"><span className="mono t-sm ellipsis">{u}</span>{!validUrl(u) && <Pill tone="caution">Not a full URL</Pill>}<Btn size="sm" variant="ghost" icon aria-label={`Remove ${u}`} onClick={() => put({ ctaUrls: b.ctaUrls.filter(x => x !== u) })}><X size={14} /></Btn></li>
+            ))}</ul> : <p className="muted">No link yet: Atlas writes posts without a call to a page.</p>}
+            <form className="stack tight" onSubmit={e => { e.preventDefault(); if (validUrl(url)) { put({ ctaUrls: [...b.ctaUrls, url.trim()] }); setUrl('') } }}>
+              <span className="row tight"><input className="input" aria-label="New link" aria-invalid={bad} placeholder="https://fernway.co/…" value={url} onChange={e => setUrl(e.target.value)} />
+                <Btn size="sm" variant="ghost" type="submit" disabled={!validUrl(url)}><Plus size={14} />Add</Btn></span>
+              {bad && <p className="t-sm danger-ink">A full URL, starting with https://</p>}
+            </form>
+          </section>
+          <section className="card pad stack" aria-label="Competitors">
+            <h2 className="section-title flush">Competitors <span className="faint num">{competitors.length}</span></h2>
+            <p>{competitors.map(c => c.name).join(', ') || 'None yet.'}</p>
+            <p className="t-sm row tight"><Mark agent="echo" /><span>Echo watches them. <Link to="/listening/competitors">Change them in Listening</Link>.</span></p>
+          </section>
+        </div>
+      </div>
     </div>
   )
 }

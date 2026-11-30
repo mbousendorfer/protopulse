@@ -6,7 +6,9 @@ import { ClipPreview } from './parts'
 import { backToTrialHook, onResolveVideo, reduceVideo, removeRecuts, stopTrials, tickVideo, undoDeskClips, undoVideoWork, unsendClips, validUrl, videoDue, videoEvent, videoNeeds } from './slice'
 import type { Lang } from './model'
 import { SCRIPT } from './script'
-import { clipBest, clipFind, clipRecut, clipTrial, clipVersion, clipWhy } from './intents'
+import { libraryDue, tickLibrary } from '../library/slice'
+import { assetFolders, assetNotes } from '../library/intents'
+import { clipBest, clipFind, clipHold, clipRecut, clipTrial, clipVersion, clipWhy } from './intents'
 
 declare module '../../app/types' {
   interface PreviewTypes { clip: { clip: string } }
@@ -80,9 +82,9 @@ const juno: AgentModule = {
     return l.clips ? unsendClips(next, l.clips) : next
   },
   // Videos being processed move on; snoozed clips come back.
-  due: videoDue,
-  tick: tickVideo,
-  intents: [clipWhy, clipBest, clipVersion, clipFind, clipTrial, clipRecut, clip],
+  due: (s, t) => videoDue(s, t) || libraryDue(s),
+  tick: (s, t) => tickLibrary(tickVideo(s, t)),
+  intents: [assetNotes, assetFolders, clipHold, clipWhy, clipBest, clipVersion, clipFind, clipTrial, clipRecut, clip],
   previews: { clip: p => <ClipPreview id={p.clip} /> },
   testerStats: ev => [
     ['Clips opened', ev.filter(e => e.kind === 'video/open').length],
@@ -94,6 +96,11 @@ const juno: AgentModule = {
     ['Dubs approved', ev.filter(e => e.kind === 'video/dub-approved').length],
     ['Hook trials started', ev.filter(e => e.kind === 'video/trial').length],
     ['Recuts asked', ev.filter(e => e.kind === 'video/recut').length],
+    ['Recuts from the drop', ev.filter(e => e.kind === 'video/recutFrom').length],
+    ['Asset notes edited', ev.filter(e => e.kind === 'library/describe').length],
+    ['Asset notes kept', ev.filter(e => e.kind === 'library/keep').length],
+    ['Assets moved', ev.filter(e => e.kind === 'library/move').length],
+    ['Folders named', ev.filter(e => e.kind === 'library/folder').length],
   ],
   // Moderator › Hard to see: what a tester rarely stumbles on (⇧D).
   // New upload: processing, then clips with a held one (Hugo, no release), captions fixed, dubs to review by level.
@@ -103,6 +110,9 @@ const juno: AgentModule = {
     { event: 'ev-video-more', to: '/video?source=repair', label: '4 more moments: “Send all” hits the 5-a-week quota' },
     { event: 'ev-video-recut', to: '/video', label: 'A published clip did worse than usual: Juno recuts it, product first' },
     { event: 'ev-video-trial', to: '/', label: 'Hook trial results: the winner, then a Playbook rule after 3 wins' },
+    { event: 'ev-video-hold', to: '/video/clips/clip-repair-brands', label: 'Where viewers left a published clip, and a cut that starts there' },
+    { event: 'ev-library-video', to: '/publishing/media', label: 'Claire drops a 1.4 GB MOV in Media: Juno converts, compresses and cuts it' },
+    { event: 'ev-library-shoot', to: '/publishing/media', label: 'Claire uploads 4 shoot photos: Juno describes them and files them in Trail Week' },
   ],
 }
 export default juno

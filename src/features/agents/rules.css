@@ -42,3 +42,12 @@
 .pb-bar { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); flex-wrap: wrap; }
 .pb-bar > .filters { margin: 0; }
 .pb-list-head { display: flex; align-items: center; gap: var(--s2); min-height: 48px; padding: 8px var(--s4); border-bottom: 1px solid var(--line); }
+.pb-chip { display: inline-flex; align-items: center; gap: 2px; min-height: 26px; padding: 3px 4px 3px 10px; text-align: left; border-radius: 13px; background: var(--lift-2); font-size: var(--t-sm); }
+.pb-chip.on { background: var(--brand-soft); }
+.pb-chip .link-btn { color: inherit; }
+.pb-chip button:last-child { border: 0; background: none; width: 20px; height: 20px; border-radius: 10px; color: inherit; cursor: pointer; display: inline-grid; place-items: center; }
+.pb-cta { padding: 8px 0; gap: var(--s3); }
+.pb-chips { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+.pb-brand-who { display: flex; align-items: center; gap: 8px; }
+.pb-voice { font-size: var(--t-lg); max-width: 70ch; }
+.pb-found { padding: 10px 0; gap: var(--s3); }

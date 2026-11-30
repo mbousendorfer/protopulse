@@ -22,7 +22,7 @@ export default function Roi() {
   const rows = roiByNetwork(+days), t = roiTotals(rows)
   const camps = roiCampaigns(s), best = bestReturn(s)
   const told = best && s.playbook.rules.some(r => r.text === best.fact)
-  const posts = postsByRevenue(+days).slice(0, 5)
+  const posts = postsByRevenue(+days, undefined, s).slice(0, 5)
   return (
     <div className="stack lg">
       <div className="row explore-bar">

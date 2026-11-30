@@ -1,9 +1,10 @@
 import type { State } from '../../app/state'
 import type { Decision, Flagged, Handoff, LogEntry } from '../../app/types'
 import { hhmm, MIN } from '../../app/time'
-import { now, pushHandoff, pushLog, removeHandoff, uid, updateHandoff } from '../../app/core'
+import { notify, now, pushHandoff, pushLog, removeHandoff, uid, updateHandoff } from '../../app/core'
 import type { Escalation } from '../../data/playbook'
 import { actionOf } from '../../app/core'
+import { approverOf } from '../settings/team'
 import type { SavedView } from './filters'
 import { fill, firstName, SAVED, type SavedReply } from './saved'
 import { didText, effect, matches, RULES, TEAM_DELAY, thenText, whenText, type InboxRule, type RuleOp } from './rules'
@@ -21,15 +22,17 @@ declare module '../../app/types' {
     inboxLabelsBefore?: string[]
     /** Inbox: banned authors before a ban. */
     inboxBannedBefore?: string[]
+    /** Inbox: conversations a group action created (a Desk card's, a DM); Undo removes them. */
+    inboxCreated?: string[]
+    /** Inbox: who did it, when the text and status can't tell (a rule, a teammate, Echo). See history.ts. */
+    inboxBy?: import('./history').Actor
   }
 }
-import { CONTACTS, CONVERSATIONS, LABELS, ROSTER, TEAMMATES, withTeam, type Assignee, type ConvStatus, type ConvType, type Conversation, type Msg, type Sentiment } from '../../data/inbox'
+import { CONTACTS, CONVERSATIONS, handoffNote, hideFrom, LABELS, ROSTER, TEAMMATES, unhidden, withTeam, type Assignee, type ConvStatus, type ConvType, type Conversation, type Msg, type Sentiment } from '../../data/inbox'
 
-/** The last group action, kept so it can be undone in one click for a few seconds. */
-export type InboxUndo = { label: string; at: number; logId?: string; before: Conversation[]; created: string[]; cards: Handoff[]; rules?: InboxRule[]; banned?: string[] }
 /** `taught`: conversations Sam labelled by hand, per label, not covered by a rule yet (3 make Nova propose one). */
 /** `targets`: response target per type, in minutes. `warned`: conversations Nova already raised before their target. */
-export type InboxState = { convs: Conversation[]; undo?: InboxUndo; rules: InboxRule[]; taught?: Record<string, string[]>; saved: SavedReply[]; targets: Record<ConvType, number>; warned?: string[]; labels: string[]; banned?: string[]; views: SavedView[] }
+export type InboxState = { convs: Conversation[]; rules: InboxRule[]; taught?: Record<string, string[]>; saved: SavedReply[]; targets: Record<ConvType, number>; warned?: string[]; labels: string[]; banned?: string[]; views: SavedView[] }
 export const initialInbox = (): InboxState => ({ convs: structuredClone(CONVERSATIONS), rules: structuredClone(RULES), saved: structuredClone(SAVED), targets: { ...TARGETS }, labels: [...LABELS, 'Order status', 'Trail Week'], views: [] })
 
 export type BulkOp =
@@ -46,11 +49,10 @@ export type InboxAction =
   | { type: 'inbox/attach'; id: string; att: string }
   | { type: 'inbox/read'; id: string }
   | ({ type: 'inbox/bulk'; ids: string[] } & BulkOp)
-  | { type: 'inbox/undo' }
-  | { type: 'inbox/dismissUndo' }
   | { type: 'inbox/note'; id: string; text: string }
-  | { type: 'inbox/ruleAdd'; rule: Pick<InboxRule, 'words' | 'network' | 'type' | 'then'>; applyNow?: boolean; origin?: string }
-  | { type: 'inbox/ruleEdit'; id: string; rule: Pick<InboxRule, 'words' | 'network' | 'type' | 'then'> }
+  | { type: 'inbox/assignNote'; id: string; text: string }
+  | { type: 'inbox/ruleAdd'; rule: Pick<InboxRule, 'words' | 'network' | 'type' | 'then' | 'when'>; applyNow?: boolean; origin?: string }
+  | { type: 'inbox/ruleEdit'; id: string; rule: Pick<InboxRule, 'words' | 'network' | 'type' | 'then' | 'when'> }
   | { type: 'inbox/ruleToggle'; id: string }
   | { type: 'inbox/ruleDelete'; id: string }
   | { type: 'inbox/ruleRestore'; rule: InboxRule; index: number }
@@ -75,6 +77,9 @@ export type InboxAction =
   | { type: 'inbox/viewRestore'; view: SavedView; index: number }
 
 const plain = (p?: Flagged[]) => (p ?? []).map(x => (typeof x === 'string' ? x : x.text)).join('')
+
+/** Claire approves only once she has joined (Admin's contract: Day 1 without an approver has no Claire). */
+export const claireOn = (s: State) => approverOf(s).status === 'active'
 
 /** What waits on Sam in the Inbox. Shared by the Needs you view and the rail badge so they always agree. */
 export const NEEDS_YOU: Conversation['status'][] = ['draft', 'escalated', 'takeover']
@@ -163,9 +168,9 @@ const patch = (s: State, id: string, p: Partial<Conversation> | ((c: Conversatio
 })
 
 /** Settling a conversation linked to a Desk card takes the card off the Desk. */
-function settleCard(s: State, c: Conversation, text: string, status: 'approved' | 'edited' | 'done' = 'approved'): State {
+function settleCard(s: State, c: Conversation, text: string, status: 'approved' | 'edited' | 'done' = 'approved', extra: Partial<LogEntry> = {}): State {
   if (!c.handoff || !s.handoffs.some(h => h.id === c.handoff)) return s
-  return pushLog(removeHandoff(s, c.handoff), { agent: 'nova', text, status, reason: 'Your call from the Inbox', link: `/inbox/${c.id}` })
+  return pushLog(removeHandoff(s, c.handoff), { agent: 'nova', text, status, reason: 'Your call from the Inbox', link: `/inbox/${c.id}`, ...extra })
 }
 
 const attachmentNote = (c: Conversation) => (c.attachments ?? []).filter(a => !a.removed).map(a => a.label).join(' · ')
@@ -210,13 +215,13 @@ const bumpSaved = (s: State, ...ids: (string | undefined)[]): State => {
   return hit.length ? { ...s, inbox: { ...s.inbox, saved: s.inbox.saved.map(r => ({ ...r, uses: r.uses + hit.filter(x => x === r.id).length })) } } : s
 }
 
-/** One action on many conversations: one journal line, one Undo. */
+/** One action on many conversations: one journal line, undoable 10 min, and its notice in the dock. */
 function bulk(s0: State, a: Extract<InboxAction, { type: 'inbox/bulk' }>): State {
   const existing = new Set(s0.inbox.convs.map(c => c.id))
   let s = s0
   const targets: Conversation[] = []
   for (const id of a.ids) { const [n, c] = materialize(s, id); s = n; if (c) targets.push(c) }
-  const picked = a.op === 'approve' ? targets.filter(hasDraft) : targets
+  const picked = a.op === 'approve' ? targets.filter(hasDraft) : a.op === 'hide' ? targets.filter(c => canModerate(c) && c.status !== 'hidden') : a.op === 'unhide' ? targets.filter(c => c.status === 'hidden' && !c.removed) : targets
   if (!picked.length) return s0
   const t = now(s)
   const ids = new Set(picked.map(c => c.id))
@@ -224,10 +229,11 @@ function bulk(s0: State, a: Extract<InboxAction, { type: 'inbox/bulk' }>): State
   const change = (c: Conversation): Partial<Conversation> => {
     switch (a.op) {
       case 'approve': return { status: 'you', draft: undefined, dm: undefined, note: c.dm ? 'Continued in private messages' : c.note, unread: false, ...BY_SAM, messages: [...c.messages, { id: uid('m'), from: 'nova', text: plain(c.draft), at: t, approved: true }] }
-      case 'hide': return { status: 'hidden', note: 'Hidden by you' }
-      case 'unhide': return { status: c.draft?.length ? 'draft' : 'auto', note: undefined }
+      case 'hide': return { ...hideFrom(c, 'sam'), note: 'Hidden by you' }
+      case 'unhide': return unhidden(c)
       case 'reviewed': return { reviewed: a.value, reviewedBy: a.value ? 'sam' : undefined, unread: false }
-      case 'assign': return { assignee: a.value, teamDue: a.value && TEAMMATES.includes(a.value) ? t + TEAM_DELAY : undefined }
+      // Nova writes the handoff note (Sam can rewrite it on the conversation).
+      case 'assign': return { assignee: a.value, teamDue: a.value && TEAMMATES.includes(a.value) ? t + TEAM_DELAY : undefined, assignNote: a.value && a.value !== 'sam' ? { by: 'nova', text: handoffNote(c) } : undefined }
       case 'label': return { labels: [...new Set([...(c.labels ?? []), a.value])] }
       case 'unlabel': return { labels: (c.labels ?? []).filter(l => l !== a.value) }
       case 'sentiment': return { sentiment: a.value }
@@ -249,26 +255,15 @@ function bulk(s0: State, a: Extract<InboxAction, { type: 'inbox/bulk' }>): State
   // The DM half of a reply on a public message goes out with it, and comes back with the group Undo.
   const dms = a.op === 'approve' ? picked.filter(c => c.dm) : []
   for (const c of dms) next = deliverDm(next, c, c.dm!, { approved: true })
-  next = pushLog(next, { agent: 'nova', text: label, status: a.op === 'approve' ? 'approved' : 'done', reason: n > 1 ? 'Your call from the Inbox, in one go' : 'Your call from the Inbox', link: '/inbox' })
   const dmIds = new Set(dms.map(c => dmId(c.id)))
-  const undo: InboxUndo = { label, at: t, logId: next.log[0].id, before: s0.inbox.convs.filter(c => ids.has(c.id) || dmIds.has(c.id)), created: [...picked.map(c => c.id), ...dmIds].filter(id => !existing.has(id)), cards: settles ? cards : [] }
-  next = { ...next, inbox: { ...next.inbox, undo } }
+  next = pushLog(next, {
+    agent: 'nova', text: label, status: a.op === 'approve' ? 'approved' : 'done', reason: n > 1 ? 'Your call from the Inbox, in one go' : 'Your call from the Inbox', link: '/inbox', undoMinutes: 10,
+    inboxBefore: s0.inbox.convs.filter(c => ids.has(c.id) || dmIds.has(c.id)), inboxCreated: [...picked.map(c => c.id), ...dmIds].filter(id => !existing.has(id)),
+    restore: settles && cards.length ? cards : undefined,
+  })
+  next = notify(next, label, { undo: next.log[0].id })
   if (a.op === 'label' && !next.inbox.labels.includes(a.value)) next = { ...next, inbox: { ...next.inbox, labels: [...next.inbox.labels, a.value] } }
   return a.op === 'label' ? teach(next, a.value, picked.map(c => c.id)) : next
-}
-
-function undoBulk(s: State): State {
-  const u = s.inbox.undo
-  if (!u) return s
-  const before = new Map(u.before.map(c => [c.id, c]))
-  const convs = s.inbox.convs.filter(c => !u.created.includes(c.id)).map(c => before.get(c.id) ?? c)
-  const cardIds = new Set(s.handoffs.map(h => h.id))
-  return {
-    ...s,
-    handoffs: [...u.cards.filter(h => !cardIds.has(h.id)), ...s.handoffs],
-    log: s.log.map(l => (l.id === u.logId ? { ...l, status: 'undone' as const } : l)),
-    inbox: { ...s.inbox, convs, undo: undefined, rules: u.rules ?? s.inbox.rules, banned: u.banned ?? s.inbox.banned },
-  }
 }
 
 export function reduceInbox(s0: State, a: InboxAction): State {
@@ -283,9 +278,8 @@ export function reduceInbox(s0: State, a: InboxAction): State {
   if (a.type === 'inbox/answerThis') return answerThis(s0, a.id)
   if (a.type === 'inbox/labelAdd' || a.type === 'inbox/labelRename' || a.type === 'inbox/labelDelete') return reduceLabels(s0, a)
   if (a.type === 'inbox/target') return { ...s0, inbox: { ...s0.inbox, targets: { ...s0.inbox.targets, [a.kind]: a.minutes } } }
-  if (a.type === 'inbox/bulk') return bulk(s0, a)
-  if (a.type === 'inbox/undo') return undoBulk(s0)
-  if (a.type === 'inbox/dismissUndo') return s0.inbox.undo ? { ...s0, inbox: { ...s0.inbox, undo: undefined } } : s0
+  if (a.type === 'inbox/bulk') return a.op === 'assign' && a.value === 'claire' && !claireOn(s0) ? s0 : bulk(s0, a)
+  if (a.type === 'inbox/claire' && !claireOn(s0)) return s0
   const [s, c] = materialize(s0, a.id)
   if (!c) return s0
   const t = now(s)
@@ -312,7 +306,8 @@ export function reduceInbox(s0: State, a: InboxAction): State {
       return pushLog(next, { agent: 'nova', text: `You took over the conversation with ${c.author}. Nova stops replying there.`, status: 'done', link: `/inbox/${c.id}` })
     }
     case 'inbox/hide': {
-      let next = patch(s, c.id, { status: a.hidden ? 'hidden' : c.messages.some(m => m.from !== 'them') ? 'auto' : 'draft', note: a.hidden ? 'Hidden by you' : undefined })
+      if (a.hidden ? !canModerate(c) || c.status === 'hidden' : c.status !== 'hidden' || c.removed) return s0
+      let next = patch(s, c.id, x => (a.hidden ? { ...hideFrom(x, 'sam'), note: 'Hidden by you' } : unhidden(x)))
       if (a.hidden) next = settleCard(next, c, `Hid ${c.author}’s message`, 'done')
       return pushLog(next, { agent: 'nova', text: a.hidden ? `You hid ${c.author}’s message` : `You unhid ${c.author}’s message`, status: 'done', link: `/inbox/${c.id}` })
     }
@@ -339,6 +334,8 @@ export function reduceInbox(s0: State, a: InboxAction): State {
       return patch(s, c.id, x => ({ attachments: x.attachments?.map(at => (at.id === a.att ? { ...at, removed: !at.removed } : at)) }))
     case 'inbox/read':
       return c.unread ? patch(s, c.id, { unread: false }) : s0
+    case 'inbox/assignNote':
+      return c.assignee ? patch(s, c.id, { assignNote: { by: 'sam', text: a.text.trim() } }) : s0
     case 'inbox/note': {
       if (!a.text.trim()) return s0
       return patch(s, c.id, x => ({ notes: [...(x.notes ?? []), { id: uid('n'), at: t, by: 'sam', text: a.text.trim() }] }))
@@ -386,7 +383,7 @@ export function handledAlone(s: State, h: Omit<Handoff, 'id' | 'at'>, auto: { te
 export function onResolveInbox(s0: State, h: Handoff, d: Decision): State {
   if (h.inboxSpam) return d.kind === 'approve' ? moderate(s0, h.inboxSpam, 'spam', d.act ? 'nova' : 'sam') : s0
   if (h.compliments) return d.kind === 'approve' ? applyChoices(s0, h.compliments, h.id) : s0
-  if (h.inboxRule) return d.kind === 'approve' ? reduceRules(s0, { type: 'inbox/ruleAdd', rule: h.inboxRule, applyNow: true, origin: LEARNED }) : s0
+  if (h.inboxRule) return d.kind === 'approve' ? reduceRules(s0, { type: 'inbox/ruleAdd', rule: h.inboxRule, applyNow: true, origin: h.inboxRule.origin ?? LEARNED }) : s0
   const p = replyOf(h)
   let s = s0
   let c = convOf(s, h)
@@ -433,7 +430,7 @@ export function onUndoInbox(s: State, entry: LogEntry): State {
   // A learned rule approved from the Desk goes away with its card's Undo.
   for (const h of entry.restore ?? []) {
     const r = h.inboxRule
-    if (r) next = setRules(next, next.inbox.rules.filter(x => !(x.origin === LEARNED && x.words.join() === r.words.join() && thenText(x.then) === thenText(r.then))))
+    if (r) next = setRules(next, next.inbox.rules.filter(x => !(x.origin === (r.origin ?? LEARNED) && x.words.join() === r.words.join() && thenText(x.then) === thenText(r.then))))
   }
   for (const h of entry.restore ?? []) {
     const c = next.inbox.convs.find(x => x.settled?.card === h.id)
@@ -588,7 +585,7 @@ function applyRule(s: State, r: InboxRule, ids: string[], by: 'nova' | 'sam', re
   }
   const who = before.length === 1 ? before[0].author : `${before.length} conversations`
   return pushLog(next, {
-    agent: 'nova', text: `${didText(r.then, who)} · rule: ${whenText(r)}`, status: by === 'nova' ? 'done' : 'approved', reason, undoMinutes: 30,
+    agent: 'nova', text: `${didText(r.then, who)} · rule: ${whenText(r)}`, status: by === 'nova' ? 'done' : 'approved', reason, undoMinutes: 30, inboxBy: by === 'nova' ? 'rule' : 'sam',
     link: before.length === 1 ? `/inbox/${before[0].id}` : '/inbox', inboxBefore: before, inboxRuleUses: { id: r.id, n: before.length },
   })
 }
@@ -597,10 +594,10 @@ function applyRule(s: State, r: InboxRule, ids: string[], by: 'nova' | 'sam', re
 export function runRules(s: State, id: string): State {
   const c = s.inbox.convs.find(x => x.id === id)
   if (!c) return s
-  if (s.inbox.banned?.includes(c.author)) {
-    return pushLog(patch(s, id, { status: 'hidden', note: 'Author banned · hidden by Nova', reviewed: true, reviewedBy: 'nova' }), { agent: 'nova', text: `Hid ${c.author}’s new ${c.type === 'dm' ? 'message' : c.type}: author banned`, status: 'done', reason: 'You banned this author', undoMinutes: 30, link: `/inbox/${id}`, inboxBefore: [c] })
+  if (s.inbox.banned?.includes(c.author) && canModerate(c)) {
+    return pushLog(patch(s, id, { ...hideFrom(c, 'nova'), note: 'Author banned · hidden by Nova', reviewed: true, reviewedBy: 'nova' }), { agent: 'nova', text: `Hid ${c.author}’s new ${c.type === 'dm' ? 'message' : c.type}: author banned`, status: 'done', reason: 'You banned this author', undoMinutes: 30, link: `/inbox/${id}`, inboxBefore: [c] })
   }
-  const fits = s.inbox.rules.filter(r => matches(r, withTeam(c)) && effect(r.then, withTeam(c)))
+  const fits = s.inbox.rules.filter(r => matches(r, withTeam(c)) && effect(r.then, withTeam(c)) && !(r.then.op === 'assign' && r.then.value === 'claire' && !claireOn(s)))
   if (!fits.length) return s
   if (rulesLevel(s) !== 'act') return patch(s, id, { suggested: fits.map(r => r.id) })
   return fits.reduce((next, r) => applyRule(next, r, [id], 'nova', 'Inbox rule, set to Act'), s)
@@ -646,9 +643,10 @@ export const suggestedCount = (s: State) => s.inbox.convs.reduce((n, c) => n + (
 /** Undo of a rule's journal line: the conversations as they were, the count back down; a rule added is removed. */
 function undoRules(s: State, entry: LogEntry): State {
   let next = s
-  if (entry.inboxBefore) {
-    const back = new Map(entry.inboxBefore.map(c => [c.id, c]))
-    next = { ...next, inbox: { ...next.inbox, convs: next.inbox.convs.map(c => back.get(c.id) ?? c) } }
+  if (entry.inboxBefore || entry.inboxCreated) {
+    const back = new Map((entry.inboxBefore ?? []).map(c => [c.id, c]))
+    const gone = new Set(entry.inboxCreated)
+    next = { ...next, inbox: { ...next.inbox, convs: next.inbox.convs.filter(c => !gone.has(c.id)).map(c => back.get(c.id) ?? c) } }
   }
   if (entry.inboxRuleUses) {
     const { id, n } = entry.inboxRuleUses
@@ -688,6 +686,26 @@ export function proposeRule(s: State, label: string, ids: string[]): State {
     why: `Same label added by hand ${convs.length} times. With a rule I’d do it as messages arrive.`,
     inboxRule: rule,
     preview: { type: 'evidence', lines: convs.map(c => `${c.author}: “${c.messages.find(m => m.from === 'them')?.text ?? ''}”`) },
+  })
+}
+
+/** A fake « account suspended » DM with a link, the kind Agorapulse's « scam DMs with links » template hides. */
+const SCAM = { author: '@meta.support.center', text: 'Your account will be suspended in 24h for copyright violation. Verify your identity here: meta-verify-center.com/appeal' }
+export const SCAM_RULE = { words: ['verify', 'suspended'], type: 'dm' as const, when: ['link' as const], then: { op: 'hide' as const }, origin: 'Nova suggested it after a scam DM' }
+
+/** The scam DM lands. A rule that already covers it hides it; otherwise Nova proposes the rule on the Desk (Suggest): approving it hides this one and the next. */
+export function scamDm(s: State): State {
+  const t = now(s), id = uid('c')
+  const conv: Conversation = { id, author: SCAM.author, network: 'instagram', type: 'dm', sentiment: 'neutral', at: t, status: 'new', labels: [], unread: true, messages: [{ id: uid('m'), from: 'them', text: SCAM.text, at: t }] }
+  const next = runRules({ ...s, inbox: { ...s.inbox, convs: [conv, ...s.inbox.convs] } }, id)
+  if (next.inbox.convs.find(c => c.id === id)?.status === 'hidden' || s.handoffs.some(h => h.inboxRule?.origin === SCAM_RULE.origin)) return next
+  return pushHandoff(next, {
+    agent: 'nova', kind: 'approval', urgency: 'today', topic: 'Inbox rule', action: 'nova-rules', link: `/inbox/${id}`, ref: id, confidence: 94,
+    title: `New Inbox rule? ${thenText(SCAM_RULE.then)} when a message ${whenText(SCAM_RULE)}`,
+    context: `${SCAM.author} sent a fake “account suspended” DM with a link.`,
+    why: 'Scam DMs with links: a link plus “verify” or “suspended” is phishing. With this rule I hide them as they arrive; you still see them under Hidden.',
+    inboxRule: SCAM_RULE,
+    preview: { type: 'evidence', lines: [`${SCAM.author}: “${SCAM.text}”`] },
   })
 }
 
@@ -778,7 +796,27 @@ export function responseStats(s: State, t: number) {
 
 const SOON = 15 * MIN
 /** About to miss its target and on Sam or Claire (Léo and Yanis answer their own). */
-const soon = (s: State, t: number) => waitingList(s, t).filter(x => !x.w.over && x.w.due - t <= SOON && !s.inbox.warned?.includes(x.c.id) && !onTeammate(x.c))
+const soon = (s: State, t: number) => waitingList(s, t).filter(x => !x.w.over && x.w.due - t <= SOON && !s.inbox.warned?.includes(x.c.id) && !onTeammate(x.c) && !(x.c.status === 'claire' && nudgeOn(s)))
+
+/* ---------- Waiting on Claire: Nova nudges her before the target ---------- */
+
+const nudgeOn = (s: State) => (actionOf(s, 'nova', 'nova-nudge')?.autonomy ?? 'act') === 'act' && claireOn(s)
+/** Waiting on Claire, target in 15 minutes or past, not nudged yet. */
+const toNudge = (s: State, t: number) => s.inbox.convs.filter(c => c.status === 'claire' && !c.nudged && !s.inbox.warned?.includes(c.id)).map(c => ({ c, w: waitOf(s, c, t)! })).filter(x => x.w && x.w.due - t <= SOON)
+/** On Act, Nova nudges Claire (one journal line each, Undo); Claire then answers within the minute. On Suggest or Draft, Sam's response-time card says it instead. */
+export function nudgeClaire(s: State, t: number): State {
+  if (!nudgeOn(s)) return s
+  return toNudge(s, t).reduce((next, { c, w }) => {
+    const card = c.handoff ? next.handoffs.find(h => h.id === c.handoff && h.claire && !h.claire.reply) : undefined
+    // Listed as warned too, so an undone nudge doesn't come back on the next beat.
+    let out = patch({ ...next, inbox: { ...next.inbox, warned: [...(next.inbox.warned ?? []), c.id] } }, c.id, { nudged: t })
+    if (card?.claire) out = updateHandoff(out, card.id, { claire: { ...card.claire, dueAt: Math.min(card.claire.dueAt, t + 20_000) } })
+    return pushLog(out, {
+      agent: 'nova', text: `Nudged Claire about ${c.author}: ${w.over ? `past its ${dur(w.target)} target` : `target at ${hhmm(w.due)}`}`, status: 'done',
+      reason: 'Nudge Claire before a response target, set to Act', undoMinutes: 10, link: `/inbox/${c.id}`, inboxBefore: [c],
+    })
+  }, s)
+}
 const onTeammate = (c: Conversation) => !!c.assignee && TEAMMATES.includes(c.assignee)
 /** Nova's warning cards whose conversations were all answered since. */
 const staleWarnings = (s: State, t: number) => {
@@ -803,9 +841,9 @@ export function warnLate(s: State, t: number, items: { c: Conversation; w: Wait 
   })
 }
 
-export const dueInbox = (s: State, t: number) => s.inbox.convs.some(c => c.queued && c.queued.at <= t) || soon(s, t).length > 0 || staleWarnings(s, t).length > 0 || teamDue(s, t).length > 0
+export const dueInbox = (s: State, t: number) => s.inbox.convs.some(c => c.queued && c.queued.at <= t) || (nudgeOn(s) && toNudge(s, t).length > 0) || soon(s, t).length > 0 || staleWarnings(s, t).length > 0 || teamDue(s, t).length > 0
 export function tickInbox(s: State, t: number): State {
-  let next = sendQueued(teamReplies(s, t), t)
+  let next = nudgeClaire(sendQueued(teamReplies(s, t), t), t)
   next = staleWarnings(next, t).reduce((x, h) => removeHandoff(x, h.id), next)
   next = warnLate(next, t, soon(next, t))
   return next
@@ -829,7 +867,8 @@ function teamReplies(s: State, t: number): State {
       messages: [...x.messages, { id: uid('m'), from: 'you', by: who, text, at: Math.max(x.teamDue ?? t, waitSince(x)) }],
     }))
     const line = `${ROSTER[who].short} replied to ${c.author}`
-    return c.handoff && done.handoffs.some(h => h.id === c.handoff) ? settleCard(done, c, line, 'done') : pushLog(done, { agent: 'nova', text: line, status: 'done', reason: `Assigned to ${ROSTER[who].short}`, link: `/inbox/${c.id}` })
+    const reason = `Assigned to ${ROSTER[who].short}`
+    return c.handoff && done.handoffs.some(h => h.id === c.handoff) ? settleCard(done, c, line, 'done', { reason, inboxBy: who }) : pushLog(done, { agent: 'nova', text: line, status: 'done', reason, link: `/inbox/${c.id}`, inboxBy: who })
   }, s)
 }
 
@@ -856,11 +895,12 @@ function reduceLabels(s: State, a: Extract<InboxAction, { type: 'inbox/labelAdd'
   }
   const n = before.length
   const where = [`${n} conversation${n === 1 ? '' : 's'}`, uses.length ? `${uses.length} rule${uses.length > 1 ? 's' : ''}${to ? '' : ' switched off'}` : ''].filter(Boolean).join(', ')
-  return pushLog(next, {
+  const out = pushLog(next, {
     agent: 'nova', text: to ? `Renamed the label “${name}” to “${to}” on ${where}` : `Deleted the label “${name}”: removed from ${where}`,
-    status: 'done', reason: 'You changed the labels', undoMinutes: 30, link: '/inbox?labels=1',
+    status: 'done', reason: 'You changed the labels', undoMinutes: 10, link: '/inbox?labels=1',
     inboxBefore: before, inboxRulesBefore: uses.length ? s.inbox.rules : undefined, inboxLabelsBefore: labels,
   })
+  return notify(out, out.log[0].text, { undo: out.log[0].id })
 }
 
 /* ---------- Moderation ---------- */
@@ -883,24 +923,23 @@ export function moderate(s0: State, ids: string[], op: ModOp, by: 'nova' | 'sam'
   let s = s0
   const targets: Conversation[] = []
   for (const id of ids) { const [n, c] = materialize(s, id); s = n; if (c) targets.push(withTeam(c)) }
-  const picked = targets.filter(c => (op === 'like' ? !c.liked : op === 'unlike' ? c.liked : op === 'ban' || op === 'unban' ? true : canModerate(c) && !c.removed))
+  const picked = targets.filter(c => (op === 'like' ? !c.liked : op === 'unlike' ? c.liked : op === 'unban' ? true : canModerate(c) && !c.removed))
   if (!picked.length) return s0
   const authors = [...new Set(picked.map(c => c.author))]
   const banned = s.inbox.banned ?? []
   const nextBanned = op === 'ban' ? [...new Set([...banned, ...authors])] : op === 'unban' ? banned.filter(a => !authors.includes(a)) : banned
   // Ban hides everything the author wrote, not only the picked conversations.
-  const hit = op === 'ban' || op === 'unban' ? s.inbox.convs.filter(c => authors.includes(c.author)) : picked
+  const hit = op === 'ban' || op === 'unban' ? s.inbox.convs.filter(c => authors.includes(c.author) && canModerate(c) && !c.removed) : picked
   const ids2 = new Set(hit.map(c => c.id))
   const learn = op === 'spam' ? [...new Set(picked.map(c => spamWord(s, c)).filter((w): w is string => !!w))] : []
-  const t = now(s)
   const change = (c: Conversation): Partial<Conversation> => {
     switch (op) {
       case 'like': return { liked: true }
       case 'unlike': return { liked: false }
-      case 'spam': return { status: 'hidden', note: `Reported as spam by ${by === 'nova' ? 'Nova' : 'you'}`, reviewed: true, reviewedBy: by === 'nova' ? 'nova' : 'sam' }
-      case 'ban': return { status: 'hidden', note: 'Author banned', reviewed: true, reviewedBy: by === 'nova' ? 'nova' : 'sam' }
-      case 'unban': return c.note === 'Author banned' || c.note === 'Author banned · hidden by Nova' ? { status: c.messages.some(m => m.from !== 'them') ? 'auto' : 'draft', note: undefined } : {}
-      case 'delete': return { status: 'hidden', removed: true, draft: undefined, note: `Deleted by ${by === 'nova' ? 'Nova' : 'you'} · removed from ${NET_NAME[c.network]}`, reviewed: true, reviewedBy: by === 'nova' ? 'nova' : 'sam' }
+      case 'spam': return { ...hideFrom(c, by === 'nova' ? 'nova' : 'sam', true), note: `Reported as spam by ${by === 'nova' ? 'Nova' : 'you'}`, reviewed: true, reviewedBy: by === 'nova' ? 'nova' : 'sam' }
+      case 'ban': return { ...hideFrom(c, by === 'nova' ? 'nova' : 'sam'), note: 'Author banned', reviewed: true, reviewedBy: by === 'nova' ? 'nova' : 'sam' }
+      case 'unban': return c.note === 'Author banned' || c.note === 'Author banned · hidden by Nova' ? unhidden(c) : {}
+      case 'delete': return { ...hideFrom(c, by === 'nova' ? 'nova' : 'sam', c.spam), removed: true, draft: undefined, note: `Deleted by ${by === 'nova' ? 'Nova' : 'you'} · removed from ${NET_NAME[c.network]}`, reviewed: true, reviewedBy: by === 'nova' ? 'nova' : 'sam' }
     }
   }
   const rules = learn.length ? s.inbox.rules.map(r => (r.id === 'ir-spam' ? { ...r, words: [...r.words, ...learn], on: true } : r)) : s.inbox.rules
@@ -920,12 +959,10 @@ export function moderate(s0: State, ids: string[], op: ModOp, by: 'nova' | 'sam'
   const undoable = op !== 'delete'
   next = pushLog(next, {
     agent: 'nova', text, status: by === 'nova' ? 'done' : op === 'delete' ? 'done' : 'approved', reason: by === 'nova' ? 'Spam and bots, set to Act' : 'Your call from the Inbox',
-    undoMinutes: undoable ? 30 : undefined, link: n === 1 ? `/inbox/${picked[0].id}` : '/inbox',
+    undoMinutes: undoable ? (by === 'nova' ? 30 : 10) : undefined, link: n === 1 ? `/inbox/${picked[0].id}` : '/inbox',
     inboxBefore: undoable ? hit : undefined, inboxRulesBefore: learn.length ? s.inbox.rules : undefined, inboxBannedBefore: op === 'ban' || op === 'unban' ? banned : undefined, restore: undoable && cards.length ? cards : undefined,
   })
-  if (by === 'nova' || !undoable) return next
-  const undo: InboxUndo = { label: text, at: t, logId: next.log[0].id, before: hit, created: [], cards, rules: learn.length ? s.inbox.rules : undefined, banned: op === 'ban' || op === 'unban' ? banned : undefined }
-  return { ...next, inbox: { ...next.inbox, undo } }
+  return by === 'nova' ? next : notify(next, text, undoable ? { undo: next.log[0].id } : {})
 }
 
 /** A public comment answered in private: a new DM with the same person, drafted by Nova; the comment says where it went. */
@@ -1102,7 +1139,7 @@ export function ingest(s: State, m: Ingest): State {
   }
   let next = pushLog({ ...s, inbox: { ...s.inbox, convs: [conv, ...s.inbox.convs] } }, {
     agent: 'nova', text: `${m.from ?? 'Echo'} passed ${m.author}’s mention to the Inbox${hit ? ` · escalated: ${hit.label}` : ''}`,
-    status: 'done', reason: hit ? 'Playbook escalation' : 'A mention that needs an answer', link: `/inbox/${id}`,
+    status: 'done', reason: hit ? 'Playbook escalation' : 'A mention that needs an answer', link: `/inbox/${id}`, inboxBy: 'echo',
   })
   next = runRules(next, id)
   return next

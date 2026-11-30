@@ -138,15 +138,29 @@ Inline confirm: Insights boost (`pb-undo` + `role=alertdialog`), Chats boost (`r
 `detail-stamp` (Desk, rotated mono), `handoff.stamped` (dashed, slides out), "Approved · 09:12" in Inbox rows.
 Done states: `done-box`, `move-done`, `resolution`, `Pill` "Applied / Declined / Not for us".
 
-**Canonical** (decision "no toast, feedback inline where the action happened"; PROMPT §3.3 "Undo · 9 min left"):
-- `UndoBar` — one component: check icon, sentence, `Undo` (secondary xs), time left ("8 s" / "9 min left"), dismiss.
-  Neutral `--lift` surface, 10 radius, sits at the top of the list it acted on.
+**Canonical** (Matt, 30/11: one dock, one place, two states. **Replaces** "no toast, feedback inline where the action
+happened": inline notices were off screen or lost in the content, and four undo mechanisms had four timers):
+- `ActionDock` (`ui/Feedback.tsx`), mounted once in `Shell`: it floats at the bottom centre of the main column (the
+  rail never shifts it), `min(720px, 100% − 2 × s4)` wide, `--panel`, `--line`, one `--float` shadow, `float-in`. It takes the
+  other theme's tokens (`data-theme`): dark on the light app, light on the dark one, so it never blends into a list (Matt, 30/11). It is
+  never inside a card. While it shows, the page keeps room under the last row (`--dock-space`).
+- **Selection state:** `BulkBar` renders into the dock (§14).
+- **Notice state:** after an action of yours, one `s.notice` from `notify(s, text, { undo, link })`: check icon,
+  the sentence, the optional link (ghost), `Undo`, « 8 s left », ×. Shown 10 s (`NOTICE_MS`), paused while hovered or
+  focused; a new one replaces it, never a stack. ⌘Z / Ctrl+Z undoes it outside text fields. `role="status"`,
+  `aria-live="polite"`; the dock never takes the focus. A group action clears the selection and the dock turns from
+  the bar into the notice without disappearing.
+- **Undo is always the journal's:** every notice with Undo points to a `pushLog` entry with `undoMinutes: 10`
+  (`logAndNotify`, or `core/do` for a change the feature doesn't journal itself: its `undo` actions are replayed).
+  Once the notice is gone, the entry stays undoable 10 min from the bell and Activity.
 - `InlineConfirm` — one component for paid spend and permanent deletion: the sentence that says what happens, `Cancel`
   (ghost), the action (primary, or danger for deletion).
 - A decision on a card is stamped on the card (existing `detail-stamp`); one-click dismissals become
   "Dismissed · Undo" (audit "Still open").
 
-**To migrate:** all of the above. See pass 3.
+**Stays where the action is:** `InlineConfirm` (deletion for good), `Reopen` on a dismissed row, the Desk's done view
+and `detail-stamp` (they describe the object), the undo of a reply Nova sent alone in an Inbox thread, an edit to the
+draft in hand in the Composer, static states (« ✓ Saved », « Copied »).
 
 ## 8. Empty, thinking, errors, fields
 
@@ -247,8 +261,13 @@ on the row, never a group, banner, note or component of its own.
   (« Moves ▾ », « Not now ▾ »); never an icon-only chevron. A Desk card shown on a department row always uses
   `CardActs` (`ui/Decisions.tsx`): the recommended answer visible, the other answers, Reject and « Review on Desk » in
   « More » (UI refactor, 28/11: 5 different triggers for the same card decision).
-- Selection: `useSelection` + `SelectAll` + `BulkBar`. The filter's primary action (« Send 13 to Atlas ») sits in the
-  list head, right, and gives way to `BulkBar` while rows are selected.
+- Selection: `useSelection` + `SelectAll` + `BulkBar`. `BulkBar` shows in the action dock (§7), never in the list: the
+  count (« 89 selected », by weight, not colour), **one** primary action (orange for an agent's work or Approve/Send,
+  blue for a routine list CTA), at most **3** other visible actions, the rest in « More ▾ » (the app's `Menu`; a menu
+  action is flattened into a section there), then × « Clear selection ». **No horizontal scroll**; below 480 px only
+  the primary and More stay. Why some rows are left out is a thin line under the actions. The list head keeps its
+  normal state (with `SelectAll`) during a selection; the filter's do-it-all action (« Send 13 to Atlas », « Review
+  all ») hides while rows are selected, and its feedback lands in the dock too.
 - Empty: `Empty`, one line.
 - Gone: summary sentences above the list (the counts are the filters), agent sentences on the page (« I check your
   channel every 15 minutes » belongs to the agent's profile), group hints, rule banners, sub-groups by cause.
@@ -257,7 +276,7 @@ on the row, never a group, banner, note or component of its own.
   all 6 »). No hint sentence under or beside it. A queue with one gesture has no header.
 - **Exception: Inbox › Needs you is a pile** (Matt, 30/11: « une card affichée à la fois, pour être bien focus »).
   One conversation on screen, the full featured card (their message, why, Nova's reply, decisions), two
-  cards peeking behind, « 3 of 12 » with a progress bar, Undo and « Send all N ready » above, Previous · Skip under it.
+  cards peeking behind, « 3 of 12 » with a progress bar, « Send all N ready » above (Undo is the dock's, and Z), Previous · Skip under it.
   A decision takes the card off the pile; Skip (or J) sends it to the back. **No drag or swipe** (Matt, 30/11: « je
   veux pas Tinder non plus »: a gesture with no named action reads as broken): every move is a button or a key (A send,
   E edit, K previous, Z undo). Opening a conversation shows the grouped list beside the panel. The other Inbox states stay lists.

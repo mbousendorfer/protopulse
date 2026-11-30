@@ -96,8 +96,6 @@
 }
 
 /* Selection toolbar replaces the list header while rows are selected */
-.ib-list-head.ib-selecting { background: var(--brand-soft); gap: 4px; flex-wrap: nowrap; overflow-x: auto; }
-.ib-sel-count { margin: 0 8px 0 2px; white-space: nowrap; }
 
 /* The states (matrix §14) and the Views menu, above the list */
 .ib-bar { display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap; margin-bottom: var(--s3); }
@@ -308,8 +306,8 @@
 
 /* A narrow list: view, Filters and sort on the first line, search on its own line under them. */
 @container (max-width: 560px) {
-  .ib-list-head:not(.ib-selecting) { flex-wrap: wrap; row-gap: 4px; }
-  .ib-list-head:not(.ib-selecting) .ib-search { order: 9; flex-basis: 100%; padding-left: 4px; }
+  .ib-list-head { flex-wrap: wrap; row-gap: 4px; }
+  .ib-list-head .ib-search { order: 9; flex-basis: 100%; padding-left: 4px; }
 }
 /* A phone: Filters and sort keep their icons (their names are in the menus). */
 @container (max-width: 420px) {
@@ -339,3 +337,30 @@
   .ib-stack-front, .ib-stack-bar i { transition: none; animation: none; }
 }
 @media (max-width: 640px) { .ib-stack-hint { display: none; } }
+
+/* History tab: one line per thing done to the conversation, oldest first */
+.ib-history { list-style: none; margin: 0; padding: var(--s3) var(--s4); display: flex; flex-direction: column; }
+.ib-history li { display: flex; align-items: flex-start; gap: var(--s3); padding: var(--s2) 0; border-bottom: 1px solid var(--line); font-size: var(--t-sm); line-height: 1.45; }
+.ib-history li:last-child { border-bottom: 0; }
+.ib-history li > .mono { flex: 0 0 40px; padding-top: 2px; font-size: var(--t-xs); }
+.ib-history li b { font-weight: 600; }
+.ib-history li.undone .grow { text-decoration: line-through; text-decoration-color: var(--ink-3); }
+.ib-history-rule { display: inline-grid; place-items: center; flex: 0 0 24px; height: 24px; border-radius: 50%; background: var(--sunk); color: var(--ink-2); }
+.ib-history-empty { padding: 0 var(--s4) var(--s4); }
+
+/* Assign with a note: Nova's handoff note to the teammate, under the tools */
+.ib-assign-note { display: flex; align-items: flex-start; gap: var(--s2); margin: 0 var(--s4) var(--s2); padding: var(--s2) var(--s3); border: 1px solid var(--line); border-radius: var(--r-ctl); font-size: var(--t-sm); line-height: 1.45; }
+.ib-assign-note .grow { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.ib-assign-note b { font-weight: 600; }
+
+/* Rule templates: Agorapulse's starting points, with what each would catch today */
+.ib-templates { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: var(--s2); }
+.ib-template { width: 100%; display: flex; align-items: center; gap: var(--s2); padding: var(--s2) var(--s3); border: 1px solid var(--line); border-radius: var(--r-ctl); background: transparent; color: var(--ink); font-size: var(--t-sm); text-align: left; }
+.ib-template:hover, .ib-template[aria-pressed='true'] { border-color: var(--signal-edge); }
+.ib-template .grow { font-weight: 600; }
+
+/* User view: the author's name opens everything they sent; Nova's line on who they are */
+.ib-author-btn { all: unset; cursor: pointer; border-radius: var(--r-sm); }
+.ib-author-btn:hover { text-decoration: underline; text-decoration-color: var(--line-loud); text-underline-offset: 3px; }
+.ib-author-btn:focus-visible { outline: 2px solid var(--focus, var(--signal-edge)); outline-offset: 2px; }
+.ib-person { display: flex; align-items: flex-start; gap: var(--s2); font-size: var(--t-sm); line-height: 1.5; }

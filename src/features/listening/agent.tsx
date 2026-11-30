@@ -1,12 +1,16 @@
 // Echo · Listening: everything Echo plugs into the core (see src/app/agents-registry.ts).
 import { defineIntent, type AgentModule } from '../../app/agent-module'
 import { useStore } from '../../app/store'
-import { AlertsTable } from '../insights/alerts'
+import { AlertsTable, downloadFile } from '../insights/alerts'
 import { now } from '../../app/core'
 import type { Network } from '../../app/types'
+import type { Sentiment } from '../../data/listening'
 import { ago } from '../../app/time'
-import { listeningDue, onResolveListening, onUndoListening, tickListening } from './slice'
-import { listeningNeedsCount, competitorName, eventsOf, netLabel, networkRead, networkRows, creatorsOf, alertSubjects, moodCount, pct, recent, sentimentOf, topComplaints, WEEK } from './model'
+import { counterDraft, learn, listeningDue, onResolveListening, onUndoListening, tickListening } from './slice'
+import { gist } from '../../ui/gist'
+import { Filters, Mark } from '../../ui'
+import './listening.css'
+import { listeningNeedsCount, competitorName, openEvents, strongestEvent, netLabel, networkRead, networkRows, creatorsOf, sensitivityThresholds, sensitivityOf, usualOf, SENSITIVITY, type Sensitivity, alertSentence, suggestedCompetitors, yourSearches, listeningReport, REPORT_SECTIONS, alertSubjects, relearned, ruleTextFor, moodCount, pct, recent, sentimentOf, topComplaints, WEEK } from './model'
 import { SCRIPT } from './script'
 
 declare module '../../data/command' {
@@ -15,6 +19,10 @@ declare module '../../data/command' {
     mentions: object
     creators: { rival?: string }
     benchmark: { network: Network; rival?: string }
+    sentimentWord: { word: string; sentiment: Sentiment }
+    suggestCompetitors: object
+    searches: object
+    listeningReport: { query: string }
   }
 }
 
@@ -87,13 +95,71 @@ const benchmark = defineIntent({
   },
 })
 
+/** « Listening report on Storm Jacket »: the same report as Export search, every section. */
+const ALL_SECTIONS = REPORT_SECTIONS.map(x => x.id)
+/** The search the query names (longest name first, so “Storm Jacket” beats “Brand”), else Brand. */
+const searchIn = (s: Parameters<typeof yourSearches>[0], q: string) => [...s.listening.searches].sort((a, b) => b.name.length - a.name.length).find(y => q.includes(y.name.toLowerCase())) ?? s.listening.searches.find(y => y.id === 's1') ?? s.listening.searches[0]
+const reportIntent = defineIntent({
+  kind: 'listeningReport', owner: 'echo', order: 32,
+  parse: t => (/\b(listening report|export (the |my |our )?search|report on (the |my )?search)\b/.test(t) ? { kind: 'listeningReport', query: t } : undefined),
+  bar: (i, { s, d }) => {
+    const x = searchIn(s, i.query)
+    const r = listeningReport(s, x, ALL_SECTIONS)
+    return { text: `${r.title}. ${r.text.split('\n\n').slice(3, 5).join(' ')}`, sources: [`Listening › Mentions · “${x.name}”`],
+      ctas: [{ label: 'Download', primary: true, run: () => downloadFile(`fernway-listening-${x.name.toLowerCase().replace(/\W+/g, '-')}.md`, r.text, 'text/markdown') },
+        { label: 'Send to Claire', run: () => d({ type: 'listening/reportClaire', search: x.id, sections: ALL_SECTIONS }) }] }
+  },
+  chat: (i, { s }) => {
+    const x = searchIn(s, i.query)
+    const r = listeningReport(s, x, ALL_SECTIONS)
+    return { replies: [{ from: 'echo', text: `${r.title}. ${r.text.split('\n\n').slice(3, 5).join(' ')} Download it or send it to Claire from Export search.`,
+      card: { type: 'list', items: REPORT_SECTIONS.map(sec => ({ title: sec.label, agent: 'echo' as const, meta: `“${x.name}” · last 7 days`, link: `/listening/mentions?search=${x.id}` })) } }], effects: [] }
+  },
+})
+
+/** « How are my searches doing? »: the same cards and order as Mentions › Your searches. */
+function searchesAnswer(s: Parameters<typeof yourSearches>[0]) {
+  const list = yourSearches(s)
+  const moving = list.filter(r => r.st.delta !== undefined)
+  return { list, text: moving.length ? `${moving.length} of your ${list.length} searches ${moving.length > 1 ? 'move' : 'moves'}: ${moving.map(r => `${r.x.name}, ${r.st.read![0].toLowerCase()}${r.st.read!.slice(1)}`).join(' ')}` : `All ${list.length} searches are calm this week. Biggest: ${list[0]?.x.name} (${list[0]?.st.volume.toLocaleString('en-GB')} mentions, sentiment ${list[0]?.st.score ?? '–'}).` }
+}
+const searches = defineIntent({
+  kind: 'searches', owner: 'echo', order: 97,
+  parse: t => (/\b(my |our )?searches\b/.test(t) && !/manage|new search|create/.test(t) ? { kind: 'searches' } : undefined),
+  bar: (_i, { s, go }) => ({ text: searchesAnswer(s).text, sources: ['Listening › Mentions › Your searches · last 7 days'], ctas: [{ label: 'Open your searches', primary: true, run: () => go('/listening/mentions') }] }),
+  chat: (_i, { s }) => {
+    const { list, text } = searchesAnswer(s)
+    return { replies: [{ from: 'echo', text, card: { type: 'list', items: list.slice(0, 5).map(r => ({ title: r.x.name, agent: 'echo' as const, meta: `${r.st.volume.toLocaleString('en-GB')} mentions · sentiment ${r.st.score ?? '–'}${r.st.read ? ` · ${r.st.read}` : ''}`, link: `/listening/mentions?search=${r.x.id}` })) } }], effects: [] }
+  },
+})
+
+/** « Which competitors should we watch? »: the same suggestions as Manage competitors. */
+const suggestCompetitors = defineIntent({
+  kind: 'suggestCompetitors', owner: 'echo', order: 99,
+  parse: t => (/(suggest\w*|should we (watch|track)|who else|missing)\b.*\b(competitors?|rivals?|brands?)\b|\b(competitors?|rivals?)\b.*\b(to (watch|track)|should we (watch|track)|we('re| are) missing|suggest\w*)\b/.test(t) ? { kind: 'suggestCompetitors' } : undefined),
+  bar: (_i, { s, go }) => {
+    const list = suggestedCompetitors(s)
+    return {
+      text: list.length ? `Your audience compares you with ${list.map(c => `${c.name} (${c.mentions.length} mentions)`).join(' and ')}, and I don’t watch ${list.length > 1 ? 'them' : 'it'} yet. ${list[0].why}` : 'Every brand your audience compares you with is already on my list.',
+      sources: [`Echo’s mention feed · brands named next to Fernway`],
+      ctas: [{ label: 'Open Manage competitors', primary: true, run: () => go('/listening/competitors/manage') }],
+    }
+  },
+  chat: (_i, { s }) => {
+    const list = suggestedCompetitors(s)
+    return { replies: [{ from: 'echo', text: list.length ? 'Brands your audience compares you with, that I don’t watch yet:' : 'Every brand your audience compares you with is already on my list.',
+      card: list.length ? { type: 'list', items: list.map(c => ({ title: c.name, agent: 'echo' as const, meta: c.why, link: '/listening/competitors/manage' })) } : undefined }], effects: [] }
+  },
+})
+
+/** Open competitor moves, all of them or one rival's: the same list as Listening › Needs you, for ⌘K and Chat alike. */
+const openMoves = (s: Parameters<typeof openEvents>[0], name: string) => { const id = RIVAL_ID[name]; return { id, open: openEvents(s).filter(e => !id || e.competitor === id) } }
+
 const competitor = defineIntent({
   kind: 'competitor', owner: 'echo', order: 100,
   parse: t => (/peakline|norr[øo]|trailkind|basecamp|competitor|rival/.test(t) ? { kind: 'competitor', name: t.match(/peakline|norr[øo]|trailkind|basecamp/)?.[0] ?? 'competitors' } : undefined),
   bar: (i, { s, go }) => {
-    // Same events and states as Listening › Competitors.
-    const id = RIVAL_ID[i.name]
-    const open = eventsOf(s).filter(e => (!id || e.competitor === id) && !s.listening.events[e.id] && !e.done).sort((a, b) => b.at - a.at)
+    const { id, open } = openMoves(s, i.name)
     const top = open[0]
     const name = id ? competitorName(s, id) : 'your competitors'
     return {
@@ -104,14 +170,40 @@ const competitor = defineIntent({
       ctas: [{ label: top && id ? 'Open the event' : 'Open competitor events', primary: true, run: () => go(top && id ? `/listening/competitors/${top.id}` : '/listening?kind=events') }],
     }
   },
-  chat: (_i, { s }) => {
-    const events = s.handoffs.filter(h => !h.lane && h.topic === 'Competitor')
+  chat: (i, { s }) => {
+    const { id, open } = openMoves(s, i.name)
+    const name = id ? competitorName(s, id) : 'competitors'
+    // Atlas speaks only if Echo's first move on the strongest open event is his counter-post, with the draft the Desk would get.
+    const top = id ? open[0] : strongestEvent(s)
+    const draft = top && top.moves[0]?.kind === 'counter' ? counterDraft(top) : undefined
     return {
       replies: [
-        { from: 'echo', text: events.length ? `${events.length} move${events.length > 1 ? 's' : ''} I’m watching right now:` : 'Nothing new from competitors since this morning.', card: events.length ? { type: 'list', items: events.map(h => ({ title: h.title, agent: 'echo', meta: h.context, link: h.link })) } : undefined },
-        ...(events.some(h => /Peakline/.test(h.title)) ? [{ from: 'atlas' as const, text: 'I wouldn’t match the price. A counter-post on durability instead? It mentions no competitor by name.', card: { type: 'post' as const, network: 'instagram' as const, slot: 'Today, 18:00', text: 'Built to last, not to discount. The Ridge 28L: repairable for life, same price all year.', status: 'draft' as const } }] : []),
+        { from: 'echo', text: open.length ? `${open.length} move${open.length > 1 ? 's' : ''} from ${name} without an answer:` : `Nothing open from ${name}: every move has an answer.`,
+          card: open.length ? { type: 'list', items: open.map(e => ({ title: e.title, agent: 'echo' as const, meta: `${competitorName(s, e.competitor)} · ${e.impact} impact · ${gist(e.impactWhy)}`, link: `/listening/competitors/${e.id}` })) } : undefined },
+        ...(draft && top ? [{ from: 'atlas' as const, text: `For ${competitorName(s, top.competitor)}’s ${top.type.toLowerCase()}, here’s my counter-post. It names no competitor.`, card: { type: 'post' as const, network: draft.network, slot: 'Today, 18:00', text: draft.text, status: 'draft' as const } }] : []),
       ], effects: [],
     }
+  },
+})
+
+/** « Read “sick” as positive »: the same Playbook rule and re-reading as accepting Echo's proposal on Mentions. */
+const sentimentWord = defineIntent({
+  kind: 'sentimentWord', owner: 'echo', order: 25,
+  parse: t => { const m = t.match(/\b(?:read|treat|count)\s+["“'‘]?([a-zà-ÿ]{4,})["”'’]?\s+as\s+(positive|negative|neutral|undefined)\b/); return m ? { kind: 'sentimentWord', word: m[1], sentiment: m[2] as Sentiment } : undefined },
+  bar: (i, { s, d, go }) => {
+    const n = relearned(s, i.word, i.sentiment).length
+    const known = s.listening.learned?.some(l => l.word === i.word)
+    return {
+      text: known ? `I already read “${i.word}” with a Playbook rule.` : `I’ll read “${i.word}” as ${i.sentiment}: ${n ? `${n} mention${n > 1 ? 's' : ''} change${n === 1 ? 's' : ''} at once` : 'it applies to new mentions'}. The rule goes to the Playbook.`,
+      sources: [ruleTextFor(i.word, i.sentiment), `Echo’s mention feed · ${n} with “${i.word}” read otherwise`],
+      ctas: known ? [{ label: 'Open the Playbook', primary: true, run: () => go('/playbook') }] : [{ label: 'Add the rule', primary: true, run: () => d({ type: 'listening/learn', word: i.word, sentiment: i.sentiment }) }],
+    }
+  },
+  chat: (i, { s }) => {
+    const n = relearned(s, i.word, i.sentiment).length
+    if (s.listening.learned?.some(l => l.word === i.word)) return { replies: [{ from: 'echo', text: `I already read “${i.word}” with a Playbook rule.` }], effects: [] }
+    return { replies: [{ from: 'echo', text: `Done: I read “${i.word}” as ${i.sentiment} from now on${n ? ` and re-read ${n} mention${n > 1 ? 's' : ''}` : ''}. The rule is in the Playbook; undo it from the journal.` }],
+      effects: [x => learn(x, i.word, i.sentiment, 'You asked in Chat')] }
   },
 })
 
@@ -121,8 +213,31 @@ function Alerts() {
   return (
     <AlertsTable agent="Echo" alerts={s.listening.alerts} intro="Echo checks these every minute against her mention feed and raises a match on your Desk, at most once an hour (once a day for daily rules). She copies Claire when you ask."
       subjects={alertSubjects(s)}
-      conditions={['gets more than', 'grows faster than']} units={[' negative mentions in 1 h', ' mentions in 1 h', ' mention from press', '% in a day']}
+      conditions={['gets more than', 'grows faster than']} units={[' negative mentions in 1 h', ' positive mentions in 1 h', ' mentions in 1 h', ' mention from press', '% in a day']}
       onSave={alert => d({ type: 'listening/alertSave', alert })} onToggle={id => d({ type: 'listening/alertToggle', id })} onDelete={id => d({ type: 'listening/alertDelete', id })} />
+  )
+}
+
+/** Sensitivity per rule: Echo turns small / medium / large into a threshold from her usual volume; picking one rewrites the rule. */
+function Sensitivities() {
+  const { s, d } = useStore()
+  const rows = s.listening.alerts.flatMap(a => { const t = sensitivityThresholds(s, a); return t ? [{ a, t, u: usualOf(s, a)!, cur: sensitivityOf(s, a) }] : [] })
+  if (!rows.length) return null
+  return (
+    <section className="card">
+      <div className="card-head"><h2 className="row tight"><Mark agent="echo" />Sensitivity</h2><span className="faint">Against my usual volume, last 30 days</span></div>
+      <ul className="rows">
+        {rows.map(({ a, t, u, cur }) => (
+          <li key={a.id} className="stack gap-2 ls-sens">
+            <b>{alertSentence(s, a)}</b>
+            <Filters label={`Sensitivity of “${alertSentence(s, a)}”`} value={cur ?? 'custom'}
+              onChange={k => k !== 'custom' && d({ type: 'listening/alertSave', alert: { ...a, threshold: t[k as Sensitivity] } })}
+              items={[...(Object.keys(SENSITIVITY) as Sensitivity[]).map(k => ({ value: k, label: `${SENSITIVITY[k].label} · ${t[k]}` })), ...(cur ? [] : [{ value: 'custom', label: `Your number · ${a.threshold}` }])]} />
+            <span className="t-sm">My usual: {u < 10 ? u.toFixed(1).replace(/\.0$/, '') : Math.round(u).toLocaleString('en-GB')} {/negative/.test(a.unit) ? 'negative ' : /positive/.test(a.unit) ? 'positive ' : ''}mentions an hour. Small is 1.5×, medium 2×, large 3×{a.condition === 'grows faster than' ? ', counted as the increase' : ''}.</span>
+          </li>
+        ))}
+      </ul>
+    </section>
   )
 }
 
@@ -134,13 +249,14 @@ const echo: AgentModule = {
   onUndo: onUndoListening,
   due: listeningDue,
   tick: tickListening,
-  intents: [mentions, creators, benchmark, competitor],
-  profileTabs: [{ id: 'alerts', label: 'Alerts', count: s => s.listening.alerts.filter(x => x.on).length, render: () => <Alerts /> }],
+  intents: [reportIntent, sentimentWord, mentions, creators, searches, benchmark, suggestCompetitors, competitor],
+  profileTabs: [{ id: 'alerts', label: 'Alerts', count: s => s.listening.alerts.filter(x => x.on).length, render: () => <div className="stack lg"><Alerts /><Sensitivities /></div> }],
   presets: { competitor: { keep: ['h-peakline'], fire: ['ev-trailkind', 'ev-norro', 'ev-basecamp'] } },
   // Moderator › Hard to see: what a tester rarely stumbles on (⇧D).
   triggers: [{ event: 'ev-spike', to: '/listening/mentions?sentiment=negative' }, { event: 'ev-creator-fit', to: '/listening?kind=creators' }, { event: 'ev-idea-urgent', to: '/publishing/ideas' },
     { event: 'ev-norro', to: '/listening/competitors/e-norro-repair', label: 'Norrø event: counter-moves, sales email by level' },
     { event: 'ev-trailkind', to: '/listening/competitors?net=tiktok', label: 'Trailkind reel, then the TikTok benchmark' },
-    { event: 'ev-trend-repair', to: '/listening?kind=trends', label: '“Repair over replace” trend for Atlas' }],
+    { event: 'ev-trend-repair', to: '/listening?kind=trends', label: '“Repair over replace” trend for Atlas' },
+    { event: 'ev-topic-layer', to: '/listening?kind=trends', label: 'A topic born in a search, handed to Atlas by level' }],
 }
 export default echo

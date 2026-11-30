@@ -8,12 +8,12 @@ import { NETWORK_LABEL } from '../../data/agents'
 import { ROSTER, type Assignee } from '../../data/inbox'
 import { BEST_SLOT, type Pillar, type Post } from '../../data/publishing'
 import { Btn, Empty, Mark, Menu, Modal, Net, Pill, Pop, Seg, Sheet, Tabs, Thinking } from '../../ui'
-import { UndoBar } from '../../ui/Feedback'
+import { Reopen } from '../../ui/Feedback'
 import Photo from '../../ui/Photo'
 import { NetworkPreview } from './Previews'
 import { slotComment } from './slice'
-import { EMOJI, LIMIT, NEEDS_MEDIA, checkPost, type Check as PlaybookCheck } from './checks'
-import { libraryOf, readImage } from './visuals'
+import { EMOJI, LIMIT, NEEDS_MEDIA, checkPost, isVideo, needsVideo, type Check as PlaybookCheck } from './checks'
+import { altOf, libraryOf, readImage } from '../library/model'
 import { criticalAlert, nextRoom, overCap } from './guards'
 import { variantsOf, type Variant } from './copilot'
 import { ROUTE_REASON, accountById, accountLabel } from './accounts'
@@ -68,7 +68,7 @@ type Problem = { where: Where; text: string; acc?: string }
 type Snapshot = { label: string; text: string; variants: Partial<Record<string, string>>; accounts: string[] }
 type Kind = 'schedule' | 'now' | 'queue' | 'draft' | 'plan' | 'claire'
 
-export default function Composer({ open, onClose, post, initial }: { open: boolean; onClose: () => void; post?: Post; initial?: { media?: string; text?: string; at?: number; network?: Network } }) {
+export default function Composer({ open, onClose, post, initial }: { open: boolean; onClose: () => void; post?: Post; initial?: { media?: string[]; text?: string; at?: number; network?: Network } }) {
   const { s, d } = useStore()
   const now = useNow()
   const words = useBannedWords()
@@ -79,7 +79,7 @@ export default function Composer({ open, onClose, post, initial }: { open: boole
   const [accounts, setAccounts] = useState<string[]>(post ? [home!] : [initial?.network ?? 'instagram'])
   const [text, setText] = useState(post?.text ?? initial?.text ?? '')
   const [variants, setVariants] = useState<Partial<Record<string, string>>>({})
-  const [assets, setAssets] = useState<Asset[]>(() => (post ? assetsOf(post) : initial?.media ? [{ src: initial.media }] : []))
+  const [assets, setAssets] = useState<Asset[]>(() => (post ? assetsOf(post) : initial?.media ? initial.media.map(src => ({ src, alt: altOf(s, src) })) : []))
   const media = mediaOf(assets)
   const [pillar, setPillar] = useState<Pillar>(post?.pillar ?? 'Trail stories')
   // One network switch for the whole sheet: the caption on screen, that network's settings and the preview.
@@ -141,7 +141,7 @@ export default function Composer({ open, onClose, post, initial }: { open: boole
   const full = targets.filter(a => times.some(t => overCap(others, { network: N(a), account: a, at: t })))
   const captionChecks = targets.flatMap(a => {
     const parts = threadOf(a)
-    const base = checkPost({ text: textFor(a), network: N(a), media, words, rules: s.playbook.rules ?? [] }).filter(c => !/visual/.test(c.label))
+    const base = checkPost({ text: textFor(a), network: N(a), media, words, rules: s.playbook.rules ?? [] }).filter(c => !/visual|video/.test(c.label))
     // A thread is counted post by post, not as one caption.
     const counted = parts ? [...base.filter(c => !/characters/.test(c.label)), parts.some(p => p.length > 280)
       ? { ok: false, label: `X: post ${parts.findIndex(p => p.length > 280) + 1} of the thread is over 280 characters` }
@@ -158,6 +158,10 @@ export default function Composer({ open, onClose, post, initial }: { open: boole
   const lengths = captionOk.filter(l => / of \d+ characters$/.test(l))
   const okLines = [...captionOk.filter(l => !lengths.includes(l)), ...(lengths.length ? [`Characters: ${lengths.map(l => l.replace(' characters', '').replace(':', '')).join(' · ')}`] : [])]
   const needVisual = media ? [] : targets.filter(a => NEEDS_MEDIA.includes(N(a)))
+  // YouTube takes a video only: Juno's clip, never a photo (checks.ts).
+  const needVideo = media ? targets.filter(a => needsVideo(N(a), media)) : []
+  const clip = targets.some(a => N(a) === 'youtube') && !isVideo(media)
+    ? s.video.clips.find(c => c.status === 'sent') ?? s.video.clips.find(c => c.status === 'ready' || c.status === 'published') : undefined
   const missing = targets.map(a => ({ a, m: missingOptions(N(a), formatOf(a), optsFor(a)) })).filter(x => x.m.length)
   const alert = criticalAlert(s)
   const quiet = times.flatMap(t => notesOn(s.publishing.notes ?? [], t).filter(n => n.quiet))
@@ -166,6 +170,7 @@ export default function Composer({ open, onClose, post, initial }: { open: boole
     ...(!text.trim() ? [{ where: 'caption' as const, text: 'Write the caption' }] : []),
     ...captionBad.map(c => ({ where: 'caption' as const, text: c.label })),
     ...(needVisual.length ? [{ where: 'visual' as const, text: `${names(needVisual)} need${needVisual.length > 1 ? '' : 's'} a visual` }] : []),
+    ...(needVideo.length ? [{ where: 'visual' as const, text: `${names(needVideo)} needs a video, not a photo` }] : []),
     ...missing.map(x => ({ where: 'options' as const, acc: x.a, text: `${L(x.a)} needs a ${x.m.join(' and a ')}` })),
     ...(inQueue && !freeSlots.length ? [{ where: 'when' as const, text: 'The queue has no free slot in the next 2 weeks' }] : []),
     ...full.map(a => ({ where: 'when' as const, text: `${L(a)} already has 3 posts that day` })),
@@ -192,7 +197,7 @@ export default function Composer({ open, onClose, post, initial }: { open: boole
       campaign, note: undefined, handoff: post?.handoff, format: formatOf(n), firstComment: commentFor(n).trim() || undefined,
       link: linkFor(n) && (N(n) === 'facebook' || N(n) === 'linkedin') && !assets.length ? { ...linkFor(n)!, card: cardNow } : linkFor(n),
       assets: assets.length ? assets : undefined, options: Object.keys(fields).length || thread ? { ...fields, ...(thread ? { thread } : {}) } : undefined,
-      labels: labels.length ? labels : undefined, assignee, comments: post?.comments, history: post?.history, queue: inQueue ? queue?.id : post?.queue,
+      labels: labels.length ? labels : undefined, assignee, category: post?.category, comments: post?.comments, history: post?.history, queue: inQueue ? queue?.id : post?.queue,
     }
     return inQueue && queue ? withLabels(p, queue.name) : p
   })
@@ -357,7 +362,8 @@ export default function Composer({ open, onClose, post, initial }: { open: boole
                     {!inQueue && <Btn size="sm" variant="ghost" title="Adds a LinkedIn version: no emoji, one line of context, a question to close." onClick={() => think('Adapting for LinkedIn', 'Atlas added a LinkedIn version', () => { setAccounts(a => (a.includes('linkedin') ? a : [...a, 'linkedin'])); setVariants(v => ({ ...v, linkedin: forLinkedIn(text) })); setScope('linkedin') })}><Wand2 size={14} />Adapt for LinkedIn</Btn>}
                   </>}
             </div>
-            {undo && <UndoBar onUndo={restore} onDismiss={() => setUndo(null)}>{undo.label}.</UndoBar>}
+            {/* An edit to the draft in hand, not an action on the account: it stays next to the text, as Reopen. */}
+            {undo && <Reopen label={undo.label} onUndo={restore} />}
             {ideas && !busy && (
               <div className="cmp-ideas" role="group" aria-label="Atlas’s variants">
                 {ideas.length ? ideas.map(v => (
@@ -447,8 +453,13 @@ export default function Composer({ open, onClose, post, initial }: { open: boole
 
           <section className="cmp-sec" id="cmp-visual" aria-labelledby="cmp-h-visual">
             <h3 className="section-title flush" id="cmp-h-visual">Visuals{assets.length > 0 && <span className="muted t-sm">{assets.length > maxPics ? assets.length : `${assets.length} of ${maxPics}`}</span>}</h3>
-            <Visuals value={assets} onChange={setAssets} library={libraryOf(s)} onUpload={() => file.current?.click()} max={maxPics} />
+            <Visuals value={assets} onChange={setAssets} library={libraryOf(s)} onUpload={() => file.current?.click()} max={maxPics} altOf={n => altOf(s, n)} />
             {needVisual.length > 0 && <p className="cmp-hint bad"><AlertTriangle size={14} aria-hidden />{names(needVisual)} only publish{needVisual.length > 1 ? '' : 'es'} with a visual.</p>}
+            {needVideo.length > 0 && <p className="cmp-hint bad"><AlertTriangle size={14} aria-hidden />{names(needVideo)} only publishes videos: a photo is refused.</p>}
+            {clip && (
+              <p className="cmp-atlas-says"><Mark agent="juno" /><span>Juno has a clip that fits YouTube: “{clip.title}”.</span>
+                <Btn size="xs" onClick={() => setAssets([{ src: `clip:${clip.id}`, alt: clip.title }])}>Use this clip</Btn></p>
+            )}
             {!needVisual.length && !assets.length && targets.length > 0 && <p className="cmp-hint">Optional on {names(targets)}.</p>}
             {fewer.map(a => <p key={a} className="cmp-hint"><AlertTriangle size={14} aria-hidden />{L(a)} takes {maxVisuals(N(a))} visual{maxVisuals(N(a)) > 1 ? 's' : ''}: the first {maxVisuals(N(a)) > 1 ? maxVisuals(N(a)) : 'one'} go{maxVisuals(N(a)) > 1 ? '' : 'es'} out.</p>)}
             {assets.length > 0 && crops.length > 0 && <p className="cmp-hint">Cropped to {crops.join(' · ')}.</p>}

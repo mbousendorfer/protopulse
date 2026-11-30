@@ -53,7 +53,7 @@ test('Iris: Atlas reads her best time; a TikTok post lands on Thursday 18:30', (
 test('Sage: a new pillar works everywhere Atlas reads one, through its family', async () => {
   const { pillarFamily } = await import('../../data/publishing')
   const { variantsOf } = await import('./copilot')
-  const { pickVisual } = await import('./visuals')
+  const { pickVisual } = await import('../library/model')
   expect(pillarFamily('Gift ideas')).toBe('Gear that lasts')
   expect(pillarFamily('Repair & care')).toBe('Repair & care')
   const v = variantsOf('A gift that lasts.', { pillar: 'Gift ideas', network: 'instagram', words: [], rules: [] })

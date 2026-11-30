@@ -433,3 +433,15 @@ test('recut on Act: made and sent alone, Undo takes it out; on Suggest only a jo
   q = run(q, { type: 'video/recut', id: 'clip-live-fabric' })
   expect(clipOf(q, 'clip-live-fabric-recut').status).toBe('ready')
 })
+
+test('recut from the drop: a published clip gets a cut that opens on the sentence where viewers left, once', () => {
+  let s = initialState()
+  const c = s.video.clips.find(x => x.id === 'clip-repair-brands')!
+  expect(c.status).toBe('published')
+  s = reducer(s, { type: 'video/recutFrom', id: c.id })
+  const r = s.video.clips.find(x => x.recutOf === c.id)!
+  expect(r).toMatchObject({ status: 'ready', id: 'clip-repair-brands-from' })
+  expect(r.start).toBeGreaterThan(c.start)
+  expect(r.why).toMatch(/left at/)
+  expect(reducer(s, { type: 'video/recutFrom', id: c.id })).toBe(s)
+})

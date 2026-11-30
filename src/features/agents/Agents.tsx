@@ -1,14 +1,14 @@
 import { Fragment, useEffect, useState, type ReactNode } from 'react'
 import { Link, Navigate, Outlet, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { BookOpen, ChevronDown, Flag, MoreHorizontal, Pause, Pencil, Play, Plus, ShieldCheck, Trash2 } from 'lucide-react'
-import type { Agent, AgentId, Autonomy } from '../../app/types'
+import type { Agent, AgentId } from '../../app/types'
 import { useNow, useStore } from '../../app/store'
 import { ago, DAY } from '../../app/time'
 import { PRESET_LABEL, weeklyLoad } from '../../data/agents'
 import { Btn, Empty, Mark, Menu, PageHead, Pill, Seg, Tabs, type MenuItem } from '../../ui'
 import { AutonomyList, AutonomySummary, PRESET_SAYS, presetDelta, presetOf } from './autonomy'
 import { profileTab, proposalsFor, rulesFor } from './rules'
-import { CountBadge, Notice, UndoBar } from '../../ui/Feedback'
+import { CountBadge } from '../../ui/Feedback'
 import { Bars } from '../../ui/charts'
 import { Requests } from './AgentDecisions'
 import { autonomyRequests, pausedLabel, ruleProposals, spread, trustOf } from './needs'
@@ -154,8 +154,6 @@ export function AgentProfile() {
 /** Everything that decides what the agent does alone: its requests, its autonomy, its limits, the rules it follows. */
 function HowItWorks({ agent: a }: { agent: Agent }) {
   const { s, d } = useStore()
-  const [undoPreset, setUndoPreset] = useState<{ label: string; delta: string; levels: [string, Autonomy][] } | null>(null)
-  useEffect(() => setUndoPreset(null), [a.id])
   const preset = presetOf(a)
   const mine = rulesFor(s.playbook.rules, a.id)
   const proposals = proposalsFor(s.handoffs, a.id).length
@@ -169,13 +167,9 @@ function HowItWorks({ agent: a }: { agent: Agent }) {
             <p className="preset-says">{PRESET_SAYS[preset]}</p>
             <AutonomySummary agent={a} />
           </div>
-          <Seg name="preset" label="Autonomy preset" value={preset} onChange={p => { if (p === 'custom') return; setUndoPreset({ label: PRESET_LABEL[p], delta: presetDelta(a, p), levels: a.actions.map(x => [x.id, x.autonomy] as [string, Autonomy]) }); d({ type: 'core/preset', agent: a.id, preset: p }) }}
+          <Seg name="preset" label="Autonomy preset" value={preset} onChange={p => { if (p === 'custom') return; d({ type: 'core/do', agent: a.id, do: { type: 'core/preset', agent: a.id, preset: p }, undo: a.actions.map(x => ({ type: 'core/autonomy', agent: a.id, action: x.id, level: x.autonomy })), text: `${a.name} is now ${PRESET_LABEL[p]}. ${presetDelta(a, p)}`, link: `/agents/${a.id}` }) }}
             options={[{ value: 'cautious', label: 'Cautious' }, { value: 'balanced', label: 'Balanced' }, { value: 'autonomous', label: 'Autonomous' }, { value: 'custom', label: 'Custom', disabled: preset !== 'custom' }]} />
         </div>
-        {undoPreset && (
-          <UndoBar className="mt-3" onUndo={() => { for (const [action, level] of undoPreset.levels) d({ type: 'core/autonomy', agent: a.id, action, level }); setUndoPreset(null) }} onDismiss={() => setUndoPreset(null)}>{a.name} is now {undoPreset.label}. {undoPreset.delta}</UndoBar>
-        )}
-        <Notice scope="agents" className="mt-3" />
         <AutonomyList key={a.id} agent={a} onChange={(x, level) => d({ type: 'core/autonomy', agent: a.id, action: x.id, level })} />
       </section>
       {/* The limits around that autonomy, side by side: what it never crosses, what it always hands over, what it follows. */}
@@ -235,7 +229,6 @@ function Guardrails({ agent }: { agent: Agent }) {
   const [adding, setAdding] = useState(false)
   const [label, setLabel] = useState('')
   const [value, setValue] = useState('')
-  const [removed, setRemoved] = useState<{ label: string; value: string } | null>(null)
   return (
     <section className="card">
       <HowHead icon={<ShieldCheck size={16} />} title="Guardrails" sub={`Limits ${agent.name} never crosses, whatever its autonomy.`} />
@@ -252,16 +245,13 @@ function Guardrails({ agent }: { agent: Agent }) {
               <>
                 <b>{g.value}</b>
                 <Btn size="xs" variant="ghost" onClick={() => { setEditing(g.id); setV(g.value) }} aria-label={`Edit ${g.label}`}><Pencil size={12} />Edit</Btn>
-                <Btn size="xs" variant="ghost" onClick={() => { setRemoved({ label: g.label, value: g.value }); d({ type: 'core/guardrailDelete', agent: agent.id, id: g.id }) }} aria-label={`Remove ${g.label}`}><Trash2 size={12} /></Btn>
+                <Btn size="xs" variant="ghost" onClick={() => d({ type: 'core/do', agent: agent.id, do: { type: 'core/guardrailDelete', agent: agent.id, id: g.id }, undo: [{ type: 'core/guardrailAdd', agent: agent.id, label: g.label, value: g.value }], text: `Removed the guardrail “${g.label}: ${g.value}”`, link: `/agents/${agent.id}` })} aria-label={`Remove ${g.label}`}><Trash2 size={12} /></Btn>
               </>
             )}
           </li>
         ))}
       </ul>
       <div className="card-body stack">
-        {removed && (
-          <UndoBar onUndo={() => { d({ type: 'core/guardrailAdd', agent: agent.id, ...removed }); setRemoved(null) }} onDismiss={() => setRemoved(null)}>Removed “{removed.label}: {removed.value}”</UndoBar>
-        )}
         {adding ? (
           <form className="row" onSubmit={e => { e.preventDefault(); if (!label.trim() || !value.trim()) return; d({ type: 'core/guardrailAdd', agent: agent.id, label: label.trim(), value: value.trim() }); setAdding(false); setLabel(''); setValue('') }}>
             <input className="input w-280" autoFocus placeholder="What it limits (e.g. Replies per hour)" value={label} onChange={e => setLabel(e.target.value)} aria-label="Guardrail" />

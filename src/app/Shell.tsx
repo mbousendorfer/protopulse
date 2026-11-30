@@ -12,11 +12,15 @@ import { reportList } from '../features/insights/reports'
 import { useTheme } from './theme'
 import type { AgentId } from './types'
 import { Btn, Kbd, Mark, Modal, Pop } from '../ui'
-import { ago } from './time'
+import { ago, hhmm } from './time'
+import { approverOf } from '../features/settings/team'
+import { bellItems, isUnread, type BellItem } from '../features/settings/bell'
+import '../features/settings/bell.css'
 import CommandBar from '../features/command/CommandBar'
 import Boundary from './Boundary'
 import { SocialAvatar } from '../ui/SocialAvatar'
 import Moderator from '../features/moderator/Moderator'
+import { ActionDock } from '../ui/Feedback'
 
 const DEPTS: { to: string; label: string; agent: AgentId; icon: ReactNode }[] = [
   { to: '/inbox', label: 'Inbox', agent: 'nova', icon: <Inbox size={16} /> },
@@ -125,10 +129,10 @@ export default function Shell() {
 
         <div className="rail-foot">
           <RailLink to="/settings" icon={<Settings size={16} />} label="Settings" />
-          <div className="rail-link cursor-default">
-            <SocialAvatar name="Sam Rivera" size={24} />
-            <span className="hide-collapsed">Sam Rivera</span>
-          </div>
+          <Link to="/settings?tab=profile" className="rail-link" title={`${s.admin.me.name} · your profile`}>
+            <SocialAvatar name={s.admin.me.name} size={24} />
+            <span className="hide-collapsed">{s.admin.me.name}</span>
+          </Link>
           {/* The phone drawer closes on its own: collapsing it would only shrink it. */}
           {!mobileOpen && (
             <button className="rail-link bare" onClick={() => setCollapsed(c => !c)} aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}>
@@ -139,6 +143,8 @@ export default function Shell() {
       </nav>
       {mobileOpen && <div className="overlay mobile-only" onClick={() => setMobileOpen(false)} />}
 
+      {/* The dock (selection bar, then the notice) floats at the bottom of this column, centred on it. */}
+      <ActionDock>
       <div className="main">
         <header className="top">
           <Btn variant="ghost" icon size="sm" className="mobile-only" aria-label="Open menu" onClick={() => setMobileOpen(true)}><MenuIcon size={16} /></Btn>
@@ -168,6 +174,7 @@ export default function Shell() {
           <Boundary resetKey={loc.pathname}><Outlet /></Boundary>
         </main>
       </div>
+      </ActionDock>
 
       <CommandBar open={cmd} onOpenChange={setCmd} />
       <Moderator open={mod} onOpenChange={setMod} />
@@ -188,45 +195,78 @@ function RailLink({ to, icon, label, count, hot, end }: { to: string; icon: Reac
 
 function ClaireStatus() {
   const { s } = useStore()
+  useNow()
+  const ap = approverOf(s)
   const waiting = s.handoffs.filter(h => h.lane === 'claire').length
+  const label = ap.status === 'none' ? 'No approver' : ap.status === 'pending' ? 'Claire · invited' : waiting ? `${waiting} with Claire` : 'Claire'
   return (
     <Pop trigger={
-      <button className="btn sm ghost" aria-label="Claire Dubois, approver">
-        <Mark agent="claire" />
-        <span className="hide-sm">{waiting ? `${waiting} with Claire` : 'Claire'}</span>
+      <button className="btn sm ghost" aria-label={ap.status === 'none' ? 'No approver yet' : `Claire Dubois, approver${ap.status === 'pending' ? ', invitation pending' : ''}`}>
+        <Mark agent="claire" state={ap.status === 'active' ? 'on' : 'paused'} />
+        <span className="hide-sm">{label}</span>
       </button>
     }>
       <div className="stack w-280">
-        <div className="row nowrap"><Mark agent="claire" size="md" /><div><b>Claire Dubois</b><div className="muted t-xs">Head of Brand · approves what you send her</div></div></div>
-        <div className="muted">Usually replies in about a minute. {waiting ? `${waiting} card${waiting > 1 ? 's' : ''} waiting on her decision.` : 'Nothing waiting on her right now.'}</div>
+        {ap.status === 'none' ? (
+          <>
+            <b>No approver yet</b>
+            <div className="muted">You didn’t invite one when you signed up. Press, legal and budget stay on your Desk: you decide them yourself.</div>
+          </>
+        ) : (
+          <>
+            <div className="row nowrap"><Mark agent="claire" size="md" /><div><b>Claire Dubois</b><div className="muted t-xs">Head of Brand · approves what you send her</div></div></div>
+            <div className="muted">
+              {ap.status === 'pending' ? `Invitation sent to ${ap.email}. Until she joins (about ${hhmm(ap.joinsAt!)}), press, legal and budget stay on your Desk.`
+                : <>Usually replies in about a minute. {waiting ? `${waiting} card${waiting > 1 ? 's' : ''} waiting on her decision.` : 'Nothing waiting on her right now.'}</>}
+            </div>
+          </>
+        )}
         <Link to="/agents/escalation" className="link-btn t-sm">What goes to Claire</Link>
       </div>
     </Pop>
   )
 }
 
+/** The bell (Admin): what agents flag for you, filtered by Settings › Notifications. A dot, never a number: counts mean "needs you". */
 function Notifications() {
   const { s, d } = useStore()
   const now = useNow()
   const nav = useNavigate()
-  const items = s.log.slice(0, 12)
+  const items = bellItems(s, now)
+  const unread = items.filter(i => isUnread(s, i))
+  const [shown, setShown] = useState(false)
+  const go = (to: string) => { setShown(false); nav(to) }
+  const open = (i: BellItem) => { d({ type: 'admin/read', ids: [i.id] }); if (i.link) go(i.link) }
   return (
-    <Pop trigger={<Btn variant="ghost" icon size="sm" aria-label="Recent agent activity"><Bell size={16} /></Btn>}>
+    <Pop open={shown} onOpenChange={setShown} trigger={
+      <Btn variant="ghost" icon size="sm" className="bell" aria-label={unread.length ? `Notifications, ${unread.length} unread` : 'Notifications'}>
+        <Bell size={16} />{unread.length > 0 && <span className="bell-dot" aria-hidden />}
+      </Btn>
+    }>
       <div className="w-360">
-        <div className="section-title">Recent activity</div>
-        <ul className="rows scroll-360">
-          {items.map(l => (
-            <li key={l.id} className="row nowrap py-2 items-start">
-              <Mark agent={l.agent} />
-              <div className="grow">
-                <div className={l.status === 'undone' ? 'struck' : undefined}>{l.text}</div>
-                <div className="faint mono">{ago(l.at, now)}</div>
-              </div>
-              {l.undoUntil && l.undoUntil > now && l.status !== 'undone' && <Btn size="xs" variant="ghost" onClick={() => d({ type: 'core/undo', id: l.id })}><Undo2 size={12} />Undo</Btn>}
-            </li>
-          ))}
-        </ul>
-        <Btn size="sm" variant="ghost" onClick={() => nav('/agents/activity')}>See all activity</Btn>
+        <div className="row between">
+          <div className="section-title">Notifications</div>
+          {unread.length > 0 && <button className="link-btn t-sm" onClick={() => d({ type: 'admin/readAll', at: now })}>Mark all as read</button>}
+        </div>
+        {items.length ? (
+          <ul className="rows scroll-360">
+            {items.slice(0, 12).map(i => (
+              <li key={i.id} className="row nowrap py-2 items-start bell-item">
+                <Mark agent={i.who} />
+                <button className="grow bare bell-open" onClick={() => open(i)}>
+                  <div className={i.undone ? 'struck' : isUnread(s, i) ? 'strong' : undefined}>{i.text}</div>
+                  <div className="faint mono">{ago(i.at, now)}</div>
+                </button>
+                {isUnread(s, i) && <span className="bell-dot inline" aria-label="Unread" />}
+                {i.logId && i.undoUntil && i.undoUntil > now && !i.undone && <Btn size="xs" variant="ghost" onClick={() => d({ type: 'core/undo', id: i.logId! })}><Undo2 size={12} />Undo</Btn>}
+              </li>
+            ))}
+          </ul>
+        ) : <p className="muted py-2">Nothing for you right now. What agents do lives in Activity.</p>}
+        <div className="row between">
+          <Btn size="sm" variant="ghost" onClick={() => go('/agents/activity')}>View more</Btn>
+          <button className="link-btn t-sm" onClick={() => go('/settings?tab=notifications')}>Settings</button>
+        </div>
       </div>
     </Pop>
   )

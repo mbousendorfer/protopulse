@@ -78,7 +78,7 @@ export function AutonomyList({ agent, levelOf = x => x.autonomy, onChange }: { a
                     <span className="topic-icon arow-icon" aria-hidden><Icon size={16} /></span>
                     <span className="arow-title">
                       {x.label}
-                      {onChange && x.trialUntil && x.trialUntil > now && <Pill tone="signal">Trial · {Math.ceil((x.trialUntil - now) / DAY)} days left</Pill>}
+                      {onChange && x.trialUntil && x.trialUntil > now && <Pill>Trial · {Math.ceil((x.trialUntil - now) / DAY)} days left</Pill>}
                     </span>
                     {onChange ? (
                       <>

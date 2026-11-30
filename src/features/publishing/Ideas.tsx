@@ -1,17 +1,17 @@
-import { useEffect, useMemo, useState, type MouseEvent, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type MouseEvent } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { ArrowUpRight, BookOpen, CalendarDays, ChartLine, Check, ChevronDown, ChevronRight, Flame, Layers, Lightbulb, MessageCircle, Radar, Sparkles, TriangleAlert, X } from 'lucide-react'
+import { ArrowUpRight, BookOpen, CalendarDays, ChartLine, Check, ChevronDown, ChevronRight, Flame, Layers, Lightbulb, MessageCircle, Radar, Recycle, Sparkles, TriangleAlert, X } from 'lucide-react'
 import type { AgentId, Network } from '../../app/types'
 import { useNow, useStore } from '../../app/store'
 import { DAY, T, ago, hhmm } from '../../app/time'
 import { NETWORK_LABEL, agentName } from '../../data/agents'
-import { MEDIA, type Post } from '../../data/publishing'
+import { MEDIA } from '../../data/publishing'
 import { BANNED } from '../../data/playbook'
 import type { Idea, IdeaSource } from '../../data/ideas'
 import { Btn, Empty, Filters, Mark, Menu, Net, Pill, Seg, Thinking } from '../../ui'
 import { BulkBar, SelectAll, SelectBox, useSelection } from '../../ui/Selection'
-import { Notice, Reopen, UndoBar } from '../../ui/Feedback'
-import { InfoPop, MoreInfo } from '../../ui/More'
+import { Reopen } from '../../ui/Feedback'
+import { MoreInfo } from '../../ui/More'
 import Photo from '../../ui/Photo'
 import { mixOf, targetsOf } from '../strategy/slice'
 import { NetworkPreview } from './Previews'
@@ -19,7 +19,10 @@ import { checkPost } from './checks'
 import { ANGLES, diffWords, sentences, freshness, isOpen, mixVariants, variantText, variantsOf, type Angle, type Variant } from './ideasModel'
 import { slotComment } from './slice'
 import { NeedRow, atlasNeeds, gestureOf } from './Needs'
-import { PostsBulk, useOpenPost } from './Bulk'
+import DraftsList from './DraftsList'
+import TopicsList from './TopicsList'
+import { topicsOf } from '../listening/model'
+import { METRIC_LABEL } from './perf'
 
 /*
  * Publishing's landing (matrix §15): an overview of the week, Needs you as a short queue (§14, the rail badge), then
@@ -185,7 +188,7 @@ function IdeaCard({ i, current, now, settled }: { i: Idea; current: boolean; now
       <div className="idea-body">
         <h3 className="idea-angle"><Link to={`/publishing/ideas/${i.id}`} aria-current={current || undefined}>{i.title}</Link></h3>
         <Proof i={i} />
-        <p className="idea-meta">{f.soon && <Pill tone="caution">{f.label}</Pill>}<span>{i.pillar}{when && ` · ${when}`}</span></p>
+        <p className="idea-meta">{f.soon && <Pill tone="caution">{f.label}</Pill>}<span>{i.sources[0]?.agent === 'juno' && 'From Juno · Media · '}{i.pillar}{when && ` · ${when}`}</span></p>
       </div>
       <Acts i={i} settled={settled} />
       <RuleProposal i={i} />
@@ -265,30 +268,7 @@ function Settled({ i }: { i: Idea }) {
 }
 
 /** A post without a slot yet, in the same shape as an idea: its visual, its words, Schedule. The rest is in its panel. */
-function DraftCard({ p, check, now }: { p: Post; check: ReactNode; now: number }) {
-  const { d } = useStore()
-  const open = useOpenPost()
-  const later = p.at > now
-  return (
-    <article className="card hoverable idea-card" onClick={e => { if (!isInteractive(e)) open(p.id) }}>
-      <div className="idea-visual">
-        {/* No picture: the network alone (the words are the card's title). */}
-        {p.media ? <><Photo name={p.media} /><span className="idea-nets"><Net n={p.network} size={18} /></span></> : <span className="idea-noart"><Net n={p.network} size={32} /></span>}
-        <span className="idea-check">{check}</span>
-      </div>
-      <div className="idea-body">
-        <h3 className="idea-angle"><button className="dq-name" onClick={() => open(p.id)}>{p.text}</button></h3>
-        <p className="idea-meta"><span>{slot(p.at)} · {p.pillar} · by {p.author === 'atlas' ? 'Atlas' : 'you'}</span>{p.note && <InfoPop label="Why?">{p.note}</InfoPop>}</p>
-      </div>
-      <div className="idea-acts">
-        {later ? <Btn size="sm" onClick={() => d({ type: 'publishing/bulk', ids: [p.id], op: 'approve' })}>Schedule</Btn>
-          : <Btn size="sm" onClick={() => open(p.id)}>Pick a new time</Btn>}
-      </div>
-    </article>
-  )
-}
-
-type Show = 'ideas' | 'drafts'
+type Show = 'ideas' | 'drafts' | 'topics'
 /** Written ideas (ready) before new ones; an idea keeps its drafts when you put it away, so it keeps its place. */
 const written = (i: Idea) => (i.drafts?.length ? 0 : 1)
 /** Needs you stays a short queue: the rest one click away. */
@@ -309,7 +289,8 @@ export default function Ideas({ id }: { id?: string }) {
   const cards = [...atlasNeeds(s.handoffs)].sort((a, b) => Number(gestureOf(b) === 'fix') - Number(gestureOf(a) === 'fix') || Number(gestureOf(b) === 'paused') - Number(gestureOf(a) === 'paused'))
   const approvable = useMemo(() => cards.filter(h => gestureOf(h) === 'approve').map(h => h.id), [cards.map(h => h.id).join()]) // eslint-disable-line react-hooks/exhaustive-deps
   const needSel = useSelection(approvable, 'needs')
-  const approve = (list: string[]) => list.forEach(x => d({ type: 'core/resolve', id: x, decision: { kind: 'approve' } }))
+  // One journal line for the lot, undoable 10 min, and its notice in the dock.
+  const approve = (list: string[]) => d({ type: 'core/bulk', ids: list, decision: { kind: 'approve' }, agent: 'atlas', summary: list.length === 1 ? `Approved “${cards.find(h => h.id === list[0])?.title ?? 'the post'}”` : `Approved ${list.length} posts` })
   const shownNeeds = allNeeds ? cards : cards.slice(0, NEEDS_SHOWN)
 
   // Ideas: ready before new, then by confidence; the ones you just put away stay in place with their Undo.
@@ -327,12 +308,12 @@ export default function Ideas({ id }: { id?: string }) {
   const drafts = s.publishing.posts.filter(p => p.status === 'draft').sort((a, b) => a.at - b.at)
   const draftIds = useMemo(() => drafts.map(p => p.id), [drafts.map(p => p.id).join()]) // eslint-disable-line react-hooks/exhaustive-deps
   const draftSel = useSelection(draftIds, 'drafts')
-  const undo = s.publishing.undo && s.publishing.undo.until > now && s.publishing.undo.ideas ? s.publishing.undo : undefined
 
-  const [pick, setPick] = useState<Show>(new URLSearchParams(loc.search).get('show') === 'drafts' ? 'drafts' : 'ideas')
-  const show: Show = current || !drafts.length ? 'ideas' : pick
+  const asked = new URLSearchParams(loc.search).get('show')
+  const [pick, setPick] = useState<Show>(asked === 'drafts' || asked === 'topics' ? asked : 'ideas')
+  const show: Show = current || (pick === 'drafts' && !drafts.length) ? 'ideas' : pick
+  const topics = topicsOf(s).filter(t => t.status === 'review').length
   const choose = (v: Show) => { setPick(v); nav(v === 'ideas' ? '/publishing' : `/publishing?show=${v}`, { replace: true }) }
-  const draftBox = (p: Post) => <SelectBox checked={draftSel.has(p.id)} visible onToggle={sh => draftSel.toggle(p.id, sh)} label={`Select: ${p.text}`} />
 
   return (
     <div className={`ideas-layout ${current || id ? 'has-current' : ''}`}>
@@ -340,16 +321,13 @@ export default function Ideas({ id }: { id?: string }) {
         <Overview now={now} />
 
         <section className="card vq-list pub-needs" aria-labelledby="pub-needs-h">
-          {needSel.count > 0
-            ? <BulkBar count={needSel.count} noun={needSel.count > 1 ? 'posts selected' : 'post selected'} onClear={needSel.clear} actions={[{ label: `Approve ${needSel.count}`, primary: true, onRun: () => { approve([...needSel.selected]); needSel.clear() } }]} />
-            : (
-              <div className="vq-list-head">
-                {approvable.length > 0 && <SelectAll sel={needSel} label="Select every post to approve" />}
-                <h2 id="pub-needs-h" className="section-title">Needs you <span className="faint num">{cards.length}</span></h2>
-                <span className="spacer" />
-                {approvable.length > 1 && !current && <Btn size="sm" variant="primary" onClick={() => approve(approvable)}>Approve {approvable.length}</Btn>}
-              </div>
-            )}
+          <BulkBar count={needSel.count} noun={needSel.count > 1 ? 'posts selected' : 'post selected'} onClear={needSel.clear} actions={[{ label: `Approve ${needSel.count}`, primary: true, onRun: () => { approve([...needSel.selected]); needSel.clear() } }]} />
+          <div className="vq-list-head">
+            {approvable.length > 0 && <SelectAll sel={needSel} label="Select every post to approve" />}
+            <h2 id="pub-needs-h" className="section-title">Needs you <span className="faint num">{cards.length}</span></h2>
+            <span className="spacer" />
+            {approvable.length > 1 && !current && !needSel.count && <Btn size="sm" variant="primary" onClick={() => approve(approvable)}>Approve {approvable.length}</Btn>}
+          </div>
           {cards.length ? (
             <ul className="dq-rows">
               {shownNeeds.map(h => <NeedRow key={h.id} h={h} check={approvable.includes(h.id) ? <SelectBox checked={needSel.has(h.id)} visible onToggle={sh => needSel.toggle(h.id, sh)} label={`Select: ${h.title}`} /> : undefined} />)}
@@ -361,22 +339,21 @@ export default function Ideas({ id }: { id?: string }) {
         </section>
 
         <div className="pub-objects-head">
-          {drafts.length > 0
-            ? <Filters label="Show" value={show} onChange={choose} items={[{ value: 'ideas', label: 'Ideas', count: open.length }, { value: 'drafts', label: 'Drafts', count: drafts.length }]} />
-            : <h2 className="section-title">Ideas <span className="faint num">{open.length}</span></h2>}
+          <Filters label="Show" value={show} onChange={choose} items={[{ value: 'ideas', label: 'Ideas', count: open.length }, ...(drafts.length ? [{ value: 'drafts' as const, label: 'Drafts', count: drafts.length }] : []), { value: 'topics', label: 'Topics', count: topics }]} />
           <span className="spacer" />
+          {show === 'ideas' && !current && <Menu align="end" trigger={<Btn size="sm" variant="ghost"><Recycle size={14} />Reuse top posts<ChevronDown size={14} /></Btn>} items={[
+            ...([7, 30] as const).flatMap((days, i) => [...(i ? ['sep' as const] : []), { heading: `Last ${days} days` },
+              ...(['reach', 'er', 'clicks'] as const).map(metric => ({ label: `By ${METRIC_LABEL[metric]}`, onSelect: () => d({ type: 'publishing/reuseTop', metric, days }) }))]),
+          ]} />}
           {show === 'ideas' && ready.length > 1 && !current && <Btn size="sm" onClick={() => d({ type: 'publishing/ideaSchedule', ids: ready })}>Schedule {ready.length} ready</Btn>}
         </div>
 
-        {show === 'drafts' ? (
+        {show === 'topics' ? <TopicsList /> : show === 'drafts' ? (
           <>
-            <PostsBulk sel={draftSel} posts={drafts} />
-            <div className="idea-grid">{drafts.map(p => <DraftCard key={p.id} p={p} now={now} check={draftBox(p)} />)}</div>
+            <DraftsList drafts={drafts} sel={draftSel} now={now} />
           </>
         ) : (
           <>
-            {undo ? <UndoBar className="mb-3" until={undo.until} onUndo={() => d({ type: 'publishing/restore' })} action={<Btn size="xs" variant="ghost" onClick={() => nav('/publishing/calendar')}>Open the calendar</Btn>}>{undo.label}</UndoBar>
-              : <Notice scope="publishing" className="mb-3" />}
             {listed.length === 0 ? <Empty title="No ideas" /> : (
               <div className="idea-grid">
                 {featured && <Featured key={featured.id} i={featured} current={featured.id === id} now={now} settled={settled} />}
@@ -483,7 +460,7 @@ function IdeaPanel({ i, onClose }: { i: Idea; onClose: () => void }) {
         <div className="grow">
           <h2>{i.title}</h2>
           <p className="row tight t-sm faint">
-            <Pill tone={i.status === 'ready' ? 'ok' : i.status === 'new' ? 'signal' : undefined}>{status}</Pill>
+            <Pill tone={i.status === 'ready' ? 'ok' : undefined}>{status}</Pill>
             {fresh.soon && <Pill tone="caution">{fresh.label}</Pill>}
             {i.kind === 'series' ? <>{i.steps?.length} posts · {i.networks.map(n => NETWORK_LABEL[n]).join(', ')}</> : <>{NETWORK_LABEL[shownNet]}{fmt ? ` ${fmt.split(' ·')[0].toLowerCase()}` : ''}{draft && ` · ${slot(draft.at)}`}</>}
           </p>
