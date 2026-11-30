@@ -129,6 +129,8 @@ export const AGENTS: Agent[] = [
         says: says('Echo shows who talks about you.', 'Echo proposes creators to shortlist; you decide.', 'Echo shortlists good-fit creators on her own. Contacting them stays your call.') },
       { id: 'echo-learn', perWeek: 1, example: 'You marked three “sick” mentions as positive', label: 'Learn from your sentiment corrections', risk: 'safe', autonomy: 'draft', reviewed: 0, approvedUnchanged: 0,
         says: says('Echo points out the word you keep correcting.', 'Echo proposes a Playbook rule on your Desk; you approve it.', 'Echo adds the rule to the Playbook herself and re-reads the mentions. You can undo it.') },
+      { id: 'echo-like', perWeek: 12, example: '@hugo.rando: “Fernway support answered in 3 minutes on a Sunday”', label: 'Like positive mentions on X', risk: 'safe', autonomy: 'act', reviewed: 40, approvedUnchanged: 97,
+        says: says('Echo shows the positive mentions on X; you like them.', 'Echo asks before liking a batch of positive mentions.', 'Echo likes positive mentions on X on her own. Reposts stay your call.') },
     ],
     guardrails: [
       { id: 'g1', label: 'Spike threshold', value: '3× usual negative volume in 1 h' },

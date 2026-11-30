@@ -50,7 +50,7 @@
 | V6 | Search view | **See translation** | Missing | Echo traduit d'office (Act), l'original à un clic | 2 | S | todo |
 | V7 | Search view | **View on network** | Missing | — | 1 | S | todo |
 | V8 | Search view | Change sentiment → apprentissage, **Undefined** | Partial : le journal dit « Echo learns », rien n'apprend | Nouvelle action `echo-learn` (Draft) : 3 corrections du même mot → règle du Playbook (`addRule`) ; Suggest = proposition sur Mentions, Draft = + carte Desk, Act = ajoutée seule (Undo) ; règle en pause = plus appliquée ; ⌘K / Chat « read “sick” as positive » ; Undefined ajouté | 3 | S | done (PR sentiment) |
-| V9 | Search view | Mentions X : **Like, Repost** | Missing | Echo aime les mentions positives (Act, Undo) ; Repost en Draft | 2 | S | pitched — Go 30/11 |
+| V9 | Search view | Mentions X : **Like, Repost** | Missing | Nouvelle action `echo-like` (Act) : à chaque vérification Echo aime les mentions X positives (journal, Undo 30 min) ; Draft = lot sur le Desk ; Suggest = rien d'automatique ; Like / Unlike et Repost à la main (More) ; Repost = carte Draft « no Undo », journal à l'approbation | 2 | S | done (PR like) |
 | V10 | Search view | **Review / Reviewed** | Partial : replied / handed / seen | Ce qu'Echo classe seule compte comme traité (Act) | 1 | S | todo |
 | V11 | Search view | Clic sur un point / un mot pour filtrer | Dropped-avant (séries refusées) | Re-pitchable seulement changé de nature | 1 | — | dropped — séries refusées (F2) |
 | N1 | Analytique | **Engagement** des mentions | Missing | Echo chiffre et nomme ce qui le porte | 2 | S | todo |

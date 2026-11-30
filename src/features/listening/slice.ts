@@ -4,7 +4,7 @@ import { actionOf, addRule, agentOf, now, pushHandoff, notify, pushLog, removeHa
 import { DEMO_START, hhmm, MIN } from '../../app/time'
 import { EVENTS, LAYER_MENTIONS, LESSONS, SEARCHES, type CompEvent, type Mention, type Move, type Search, type Sentiment } from '../../data/listening'
 import { acceptPending, deleteTag, saveTag, seedTags, TAG_BATCH, TAG_DEFS, tagNew, undoTags, type TagDef } from './tags'
-import { listeningReport, type ReportSection, trendOf, trendsOf, learnCandidate, relearned, ruleTextFor, trendWithAtlas, netLabel, theirTop, creatorOf, competitorName, eventsOf, firstEvent, FIRST_EVENT_MS, activeSearches, alertSentence, alertValue, alertWindow, competitorCap, mentionOf, negativeLastHour, searchCap, sentimentOf, spikeFactor, spikeMentions, USUAL_NEGATIVE_PER_HOUR, watchedCount } from './model'
+import { allMentions, listeningReport, type ReportSection, trendOf, trendsOf, learnCandidate, relearned, ruleTextFor, trendWithAtlas, netLabel, theirTop, creatorOf, competitorName, eventsOf, firstEvent, FIRST_EVENT_MS, activeSearches, alertSentence, alertValue, alertWindow, competitorCap, mentionOf, negativeLastHour, searchCap, sentimentOf, spikeFactor, spikeMentions, USUAL_NEGATIVE_PER_HOUR, watchedCount } from './model'
 import type { Alert } from '../insights/alerts'
 import { briefSage } from '../strategy/slice'
 
@@ -59,6 +59,11 @@ export type ListeningState = {
   skipLearn?: Record<string, true>
   /** Suggested competitors you dismissed. */
   skipSuggest?: Record<string, true>
+  /** X mentions liked (by you or by Echo), and the ones reposted. */
+  liked?: Record<string, true>
+  reposted?: Record<string, true>
+  /** You said no to Echo's like batch: on Draft she stops asking. */
+  skipLike?: boolean
 }
 
 const ALERTS: Alert[] = [
@@ -68,7 +73,7 @@ const ALERTS: Alert[] = [
   { id: 'la3', subject: 's9', condition: 'gets more than', threshold: 1, unit: ' mention from press', to: 'claire', on: true },
 ]
 
-export const initialListening = (): ListeningState => ({ events: {}, lessons: {}, trends: {}, mentions: {}, searches: structuredClone(SEARCHES), sentiment: {}, tags: seedTags({ listening: { watch: WATCH } as ListeningState }), tagDefs: structuredClone(TAG_DEFS), filed: {}, seen: {}, pendingTags: {}, learned: [], skipLearn: {}, skipSuggest: {}, alerts: structuredClone(ALERTS), watch: structuredClone(WATCH), live: [],
+export const initialListening = (): ListeningState => ({ events: {}, lessons: {}, trends: {}, mentions: {}, searches: structuredClone(SEARCHES), sentiment: {}, tags: seedTags({ listening: { watch: WATCH } as ListeningState }), tagDefs: structuredClone(TAG_DEFS), filed: {}, seen: {}, pendingTags: {}, learned: [], skipLearn: {}, skipSuggest: {}, liked: {}, reposted: {}, alerts: structuredClone(ALERTS), watch: structuredClone(WATCH), live: [],
   // The press mention on “PFAS rainwear” came in overnight: Echo already raised it (Nova's PFAS card).
   fired: { la3: DEMO_START }, hits: {}, customEvents: [], creators: {} })
 
@@ -106,6 +111,8 @@ export type ListeningAction =
   | { type: 'listening/learnSkip'; word: string }
   | { type: 'listening/suggestSkip'; id: string; back?: boolean }
   | { type: 'listening/reportClaire'; search: string; sections: ReportSection[] }
+  | { type: 'listening/like'; ids: string[]; on: boolean }
+  | { type: 'listening/repost'; id: string }
 
 const patch = (s: State, p: Partial<ListeningState>): State => ({ ...s, listening: { ...s.listening, ...p } })
 const setEvent = (s: State, id: string, e: Omit<EventState, 'at'>): State => patch(s, { events: { ...s.listening.events, [id]: { ...e, at: now(s) } } })
@@ -274,6 +281,8 @@ function reduceListeningRaw(s: State, a: ListeningAction): State {
       if (a.back) delete skipSuggest[a.id]; else skipSuggest[a.id] = true
       return patch(s, { skipSuggest })
     }
+    case 'listening/like': return setLiked(s, a.ids, a.on)
+    case 'listening/repost': return proposeRepost(s, a.id)
     case 'listening/reportClaire': return reportToClaire(s, a.search, a.sections)
     case 'listening/learn': return learn(s, a.word, a.sentiment, 'You approved it from Listening')
     case 'listening/learnSkip': return patch({ ...s, handoffs: s.handoffs.filter(h => h.ref !== `learn:${a.word}`) }, { skipLearn: { ...s.listening.skipLearn, [a.word]: true } })
@@ -402,6 +411,16 @@ export function onResolveListening(s: State, h: Handoff, d: Decision): State {
   if (h.agent === 'echo' && h.ref === SPIKE_REF && d.kind === 'option') return spikeMove(s, h, d.index)
   if (h.ref?.startsWith('statement:') && d.kind === 'approve') return resumeAtlas(s, 'Claire’s statement is out')
   if (h.ref === SPIKE_REPLIES && d.kind === 'approve') return markSpikeReplied(s, true)
+  if (h.ref === LIKE_BATCH) {
+    if (d.kind === 'approve') return likeAlone(s, 'You approved the batch from the Desk')
+    if (d.kind === 'reject') return patch(s, { skipLike: true })
+    return s
+  }
+  if (h.ref?.startsWith('repost:') && d.kind === 'approve') {
+    const m = mentionOf(s, h.ref.slice(7))
+    // Once on X a repost is public: no Undo, and the card said so.
+    return m ? pushLog(patch(s, { reposted: { ...s.listening.reposted, [m.id]: true } }), { agent: 'echo', text: `Reposted ${m.author}’s mention on X`, status: 'approved', reason: 'You approved the repost', link: '/listening/mentions' }) : s
+  }
   if (h.ref?.startsWith('learn:')) {
     const c = learnCandidate(s)
     if (d.kind === 'approve' && c?.word === h.ref.slice(6)) return learn(s, c.word, c.sentiment, 'You approved it from the Desk')
@@ -540,6 +559,7 @@ export function onUndoListening(s: State, entry: LogEntry): State {
   if (entry.creator) next = setCreator(next, entry.creator, undefined)
   if (entry.trend) next = unhandTrend(next, entry.trend)
   if (entry.learned) next = unlearn(next, entry.learned)
+  if (entry.likedIds) next = setLiked(next, entry.likedIds, false)
   if (entry.reportCard) next = { ...next, handoffs: next.handoffs.filter(h => h.id !== entry.reportCard) }
   for (const h of entry.restore ?? []) {
     if (h.ref === SPIKE_REF) {
@@ -561,7 +581,7 @@ export function onUndoListening(s: State, entry: LogEntry): State {
 /** Every minute Echo checks her alert rules; two hours after “Monitor”, she reports what the thread did. */
 export const listeningDue = (s: State, t: number) => t >= (s.listening.checkedAt ?? 0) + MIN || (!!s.listening.watchSpike && s.listening.watchSpike.until <= t)
 export function tickListening(s: State, t: number): State {
-  const checked = t >= (s.listening.checkedAt ?? 0) + MIN ? trendTick(tagNew(newcomers(checkAlerts(patch(s, { checkedAt: t })), t))) : s
+  const checked = t >= (s.listening.checkedAt ?? 0) + MIN ? likeTick(trendTick(tagNew(newcomers(checkAlerts(patch(s, { checkedAt: t })), t)))) : s
   return watchTick(checked, t)
 }
 
@@ -681,6 +701,8 @@ declare module '../../app/types' {
     learned?: string
     /** A Listening report sent to Claire: Undo withdraws it from her lane. */
     reportCard?: string
+    /** Mentions Echo liked on her own: Undo takes the likes back. */
+    likedIds?: string[]
     /** A change of yours on many mentions: how they were, and the cards it raised. */
     mentionsBefore?: { ids: string[]; mentions: Record<string, 'replied' | 'hidden' | 'handed'>; tags: Record<string, string[]>; sentiment: Record<string, Sentiment>; cards: string[] }
   }
@@ -860,4 +882,50 @@ function reportToClaire(s: State, searchId: string, sections: ReportSection[]): 
   })
   next = pushLog(next, { agent: 'echo', text: `Sent the “${x.name}” Listening report to Claire`, status: 'done', reason: 'Your call from Listening', link: `/listening/mentions?search=${x.id}`, undoMinutes: 10, reportCard: id })
   return notify(next, `Echo sent the “${x.name}” report to Claire.`, { undo: next.log[0].id })
+}
+
+/* ---------- Likes and reposts on X (echo-like) ---------- */
+
+const LIKE_BATCH = 'like-batch'
+/** Positive X mentions you can still like: visible, not liked yet. */
+export const likeable = (s: State) => allMentions(s).filter(m => m.network === 'X' && sentimentOf(s, m) === 'positive' && !s.listening.liked?.[m.id] && s.listening.mentions[m.id] !== 'hidden')
+
+function setLiked(s: State, ids: string[], on: boolean): State {
+  const liked = { ...s.listening.liked }
+  for (const id of ids) { if (on) liked[id] = true; else delete liked[id] }
+  return patch(s, { liked })
+}
+
+function likeAlone(s: State, reason: string): State {
+  const ms = likeable(s)
+  if (!ms.length) return s
+  const next = setLiked({ ...s, handoffs: s.handoffs.filter(h => h.ref !== LIKE_BATCH) }, ms.map(m => m.id), true)
+  return pushLog(next, { agent: 'echo', text: `Liked ${ms.length} positive mention${ms.length > 1 ? 's' : ''} on X: ${ms.slice(0, 2).map(m => m.author).join(', ')}${ms.length > 2 ? '…' : ''}`, status: 'done', reason, link: '/listening/mentions?sentiment=positive', undoMinutes: 30, likedIds: ms.map(m => m.id) })
+}
+
+/** Each check: Act likes the new positive X mentions, Draft asks once for the batch, Suggest leaves them to you. */
+function likeTick(s: State): State {
+  if (agentOf(s, 'echo').status !== 'on') return s
+  const level = actionOf(s, 'echo', 'echo-like')?.autonomy ?? 'act'
+  if (level === 'act') return likeAlone(s, 'Likes on X, set to Act')
+  const ms = likeable(s)
+  if (level !== 'draft' || !ms.length || s.handoffs.some(h => h.ref === LIKE_BATCH) || s.listening.skipLike) return s
+  return pushHandoff(s, {
+    agent: 'echo', kind: 'approval', urgency: 'week', topic: 'Likes', action: 'echo-like', ref: LIKE_BATCH,
+    title: `Like ${ms.length} positive mention${ms.length > 1 ? 's' : ''} on X?`, context: ms.slice(0, 3).map(m => `${m.author}: “${m.text}”`).join(' · '),
+    why: 'Likes on X are set to Draft: Echo asks before liking.', confidence: 93, link: '/listening/mentions?sentiment=positive',
+  })
+}
+
+/** A repost is public: Echo prepares it, you approve it on the Desk. */
+function proposeRepost(s: State, id: string): State {
+  const m = mentionOf(s, id)
+  if (!m || m.network !== 'X' || s.listening.reposted?.[id] || s.handoffs.some(h => h.ref === `repost:${id}`)) return s
+  const next = pushHandoff(s, {
+    agent: 'echo', kind: 'approval', urgency: 'week', topic: 'Repost', action: 'echo-like', ref: `repost:${id}`,
+    title: `Repost ${m.author} on X`, context: `Reach ${m.reach.toLocaleString('en-GB')}. Once reposted, it’s public: no Undo.`,
+    why: 'You asked from Listening. Reposts are always your call.', confidence: 88, link: '/listening/mentions',
+    preview: { type: 'post', network: 'x', slot: 'As soon as you approve', text: [`Repost · ${m.author}: “${m.text}”`] },
+  })
+  return notify(next, `Echo prepared the repost of ${m.author}. It’s on your Desk.`, { link: { to: '/', label: 'Review on Desk' } })
 }
