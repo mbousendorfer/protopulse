@@ -17,7 +17,7 @@ import { BulkBar, SelectAll, SelectBox, useSelection } from '../../ui/Selection'
 import { downloadFile, toCSV } from '../insights/alerts'
 import { Btn, Empty, Filters, Mark, Menu, Modal, Net, PageHead, Pill, Seg, Sheet, Tabs } from '../../ui'
 import { Ask, ObjectBody, Props } from '../../ui/ObjectPanel'
-import { Notice, Reopen, UndoBar } from '../../ui/Feedback'
+import { Reopen } from '../../ui/Feedback'
 import './listening.css'
 import { SocialAvatar } from '../../ui/SocialAvatar'
 import { InfoPop } from '../../ui/More'
@@ -47,7 +47,6 @@ export default function ListeningPage() {
         { value: 'mentions', label: 'Mentions' },
         { value: 'competitors', label: 'Competitors' },
       ]} />
-      <Notice scope="listening" className="mb-3" />
       <Routes>
         <Route index element={<NeedsYou />} />
         <Route path="competitors" element={<Benchmark />} />
@@ -103,7 +102,6 @@ function EventView() {
             <Check size={16} />
             <div><b>{st.move}</b><p>{st.result}</p>
               {st.status === 'handed' && <Link to="/" className="btn sm">Review on Desk</Link>}
-              {s.listening.events[e.id]?.status === 'dismissed' && <button type="button" className="link-btn t-sm" onClick={() => d({ type: 'listening/reopen', kind: 'events', id: e.id })}>Undo</button>}
             </div>
           </div>
         ) : (
@@ -371,23 +369,19 @@ function Mentions() {
       {!list.length ? <Empty title={sv?.collecting ? 'Echo is still collecting' : hidden ? 'Nothing hidden' : 'No mentions match'} body={sv?.collecting ? 'Mentions show up here as Echo reads the last 7 days.' : undefined}
         action={product !== 'all' || tag !== 'all' || show !== 'all' ? <Btn onClick={() => { setShow('all'); setProduct('all'); setTag('all') }}>Clear filters</Btn> : undefined} /> : (
         <section className="card sl-list" aria-label="Mentions">
-          {sel.count > 0 ? (
-            <BulkBar count={sel.count} noun={sel.count > 1 ? 'mentions selected' : 'mention selected'} onClear={sel.clear} actions={[
-              { label: 'Ask Nova to reply', icon: <MessageSquareReply size={14} />, primary: true, onRun: () => run('nova') },
-              hidden ? { label: 'Unhide', icon: <Eye size={14} />, onRun: () => run('unhide') } : { label: 'Hide', icon: <EyeOff size={14} />, onRun: () => run('hide') },
-              { label: 'Hand to Atlas', icon: <Send size={14} />, onRun: () => run('atlas') },
-            ]}>
-              <Menu align="center" trigger={<Btn size="sm" variant="ghost"><Tag size={14} />Tag<ChevronDown size={12} /></Btn>} items={TAGS.map(t => ({ label: t, onSelect: () => run('tag', { tag: t }) }))} />
-              <Menu align="center" trigger={<Btn size="sm" variant="ghost">Sentiment<ChevronDown size={12} /></Btn>} items={(['positive', 'neutral', 'negative'] as Sentiment[]).map(x => ({ label: `Mark ${SENT_LABEL[x].toLowerCase()}`, onSelect: () => run('sentiment', { sentiment: x }) }))} />
-            </BulkBar>
-          ) : (
-            <div className="sl-head">
-              <SelectAll sel={sel} label="Select every mention shown" />
-              <span className="spacer" />
-              {unseen.length > 0 && <Btn size="sm" variant="ghost" onClick={() => d({ type: 'listening/seen', ids: unseen.map(m => m.id) })}><Check size={14} />Mark {unseen.length} as seen</Btn>}
-              <Btn size="sm" variant="ghost" onClick={exportCSV}><Download size={14} />Export CSV</Btn>
-            </div>
-          )}
+          <BulkBar count={sel.count} noun={sel.count > 1 ? 'mentions selected' : 'mention selected'} onClear={sel.clear} actions={[
+            { label: 'Ask Nova to reply', icon: <MessageSquareReply size={14} />, primary: true, onRun: () => run('nova') },
+            hidden ? { label: 'Unhide', icon: <Eye size={14} />, onRun: () => run('unhide') } : { label: 'Hide', icon: <EyeOff size={14} />, onRun: () => run('hide') },
+            { label: 'Hand to Atlas', icon: <Send size={14} />, onRun: () => run('atlas') },
+            { label: 'Tag', icon: <Tag size={14} />, items: TAGS.map(t => ({ label: t, onSelect: () => run('tag', { tag: t }) })) },
+            { label: 'Sentiment', items: (['positive', 'neutral', 'negative'] as Sentiment[]).map(x => ({ label: `Mark ${SENT_LABEL[x].toLowerCase()}`, onSelect: () => run('sentiment', { sentiment: x }) })) },
+          ]} />
+          <div className="sl-head">
+            <SelectAll sel={sel} label="Select every mention shown" />
+            <span className="spacer" />
+            {unseen.length > 0 && !sel.count && <Btn size="sm" variant="ghost" onClick={() => d({ type: 'listening/seen', ids: unseen.map(m => m.id) })}><Check size={14} />Mark {unseen.length} as seen</Btn>}
+            <Btn size="sm" variant="ghost" onClick={exportCSV}><Download size={14} />Export CSV</Btn>
+          </div>
           {/* A feed (matrix §15): who said it, where, how it sounds, what they said, how far it went. */}
           <ul className="ls-feed">
             {shown.map(m => {
@@ -487,7 +481,6 @@ function ManageSearches({ open, onClose, onPick }: { open: boolean; onClose: () 
   const { s, d } = useStore()
   const now = useNow()
   const [edit, setEdit] = useState<Search | null>(null)
-  const [removed, setRemoved] = useState<Search | null>(null)
   const blank: Search = { id: '', name: '', keywords: '', exclude: '', volume: 0 }
   const full = activeSearches(s) >= searchCap(s)
   return (
@@ -496,7 +489,6 @@ function ManageSearches({ open, onClose, onPick }: { open: boolean; onClose: () 
         footer={<><Link to="/agents/echo?tab=alerts" className="link-btn t-sm">Echo’s alert rules</Link><span className="spacer" /><Btn variant="primary" onClick={() => setEdit(blank)} disabled={full}><Plus size={14} />New search</Btn></>}>
         <div className="stack">
           <p className="muted"><span className="num">{activeSearches(s)} of {searchCap(s)}</span> search slots in use <InfoPop label="How Echo searches">Echo checks every search every 15 minutes across social networks, news, blogs and forums.</InfoPop></p>
-          {removed && <UndoBar onUndo={() => { d({ type: 'listening/searchSave', search: removed }); setRemoved(null) }} onDismiss={() => setRemoved(null)}>Deleted “{removed.name}”. Echo stopped tracking it.</UndoBar>}
           {s.listening.searches.length ? (
             <ul className="rows ls-searches">
               {s.listening.searches.map(x => {
@@ -510,7 +502,7 @@ function ManageSearches({ open, onClose, onPick }: { open: boolean; onClose: () 
                     </div>
                     <Btn size="xs" variant="ghost" icon aria-label={`Edit ${x.name}`} onClick={() => setEdit(x)}><Pencil size={12} /></Btn>
                     <Btn size="xs" variant="ghost" icon aria-label={x.paused ? `Resume ${x.name}` : `Pause ${x.name}`} onClick={() => d({ type: 'listening/searchToggle', id: x.id })}>{x.paused ? <Play size={12} /> : <Pause size={12} />}</Btn>
-                    <Btn size="xs" variant="ghost" icon aria-label={`Delete ${x.name}`} onClick={() => { setRemoved(x); d({ type: 'listening/searchDelete', id: x.id }) }}><Trash2 size={12} /></Btn>
+                    <Btn size="xs" variant="ghost" icon aria-label={`Delete ${x.name}`} onClick={() => d({ type: 'core/do', agent: 'echo', do: { type: 'listening/searchDelete', id: x.id }, undo: [{ type: 'listening/searchSave', search: x }], text: `Deleted “${x.name}”. Echo stopped tracking it.` })}><Trash2 size={12} /></Btn>
                   </li>
                 )
               })}

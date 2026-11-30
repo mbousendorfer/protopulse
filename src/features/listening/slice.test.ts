@@ -371,7 +371,7 @@ describe('Echo · Needs you', () => {
     const [e] = listeningNeeds(s).events
     s = reducer(s, { type: 'listening/move', event: e.id, index: 0 })
     expect(listeningNeedsCount(s)).toBe(n - 1)
-    expect(s.notice?.scope).toBe('listening')
+    expect(s.notice).toBeDefined()
     const [f] = listeningNeeds(s).events
     s = reducer(s, { type: 'listening/dismiss', event: f.id })
     expect(listeningNeeds(s).events.some(x => x.id === f.id)).toBe(false)

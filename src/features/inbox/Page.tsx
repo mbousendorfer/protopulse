@@ -10,15 +10,15 @@ import { ago, DAY, hhmm, left } from '../../app/time'
 import { NETWORK_LABEL } from '../../data/agents'
 import { CONTACTS, ROSTER, TEAMMATES, withTeam, type Assignee, type ConvStatus, type ConvType, type Conversation, type Sentiment } from '../../data/inbox'
 import { Btn, Empty, Filters as StateFilters, FlagText, Mark, Menu, Net, PageHead, Pill, Pop, Switch, Tabs, type MenuItem } from '../../ui'
-import { CountBadge, InlineConfirm, UndoBar } from '../../ui/Feedback'
+import { CountBadge, InlineConfirm } from '../../ui/Feedback'
 import { SocialAvatar } from '../../ui/SocialAvatar'
-import { SelectAll, SelectBox, useSelection } from '../../ui/Selection'
+import { BulkBar, SelectAll, SelectBox, useSelection } from '../../ui/Selection'
 import { canModerate, deleteWarning, dmId, fanOf, PUBLIC, needsYou, type ModOp, virtualConvs, waitOf, waitSince, waitingOn, type BulkOp } from './slice'
 import { RulesSheet } from './RulesSheet'
 import { NeedsStack } from './Stack'
 import { translate } from './translate'
 import { ACCOUNTS, accountById, accountLabel } from '../publishing/accounts'
-import { DATES, describe, fromSearch, isEmpty, matchFilters, postKey, toSearch, type Filters, type SavedView } from './filters'
+import { DATES, describe, fromSearch, isEmpty, matchFilters, postKey, toSearch, type Filters } from './filters'
 import { SavedSheet } from './SavedSheet'
 import { LabelsSheet } from './LabelsSheet'
 import { fill, toTemplate } from './saved'
@@ -151,14 +151,6 @@ export default function InboxPage() {
     return () => window.removeEventListener('keydown', onKey)
   }, [current, ids, nav, sel.count])
 
-  // The Undo for the last group action stays 10 seconds.
-  const undo = s.inbox.undo
-  useEffect(() => {
-    if (!undo) return
-    const t = setTimeout(() => d({ type: 'inbox/dismissUndo' }), 10000)
-    return () => clearTimeout(t)
-  }, [undo, d])
-
   const filtersOn = !isEmpty(f)
   // Posts with comments, the ones with comments waiting on the team first.
   const posts = useMemo(() => {
@@ -200,7 +192,6 @@ export default function InboxPage() {
     intent && ['Buying intent', () => setIntent(false)],
   ] as const).filter((x): x is [string, () => void] => !!x)
   const [naming, setNaming] = useState<string | null>(null)
-  const [dropped, setDropped] = useState<{ view: SavedView; index: number } | null>(null)
   const [savedId, setSavedId] = useState<string | null>(null)
   const labels = [...new Set([...s.inbox.labels, ...all.flatMap(c => c.labels ?? [])])]
   const labelsOpen = params2.get('labels') === '1'
@@ -262,52 +253,40 @@ export default function InboxPage() {
         <StateFilters label="Show" value={viewName ? ('' as View) : view} onChange={pickState} items={states.map(x => ({ value: x, label: VIEWS.find(y => y.id === x)!.label, count: count(x) }))} />
         <Menu align="end" trigger={<Btn size="sm" variant="ghost" aria-label="Team, saved views, posts and labels"><span className="ellipsis">{viewName ?? 'Views'}</span><ChevronDown size={12} /></Btn>} items={viewItems} />
       </div>
-      {dropped && <UndoBar className="mb-2" onUndo={() => { d({ type: 'inbox/viewRestore', ...dropped }); setDropped(null) }} onDismiss={() => setDropped(null)}>Deleted “{dropped.view.name}”</UndoBar>}
       {stack && <NeedsStack list={list} lead={leadOf(s, list, now)} hidden={!!current} onOpen={(c, edit) => open(c)(edit)} />}
       {(!stack || current) && (
       <div className={`ib-layout ${current ? 'has-current' : ''}`}>
         <section className="ib-list card" aria-label="Conversations">
-          {sel.count > 0 ? (
-            // While something is selected, the list header becomes the toolbar for the selection.
-            <div className="ib-list-head ib-selecting" role="toolbar" aria-label="Actions on the selected conversations">
-              <SelectAll sel={sel} label="Select every conversation in this view" />
-              <b className="num ib-sel-count">{sel.count} selected</b>
-              <Btn size="sm" variant="primary" disabled={!drafts} onClick={() => run({ op: 'approve' })}
-                title={drafts < sel.count ? `${sel.count - drafts} of them have no draft to send` : undefined}>
-                <Send size={14} />{drafts === sel.count ? `Send ${drafts}` : `Send ${drafts} of ${sel.count}`}
-              </Btn>
-              <Btn size="sm" variant="ghost" onClick={() => run({ op: 'reviewed', value: !allReviewed })}><CheckCheck size={14} />{allReviewed ? 'Mark not reviewed' : 'Mark reviewed'}</Btn>
-              <Menu align="start" trigger={<Btn size="sm" variant="ghost"><UserRound size={14} />Assign<ChevronDown size={12} /></Btn>} items={assignItems(v2 => run({ op: 'assign', value: v2 }))} />
-              <LabelMenu trigger={<Btn size="sm" variant="ghost"><Tag size={14} />Label<ChevronDown size={12} /></Btn>} labels={labels} onPick={l => run({ op: 'label', value: l })} />
-              <Menu align="end" trigger={<Btn size="sm" variant="ghost" aria-label="More actions">More<ChevronDown size={12} /></Btn>} items={[
-                { heading: 'Sentiment' }, ...(Object.keys(SENT) as Sentiment[]).map(x => ({ label: <Mood s={x} />, onSelect: () => run({ op: 'sentiment', value: x }) })), 'sep',
-                { label: allHidden ? 'Unhide' : 'Hide', icon: allHidden ? <Eye size={14} /> : <EyeOff size={14} />, onSelect: () => run({ op: allHidden ? 'unhide' : 'hide' }) },
-                { heading: 'Moderate' },
-                { label: 'Like', icon: <Heart size={14} />, onSelect: () => mod('like') },
-                { label: 'Report as spam', icon: <OctagonAlert size={14} />, onSelect: () => mod('spam') },
-                { label: 'Ban the authors', icon: <Ban size={14} />, onSelect: () => mod('ban') },
-                { label: 'Delete…', icon: <Trash2 size={14} />, onSelect: () => setConfirmDelete(true) },
-              ]} />
-              <span className="spacer" />
-              <Btn size="sm" variant="ghost" onClick={sel.clear}>Cancel</Btn>
-            </div>
-          ) : (
-            <div className="ib-list-head">
-              <SelectAll sel={sel} label="Select every conversation in this view" />
-              <div className="ib-search"><Search size={14} aria-hidden /><input className="input" placeholder="Search people and messages" value={q} onChange={e => setQ(e.target.value)} aria-label="Search conversations" /></div>
-              <Pop align="end" trigger={<Btn size="sm" variant="ghost" aria-label={chips.length ? `Filters, ${chips.length} on` : 'Filters'}><ListFilter size={14} /><span className="ib-sort-label">Filters</span>{chips.length > 0 && <CountBadge n={chips.length} />}</Btn>}>
-                <div className="ib-filter-pop" role="group" aria-label="Filters">
-                  {FILTER_MENUS}
-                  <Switch checked={intent} onChange={setIntent} label="Buying intent" />
-                </div>
-              </Pop>
-              <Menu align="end" trigger={<Btn size="sm" variant="ghost" aria-label={`Sort: ${SORTS.find(x => x.id === sort)!.label}`}><ArrowUpDown size={14} /><span className="ib-sort-label">{SORTS.find(x => x.id === sort)!.label}</span></Btn>}
-                items={SORTS.map(x => ({ label: x.label, hint: sort === x.id ? <Check size={14} aria-label="Current" /> : undefined, onSelect: () => setSort(x.id) }))} />
-              {view === 'review' && list.length > 0 && <Btn size="sm" onClick={() => d({ type: 'inbox/bulk', ids, op: 'reviewed', value: true })}><CheckCheck size={14} />Review all {list.length}</Btn>}
-            </div>
-          )}
+          {/* The selection's actions are in the dock; the list head stays as it is, with Select all. */}
+          <BulkBar count={sel.count} onClear={sel.clear} actions={[
+            { label: drafts === sel.count ? `Send ${drafts}` : `Send ${drafts} of ${sel.count}`, icon: <Send size={14} />, primary: true, disabled: !drafts, onRun: () => run({ op: 'approve' }),
+              title: drafts < sel.count ? `${sel.count - drafts} of them have no draft to send` : undefined },
+            { label: allReviewed ? 'Mark not reviewed' : 'Mark reviewed', icon: <CheckCheck size={14} />, onRun: () => run({ op: 'reviewed', value: !allReviewed }) },
+            { label: 'Assign', icon: <UserRound size={14} />, items: assignItems(v2 => run({ op: 'assign', value: v2 })) },
+            { label: 'Label', icon: <Tag size={14} />, items: labels.map(l => ({ label: l, icon: <Tag size={14} />, onSelect: () => run({ op: 'label', value: l }) })),
+              control: <LabelMenu trigger={<Btn size="sm" variant="ghost"><Tag size={14} />Label<ChevronDown size={12} /></Btn>} labels={labels} onPick={l => run({ op: 'label', value: l })} /> },
+            { label: 'Sentiment', items: (Object.keys(SENT) as Sentiment[]).map(x => ({ label: <Mood s={x} />, onSelect: () => run({ op: 'sentiment', value: x }) })) },
+            { label: allHidden ? 'Unhide' : 'Hide', icon: allHidden ? <Eye size={14} /> : <EyeOff size={14} />, onRun: () => run({ op: allHidden ? 'unhide' : 'hide' }) },
+            { label: 'Like', icon: <Heart size={14} />, onRun: () => mod('like') },
+            { label: 'Report as spam', icon: <OctagonAlert size={14} />, onRun: () => mod('spam') },
+            { label: 'Ban the authors', icon: <Ban size={14} />, onRun: () => mod('ban') },
+            { label: 'Delete…', icon: <Trash2 size={14} />, danger: true, onRun: () => setConfirmDelete(true) },
+          ]} />
+          <div className="ib-list-head">
+            <SelectAll sel={sel} label="Select every conversation in this view" />
+            <div className="ib-search"><Search size={14} aria-hidden /><input className="input" placeholder="Search people and messages" value={q} onChange={e => setQ(e.target.value)} aria-label="Search conversations" /></div>
+            <Pop align="end" trigger={<Btn size="sm" variant="ghost" aria-label={chips.length ? `Filters, ${chips.length} on` : 'Filters'}><ListFilter size={14} /><span className="ib-sort-label">Filters</span>{chips.length > 0 && <CountBadge n={chips.length} />}</Btn>}>
+              <div className="ib-filter-pop" role="group" aria-label="Filters">
+                {FILTER_MENUS}
+                <Switch checked={intent} onChange={setIntent} label="Buying intent" />
+              </div>
+            </Pop>
+            <Menu align="end" trigger={<Btn size="sm" variant="ghost" aria-label={`Sort: ${SORTS.find(x => x.id === sort)!.label}`}><ArrowUpDown size={14} /><span className="ib-sort-label">{SORTS.find(x => x.id === sort)!.label}</span></Btn>}
+              items={SORTS.map(x => ({ label: x.label, hint: sort === x.id ? <Check size={14} aria-label="Current" /> : undefined, onSelect: () => setSort(x.id) }))} />
+            {view === 'review' && list.length > 0 && !sel.count && <Btn size="sm" onClick={() => d({ type: 'inbox/bulk', ids, op: 'reviewed', value: true })}><CheckCheck size={14} />Review all {list.length}</Btn>}
+          </div>
           {/* What narrows the list, said once, each one removable; then keep it as a view. */}
-          {filtersOn && !sel.count && (
+          {filtersOn && (
             <div className="ib-active" role="group" aria-label="Filters on">
               {label && <button type="button" className="filter" aria-pressed="true" aria-label={`Remove the label ${label}`} onClick={() => setLabel(null)}><Tag size={12} aria-hidden />{label}<X size={12} aria-hidden /></button>}
               {chips.map(([t, off]) => <button key={t} type="button" className="filter" aria-pressed="true" aria-label={`Remove the filter ${t}`} onClick={off}>{t}<X size={12} aria-hidden /></button>)}
@@ -315,7 +294,7 @@ export default function InboxPage() {
                 <button type="button" className="link-btn t-sm" onClick={() => { clear(); setSavedId(null) }}>Clear filters</button>
                 {savedId ? <button type="button" className="link-btn t-sm" onClick={() => {
                   const i = s.inbox.views.findIndex(x => x.id === savedId)
-                  if (i >= 0) { setDropped({ view: s.inbox.views[i], index: i }); d({ type: 'inbox/viewDelete', id: savedId }) }
+                  if (i >= 0) d({ type: 'core/do', agent: 'nova', do: { type: 'inbox/viewDelete', id: savedId }, undo: [{ type: 'inbox/viewRestore', view: s.inbox.views[i], index: i }], text: `Deleted the view “${s.inbox.views[i].name}”`, link: '/inbox' })
                   setSavedId(null)
                 }}>Delete this view</button>
                   : <button type="button" className="link-btn t-sm" onClick={() => setNaming(cap(describe(f)))}>Save as view</button>}
@@ -328,14 +307,11 @@ export default function InboxPage() {
               )}
             </div>
           )}
-          {post && !sel.count && <PostHead post={post} compact={!!current} convs={all.filter(c => postKey(c) === post)} onAll={() => setPost(undefined)} />}
+          {post && <PostHead post={post} compact={!!current} convs={all.filter(c => postKey(c) === post)} onAll={() => setPost(undefined)} />}
           {sel.count > 0 && confirmDelete && (
             <div className="m-2"><InlineConfirm danger confirm={`Delete ${deletable}`} onCancel={() => setConfirmDelete(false)} onConfirm={() => mod('delete')}>
               Deleting removes {deletable === 1 ? 'it' : `these ${deletable}`} from the networks for good. Nova keeps a copy here.{deletable < sel.count ? ` ${sel.count - deletable} reviews can’t be deleted.` : ''}
             </InlineConfirm></div>
-          )}
-          {!sel.count && undo && (
-            <UndoBar className="m-2" until={undo.at + 10_000} onUndo={() => d({ type: 'inbox/undo' })} onDismiss={() => d({ type: 'inbox/dismissUndo' })}>{undo.label}</UndoBar>
           )}
 
           {!list.length ? (

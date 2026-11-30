@@ -3,7 +3,7 @@ import { initialState } from './state'
 import type { AgentId, Autonomy, Decision, Flagged, Handoff, ThreadMsg } from './types'
 import { DAY, MIN, startClock } from './time'
 import {
-  actionOf, addRule, agentOf, now, pronoun, notify, pushHandoff, pushLog, removeHandoff, setAutonomy, track, uid, updateHandoff,
+  actionOf, addRule, agentOf, logAndNotify, now, pronoun, notify, pushHandoff, pushLog, removeHandoff, setAutonomy, track, uid, updateHandoff,
 } from './core'
 import { CLAIRE } from '../data/script'
 import { levelFor } from '../data/agents'
@@ -20,7 +20,8 @@ import { reduceSetup, type SetupAction } from '../features/onboarding/slice'
 import { deliverDue } from '../features/onboarding/day1'
 
 export type CoreAction =
-  | { type: 'core/resolve'; id: string; decision: Decision; ms?: number }
+  /** `notice`: settled outside the Desk (Agents, Shared rules): the decision's journal line gets 10 min of Undo and its notice shows in the dock. */
+  | { type: 'core/resolve'; id: string; decision: Decision; ms?: number; notice?: string }
   | { type: 'core/bulk'; ids: string[]; decision?: Decision; snooze?: { until: number; label: string }; claire?: boolean; summary: string; agent: AgentId }
   | { type: 'core/snooze'; id: string; until: number; label: string }
   | { type: 'core/takeBack'; id: string }
@@ -44,6 +45,13 @@ export type CoreAction =
   | { type: 'core/reset'; preset?: Preset; onboarding?: boolean }
   | { type: 'core/onboarded' }
   | { type: 'core/dropNotice' }
+  /** The pointer or the focus is on the notice: its 10 seconds stop running until it leaves. */
+  | { type: 'core/holdNotice'; on: boolean }
+  /**
+   * A change of yours that the feature reducer doesn't journal itself (delete a rule, a view, a chat…): `do` runs,
+   * one journal line says `text`, undoable 10 min by replaying `undo`, and its notice shows in the dock.
+   */
+  | { type: 'core/do'; do: Action; undo: Action[]; text: string; agent: AgentId; link?: string }
   | { type: 'core/briefRead'; read: boolean }
   | { type: 'core/unfresh' }
   | { type: 'core/track'; kind: string; detail?: Record<string, unknown> }
@@ -51,9 +59,16 @@ export type CoreAction =
   | { type: 'core/hydrate'; state: State }
   | { type: 'core/restore'; handoff: Handoff }
 
+declare module './types' {
+  interface LogEntry {
+    /** Actions that put back what this entry did (core/do). */
+    undoWith?: Action[]
+  }
+}
+
 export type Action = CoreAction | InboxAction | PublishingAction | InsightsAction | ListeningAction | StrategyAction | PlaybookAction | ChatsAction | SetupAction | VideoAction
 
-const QUIET = new Set(['core/heartbeat', 'core/track', 'core/dropNotice', 'core/unfresh', 'core/hydrate', 'core/clearTracker'])
+const QUIET = new Set(['core/heartbeat', 'core/track', 'core/dropNotice', 'core/holdNotice', 'core/unfresh', 'core/hydrate', 'core/clearTracker'])
 
 export function reducer(s: State, a: Action): State {
   const next = reduceAll(s, a)
@@ -267,8 +282,13 @@ function applyPreset(s: State, p: Preset): State {
 
 function reduceCore(s: State, a: CoreAction): State {
   switch (a.type) {
-    case 'core/resolve':
-      return resolve(s, a.id, a.decision, { ms: a.ms })
+    case 'core/resolve': {
+      const next = resolve(s, a.id, a.decision, { ms: a.ms })
+      const l = next.log[0]
+      if (!a.notice || next === s || !l?.restore?.some(h => h.id === a.id)) return next
+      const log = l.undoUntil ? next.log : [{ ...l, undoUntil: now(s) + 10 * MIN }, ...next.log.slice(1)]
+      return notify({ ...next, log }, a.notice, { undo: l.id })
+    }
 
     case 'core/bulk': {
       const cards = s.handoffs.filter(h => a.ids.includes(h.id))
@@ -280,7 +300,7 @@ function reduceCore(s: State, a: CoreAction): State {
         else if (a.decision) next = resolve(next, h.id, a.decision, { quiet: true })
       }
       next = pushLog(next, { agent: a.agent, text: a.summary, status: 'approved', reason: 'Your call from the Desk, in one go', undoMinutes: 10, restore: cards })
-      return notify(next, 'desk', a.summary, { undo: next.log[0].id })
+      return notify(next, a.summary, { undo: next.log[0].id })
     }
 
     case 'core/snooze': {
@@ -334,6 +354,7 @@ function reduceCore(s: State, a: CoreAction): State {
         next = { ...next, handoffs: [...l.restore.map(h => ({ ...h, fresh: true, lane: undefined })), ...next.handoffs.filter(h => !ids.has(h.id))], desk: { done: next.desk.done.filter(x => !ids.has(x.id)) } }
         for (const h of l.restore) next = reverseDecision(next, h)
       }
+      for (const x of l.undoWith ?? []) next = reduceAll(next, x)
       for (const m of registry()) if (m.onUndo) next = m.onUndo(next, l)
       return next.notice?.undo === a.id ? { ...next, notice: undefined } : next
     }
@@ -347,7 +368,7 @@ function reduceCore(s: State, a: CoreAction): State {
     case 'core/autonomy': {
       const next = setLevel(s, a.agent, a.action, a.level)
       const n = s.handoffs.filter(h => !next.handoffs.some(x => x.id === h.id)).length
-      return n ? notify(next, 'agents', `${n} card${n > 1 ? 's' : ''} left your Desk. ${agentOf(s, a.agent).name} handles ${n > 1 ? 'them' : 'it'} now.`, { link: { to: '/agents/activity', label: 'See in Activity' } }) : next
+      return n ? notify(next, `${n} card${n > 1 ? 's' : ''} left your Desk. ${agentOf(s, a.agent).name} handles ${n > 1 ? 'them' : 'it'} now.`, { link: { to: '/agents/activity', label: 'See in Activity' } }) : next
     }
 
     case 'core/preset': {
@@ -450,6 +471,18 @@ function reduceCore(s: State, a: CoreAction): State {
 
     case 'core/dropNotice':
       return { ...s, notice: undefined }
+
+    case 'core/do': {
+      const next = reduceAll(s, a.do)
+      return next === s ? s : logAndNotify(next, { agent: a.agent, text: a.text, status: 'done', reason: 'Your call', link: a.link, undoWith: a.undo })
+    }
+
+    case 'core/holdNotice': {
+      const n = s.notice
+      if (!n || (a.on ? n.held !== undefined : n.held === undefined)) return s
+      const t = now(s)
+      return { ...s, notice: a.on ? { ...n, held: Math.max(0, n.until - t) } : { ...n, until: t + n.held!, held: undefined } }
+    }
 
     case 'core/briefRead':
       return { ...s, brief: { ...s.brief, read: a.read } }

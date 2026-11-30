@@ -7,7 +7,6 @@ import { actionOf } from '../../app/core'
 import { AUTONOMY_LABEL, NETWORK_LABEL } from '../../data/agents'
 import { ROSTER, withTeam, type Assignee, type ConvType, type Sentiment } from '../../data/inbox'
 import { Btn, Menu, Net, Seg, Sheet, Switch } from '../../ui'
-import { UndoBar } from '../../ui/Feedback'
 import { dur, suggestedCount } from './slice'
 import { MIN } from '../../app/time'
 import { matches, thenText, whenText, type InboxRule, type RuleOp } from './rules'
@@ -20,7 +19,6 @@ const OPS: { op: RuleOp['op']; label: string }[] = [{ op: 'label', label: 'Label
 export function RulesSheet({ open, onOpenChange, labels }: { open: boolean; onOpenChange: (o: boolean) => void; labels: string[] }) {
   const { s, d } = useStore()
   const [editing, setEditing] = useState<string | 'new' | null>(null)
-  const [removed, setRemoved] = useState<{ rule: InboxRule; index: number } | null>(null)
   const level = actionOf(s, 'nova', 'nova-rules')?.autonomy ?? 'act'
   const waiting = suggestedCount(s)
   const rules = s.inbox.rules
@@ -39,9 +37,6 @@ export function RulesSheet({ open, onOpenChange, labels }: { open: boolean; onOp
             <Btn size="sm" onClick={() => d({ type: 'inbox/ruleApplyAll' })}>Apply {waiting > 1 ? `all ${waiting}` : 'it'}</Btn>
           </div>
         )}
-        {removed && (
-          <UndoBar onUndo={() => { d({ type: 'inbox/ruleRestore', ...removed }); setRemoved(null) }} onDismiss={() => setRemoved(null)}>Deleted the rule “{thenText(removed.rule.then)}”</UndoBar>
-        )}
         <ul className="ib-rules" aria-label="Rules">
           {rules.map((r, i) => editing === r.id
             ? <li key={r.id}><RuleForm rule={r} labels={labels} onDone={() => setEditing(null)} /></li>
@@ -53,7 +48,7 @@ export function RulesSheet({ open, onOpenChange, labels }: { open: boolean; onOp
                 </div>
                 <Switch checked={r.on} onChange={() => d({ type: 'inbox/ruleToggle', id: r.id })} label={r.on ? 'On' : 'Off'} hideLabel />
                 <Btn size="xs" variant="ghost" onClick={() => setEditing(r.id)} aria-label={`Edit the rule ${thenText(r.then)}`}><Pencil size={12} />Edit</Btn>
-                <Btn size="xs" variant="ghost" icon onClick={() => { setRemoved({ rule: r, index: i }); d({ type: 'inbox/ruleDelete', id: r.id }) }} aria-label={`Delete the rule ${thenText(r.then)}`}><Trash2 size={12} /></Btn>
+                <Btn size="xs" variant="ghost" icon onClick={() => d({ type: 'core/do', agent: 'nova', do: { type: 'inbox/ruleDelete', id: r.id }, undo: [{ type: 'inbox/ruleRestore', rule: r, index: i }], text: `Deleted the rule “${thenText(r.then)}”`, link: '/inbox?rules=1' })} aria-label={`Delete the rule ${thenText(r.then)}`}><Trash2 size={12} /></Btn>
               </li>
             ))}
         </ul>

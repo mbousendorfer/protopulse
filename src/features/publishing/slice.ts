@@ -32,11 +32,9 @@ export type PlanState = {
   diff?: { added: string[]; removed: string[]; changed: string[] }
   request?: string
 }
-/** Last bulk change, kept 10 s so it can be undone in one click. */
-export type PubUndo = { label: string; posts: Post[]; handoffs: string[]; until: number; ideas?: Idea[]; hold?: { at: number } | 'none' }
 /** What one Desk card changed in Publishing, so its Undo restores exactly that (posts and ideas as they were, posts it added, the plan). */
-export type CardUndo = { posts: Post[]; added: string[]; ideas: Idea[]; plan?: PlanState; hold?: { at: number } | 'none' }
-export type PublishingState = { posts: Post[]; plan: PlanState; undo?: PubUndo; ideas: Idea[]; learned: Record<string, number>; byCard: Record<string, CardUndo>; uploads: Media[]; queues: Queue[]; notes: DayNote[]; mediaTags: Record<string, string[]>; hold?: { at: number } }
+export type CardUndo = { posts: Post[]; added: string[]; ideas: Idea[]; plan?: PlanState; hold?: { at: number } | 'none'; handoffs?: string[] }
+export type PublishingState = { posts: Post[]; plan: PlanState; ideas: Idea[]; learned: Record<string, number>; byCard: Record<string, CardUndo>; uploads: Media[]; queues: Queue[]; notes: DayNote[]; mediaTags: Record<string, string[]>; hold?: { at: number } }
 const ATLAS_LEVELS = Object.fromEntries(AGENTS.find(a => a.id === 'atlas')!.actions.map(x => [x.id, x.autonomy]))
 export const initialPublishing = (): PublishingState => ({
   posts: structuredClone(POSTS).map(p => withLabels(p)), plan: { status: 'proposed', version: 1, items: structuredClone(PLAN) },
@@ -59,7 +57,6 @@ export type PublishingAction =
   | { type: 'publishing/claire'; post: Post }
   | { type: 'publishing/addToPlan'; post: Post }
   | { type: 'publishing/bulk'; ids: string[]; op: BulkOp; shiftDays?: number; at?: number; network?: Network }
-  | { type: 'publishing/restore' }
   | { type: 'publishing/ideaOpen'; id: string }
   | { type: 'publishing/ideaDraft'; id: string }
   | { type: 'publishing/ideaRedirect'; id: string; mode: 'angle'; angle: Angle }
@@ -131,7 +128,7 @@ function approvePlan(s: State): State {
   const posts: Post[] = []
   for (const i of included) posts.push(fitCap([...s.publishing.posts, ...posts], avoidQuiet(s.publishing.notes, withFormat({ id: uid('p'), network: i.network, at: planItemAt(i), text: i.text, media: i.media, status: 'scheduled', author: 'atlas', pillar: i.pillar, campaign: i.tag === 'Campaign' ? 'Trail Week' : undefined }))))
   let next = setPlan(setPosts(s, [...s.publishing.posts, ...posts]), { status: 'approved' })
-  next = notify(next, 'publishing', `${posts.length} posts scheduled for the week of 1 December. Atlas takes it from here.`)
+  next = notify(next, `${posts.length} posts scheduled for the week of 1 December. Atlas takes it from here.`)
   return next
 }
 
@@ -164,12 +161,12 @@ export function reducePublishing(s: State, a: PublishingAction): State {
       const exists = s.publishing.posts.some(p => p.id === a.post.id)
       const next = setPosts(s, exists ? s.publishing.posts.map(p => (p.id === a.post.id ? a.post : p)) : [...s.publishing.posts, a.post])
       const verb = a.verb ?? (a.post.status === 'draft' ? 'Saved as draft' : a.post.status === 'scheduled' ? `Scheduled for ${new Date(a.post.at).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric' })} ${hhmm(a.post.at)}` : 'Saved')
-      return notify(next, 'publishing', `${verb}: ${a.post.text.slice(0, 60)}${a.post.text.length > 60 ? '…' : ''}`)
+      return notify(next, `${verb}: ${a.post.text.slice(0, 60)}${a.post.text.length > 60 ? '…' : ''}`)
     }
     case 'publishing/move': {
       const p = s.publishing.posts.find(x => x.id === a.id)
       if (!p || p.at === a.at) return s
-      if (overCap(s.publishing.posts, { ...p, at: a.at })) return notify(s, 'publishing', `${NET[p.network] ?? p.network} already has 3 posts on ${new Date(a.at).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric' })}. Atlas keeps it at 3 a day: pick another day.`)
+      if (overCap(s.publishing.posts, { ...p, at: a.at })) return notify(s, `${NET[p.network] ?? p.network} already has 3 posts on ${new Date(a.at).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric' })}. Atlas keeps it at 3 a day: pick another day.`)
       const comment = slotComment(p.network, a.at)
       // Atlas's comment on the new slot stays on the post, not in a toast that vanishes.
       const next = pushLog(setPosts(s, s.publishing.posts.map(x => (x.id === a.id ? note({ ...x, at: a.at, note: comment }, now(s), `Moved from ${day(p.at)} to ${day(a.at)}`) : x))), { agent: 'atlas', text: `You moved “${p.text.slice(0, 48)}…” to ${new Date(a.at).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric' })} ${hhmm(a.at)}`, status: 'done', reason: comment, link: '/publishing/calendar', detail: { before: new Date(p.at).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }), after: new Date(a.at).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) } })
@@ -178,7 +175,7 @@ export function reducePublishing(s: State, a: PublishingAction): State {
     case 'publishing/delete': {
       const p = s.publishing.posts.find(x => x.id === a.id)
       if (!p) return s
-      return notify(setPosts(s, s.publishing.posts.filter(x => x.id !== a.id)), 'publishing', `Deleted: ${p.text.slice(0, 60)}`)
+      return notify(setPosts(s, s.publishing.posts.filter(x => x.id !== a.id)), `Deleted: ${p.text.slice(0, 60)}`)
     }
     case 'publishing/planToggle':
       return setPlan(s, { items: s.publishing.plan.items.map(i => (i.id === a.id ? { ...i, included: !i.included } : i)) })
@@ -210,13 +207,13 @@ export function reducePublishing(s: State, a: PublishingAction): State {
     case 'publishing/askFill': {
       const day = T(0, 0, a.day)
       const seed = gapSeed({ day, network: a.network }, s.publishing.posts, s.publishing.ideas, targetsOf(s))
-      if (!seed) return notify(s, 'publishing', `Atlas already proposed every ${a.network === 'x' ? 'X' : a.network} post it has for this week. Write one yourself, or check Ideas.`, { link: { to: '/publishing', label: 'Open Ideas' } })
+      if (!seed) return notify(s, `Atlas already proposed every ${a.network === 'x' ? 'X' : a.network} post it has for this week. Write one yourself, or check Ideas.`, { link: { to: '/publishing', label: 'Open Ideas' } })
       const next = arriveIdeas(s, [seed], 'gap', 'atlas')
       const idea = next.publishing.ideas.find(i => i.key === seed.key)
-      return idea ? notify(next, 'publishing', `Atlas wrote an idea for ${new Date(day).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric' })}.`, { link: { to: `/publishing/ideas/${idea.id}`, label: 'Review the idea' } }) : next
+      return idea ? notify(next, `Atlas wrote an idea for ${new Date(day).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric' })}.`, { link: { to: `/publishing/ideas/${idea.id}`, label: 'Review the idea' } }) : next
     }
     case 'publishing/claire':
-      return notify(toClaire(s, a.post).s, 'publishing', 'Sent to Claire. The post is To approve until she answers.')
+      return notify(toClaire(s, a.post).s, 'Sent to Claire. The post is To approve until she answers.')
     case 'publishing/addToPlan': {
       const d = new Date(a.post.at)
       const day = Math.max(0, Math.min(6, Math.floor((a.post.at - PLAN_MONDAY) / DAY)))
@@ -225,11 +222,11 @@ export function reducePublishing(s: State, a: PublishingAction): State {
       // Plan already approved: schedule the post itself, don't reopen (and re-copy) the whole plan.
       if (s.publishing.plan.status === 'approved') {
         const at = new Date(PLAN_MONDAY + day * DAY).setHours(d.getHours(), d.getMinutes())
-        return notify(setPosts(s, [...s.publishing.posts, { ...a.post, at, status: 'scheduled' }]), 'publishing', `Scheduled for ${landed} ${hhmm(at)}, in the approved plan.${moved}`)
+        return notify(setPosts(s, [...s.publishing.posts, { ...a.post, at, status: 'scheduled' }]), `Scheduled for ${landed} ${hhmm(at)}, in the approved plan.${moved}`)
       }
       const item: PlanItem = { id: uid('n'), day, time: hhmm(a.post.at), network: a.post.network, text: a.post.text, media: a.post.media, tag: 'New', reason: 'Added by you from the composer.', pillar: a.post.pillar, included: true }
       const next = setPlan(s, { items: [...s.publishing.plan.items, item], status: 'proposed' })
-      return notify(next, 'publishing', `Added to next week’s plan (${landed}).${moved}`, { link: { to: '/publishing/plan', label: 'See the plan' } })
+      return notify(next, `Added to next week’s plan (${landed}).${moved}`, { link: { to: '/publishing/plan', label: 'See the plan' } })
     }
     case 'publishing/bulk':
       return bulk(s, a)
@@ -242,12 +239,12 @@ export function reducePublishing(s: State, a: PublishingAction): State {
       // Atlas tags it on arrival: what the file name says, the pillar of the post it illustrates.
       const media = { ...a.media, tags: tagsFor(a.media.title, p) }
       let next: State = { ...s, publishing: { ...s.publishing, uploads: [media, ...(s.publishing.uploads ?? [])] } }
-      if (!p) return notify(next, 'publishing', `Uploaded “${a.media.title}”. Atlas tagged it ${media.tags.join(', ')}.`)
+      if (!p) return notify(next, `Uploaded “${a.media.title}”. Atlas tagged it ${media.tags.join(', ')}.`)
       const card = visualCardOf(next, p)
       if (card) next = removeHandoff(next, card.id)
       next = patchPost(next, p.id, { media: a.media.name, status: 'scheduled', waiting: undefined, note: `Visual: your upload “${a.media.title}”.` })
       next = pushLog(next, { agent: 'atlas', text: `Scheduled “${p.text.slice(0, 48)}…” with your upload`, status: 'approved', reason: 'Your call from Media', link: '/publishing/calendar' })
-      return notify(next, 'publishing', `Uploaded “${a.media.title}” and added it to the ${NET[p.network] ?? p.network} post for ${day(p.at)}. It’s scheduled.`)
+      return notify(next, `Uploaded “${a.media.title}” and added it to the ${NET[p.network] ?? p.network} post for ${day(p.at)}. It’s scheduled.`)
     }
     case 'publishing/retry': {
       const p = s.publishing.posts.find(x => x.id === a.id)
@@ -311,11 +308,11 @@ export function reducePublishing(s: State, a: PublishingAction): State {
       if (!p || !perf) return s
       const seed = recycleSeed(s, p, perf)
       const known = s.publishing.ideas.find(i => i.key === seed.key)
-      if (known) return notify(s, 'publishing', 'Atlas already has this one in Ideas.', { link: { to: `/publishing/ideas/${known.id}`, label: 'Open the idea' } })
+      if (known) return notify(s, 'Atlas already has this one in Ideas.', { link: { to: `/publishing/ideas/${known.id}`, label: 'Open the idea' } })
       const next = arriveIdeas(s, [seed], 'continuous', 'atlas')
       const idea = next.publishing.ideas.find(i => i.key === seed.key)
-      return idea ? notify(next, 'publishing', `Atlas rewrote it as an idea for ${NET[perf.to] ?? perf.to}.`, { link: { to: `/publishing/ideas/${idea.id}`, label: 'Review the idea' } })
-        : notify(next, 'publishing', 'Ideas already has 8 open ideas, Atlas’s limit. Settle one and ask again.', { link: { to: '/publishing/ideas', label: 'Open Ideas' } })
+      return idea ? notify(next, `Atlas rewrote it as an idea for ${NET[perf.to] ?? perf.to}.`, { link: { to: `/publishing/ideas/${idea.id}`, label: 'Review the idea' } })
+        : notify(next, 'Ideas already has 8 open ideas, Atlas’s limit. Settle one and ask again.', { link: { to: '/publishing/ideas', label: 'Open Ideas' } })
     }
     case 'publishing/resume':
       return resumeAll(s, 'You resumed it', a.ids)
@@ -324,14 +321,7 @@ export function reducePublishing(s: State, a: PublishingAction): State {
       const pausing = a.type === 'publishing/pauseAll'
       const next = pausing ? pauseAll(s) : resumeAll(s, 'You resumed publishing')
       const card = next.handoffs.find(h => h.topic === PAUSE_TOPIC && !s.handoffs.some(x => x.id === h.id))
-      return { ...next, publishing: { ...next.publishing, undo: { label: pausing ? 'Paused all publishing' : 'Resumed publishing', posts: s.publishing.posts, handoffs: card ? [card.id] : [], until: now(s) + 10_000, hold: s.publishing.hold ?? 'none' } } }
-    }
-    case 'publishing/restore': {
-      const u = s.publishing.undo
-      if (!u) return s
-      const hold = u.hold === 'none' ? undefined : u.hold ?? s.publishing.hold
-      const next: State = { ...s, handoffs: s.handoffs.filter(h => !u.handoffs.includes(h.id)), publishing: { ...s.publishing, posts: u.posts, ideas: u.ideas ?? s.publishing.ideas, undo: undefined, hold } }
-      return pushLog(next, { agent: 'atlas', text: `Undone: ${u.label}`, status: 'undone', link: '/publishing/calendar' })
+      return undoable(s, next, pausing ? 'Paused all publishing' : 'Resumed publishing', 'Your call from Publishing', card ? [card.id] : [])
     }
   }
 }
@@ -342,12 +332,45 @@ const note = (p: Post, at: number, text: string): Post => ({ ...p, history: [...
 /** Send one post to Claire (To approve). */
 const toClaire = (s: State, post: Post) => sendToClaire(s, post, 'You sent it to Claire.', 'you')
 
-/** One bulk change = one journal line + a 10 s undo snapshot. */
+/**
+ * One change of yours on many posts or ideas: one journal line that keeps what it changed (undoable 10 min),
+ * and its notice in the dock. `handoffs`: cards it raised, which its Undo takes back.
+ */
+function undoable(s: State, next: State, text: string, reason: string, handoffs: string[] = [], link?: { to: string; label: string }): State {
+  const out = pushLog(next, { agent: 'atlas', text, status: 'approved', reason, link: '/publishing/calendar', undoMinutes: 10, pubUndo: { ...diffPub(s.publishing, next.publishing), handoffs } })
+  return notify(out, text, { undo: out.log[0].id, link })
+}
+
+/** What a change did to Publishing, so its Undo puts back exactly that: posts and ideas as they were, posts it added, the plan, the brake. */
+function diffPub(a: PublishingState, b: PublishingState): CardUndo {
+  const after = new Map(b.posts.map(p => [p.id, p]))
+  const before = new Set(a.posts.map(p => p.id))
+  const ideasAfter = new Map(b.ideas.map(i => [i.id, i]))
+  return {
+    posts: a.posts.filter(p => after.get(p.id) !== p),
+    added: b.posts.filter(p => !before.has(p.id)).map(p => p.id),
+    ideas: a.ideas.filter(i => ideasAfter.get(i.id) !== i),
+    plan: a.plan !== b.plan ? a.plan : undefined,
+    ...(a.hold !== b.hold ? { hold: a.hold ?? 'none' } : {}),
+  }
+}
+
+/** Puts back what `diffPub` kept. */
+export function applyPubUndo(s: State, u: CardUndo): State {
+  const P = s.publishing
+  const back = new Map(u.posts.map(p => [p.id, p]))
+  const kept = P.posts.filter(p => !u.added.includes(p.id)).map(p => back.get(p.id) ?? p)
+  const posts = [...kept, ...u.posts.filter(p => !kept.some(k => k.id === p.id))]
+  const ideasBack = new Map(u.ideas.map(i => [i.id, i]))
+  const hold = u.hold === 'none' ? undefined : u.hold ?? P.hold
+  const handoffs = u.handoffs?.length ? s.handoffs.filter(h => !u.handoffs!.includes(h.id)) : s.handoffs
+  return { ...s, handoffs, publishing: { ...P, posts, ideas: P.ideas.map(i => ideasBack.get(i.id) ?? i), plan: u.plan ?? P.plan, hold } }
+}
+
 function bulk(s: State, a: Extract<PublishingAction, { type: 'publishing/bulk' }>): State {
   const t = now(s)
   const picked = s.publishing.posts.filter(p => a.ids.includes(p.id))
   if (!picked.length) return s
-  const snapshot = s.publishing.posts
   const n = picked.length
   const many = (w: string) => `${n} post${n > 1 ? 's' : ''} ${w}`
   let next = s
@@ -391,8 +414,7 @@ function bulk(s: State, a: Extract<PublishingAction, { type: 'publishing/bulk' }
       label = `${many('sent')} to Claire`
       break
   }
-  next = { ...next, publishing: { ...next.publishing, undo: { label, posts: snapshot, handoffs, until: t + 10_000 } } }
-  return pushLog(next, { agent: 'atlas', text: label, status: 'approved', reason: 'Your call from Publishing', link: '/publishing/calendar' })
+  return undoable(s, next, label, 'Your call from Publishing', handoffs)
 }
 
 const NET: Partial<Record<Network, string>> = { instagram: 'Instagram', tiktok: 'TikTok', linkedin: 'LinkedIn', facebook: 'Facebook', youtube: 'YouTube', x: 'X' }
@@ -403,16 +425,7 @@ export function onResolvePublishing(s: State, h: Handoff, d: Decision): State {
   const next = resolveCard(s, h, d)
   const a = s.publishing, b = next.publishing
   if (a === b || (a.posts === b.posts && a.ideas === b.ideas && a.plan === b.plan && a.hold === b.hold)) return next
-  const after = new Map(b.posts.map(p => [p.id, p]))
-  const before = new Set(a.posts.map(p => p.id))
-  const ideasAfter = new Map(b.ideas.map(i => [i.id, i]))
-  const u: CardUndo = {
-    posts: a.posts.filter(p => after.get(p.id) !== p),
-    added: b.posts.filter(p => !before.has(p.id)).map(p => p.id),
-    ideas: a.ideas.filter(i => ideasAfter.get(i.id) !== i),
-    plan: a.plan !== b.plan ? a.plan : undefined,
-    ...(a.hold !== b.hold ? { hold: a.hold ?? 'none' } : {}),
-  }
+  const u = diffPub(a, b)
   // On Act, what Atlas scheduled alone waits in the send window (window.ts).
   const touched = new Set([...u.added, ...u.posts.map(p => p.id)])
   const posts = d.act ? markAlone(b.posts, touched, actionOf(s, 'atlas', h.action)?.label ?? 'set to Act') : b.posts
@@ -469,14 +482,9 @@ export function undoCards(s: State, cards: Handoff[]): State {
   for (const h of cards) {
     const u = next.publishing.byCard?.[h.id]
     if (!u) continue
-    const P = next.publishing
-    const back = new Map(u.posts.map(p => [p.id, p]))
-    const kept = P.posts.filter(p => !u.added.includes(p.id)).map(p => back.get(p.id) ?? p)
-    const posts = [...kept, ...u.posts.filter(p => !kept.some(k => k.id === p.id))]
-    const ideasBack = new Map(u.ideas.map(i => [i.id, i]))
-    const { [h.id]: _gone, ...byCard } = P.byCard
-    const hold = u.hold === 'none' ? undefined : u.hold ?? P.hold
-    next = { ...next, publishing: { ...P, posts, ideas: P.ideas.map(i => ideasBack.get(i.id) ?? i), plan: u.plan ?? P.plan, byCard, hold } }
+    const { [h.id]: _gone, ...byCard } = next.publishing.byCard
+    next = applyPubUndo(next, u)
+    next = { ...next, publishing: { ...next.publishing, byCard } }
   }
   return next
 }
@@ -634,7 +642,6 @@ export function reduceIdeas(s: State, a: IdeaAct, fromDesk = false): State {
     case 'publishing/ideaSchedule': {
       const picked = s.publishing.ideas.filter(i => a.ids.includes(i.id) && isOpen(i))
       if (!picked.length) return s
-      const before = { posts: s.publishing.posts, ideas: s.publishing.ideas }
       let next = s
       const made: Post[] = []
       for (const i0 of picked) {
@@ -648,8 +655,7 @@ export function reduceIdeas(s: State, a: IdeaAct, fromDesk = false): State {
       const label = picked.length === 1
         ? `Scheduled “${picked[0].title}”${made.length === 1 ? ` for ${slotLabel(made[0].at)}` : `: ${made.length} posts`}`
         : `${picked.length} ideas scheduled: ${made.length} posts in the calendar`
-      next = { ...next, publishing: { ...next.publishing, undo: { label, posts: before.posts, ideas: before.ideas, handoffs: [], until: t + 10_000 } } }
-      return pushLog(next, { agent: 'atlas', text: label, status: 'approved', reason, link: '/publishing/calendar' })
+      return undoable(s, next, label, reason, [], { to: '/publishing/calendar', label: 'Open the calendar' })
     }
     case 'publishing/ideaSnooze': {
       const picked = s.publishing.ideas.filter(i => a.ids.includes(i.id) && isOpen(i))
@@ -693,7 +699,7 @@ export function reduceIdeas(s: State, a: IdeaAct, fromDesk = false): State {
       const cid = next.strategy.campaigns[0].id
       next = patchIdea(next, idea.id, i => ({ ...i, status: 'sent-to-sage', campaign: cid, handoff: undefined }))
       next = decided(next, idea, 'sent-to-sage')
-      return notify(next, 'publishing', `Sent to Sage: “${idea.title}”. Sage is turning it into a campaign plan.`, { link: { to: `/strategy/campaigns/${cid}`, label: 'See the campaign' } })
+      return notify(next, `Sent to Sage: “${idea.title}”. Sage is turning it into a campaign plan.`, { link: { to: `/strategy/campaigns/${cid}`, label: 'See the campaign' } })
     }
   }
 }

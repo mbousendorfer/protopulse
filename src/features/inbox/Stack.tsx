@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowLeft, Send, Undo2 } from 'lucide-react'
+import { ArrowLeft, Send } from 'lucide-react'
 import { useStore } from '../../app/store'
 import type { Conversation } from '../../data/inbox'
 import { Btn, Kbd } from '../../ui'
@@ -52,7 +52,7 @@ export function NeedsStack({ list, lead, hidden, onOpen }: { list: Conversation[
       else if (k === 'k' || k === 'arrowleft') { e.preventDefault(); back() }
       else if (k === 'a') { e.preventDefault(); cardRef.current?.querySelector<HTMLButtonElement>('.ib-feature-acts .btn.primary')?.click() }
       else if (k === 'e' && front?.draft?.length) { e.preventDefault(); onOpen(front, true) }
-      else if (k === 'z' && s.inbox.undo) { e.preventDefault(); d({ type: 'inbox/undo' }) }
+      else if (k === 'z' && s.notice?.undo) { e.preventDefault(); d({ type: 'core/undo', id: s.notice.undo }) }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
@@ -66,7 +66,6 @@ export function NeedsStack({ list, lead, hidden, onOpen }: { list: Conversation[
         <span className="num ib-stack-count" aria-live="polite">{done + 1} of {total}</span>
         <span className="ib-stack-bar" aria-hidden><i style={{ transform: `scaleX(${done / Math.max(1, total)})` }} /></span>
         <span className="spacer" />
-        {s.inbox.undo && <Btn size="sm" variant="ghost" onClick={() => d({ type: 'inbox/undo' })} kbd="Z"><Undo2 size={14} />Undo</Btn>}
         {ready.length > 1 && <Btn size="sm" onClick={() => d({ type: 'inbox/bulk', ids: ready.map(c => c.id), op: 'approve' })}><Send size={14} />Send all {ready.length} ready</Btn>}
       </div>
       <div className="ib-stack">

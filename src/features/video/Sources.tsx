@@ -5,7 +5,6 @@ import { useNow, useStore } from '../../app/store'
 import { dayLabel, hhmm } from '../../app/time'
 import { PHASES, PHASE_MS, TRANSCRIPT, WATCHING, type Source } from '../../data/video'
 import { Btn, Empty, Mark, Net, Pill, Seg, Switch, Thinking } from '../../ui'
-import { Notice } from '../../ui/Feedback'
 import { InfoPop } from '../../ui/More'
 import { WEEKLY_QUOTA, sentThisWeek, validUrl } from './slice'
 import { ClipThumb, SESSION_BLOBS, ScoreBadge, SourceThumb, clipScore, fmt, playable, videoUrl } from './parts'
@@ -110,7 +109,6 @@ export default function Sources() {
   const now = useNow(1000)
   return (
     <div className="stack lg">
-      <Notice scope="video" />
       <AddVideo />
       {!s.video.sources.length ? <Empty title="No videos yet" /> : (
         <ul className="vs-grid" aria-label="Videos">{s.video.sources.map(src => <SourceCard key={src.id} src={src} now={now} />)}</ul>
@@ -153,7 +151,6 @@ export function SourceDetail({ id }: { id: string }) {
         <h2>{src.title}</h2>
         <p className="muted">{KIND[src.kind].label} · {src.channel} · {dayLabel(src.at, now)}, {hhmm(src.at)} · <span className="num">{lengthOf(src)}</span> · <span className="num">{sentThisWeek(s, src.id)} of {WEEKLY_QUOTA}</span> clips sent this week</p>
       </div>
-      <Notice scope="video" />
       {src.status !== 'ready' ? (
         <div className="card pad stack">
           {src.status === 'processing' && <Thinking label={`Juno is working on it: ${PHASES[Math.min(PHASES.length - 1, Math.floor((now - (src.startedAt ?? now)) / PHASE_MS))].toLowerCase()}…`} />}

@@ -167,7 +167,7 @@ export function langsOut(s: State, c: Clip): { out: Lang[]; wait: Lang[] } {
 export function sendClips(s: State, ids: string[], by: 'you' | 'desk' | 'juno', fromCard?: string): State {
   const { go: picked, held } = vetClips(s, s.video.clips.filter(c => ids.includes(c.id) && (c.status === 'ready' || c.status === 'snoozed')))
   const heldText = held.length ? ` ${held.length === 1 ? `“${held[0].clip.title}” stays here: ${held[0].why}.` : `${held.length} stay here: ${[...new Set(held.map(h => h.why))].join('; ')}.`}` : ''
-  if (!picked.length) return held.length && by === 'you' ? notify(s, 'video', `Nothing sent.${heldText}`) : s
+  if (!picked.length) return held.length && by === 'you' ? notify(s, `Nothing sent.${heldText}`) : s
   const t = now(s)
   let posts = s.publishing.posts
   const made: Record<string, string[]> = {}
@@ -199,14 +199,14 @@ export function sendClips(s: State, ids: string[], by: 'you' | 'desk' | 'juno', 
   const waitText = langsWait.size ? ` ${[...langsWait].map(l => LANG_LABEL[l]).join(' and ')} wait${langsWait.size > 1 ? '' : 's'} for your review.` : ''
   const text = (picked.length === 1 ? `Sent “${picked[0].title}” to Atlas: ${n} post${n > 1 ? 's' : ''} scheduled.` : `Sent ${picked.length} clips to Atlas: ${n} posts scheduled.`) + langText + waitText + heldText
   next = pushLog(next, { agent: 'juno', text, status: by === 'juno' ? 'done' : 'approved', reason: by === 'juno' ? 'Sending her best clips is set to Act' : 'You sent them from Video', undoMinutes: 10, clips: picked.map(c => c.id), link: '/publishing/calendar' })
-  return by === 'you' ? notify(next, 'video', text, { undo: next.log[0].id, link: { to: '/publishing/calendar', label: 'Open the calendar' } }) : next
+  return by === 'you' ? notify(next, text, { undo: next.log[0].id, link: { to: '/publishing/calendar', label: 'Open the calendar' } }) : next
 }
 
 /** Undo: the clips' scheduled posts leave the calendar and the clips are back to review. */
 export function unsendClips(s: State, ids: string[]): State {
   const media = new Set(ids.map(id => `clip:${id}`))
   let next: State = { ...s, publishing: { ...s.publishing, posts: s.publishing.posts.filter(p => !(p.media && media.has(p.media) && p.status === 'scheduled')) } }
-  next = patchClips(next, ids, c => ({ ...c, status: 'ready', posts: undefined, sentFrom: undefined, sentAt: undefined }))
+  next = patchClips(next, ids, c => ({ ...c, status: 'ready', posts: undefined, sentFrom: undefined, sentAt: undefined, back: undefined }))
   return next
 }
 
@@ -577,7 +577,7 @@ export function startTrials(s: State, ids: string[], by: 'you' | 'juno'): State 
   next = track(next, 'video/trial', { clips: picked.map(c => c.id), by })
   const what = picked.length === 1 ? `“${picked[0].title}”: “${shortHook(trialPair(picked[0])![0])}” against “${shortHook(trialPair(picked[0])![1])}”` : `${picked.length} clips`
   const text = `Trialling 2 hooks of ${what} on Reels, with non-followers first. Results tomorrow at ${hhmmOf(t + TRIAL_MS)}`
-  if (by === 'you') return notify(next, 'video', text)
+  if (by === 'you') return notify(next, text)
   return pushLog(next, { agent: 'juno', text, status: 'done', reason: 'Hook trials are set to Act', undoMinutes: 10, trials: picked.map(c => c.id), link: `/video/clips/${picked[0].id}` })
 }
 
@@ -719,7 +719,9 @@ export function reduceVideo(s: State, a: VideoAction): State {
       if (!picked.length) return s
       let next = patchClips(s, picked.map(c => c.id), c => ({ ...c, status: 'snoozed', back: TOMORROW_8(t) }))
       for (const id of new Set(picked.map(c => c.source))) next = syncCard(next, id)
-      return notify(next, 'video', picked.length === 1 ? `“${picked[0].title}” comes back tomorrow at 08:00` : `${picked.length} clips come back tomorrow at 08:00`)
+      const text = picked.length === 1 ? `“${picked[0].title}” comes back tomorrow at 08:00` : `${picked.length} clips come back tomorrow at 08:00`
+      next = pushLog(next, { agent: 'juno', text: `Not now: ${text}`, status: 'done', reason: 'Your call in Video', undoMinutes: 10, clips: picked.map(c => c.id), link: '/video' })
+      return notify(next, text, { undo: next.log[0].id })
     }
 
     case 'video/dismiss': {
@@ -728,7 +730,7 @@ export function reduceVideo(s: State, a: VideoAction): State {
       let next = decided(patchClips(s, [a.id], x => ({ ...x, status: 'dismissed', back: undefined })), c, 'dismissed', { reason: a.reason })
       next = syncCard(next, c.source)
       next = pushLog(next, { agent: 'juno', text: `Dismissed “${c.title}” (${a.reason.toLowerCase()})`, status: 'dismissed', reason: 'Your call in Video', undoMinutes: 10, clips: [c.id], link: `/video/clips/${c.id}` })
-      return notify(next, 'video', `Dismissed “${c.title}”`, { undo: next.log[0].id })
+      return notify(next, `Dismissed “${c.title}”`, { undo: next.log[0].id })
     }
 
     case 'video/addLink': {
@@ -740,7 +742,7 @@ export function reduceVideo(s: State, a: VideoAction): State {
         id: uid('src'), kind: 'link', title: sample === 'gr20' ? SOURCE_DEFS.gr20.title : `Video from ${host}`, channel: host, at: t,
         media: sample, transcript: sample, url: a.url.trim(), sampleTranscript: true, status: 'processing', startedAt: t,
       }
-      return notify(setVideo(s, { sources: [src, ...s.video.sources] }), 'video', `Juno is working on the video from ${host}. This prototype can’t open links, so she uses a sample video.`)
+      return notify(setVideo(s, { sources: [src, ...s.video.sources] }), `Juno is working on the video from ${host}. This prototype can’t open links, so she uses a sample video.`)
     }
 
     case 'video/addUpload': {
@@ -764,7 +766,7 @@ export function reduceVideo(s: State, a: VideoAction): State {
       const taken = s.video.clips.filter(c => c.source === src.id).map(c => ({ start: c.start, end: c.end, exact: !c.asked }))
       const moments = findMoments(tr, a.query, a.len, a.count, taken)
       if (!moments.length) {
-        return notify(s, 'video', findMoments(tr, a.query, a.len, 1).length ? `Juno already cut every moment about “${a.query}” in this video.` : `Nothing in this video talks about “${a.query}”. Try other words.`)
+        return notify(s, findMoments(tr, a.query, a.len, 1).length ? `Juno already cut every moment about “${a.query}” in this video.` : `Nothing in this video talks about “${a.query}”. Try other words.`)
       }
       let clips: Clip[] = moments.map(m => {
         const said = tr.sentences[m.sentence]
@@ -781,7 +783,7 @@ export function reduceVideo(s: State, a: VideoAction): State {
       // Found on your request: framed and checked like any new clip, but no dubs nobody asked for.
       clips = withTrack(prepare(s, clips).map(c => ({ ...c, audio: { ...c.audio, dubs: [], review: [] } })), s.video.clips, s.publishing.posts, hookRuleOn(s))
       const next = checkCaptions(setVideo(s, { clips: [...clips, ...s.video.clips] }), clips.map(c => c.id))
-      return notify(next, 'video', `Juno found ${clips.length} moment${clips.length > 1 ? 's' : ''} about “${a.query}”`)
+      return notify(next, `Juno found ${clips.length} moment${clips.length > 1 ? 's' : ''} about “${a.query}”`)
     }
 
     case 'video/kit':
@@ -798,7 +800,7 @@ export function reduceVideo(s: State, a: VideoAction): State {
     case 'video/release': {
       if (!PEOPLE[a.person]) return s
       const next = setVideo(s, { releases: { ...s.video.releases, [a.person]: a.signed } })
-      return notify(track(next, 'video/release', { person: a.person, signed: a.signed }), 'video', a.signed ? `${PEOPLE[a.person].name}’s release is on file: clips showing ${PEOPLE[a.person].name} can go out` : `${PEOPLE[a.person].name}’s release is off file: clips showing ${PEOPLE[a.person].name} stay here`)
+      return notify(track(next, 'video/release', { person: a.person, signed: a.signed }), a.signed ? `${PEOPLE[a.person].name}’s release is on file: clips showing ${PEOPLE[a.person].name} can go out` : `${PEOPLE[a.person].name}’s release is off file: clips showing ${PEOPLE[a.person].name} stay here`)
     }
 
     case 'video/trial':
@@ -806,14 +808,14 @@ export function reduceVideo(s: State, a: VideoAction): State {
 
     case 'video/trialStop': {
       const c = s.video.clips.find(x => x.id === a.id && x.status === 'trial')
-      return c ? notify(stopTrials(s, [a.id]), 'video', `Stopped the hook trial on “${c.title}”. It’s back to review with its first hook.`) : s
+      return c ? notify(stopTrials(s, [a.id]), `Stopped the hook trial on “${c.title}”. It’s back to review with its first hook.`) : s
     }
 
     case 'video/recut': {
       const c = s.video.clips.find(x => x.id === a.id)
       const r = c && makeRecut(s, c)
       if (!r) return s
-      return notify(track(setVideo(s, { clips: [r, ...s.video.clips] }), 'video/recut', { clip: a.id }), 'video', `Juno recut “${c!.title}”: the product is on screen from the first second. It’s in Ready to review.`)
+      return notify(track(setVideo(s, { clips: [r, ...s.video.clips] }), 'video/recut', { clip: a.id }), `Juno recut “${c!.title}”: the product is on screen from the first second. It’s in Ready to review.`)
     }
 
     case 'video/approveDub': {

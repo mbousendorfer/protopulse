@@ -7,7 +7,6 @@ import { groupOf } from '../../app/reducer'
 import { hhmm } from '../../app/time'
 import { agentName } from '../../data/agents'
 import { Btn, Mark, Net, Thinking } from '../../ui'
-import { UndoBar } from '../../ui/Feedback'
 import { ConnectModal } from './Connect'
 import { Foot, Head, useElapsed } from './parts'
 import { DAY1_IDS, QUESTIONS, firstBriefAt } from './day1'
@@ -74,7 +73,7 @@ function AtlasResult() {
             <p>{x.text}</p>
             {net && x.status === 'draft' && <div className="row"><Btn size="sm" aria-label={`Schedule for ${slot(x.at)}`} onClick={() => d({ type: 'setup/schedule', id: x.id })}>Schedule</Btn></div>}
             {x.status === 'scheduled' && (x.undoUntil && x.undoUntil > now
-              ? <UndoBar until={x.undoUntil} onUndo={() => d({ type: 'setup/schedule', id: x.id, undo: true })}>Scheduled. It’s in your calendar.</UndoBar>
+              ? <p className="muted"><Check size={14} className="ok" aria-hidden /> Scheduled. It’s in your calendar. <button type="button" className="link-btn" onClick={() => d({ type: 'setup/schedule', id: x.id, undo: true })}>Undo</button></p>
               : <p className="muted"><Check size={14} className="ok" aria-hidden /> Scheduled. It’s in your calendar.</p>)}
           </li>
         ))}
@@ -116,7 +115,7 @@ function NovaResult() {
           <Btn onClick={() => nav(`/?card=${open[0].id}`)}>Edit on my Desk</Btn>
         </div>
       ) : sent && sent.undoUntil && sent.undoUntil > now ? (
-        <UndoBar until={sent.undoUntil} onUndo={() => d({ type: 'core/undo', id: sent.id })}>Sent. Nova learns from every reply you approve or edit.</UndoBar>
+        <p className="muted"><Check size={14} className="ok" aria-hidden /> Sent. Nova learns from every reply you approve or edit. <button type="button" className="link-btn" onClick={() => d({ type: 'core/undo', id: sent.id })}>Undo</button></p>
       ) : alone ? (
         <p className="muted">Each one can be undone from the Inbox for 10 minutes. <button className="link-btn" onClick={() => nav('/inbox')}>Open the Inbox</button></p>
       ) : <p className="muted"><Check size={14} className="ok" aria-hidden /> Sent. Nova learns from every reply you approve or edit.</p>}

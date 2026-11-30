@@ -11,7 +11,6 @@ import { BROLL, MUSIC, PEOPLE, TRANSCRIPT, speakerName, type Source } from '../.
 import { campaignFor, canTrial, flopOf, holdReason, noRelease, recutOf, unreleased } from './slice'
 import { BANNED } from '../../data/playbook'
 import { Btn, Empty, Mark, Net, Pill, Seg, Switch, Tabs, Thinking } from '../../ui'
-import { Notice } from '../../ui/Feedback'
 import { InfoPop, MoreInfo } from '../../ui/More'
 import { checkPost } from '../publishing/checks'
 import { diffWords, type DiffPart } from '../publishing/ideasModel'
@@ -111,7 +110,6 @@ function EditorBody({ clip, source }: { clip: Clip; source: Source }) {
           </span>
         )}
       </header>
-      <Notice scope="video" className="ed-notice" />
       <div className="ed-panes" role="tablist" aria-label="Editor panels">
         <Tabs value={pane} onChange={setPane} items={[{ value: 'transcript', label: 'Transcript' }, { value: 'edit', label: 'Edit' }]} />
       </div>

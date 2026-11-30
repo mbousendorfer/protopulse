@@ -45,7 +45,7 @@ test('inbox: approving Léa’s draft takes the Desk card away; Desk approval up
   expect(b.inbox.convs.find(c => c.id === 'c-marc')!.status).toBe('claire')
 })
 
-test('bulk reschedule moves posts, delete removes them, and restore brings the snapshot back', () => {
+test('bulk reschedule moves posts, delete removes them, and Undo brings the deleted posts back', () => {
   let s = initialState()
   const ids = s.publishing.posts.filter(p => p.status !== 'published').slice(0, 3).map(p => p.id)
   const before = s.publishing.posts.filter(p => ids.includes(p.id)).map(p => p.at)
@@ -56,9 +56,9 @@ test('bulk reschedule moves posts, delete removes them, and restore brings the s
   s = reducePublishing(s, { type: 'publishing/bulk', ids, op: 'delete' })
   expect(s.publishing.posts.length).toBe(count - 3)
   expect(s.log[0].text).toBe('3 posts deleted')
-  s = reducePublishing(s, { type: 'publishing/restore' })
+  s = reducer(s, { type: 'core/undo', id: s.log[0].id })
   expect(s.publishing.posts.length).toBe(count)
-  expect(s.publishing.undo).toBeUndefined()
+  expect(s.log[0].status).toBe('undone')
 })
 
 test('mentions: asking Nova to reply puts reply cards on the Desk, skipping networks Nova can’t answer', async () => {
@@ -113,7 +113,7 @@ test('ideas: schedule two ready ones, undo puts them back; a series goes to Sage
   expect(ready).toHaveLength(2)
   s = reducePublishing(s, { type: 'publishing/ideaSchedule', ids: ready })
   expect(s.publishing.ideas.filter(i => i.status === 'scheduled')).toHaveLength(2)
-  s = reducePublishing(s, { type: 'publishing/restore' })
+  s = reducer(s, { type: 'core/undo', id: s.log[0].id })
   expect(s.publishing.ideas.filter(i => i.status === 'ready')).toHaveLength(2)
   const series = s.publishing.ideas.find(i => i.kind === 'series')!
   s = reducePublishing(s, { type: 'publishing/ideaToSage', id: series.id })

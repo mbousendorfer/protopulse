@@ -74,7 +74,7 @@
 .ls-tag-used { min-width: 96px; text-align: right; }
 
 /* Card heads and the bulk bar wrap on a narrow screen instead of squeezing or hiding their controls. */
-.listening .card-head, .listening .bulk-bar { flex-wrap: wrap; }
+.listening .card-head { flex-wrap: wrap; }
 /* Tinted tags need no dot between them. */
 .chip + .chip.ls-tag::before { content: none; }
 .sl-bar.flush { margin-bottom: 0; }

@@ -17,6 +17,7 @@ import CommandBar from '../features/command/CommandBar'
 import Boundary from './Boundary'
 import { SocialAvatar } from '../ui/SocialAvatar'
 import Moderator from '../features/moderator/Moderator'
+import { ActionDock } from '../ui/Feedback'
 
 const DEPTS: { to: string; label: string; agent: AgentId; icon: ReactNode }[] = [
   { to: '/inbox', label: 'Inbox', agent: 'nova', icon: <Inbox size={16} /> },
@@ -139,6 +140,8 @@ export default function Shell() {
       </nav>
       {mobileOpen && <div className="overlay mobile-only" onClick={() => setMobileOpen(false)} />}
 
+      {/* The dock (selection bar, then the notice) floats at the bottom of this column, centred on it. */}
+      <ActionDock>
       <div className="main">
         <header className="top">
           <Btn variant="ghost" icon size="sm" className="mobile-only" aria-label="Open menu" onClick={() => setMobileOpen(true)}><MenuIcon size={16} /></Btn>
@@ -168,6 +171,7 @@ export default function Shell() {
           <Boundary resetKey={loc.pathname}><Outlet /></Boundary>
         </main>
       </div>
+      </ActionDock>
 
       <CommandBar open={cmd} onOpenChange={setCmd} />
       <Moderator open={mod} onOpenChange={setMod} />

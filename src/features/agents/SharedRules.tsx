@@ -8,7 +8,6 @@ import { now } from '../../app/core'
 import { AGENTS, agentName } from '../../data/agents'
 import { checkMessage, voiceSample } from '../../data/playbook'
 import { Btn, Empty, Filters, Mark, Menu, Pill, Seg, Sheet, Switch } from '../../ui'
-import { UndoBar } from '../../ui/Feedback'
 import { InfoPop } from '../../ui/More'
 import { appliesTo } from './rules'
 import './rules.css'
@@ -101,7 +100,6 @@ function RuleList({ items, kinds }: { items: PlaybookRule[]; kinds?: boolean }) 
   const [state, setState] = useState<State>('all')
   const [q, setQ] = useState('')
   const [adding, setAdding] = useState(false)
-  const [done, setDone] = useState<{ text: string; undo: () => void } | null>(null)
   const t = now(s)
   const noun = kinds ? 'rule' : 'fact'
 
@@ -116,15 +114,8 @@ function RuleList({ items, kinds }: { items: PlaybookRule[]; kinds?: boolean }) 
   const shownProposals = state === 'paused' ? [] : proposals
   const shownRules = state === 'proposed' ? [] : state === 'paused' ? paused : rules
 
-  const decide = (h: Handoff, add: boolean) => {
-    d({ type: 'core/resolve', id: h.id, decision: add ? { kind: 'approve' } : { kind: 'reject', reason: 'Not a rule' } })
-    setDone({ text: add ? `Added to the Playbook: “${h.proposal!.text}”` : `Dismissed “${h.proposal!.text}”`, undo: () => d({ type: 'core/restore', handoff: h }) })
-  }
-  const del = (r: PlaybookRule) => {
-    const index = s.playbook.rules.indexOf(r)
-    d({ type: 'playbook/deleteRule', id: r.id })
-    setDone({ text: `Deleted “${r.text}”`, undo: () => d({ type: 'playbook/restoreRule', rule: r, index }) })
-  }
+  const decide = (h: Handoff, add: boolean) => d({ type: 'core/resolve', id: h.id, decision: add ? { kind: 'approve' } : { kind: 'reject', reason: 'Not a rule' }, notice: add ? `Added to the Playbook: “${h.proposal!.text}”` : `Dismissed “${h.proposal!.text}”` })
+  const del = (r: PlaybookRule) => d({ type: 'core/do', agent: r.agents[0] ?? 'nova', do: { type: 'playbook/deleteRule', id: r.id }, undo: [{ type: 'playbook/restoreRule', rule: r, index: s.playbook.rules.indexOf(r) }], text: `Deleted the rule “${r.text}”`, link: '/agents/rules' })
   const agentLabel = agent === 'all' ? 'All agents' : agentName(agent)
 
   return (
@@ -139,13 +130,12 @@ function RuleList({ items, kinds }: { items: PlaybookRule[]; kinds?: boolean }) 
           {!adding && <Btn size="sm" onClick={() => setAdding(true)}><Plus size={14} />{kinds ? 'Add a rule' : 'Add a fact'}</Btn>}
         </div>
       </div>
-      {done && <UndoBar onUndo={() => { done.undo(); setDone(null) }} onDismiss={() => setDone(null)}>{done.text}</UndoBar>}
       <section className="card" aria-label={kinds ? 'Rules' : 'Facts'}>
         {(adding || (state === 'proposed' && proposals.length > 1)) && (
           <div className="pb-list-head">
             {adding ? <AddRule kinds={!!kinds} agent={agent === 'all' ? undefined : agent} onClose={() => setAdding(false)} /> : <>
               <span className="spacer" />
-              <Btn size="sm" variant="primary" onClick={() => { proposals.forEach(h => d({ type: 'core/resolve', id: h.id, decision: { kind: 'approve' } })); setDone({ text: `${proposals.length} rules added to the Playbook.`, undo: () => proposals.forEach(h => d({ type: 'core/restore', handoff: h })) }) }}>Add all {proposals.length} to Playbook</Btn>
+              <Btn size="sm" variant="primary" onClick={() => d({ type: 'core/bulk', ids: proposals.map(h => h.id), decision: { kind: 'approve' }, agent: proposals[0].agent, summary: `${proposals.length} rules added to the Playbook` })}>Add all {proposals.length} to Playbook</Btn>
             </>}
           </div>
         )}

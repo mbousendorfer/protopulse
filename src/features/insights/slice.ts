@@ -1,6 +1,6 @@
 import type { State } from '../../app/state'
 import type { Decision, Handoff, LogEntry, Network } from '../../app/types'
-import { addRule, now, pushHandoff, pushLog, uid } from '../../app/core'
+import { addRule, notify, now, pushHandoff, pushLog, uid } from '../../app/core'
 import { DAY, T } from '../../app/time'
 import type { Campaign } from '../../data/strategy'
 import { ANOMALIES, REPORTS, type Anomaly, type Recipe, type Report } from '../../data/insights'
@@ -31,6 +31,8 @@ declare module '../../app/types' {
     fact?: string
     /** The network of an audience brief Iris gave Atlas from this line: undoing it takes the brief back. */
     audience?: string
+    /** Anomalies you closed or reopened in one go, as they were: undoing the line puts them back. */
+    anomaliesBefore?: Record<string, InsightsState['anomalies'][string] | null>
   }
 }
 export type FollowUp = { id: string; report: string; q: string; a: string; at: number }
@@ -272,7 +274,10 @@ export function reduceInsights(s: State, a: InsightsAction): State {
       for (const id of a.ids) anomalies[id] = a.op === 'reopen' ? { open: true } : { open: false, resolution: a.op === 'handle' ? 'Marked handled by you' : SNOOZED, at: t }
       const n = a.ids.length
       const verb = a.op === 'handle' ? 'marked handled' : a.op === 'snooze' ? 'snoozed for a week' : 'reopened'
-      return pushLog(patch(s, { anomalies }), { agent: 'iris', text: `${n} anomal${n > 1 ? 'ies' : 'y'} ${verb}`, status: 'approved', reason: 'Your call from Insights' })
+      const text = `${n} anomal${n > 1 ? 'ies' : 'y'} ${verb}`
+      const anomaliesBefore = Object.fromEntries(a.ids.map(id => [id, s.insights.anomalies[id] ?? null]))
+      const next = pushLog(patch(s, { anomalies }), { agent: 'iris', text, status: 'approved', reason: 'Your call from Insights', link: '/insights', undoMinutes: 10, anomaliesBefore })
+      return notify(next, text, { undo: next.log[0].id })
     }
     case 'insights/alertSave': {
       const exists = s.insights.alerts.some(x => x.id === a.alert.id)
@@ -290,7 +295,8 @@ export function reduceInsights(s: State, a: InsightsAction): State {
       if (!r || !a.ops.length) return s
       const after = a.ops.reduce((x, o) => applyOp(s, x, o), r)
       const next = patch(s, { reports: s.insights.reports.map(x => (x.id === a.id ? after : x)) })
-      return pushLog(next, { agent: 'iris', text: `${r.title}: ${a.said}`, status: 'done', reason: 'You asked from the report', undoMinutes: 30, link: `/insights/reports/${a.id}`, report: { id: a.id, before: r } })
+      const out = pushLog(next, { agent: 'iris', text: `${r.title}: ${a.said}`, status: 'done', reason: 'You asked from the report', undoMinutes: 10, link: `/insights/reports/${a.id}`, report: { id: a.id, before: r } })
+      return notify(out, `Iris ${a.said}`, { undo: out.log[0].id })
     }
     case 'insights/template': {
       const r = s.insights.reports.find(x => x.id === a.id)
@@ -407,6 +413,11 @@ export function onUndoInsights(s: State, entry: LogEntry): State {
   if (entry.unshare) {
     const { [entry.unshare]: _gone, ...shared } = s.insights.shared
     return patch({ ...s, handoffs: s.handoffs.filter(h => h.id !== `h-share-${entry.unshare}`) }, { shared })
+  }
+  if (entry.anomaliesBefore) {
+    const anomalies = { ...s.insights.anomalies }
+    for (const [id, was] of Object.entries(entry.anomaliesBefore)) { if (was) anomalies[id] = was; else delete anomalies[id] }
+    return patch(s, { anomalies })
   }
   if (entry.report) {
     const { id, before } = entry.report
