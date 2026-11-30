@@ -18,3 +18,7 @@
 - 30/11/2026 · Advocacy campaigns · envoi 10 min après l'approbation (fenêtre d'Undo), puis irréversible ; garde-fou g3 « 1 a week » appliqué à l'envoi, invitations en attente exclues · envoi immédiat.
 - 30/11/2026 · Advocacy campaigns · copies écrites par Sage depuis les messages de la campagne, passées dans `checkMessage`, en attendant Atlas (`requests/atlas-from-sage-advocacy-copies.md`) ; canaux LinkedIn, Facebook, X (ceux d'Agorapulse qu'utilise Fernway).
 - 30/11/2026 · Advocacy campaigns · page : « Refuse » (= refus de la carte) mais pas Edit ni Stop & archive (A8, pas pitché) ; l'audience se retouche par listes (A4).
+- 30/11/2026 · Reprise après interruption de session (message de la session parente) · état du worktree intact, #237 terminée et mergée.
+- 30/11/2026 · Stats d'advocacy · résultats simulés par advocate (ouverture, clic, partage, visites qui montent sur 3 jours) à partir de son historique, en attendant Iris (`requests/iris-from-sage-advocacy-stats.md`) ; ils s'ajoutent aux totaux de l'advocate (Advocates, Leaderboard) · chiffres figés · « des données qui vivent ».
+- 30/11/2026 · Relances · nouvelle action `sage-remind` (safe, Act), une fois par campagne, à J+2, à ceux qui n'ont pas partagé ; pas d'Undo (un email ne se rattrape pas), dit dans la carte et le texte de l'action ; Sam relance aussi depuis Audience (lot) · relance multiple · garde-fou « 1 relance par advocate et par semaine » du prompt.
+- 30/11/2026 · Inactifs · « Inactive » = rien ouvert deux jours après l'email, sur la ligne d'Audience · une liste à part.

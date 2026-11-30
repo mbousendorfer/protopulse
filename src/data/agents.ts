@@ -153,6 +153,8 @@ export const AGENTS: Agent[] = [
         says: says('Sage points out moments worth planning for. You add them.', 'Sage prepares the moment and its ideas, and asks you to add them.', 'Sage adds moments to the calendar and gives Atlas the ideas on its own.') },
       { id: 'sage-advocacy', perWeek: 1, example: 'Trail Week is live: a sharing kit for the guides and your customers', label: 'Run an advocacy campaign', risk: 'risky', autonomy: 'draft', reviewed: 2, approvedUnchanged: 50,
         says: says('Sage tells you when a campaign is worth sending to advocates. You prepare and start it.', 'Sage prepares the kit (link, copies, lists) and asks you to approve it. Emails go out 10 minutes later.', 'Sage starts kits on its own. Emails go out 10 minutes later; you can take it back until then.') },
+      { id: 'sage-remind', perWeek: 1, example: 'Two days after the Trail Week kit, 9 guides haven’t shared', label: 'Remind advocates who haven’t shared', risk: 'safe', autonomy: 'act', reviewed: 4, approvedUnchanged: 100,
+        says: says('Sage tells you who hasn’t shared after two days. You send the reminder.', 'Sage asks before sending the reminder.', 'Sage reminds them once, two days after the email. A reminder can’t be taken back.') },
       { id: 'sage-lists', perWeek: 2, example: 'Nina from the Annecy office accepts her invitation', label: 'Keep diffusion lists up to date', risk: 'safe', autonomy: 'act', reviewed: 11, approvedUnchanged: 100,
         says: says('Sage tells you who should join which list. You add them.', 'Sage asks before adding a confirmed advocate to the lists of their team.', 'Sage adds confirmed advocates to the lists of their team on its own. Someone you take out stays out. You can undo for 30 minutes.') },
     ],

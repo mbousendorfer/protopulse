@@ -43,15 +43,15 @@ Colonnes : `# · Zone · Capacité Agorapulse (EN) · État · Version agentique
 | A6 | Campaigns | Shared content Post (« Create Advocacy campaign » sur un post publié) | Missing | Sur un post d'Atlas ; Active quand le post sort → demande à Atlas | 2 | M | à pitcher |
 | A7 | Campaigns | Statuts Draft / Active / Archived, archivage à la date de fin | Missing | Réutilise `closeCampaigns` | 3 | S | done (Advocacy campaigns) |
 | A8 | Campaigns | Stop & archive, Delete draft, Edit | Missing | Mêmes chemins que les plans (journal, Undo) | 2 | S | à pitcher |
-| A9 | Campaigns | Send reminders | Missing | Sage relance à J+2 ceux qui n'ont pas partagé (Act, une fois) | 3 | S | go |
+| A9 | Campaigns | Send reminders | Missing | Sage relance à J+2 ceux qui n'ont pas partagé (Act, une fois) | 3 | S | done (Advocacy stats) |
 | A10 | Campaigns | Campaign preview (email + vue advocate) | Missing | Dans la carte d'approbation | 2 | S | à pitcher |
 | A11 | Campaigns | Auto UTMs | Partial : `utm_campaign` | `utm_medium=advocacy` + source de l'advocate ; Iris attribue | 2 | S | à pitcher |
 | A12 | Campaigns | Topics (onglet, CRUD) | Missing | Les piliers servent de topics | 1 | S | à pitcher |
 | A13 | Campaigns | Internal notes, labels, cover | Partial : label | Note « why this campaign » écrite par Sage, cover = média de Juno | 1 | S | à pitcher |
 | A14 | Campaigns | Save audience as a new distribution list | Missing | Sage le propose (Suggest) | 1 | S | à pitcher |
-| S1 | Stats | Overview : Contacted · Opened · Clicks · Shares · Visits | Missing | Iris calcule, Sage affiche → demande à Iris | 3 | M | go |
-| S2 | Stats | Performance : funnel, best advocate, par réseau | Missing | Entonnoir, meilleur advocate | 2 | M | go |
-| S3 | Stats | Audience par advocate (opened, clicked, shared…), remove, tri | Missing | Table ; Sage marque les inactifs | 2 | S | go |
+| S1 | Stats | Overview : Contacted · Opened · Clicks · Shares · Visits | Missing | Iris calcule, Sage affiche → demande à Iris | 3 | M | done (Advocacy stats) |
+| S2 | Stats | Performance : funnel, best advocate, par réseau | Missing | Entonnoir, meilleur advocate | 2 | M | done (Advocacy stats) |
+| S3 | Stats | Audience par advocate (opened, clicked, shared…), remove, tri | Missing | Table ; Sage marque les inactifs | 2 | S | done (Advocacy stats) |
 | S4 | Stats | Bilan de fin avec partages et visites | Partial (bilan Sage) | La leçon devient une proposition | 2 | S | à pitcher |
 | V1 | Advocates | Advocates table (email, locale, type, last contacted, participation, visits, shares, likes, comments) | Missing | Table dense §6.0 | 3 | M | done (Advocates) |
 | V2 | Advocates | Create advocate / in bulk (emails) | Missing | Sage propose des candidats (Suggest) ; Sam colle des emails | 2 | M | à pitcher |
