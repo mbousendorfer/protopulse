@@ -2,7 +2,7 @@
 // conversation row shares (who · type · mood, Nova's reply on her wash, the wait against its target).
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { AtSign, Frown, Hand, Mail, Meh, MessageSquare, Send, Smile, Star, UserRound } from 'lucide-react'
+import { AtSign, Frown, Hand, Mail, Megaphone, Meh, MessageSquare, Send, Smile, Star, UserRound } from 'lucide-react'
 import type { Network } from '../../app/types'
 import { useNow, useStore } from '../../app/store'
 import type { State } from '../../app/state'
@@ -17,9 +17,9 @@ import { gist } from '../../ui/gist'
 import { dur, fanOf, needsYou, PUBLIC, waitOf, waitingOn } from './slice'
 import { translate } from './translate'
 
-export const TYPE_LABEL: Record<ConvType, string> = { comment: 'Comment', dm: 'Message', mention: 'Mention', review: 'Review' }
+export const TYPE_LABEL: Record<ConvType, string> = { comment: 'Comment', dm: 'Message', mention: 'Mention', review: 'Review', ad: 'Ad comment' }
 export const SENT: Record<Sentiment, string> = { positive: 'Positive', neutral: 'Neutral', negative: 'Negative' }
-const TYPE_ICON: Record<ConvType, typeof Mail> = { comment: MessageSquare, dm: Mail, mention: AtSign, review: Star }
+const TYPE_ICON: Record<ConvType, typeof Mail> = { comment: MessageSquare, dm: Mail, mention: AtSign, review: Star, ad: Megaphone }
 const SENT_ICON: Record<Sentiment, typeof Smile> = { positive: Smile, neutral: Meh, negative: Frown }
 
 /** What it is: a public comment, a private message, a review… Information, so text and icon, no fill. */
