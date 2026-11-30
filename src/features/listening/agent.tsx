@@ -191,6 +191,7 @@ const echo: AgentModule = {
   triggers: [{ event: 'ev-spike', to: '/listening/mentions?sentiment=negative' }, { event: 'ev-creator-fit', to: '/listening?kind=creators' }, { event: 'ev-idea-urgent', to: '/publishing/ideas' },
     { event: 'ev-norro', to: '/listening/competitors/e-norro-repair', label: 'Norrø event: counter-moves, sales email by level' },
     { event: 'ev-trailkind', to: '/listening/competitors?net=tiktok', label: 'Trailkind reel, then the TikTok benchmark' },
-    { event: 'ev-trend-repair', to: '/listening?kind=trends', label: '“Repair over replace” trend for Atlas' }],
+    { event: 'ev-trend-repair', to: '/listening?kind=trends', label: '“Repair over replace” trend for Atlas' },
+    { event: 'ev-topic-layer', to: '/listening?kind=trends', label: 'A topic born in a search, handed to Atlas by level' }],
 }
 export default echo
