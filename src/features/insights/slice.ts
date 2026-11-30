@@ -1,6 +1,6 @@
 import type { State } from '../../app/state'
 import type { Decision, Handoff, LogEntry, Network } from '../../app/types'
-import { addRule, now, pushHandoff, pushLog, uid } from '../../app/core'
+import { addRule, logAndNotify, notify, now, pushHandoff, pushLog, uid } from '../../app/core'
 import { DAY, T } from '../../app/time'
 import type { Campaign } from '../../data/strategy'
 import { ANOMALIES, REPORTS, type Anomaly, type Recipe, type Report } from '../../data/insights'
@@ -9,6 +9,7 @@ import { bestReturn } from './roi'
 import { audienceTips } from './audience'
 import { benchmarkRead, benchmarkRows } from './benchmark'
 import type { Alert } from './alerts'
+import { NETWORK_LABEL } from '../../data/agents'
 import { bestTime, change, fmt, formats, kpi, tiktokViews } from './metrics'
 
 export type AnomalyState = { open: boolean; resolution?: string; at?: number }
@@ -31,6 +32,10 @@ declare module '../../app/types' {
     fact?: string
     /** The network of an audience brief Iris gave Atlas from this line: undoing it takes the brief back. */
     audience?: string
+    /** Anomalies you closed or reopened in one go, as they were: undoing the line puts them back. */
+    anomaliesBefore?: Record<string, InsightsState['anomalies'][string] | null>
+    /** A schedule, alert rule or template Sam deleted: undoing the line puts it back. */
+    revive?: { schedule?: Schedule; alert?: Alert; template?: Template }
   }
 }
 export type FollowUp = { id: string; report: string; q: string; a: string; at: number }
@@ -56,12 +61,19 @@ export type InsightsState = {
   schedules: Schedule[]
   /** Audience recommendations, by network: spotted, briefed to Atlas, or set aside. */
   tips: Record<string, 'open' | 'briefed' | 'dismissed'>
+  /** Alert rules Iris proposed after two similar dips, by `subject:network`. Absent on old saved states. */
+  ruleTips?: Record<string, 'open' | 'added' | 'dismissed'>
 }
 
 /** A report Iris writes every week (Monday) or month (the 1st) at 08:00, for Sam or for Claire. */
-export type Schedule = { id: string; name: string; recipe: Recipe; every: 'week' | 'month'; to: 'claire' | 'sam'; paused?: boolean; lastRun?: string }
+export type Schedule = { id: string; name: string; recipe: Recipe; every: 'week' | 'month'; to: 'claire' | 'sam'; paused?: boolean; lastRun?: string; /** The file it is sent as (PDF when absent). */ format?: 'pdf' | 'csv' }
+export type ScheduleEdit = Partial<Pick<Schedule, 'every' | 'to' | 'format'>>
 
 export type Template = { id: string; name: string; recipe: Recipe }
+
+/** The rule Iris proposes after two similar dips: that metric on that network, from a 20% drop. */
+export const tipRule = (t: { key: string; subject: string; network: Network }): Alert =>
+  ({ id: `ia-tip-${t.key.replace(':', '-')}`, subject: t.subject, network: t.network, condition: 'drops by more than', threshold: 20, unit: t.subject === 'views' ? '% over 3 posts' : '%', to: 'desk', on: true })
 
 const ALERTS: Alert[] = [
   { id: 'ia1', subject: 'views', condition: 'drops by more than', threshold: 30, unit: '% over 3 posts', to: 'desk', on: true },
@@ -105,8 +117,12 @@ export type InsightsAction =
   | { type: 'insights/schedule'; name: string; recipe: Recipe; every: 'week' | 'month'; to: 'claire' | 'sam'; via: string }
   | { type: 'insights/schedulePause'; id: string }
   | { type: 'insights/scheduleDelete'; id: string }
+  | { type: 'insights/scheduleEdit'; id: string; edit: ScheduleEdit; via: string }
   | { type: 'insights/tellSage'; via: string }
   | { type: 'insights/audienceBrief'; network: Network; via: string }
+  | { type: 'insights/reportRename'; id: string; title: string }
+  | { type: 'insights/reportDelete'; id: string }
+  | { type: 'insights/reportCopy'; id: string; newId: string; networks: Network[]; via: string }
 
 const patch = (s: State, p: Partial<InsightsState>): State => ({ ...s, insights: { ...s.insights, ...p } })
 
@@ -128,6 +144,30 @@ export function writeCampaignReport(s: State, c: Campaign): State {
 export function writeReport(s: State, recipe: Recipe, id: string, via: string): State {
   const r = writeStudio(s, recipe, id, now(s))
   return pushLog(patch(s, { reports: [r, ...s.insights.reports.filter(x => x.id !== id)] }), { agent: 'iris', text: `Wrote “${r.title}”`, status: 'done', reason: via, undoMinutes: 30, link: `/insights/reports/${id}`, report: { id } })
+}
+
+/** “every month, to you, as a CSV”: what a schedule edit changes, in Sam's words. */
+export const describeEdit = (e: ScheduleEdit) => [e.every && (e.every === 'week' ? 'every Monday' : 'every month'), e.to && (e.to === 'sam' ? 'to you' : 'to Claire'), e.format && `as a ${e.format.toUpperCase()}`].filter(Boolean).join(', ')
+
+/** “make it monthly”, “send it to me instead”, “as a CSV”: the changes to a schedule a sentence asks for. */
+export function parseScheduleEdit(t: string): ScheduleEdit {
+  const e: ScheduleEdit = {}
+  if (/\b(monthly|every month|each month|once a month)\b/.test(t)) e.every = 'month'
+  else if (/\b(weekly|every (monday|week)|each (monday|week))\b/.test(t)) e.every = 'week'
+  if (/\b(to|for) (me|myself)\b|\bme instead\b/.test(t)) e.to = 'sam'
+  else if (/\b(to|for) claire\b/.test(t)) e.to = 'claire'
+  if (/\bcsv\b/.test(t)) e.format = 'csv'
+  else if (/\bpdf\b/.test(t)) e.format = 'pdf'
+  return e
+}
+
+/** A copy of a report Sam asked for, on the networks Sam names, rewritten from the state now. */
+export function copyReport(s: State, r: Report, id: string, networks: Network[]): Report {
+  const recipe: Recipe = { ...r.recipe!, ...(networks.length ? { networks } : {}) }
+  const w = writeStudio(s, recipe, id, now(s))
+  const on = networks.map(n => NETWORK_LABEL[n]).join(' and ')
+  const keep = r.named || r.recipe!.campaign || r.recipe!.label
+  return { ...w, title: keep || !networks.length ? `${r.title}${on ? ` · ${on}` : ' (copy)'}` : w.title, named: r.named }
 }
 
 /** Seeded reports and the ones Iris wrote this session, newest first. */
@@ -272,7 +312,10 @@ export function reduceInsights(s: State, a: InsightsAction): State {
       for (const id of a.ids) anomalies[id] = a.op === 'reopen' ? { open: true } : { open: false, resolution: a.op === 'handle' ? 'Marked handled by you' : SNOOZED, at: t }
       const n = a.ids.length
       const verb = a.op === 'handle' ? 'marked handled' : a.op === 'snooze' ? 'snoozed for a week' : 'reopened'
-      return pushLog(patch(s, { anomalies }), { agent: 'iris', text: `${n} anomal${n > 1 ? 'ies' : 'y'} ${verb}`, status: 'approved', reason: 'Your call from Insights' })
+      const text = `${n} anomal${n > 1 ? 'ies' : 'y'} ${verb}`
+      const anomaliesBefore = Object.fromEntries(a.ids.map(id => [id, s.insights.anomalies[id] ?? null]))
+      const next = pushLog(patch(s, { anomalies }), { agent: 'iris', text, status: 'approved', reason: 'Your call from Insights', link: '/insights', undoMinutes: 10, anomaliesBefore })
+      return notify(next, text, { undo: next.log[0].id })
     }
     case 'insights/alertSave': {
       const exists = s.insights.alerts.some(x => x.id === a.alert.id)
@@ -281,8 +324,11 @@ export function reduceInsights(s: State, a: InsightsAction): State {
     }
     case 'insights/alertToggle':
       return patch(s, { alerts: s.insights.alerts.map(x => (x.id === a.id ? { ...x, on: !x.on } : x)) })
-    case 'insights/alertDelete':
-      return patch(s, { alerts: s.insights.alerts.filter(x => x.id !== a.id) })
+    case 'insights/alertDelete': {
+      const alert = s.insights.alerts.find(x => x.id === a.id)
+      if (!alert) return s
+      return logAndNotify(patch(s, { alerts: s.insights.alerts.filter(x => x.id !== a.id) }), { agent: 'iris', text: 'Deleted an alert rule', status: 'done', reason: 'Your call from Insights', link: '/insights', revive: { alert } })
+    }
     case 'insights/studio':
       return writeReport(s, a.recipe, a.id, a.via)
     case 'insights/studioEdit': {
@@ -290,7 +336,8 @@ export function reduceInsights(s: State, a: InsightsAction): State {
       if (!r || !a.ops.length) return s
       const after = a.ops.reduce((x, o) => applyOp(s, x, o), r)
       const next = patch(s, { reports: s.insights.reports.map(x => (x.id === a.id ? after : x)) })
-      return pushLog(next, { agent: 'iris', text: `${r.title}: ${a.said}`, status: 'done', reason: 'You asked from the report', undoMinutes: 30, link: `/insights/reports/${a.id}`, report: { id: a.id, before: r } })
+      const out = pushLog(next, { agent: 'iris', text: `${r.title}: ${a.said}`, status: 'done', reason: 'You asked from the report', undoMinutes: 10, link: `/insights/reports/${a.id}`, report: { id: a.id, before: r } })
+      return notify(out, `Iris ${a.said}`, { undo: out.log[0].id })
     }
     case 'insights/template': {
       const r = s.insights.reports.find(x => x.id === a.id)
@@ -299,8 +346,11 @@ export function reduceInsights(s: State, a: InsightsAction): State {
       const templates = [...s.insights.templates.filter(t => t.name.toLowerCase() !== name.toLowerCase()), { id: uid('tpl'), name, recipe: r.recipe }]
       return pushLog(patch(s, { templates }), { agent: 'iris', text: `Saved “${name}” as a report template`, status: 'done', reason: 'Ask for it again by name in ⌘K or Chat', link: '/insights' })
     }
-    case 'insights/templateDelete':
-      return patch(s, { templates: s.insights.templates.filter(t => t.id !== a.id) })
+    case 'insights/templateDelete': {
+      const template = s.insights.templates.find(t => t.id === a.id)
+      if (!template) return s
+      return logAndNotify(patch(s, { templates: s.insights.templates.filter(t => t.id !== a.id) }), { agent: 'iris', text: `Removed the template “${template.name}”`, status: 'done', reason: 'Your call from Insights', link: '/insights', revive: { template } })
+    }
     case 'insights/schedule': {
       const sc: Schedule = { id: uid('sc'), name: a.name, recipe: a.recipe, every: a.every, to: a.to }
       // Already written today: the first run is the next one.
@@ -320,8 +370,34 @@ export function reduceInsights(s: State, a: InsightsAction): State {
       const next = briefAudience({ ...s, handoffs: s.handoffs.filter(h => h.ref !== `aud:${a.network}`) }, a.network)
       return pushLog(next, { agent: 'iris', text: `Briefed Atlas for the ${a.network === 'x' ? 'X' : a.network[0].toUpperCase() + a.network.slice(1)} audience`, status: 'done', reason: a.via, undoMinutes: 30, link: '/insights/audience', audience: a.network })
     }
-    case 'insights/scheduleDelete':
-      return patch(s, { schedules: s.insights.schedules.filter(x => x.id !== a.id) })
+    case 'insights/reportRename': {
+      const r = s.insights.reports.find(x => x.id === a.id)
+      const title = a.title.trim()
+      if (!r || !title || title === r.title) return s
+      return logAndNotify(patch(s, { reports: s.insights.reports.map(x => (x.id === a.id ? { ...x, title, named: true } : x)) }), { agent: 'iris', text: `Renamed “${r.title}” to “${title}”`, status: 'done', reason: 'You renamed it', link: `/insights/reports/${a.id}`, report: { id: a.id, before: r } })
+    }
+    case 'insights/reportDelete': {
+      const r = s.insights.reports.find(x => x.id === a.id)
+      if (!r?.recipe) return s
+      return logAndNotify(patch(s, { reports: s.insights.reports.filter(x => x.id !== a.id) }), { agent: 'iris', text: `Deleted “${r.title}”`, status: 'done', reason: 'You deleted it', link: `/insights/reports/${a.id}`, report: { id: a.id, before: r } })
+    }
+    case 'insights/reportCopy': {
+      const r = s.insights.reports.find(x => x.id === a.id)
+      if (!r?.recipe) return s
+      return pushLog(patch(s, { reports: [copyReport(s, r, a.newId, a.networks), ...s.insights.reports] }), { agent: 'iris', text: `Duplicated “${r.title}”${a.networks.length ? ` for ${a.networks.map(n => NETWORK_LABEL[n]).join(' and ')}` : ''}`, status: 'done', reason: a.via, undoMinutes: 30, link: `/insights/reports/${a.newId}`, report: { id: a.newId } })
+    }
+    case 'insights/scheduleEdit': {
+      const schedule = s.insights.schedules.find(x => x.id === a.id)
+      const edit = Object.fromEntries(Object.entries(a.edit).filter(([k, v]) => v !== undefined && schedule?.[k as keyof Schedule] !== v)) as ScheduleEdit
+      if (!schedule || !Object.keys(edit).length) return s
+      const said = describeEdit(edit)
+      return logAndNotify(patch(s, { schedules: s.insights.schedules.map(x => (x.id === a.id ? { ...x, ...edit } : x)) }), { agent: 'iris', text: `“${schedule.name}”: ${said}`, status: 'done', reason: a.via, link: '/insights', revive: { schedule } })
+    }
+    case 'insights/scheduleDelete': {
+      const schedule = s.insights.schedules.find(x => x.id === a.id)
+      if (!schedule) return s
+      return logAndNotify(patch(s, { schedules: s.insights.schedules.filter(x => x.id !== a.id) }), { agent: 'iris', text: `Deleted the schedule of “${schedule.name}”`, status: 'done', reason: 'Your call from Insights', link: '/insights', revive: { schedule } })
+    }
   }
 }
 
@@ -386,6 +462,12 @@ export function onResolveInsights(s: State, h: Handoff, d: Decision): State {
     if (reply || h.lane === 'claire' || h.id.startsWith('h-share-')) return patch(s, { shared: { ...s.insights.shared, [report.id]: { at: s.insights.shared[report.id]?.at ?? now(s), reply } } })
     return shareWithClaire(s, report, d.act ? 'Sharing the weekly report is set to Act.' : 'You approved it on the Desk.')
   }
+  if (h.agent === 'iris' && h.topic === 'Alert rule' && h.ref?.startsWith('rule:')) {
+    const key = h.ref.slice(5), [subject, network] = key.split(':') as [string, Network]
+    const add = d.kind === 'option' && d.index === 0
+    const rule = tipRule({ key, subject, network })
+    return patch(s, { ruleTips: { ...(s.insights.ruleTips ?? {}), [key]: add ? 'added' : 'dismissed' }, alerts: add ? [...s.insights.alerts.filter(a => a.id !== rule.id), rule] : s.insights.alerts })
+  }
   if (h.agent === 'iris' && h.topic === 'Audience' && h.ref?.startsWith('aud:')) {
     const net = h.ref.slice(4) as Network
     return d.kind === 'option' && d.index === 0 ? briefAudience(s, net) : patch(s, { tips: { ...s.insights.tips, [net]: 'dismissed' } })
@@ -400,6 +482,21 @@ export function onResolveInsights(s: State, h: Handoff, d: Decision): State {
 
 /** Undo of a Desk decision or of what Iris did on Act: the anomaly reopens and Atlas's follow-up card goes away. */
 export function onUndoInsights(s: State, entry: LogEntry): State {
+  if (entry.revive) {
+    const { schedule, alert, template } = entry.revive
+    const i = s.insights
+    return patch(s, {
+      // Deleted: it comes back; edited: it is put back as it was.
+      schedules: !schedule ? i.schedules : i.schedules.some(x => x.id === schedule.id) ? i.schedules.map(x => (x.id === schedule.id ? schedule : x)) : [...i.schedules, schedule],
+      alerts: alert && !i.alerts.some(x => x.id === alert.id) ? [...i.alerts, alert] : i.alerts,
+      templates: template && !i.templates.some(x => x.id === template.id) ? [...i.templates, template] : i.templates,
+    })
+  }
+  const tip = entry.restore?.find(h => h.agent === 'iris' && h.topic === 'Alert rule' && h.ref?.startsWith('rule:'))?.ref?.slice(5)
+  if (tip) {
+    const [subject, network] = tip.split(':') as [string, Network]
+    return patch(s, { ruleTips: { ...(s.insights.ruleTips ?? {}), [tip]: 'open' }, alerts: s.insights.alerts.filter(a => a.id !== tipRule({ key: tip, subject, network }).id) })
+  }
   const aud = entry.audience ?? entry.restore?.find(h => h.topic === 'Audience' && h.ref?.startsWith('aud:'))?.ref?.slice(4)
   if (aud) return patch({ ...s, handoffs: s.handoffs.filter(h => h.ref !== `audience:${aud}`) }, { tips: { ...s.insights.tips, [aud]: 'open' } })
   if (entry.fact) return { ...s, playbook: { ...s.playbook, rules: s.playbook.rules.filter(r => r.text !== entry.fact) } }
@@ -408,9 +505,15 @@ export function onUndoInsights(s: State, entry: LogEntry): State {
     const { [entry.unshare]: _gone, ...shared } = s.insights.shared
     return patch({ ...s, handoffs: s.handoffs.filter(h => h.id !== `h-share-${entry.unshare}`) }, { shared })
   }
+  if (entry.anomaliesBefore) {
+    const anomalies = { ...s.insights.anomalies }
+    for (const [id, was] of Object.entries(entry.anomaliesBefore)) { if (was) anomalies[id] = was; else delete anomalies[id] }
+    return patch(s, { anomalies })
+  }
   if (entry.report) {
     const { id, before } = entry.report
-    return patch(s, { reports: before ? s.insights.reports.map(x => (x.id === id ? before : x)) : s.insights.reports.filter(x => x.id !== id) })
+    if (!before) return patch(s, { reports: s.insights.reports.filter(x => x.id !== id) })
+    return patch(s, { reports: s.insights.reports.some(x => x.id === id) ? s.insights.reports.map(x => (x.id === id ? before : x)) : [before, ...s.insights.reports] })
   }
   const cards = new Set((entry.restore ?? []).map(h => h.id))
   let next = entry.boost || cards.size ? dropBoosts(s, b => b.id !== entry.boost && !(b.card && cards.has(b.card))) : s

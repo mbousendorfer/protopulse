@@ -190,7 +190,8 @@ export const CADENCE: Cadence[] = [
  * weeks, so the 30-day pillar mix adds the posts published before it (`PILLAR_HISTORY`).
  */
 // ponytail: the history doesn't slide with the clock; it's the month before the demo's calendar starts.
-export const PILLAR_HISTORY: Partial<Record<PillarName, number>> = { 'Gear that lasts': 20, 'Trail stories': 13, 'Repair & care': 5, Community: 2 }
+// The 9 older published posts now in the calendar data (p-yt-review, p-tt-old, p-fb-sale…) are counted there, not here.
+export const PILLAR_HISTORY: Partial<Record<PillarName, number>> = { 'Gear that lasts': 15, 'Trail stories': 10, 'Repair & care': 5, Community: 1 }
 const out = (p: Post, from: number, t: number) => p.at >= from && p.at <= t && (p.status === 'published' || p.status === 'scheduled')
 /** Share of posts per pillar over the last 30 days, in %. */
 export function pillarMix(posts: Post[], pillars: { name: PillarName; aliases?: string[] }[], t: number): Record<string, number> {

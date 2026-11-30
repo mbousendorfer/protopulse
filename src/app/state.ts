@@ -13,7 +13,9 @@ import { initialStrategy, type StrategyState } from '../features/strategy/slice'
 import { initialPlaybook, type PlaybookState } from '../features/playbook/slice'
 import { initialChats, type ChatsState } from '../features/chats/slice'
 import { initialVideo, type VideoState } from '../features/video/slice'
+import { initialLibrary, type LibraryState } from '../features/library/slice'
 import { initialSetup, type Setup } from '../features/onboarding/model'
+import { initialAdmin, type AdminState } from '../features/settings/slice'
 
 export type Engine = { live: boolean; cadence: number; nextAt: number; cursor: number }
 
@@ -41,9 +43,15 @@ export type State = {
   playbook: PlaybookState
   chats: ChatsState
   video: VideoState
+  /** Workspace settings: you, the bell, connected profiles (Admin). */
+  admin: AdminState
+  /** The media library (Juno). */
+  library: LibraryState
 }
 
-export const STATE_VERSION = 3
+// 4: the first run is rebuilt on Agorapulse's and Archie's real screens; old setups can't resume.
+// 5: one list of published posts (Insights' duplicate list moved into Publishing); old saves lack those posts.
+export const STATE_VERSION = 5
 
 export type Preset = 'calm' | 'busy' | 'competitor' | 'trust'
 
@@ -70,5 +78,7 @@ export function initialState(): State {
     playbook: initialPlaybook(),
     chats: initialChats(),
     video: initialVideo(),
+    admin: initialAdmin(),
+    library: initialLibrary(),
   }
 }

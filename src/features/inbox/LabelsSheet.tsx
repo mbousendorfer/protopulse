@@ -2,7 +2,6 @@ import { useState } from 'react'
 import { Pencil, Plus, Tag, Trash2 } from 'lucide-react'
 import { useStore } from '../../app/store'
 import { Btn, Sheet } from '../../ui'
-import { UndoBar } from '../../ui/Feedback'
 import { withTeam } from '../../data/inbox'
 import { virtualConvs } from './slice'
 
@@ -13,14 +12,10 @@ export function LabelsSheet({ open, onOpenChange }: { open: boolean; onOpenChang
   const [name, setName] = useState('')
   const [fresh, setFresh] = useState('')
   const all = [...virtualConvs(s), ...s.inbox.convs.map(withTeam)]
-  // The journal line the last rename or delete wrote: its Undo puts everything back.
-  const last = s.log[0]
-  const shown = last?.link === '/inbox?labels=1' && last.status === 'done' && last.undoUntil ? last : undefined
   return (
     <Sheet open={open} onOpenChange={o => { onOpenChange(o); if (!o) setEditing(null) }} title="Labels">
       <div className="stack">
-        <p className="muted">Nova’s rules label conversations as they arrive. Renaming a label renames it everywhere, rules included.</p>
-        {shown && <UndoBar onUndo={() => d({ type: 'core/undo', id: shown.id })} until={shown.undoUntil}>{shown.text}</UndoBar>}
+        <p className="muted">Renaming a label renames it everywhere, rules included.</p>
         <ul className="ib-rules" aria-label="Labels">
           {s.inbox.labels.map(l => {
             const n = all.filter(c => c.labels?.includes(l)).length

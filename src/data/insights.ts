@@ -5,11 +5,15 @@ import { T } from '../app/time'
 export type Cited = string | { n: string; source: string }
 
 /** What a Report Studio section is about; Iris rewrites it from this. */
-export type SectionKind = 'summary' | 'top' | 'dips' | 'besttime' | 'pillars' | 'community' | 'campaign' | 'label' | 'roi' | 'audience' | 'benchmark'
+export type SectionKind = 'summary' | 'top' | 'dips' | 'besttime' | 'pillars' | 'community' | 'campaign' | 'label' | 'roi' | 'audience' | 'benchmark' | 'team'
 /** How Iris writes a report on request: its window, networks, reader and sections. Saved as a template, it can be asked for again. */
-export type Recipe = { days: number; networks: Network[]; audience: 'claire' | 'sam'; sections: SectionKind[]; /** Sage's campaign id. */ campaign?: string; /** A label on Atlas's posts. */ label?: string }
+export type Recipe = { days: number; networks: Network[]; audience: 'claire' | 'sam'; sections: SectionKind[]; /** Sage's campaign id. */ campaign?: string; /** A label on Atlas's posts. */ label?: string
+  /** A window ending `offset` days ago (0 = today), and its calendar name (“October”, “Yesterday”). */ offset?: number; period?: string
+  /** Sections Sam set to their own window or networks (“top posts on TikTok only”). */ scopes?: Partial<Record<SectionKind, Scope>> }
+/** A section's own window and networks, over the report's. */
+export type Scope = { days?: number; networks?: Network[] }
 
-export type ReportSection = { heading: string; paras: Cited[][]; chart?: 'reach' | 'tiktok' | 'pillars' | 'campaign' | 'benchmark'; kind?: SectionKind; short?: boolean }
+export type ReportSection = { heading: string; paras: Cited[][]; chart?: 'reach' | 'tiktok' | 'pillars' | 'campaign' | 'benchmark' | 'team'; kind?: SectionKind; short?: boolean; /** Its own window or networks, in words (“Instagram · 30 days”). */ scope?: string }
 
 export type Report = {
   id: string
@@ -23,6 +27,8 @@ export type Report = {
   draft?: boolean
   /** Asked for by Sam: Iris can rewrite each section. */
   recipe?: Recipe
+  /** Sam named it: Iris keeps the title when she rewrites it. */
+  named?: boolean
 }
 
 const c = (n: string, source: string) => ({ n, source })
@@ -134,11 +140,11 @@ export const KPIS: Record<Period, Kpi[]> = {
   ],
 }
 
-/** Share of reach, followers and clicks per network; engagement rate per network. */
-export const NET_SHARE: Record<Network, { share: number; er: number }> = {
-  instagram: { share: 0.46, er: 3.6 }, tiktok: { share: 0.24, er: 2.4 }, linkedin: { share: 0.1, er: 3.9 },
-  facebook: { share: 0.13, er: 1.8 }, youtube: { share: 0.05, er: 2.7 }, x: { share: 0.02, er: 0.9 },
-  google: { share: 0, er: 0 }, trustpilot: { share: 0, er: 0 },
+/** Share of reach, followers and clicks per network; engagement rate per network, now and over the period before. */
+export const NET_SHARE: Record<Network, { share: number; er: number; erPrev: number }> = {
+  instagram: { share: 0.46, er: 3.6, erPrev: 3.3 }, tiktok: { share: 0.24, er: 2.4, erPrev: 2.8 }, linkedin: { share: 0.1, er: 3.9, erPrev: 3.4 },
+  facebook: { share: 0.13, er: 1.8, erPrev: 1.9 }, youtube: { share: 0.05, er: 2.7, erPrev: 2.5 }, x: { share: 0.02, er: 0.9, erPrev: 1.0 },
+  google: { share: 0, er: 0, erPrev: 0 }, trustpilot: { share: 0, er: 0, erPrev: 0 },
 }
 
 export const NETWORKS_SOCIAL: Network[] = ['instagram', 'tiktok', 'linkedin', 'facebook', 'youtube', 'x']
@@ -155,29 +161,6 @@ export const dayLabels = (n: number) => Array.from({ length: n }, (_, i) => {
   const d = new Date(T(8, 0, -(n - 1 - i)))
   return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
 })
-
-export type PostRow = { id: string; network: Network; date: number; title: string; reach: number; er: number; clicks: number; pillar: string; author: 'Atlas' | 'Sam' }
-
-export const POSTS: PostRow[] = [
-  { id: 'p-storm', network: 'instagram', date: T(18, 0, -1), title: 'Storm Jacket: 4 hours in the rain, carousel', reach: 38400, er: 6.4, clicks: 920, pillar: 'Gear that lasts', author: 'Atlas' },
-  { id: 'p-tt4', network: 'tiktok', date: T(18, 30, -1), title: 'Ridge 28L: what fits for a weekend', reach: 1700, er: 1.9, clicks: 12, pillar: 'Gear that lasts', author: 'Atlas' },
-  { id: 'p-hose', network: 'instagram', date: T(18, 30, -1), title: 'Storm Jacket vs. a garden hose, reel', reach: 52100, er: 4.1, clicks: 640, pillar: 'Gear that lasts', author: 'Atlas' },
-  { id: 'p-tt3', network: 'tiktok', date: T(18, 0, -3), title: 'Lac Blanc at sunrise', reach: 1900, er: 2.0, clicks: 18, pillar: 'Trail stories', author: 'Atlas' },
-  { id: 'p-li-repair', network: 'linkedin', date: T(8, 30, -4), title: 'Our repair programme: 1,200 bags fixed', reach: 21800, er: 5.2, clicks: 1140, pillar: 'Repair & care', author: 'Sam' },
-  { id: 'p-tt2', network: 'tiktok', date: T(12, 30, -4), title: 'Packing for Trail Week', reach: 2100, er: 2.2, clicks: 21, pillar: 'Trail stories', author: 'Atlas' },
-  { id: 'p-fb-weekend', network: 'facebook', date: T(19, 0, -4), title: 'Your best Fernway photos from the weekend', reach: 9800, er: 2.1, clicks: 160, pillar: 'Community', author: 'Atlas' },
-  { id: 'p-tt1', network: 'tiktok', date: T(18, 0, -5), title: 'Trail Week starts Monday', reach: 1650, er: 1.7, clicks: 9, pillar: 'Trail stories', author: 'Atlas' },
-  { id: 'p-knots', network: 'instagram', date: T(18, 0, -13), title: '5 knots every hiker should know, carousel', reach: 41200, er: 5.1, clicks: 380, pillar: 'Trail stories', author: 'Atlas' },
-  { id: 'p-drop', network: 'tiktok', date: T(18, 30, -34), title: 'Bottle drop test from 3 metres', reach: 210000, er: 6.8, clicks: 2400, pillar: 'Gear that lasts', author: 'Atlas' },
-  { id: 'p-yt-back', network: 'youtube', date: T(12, 0, -6), title: 'Short: adjust the Ridge back system in 30 s', reach: 7400, er: 2.9, clicks: 210, pillar: 'Repair & care', author: 'Atlas' },
-  { id: 'p-x-tw', network: 'x', date: T(12, 0, -2), title: 'Trail Week is live: join the challenge', reach: 3100, er: 0.8, clicks: 44, pillar: 'Trail stories', author: 'Atlas' },
-  { id: 'p-ig-ugc', network: 'instagram', date: T(10, 0, -9), title: '@julien_trail’s Tour du Mont Blanc in 8 photos', reach: 29800, er: 4.7, clicks: 210, pillar: 'Community', author: 'Sam' },
-  { id: 'p-li-team', network: 'linkedin', date: T(9, 0, -11), title: 'Why we close the office for Trail Week', reach: 12400, er: 3.6, clicks: 380, pillar: 'Trail stories', author: 'Sam' },
-  { id: 'p-fb-sale', network: 'facebook', date: T(16, 0, -12), title: 'Weekend sale reminder: 15% off bottles', reach: 11200, er: 1.2, clicks: 690, pillar: 'Gear that lasts', author: 'Atlas' },
-  { id: 'p-ig-clean', network: 'instagram', date: T(11, 0, -16), title: 'Cleaning your jacket the right way', reach: 24600, er: 3.4, clicks: 290, pillar: 'Repair & care', author: 'Atlas' },
-  { id: 'p-tt-old', network: 'tiktok', date: T(18, 0, -20), title: 'Gorpcore but make it functional', reach: 11300, er: 4.0, clicks: 140, pillar: 'Gear that lasts', author: 'Atlas' },
-  { id: 'p-yt-review', network: 'youtube', date: T(17, 0, -25), title: 'Summit Bottle: one year later', reach: 9100, er: 3.2, clicks: 320, pillar: 'Gear that lasts', author: 'Sam' },
-]
 
 export const PILLAR_PERF = [
   { pillar: 'Gear that lasts', share: 41, er: 3.9, saves: 2.6 },

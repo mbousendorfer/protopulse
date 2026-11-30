@@ -1,6 +1,6 @@
 import type { State } from '../../app/state'
 import type { AgentId, Decision, Handoff, LogEntry, Network } from '../../app/types'
-import { actionOf, agentOf, now, pushHandoff, pushLog, uid } from '../../app/core'
+import { actionOf, agentOf, notify, now, pushHandoff, pushLog, uid } from '../../app/core'
 import { CADENCE, CAMPAIGNS, PILLARS, PROPOSALS, applyChange, generatePlan, pillarMix, postsLastWeek, revisePlan, targetsFrom, type Cadence, type CPost, type Campaign, type Pillar, type Proposal, type TargetsChange, type BriefInput, type Adjustment, MOMENTS, MOMENT_LEAD, type Moment } from '../../data/strategy'
 import { BEST_SLOT, type Post } from '../../data/publishing'
 import { NETWORK_LABEL } from '../../data/agents'
@@ -9,16 +9,21 @@ import { reduceInbox } from '../inbox/slice'
 import { writeCampaignReport } from '../insights/slice'
 import type { IdeaSeed } from '../../data/ideas'
 import { T } from '../../app/time'
+import { kitsDue, kitsToSend, tickKits } from '../advocacy/campaigns'
+import { autoRemind, remindDue, trackKits } from '../advocacy/stats'
+import { autoResend, resendDue } from '../advocacy/recruit'
+import { initialAdvocacy, keepLists, onResolveAdvocacy, reduceAdvocacy, toFile, type AdvocacyAction, type AdvocacyState, type AdvUndo } from '../advocacy/slice'
 import { DAY, dayLabel } from '../../app/time'
 
 /** `moments`: calendar moments Sage watches; added ones show in Atlas's calendar (`themesOf`). */
-export type StrategyState = { campaigns: Campaign[]; pillars: Pillar[]; cadence: Cadence[]; proposals: Proposal[]; moments: Moment[] }
+export type StrategyState = { campaigns: Campaign[]; pillars: Pillar[]; cadence: Cadence[]; proposals: Proposal[]; moments: Moment[] } & AdvocacyState
 
 export const initialStrategy = (): StrategyState => ({
-  campaigns: structuredClone(CAMPAIGNS), pillars: structuredClone(PILLARS), cadence: structuredClone(CADENCE), proposals: structuredClone(PROPOSALS), moments: structuredClone(MOMENTS),
+  campaigns: structuredClone(CAMPAIGNS), pillars: structuredClone(PILLARS), cadence: structuredClone(CADENCE), proposals: structuredClone(PROPOSALS), moments: structuredClone(MOMENTS), ...initialAdvocacy(),
 })
 
 export type StrategyAction =
+  | AdvocacyAction
   | { type: 'strategy/create'; id: string; brief: string; budget?: number; input?: Omit<BriefInput, 'text'> }
   | { type: 'strategy/approve'; id: string }
   | { type: 'strategy/changes'; id: string; feedback: string }
@@ -52,10 +57,10 @@ declare module '../../app/types' {
     sage?: SageUndo
   }
 }
-export type SageUndo = { card?: string; campaigns?: Campaign[]; posts?: { added: string[]; before: Post[] }; targets?: Pick<StrategyState, 'pillars' | 'cadence'>; proposals?: Proposal[]; moments?: Moment[]; ideas?: string[]; novaRule?: string }
+export type SageUndo = { card?: string; campaigns?: Campaign[]; posts?: { added: string[]; before: Post[] }; targets?: Pick<StrategyState, 'pillars' | 'cadence'>; proposals?: Proposal[]; moments?: Moment[]; ideas?: string[]; novaRule?: string; reassigned?: string } & AdvUndo
 
 /** What a Sage Desk card changes when it's approved (or its first option picked). */
-export type SageCard = { campaign?: string; goal?: number; adjust?: string; change?: TargetsChange; moment?: string }
+export type SageCard = { campaign?: string; goal?: number; adjust?: string; change?: TargetsChange; moment?: string; reassign?: Reassign }
 declare module '../../app/types' {
   interface Handoff { sage?: SageCard }
 }
@@ -161,12 +166,14 @@ function reverse(s: State, u: SageUndo): State {
   let next = s
   if (u.campaigns) {
     const back = new Map(u.campaigns.map(c => [c.id, c]))
-    next = patch(next, { campaigns: next.strategy.campaigns.map(c => back.get(c.id) ?? c) })
+    const gone = u.campaigns.filter(c => !next.strategy.campaigns.some(x => x.id === c.id))
+    next = patch(next, { campaigns: [...gone, ...next.strategy.campaigns.map(c => back.get(c.id) ?? c)] })
   }
   if (u.posts) next = toAtlas(fromAtlas(next, u.posts.added), u.posts.before)
   if (u.targets) next = patch(next, u.targets)
   if (u.proposals) next = patch(next, { proposals: u.proposals })
   if (u.moments) next = patch(next, { moments: u.moments })
+  if (u.adv) next = patch(next, u.adv)
   if (u.novaRule) next = reduceInbox(next, { type: 'inbox/ruleDelete', id: u.novaRule })
   // ponytail: Atlas's ideas from a moment leave his list by key; swap for an Atlas withdraw when he exposes one.
   if (u.ideas) next = { ...next, publishing: { ...next.publishing, ideas: next.publishing.ideas.filter(i => !u.ideas!.includes(i.key)) } }
@@ -189,6 +196,8 @@ export function onUndoStrategy(s: State, entry: LogEntry): State {
 /** The plan has 9 points from start to end; results arrive at the same pace. */
 const POINTS = 9
 const stepOf = (c: Campaign) => (c.end - c.start) / (POINTS - 1)
+/** The chart's x labels: each point is a step of the campaign, labelled with its real day (« Day 0 … Day 14 »). */
+export const dayLabels = (c: Campaign) => c.planned.map((_, i) => `Day ${Math.round((i * stepOf(c)) / DAY)}`)
 const seed = (id: string) => [...id].reduce((n, ch) => (n * 31 + ch.charCodeAt(0)) % 997, 7)
 // ponytail: results are simulated, drifting toward a pace per campaign; Iris's real attribution replaces this when she exposes it.
 export const paceOf = (c: Campaign) => c.pace ?? 0.8 + (seed(c.id) % 45) / 100
@@ -266,9 +275,9 @@ export function trackCampaigns(s: State, t: number, force?: { id: string; ratio:
 }
 
 /** Campaigns past their end date close themselves. */
-export const campaignsDue = (s: State, t: number) => s.strategy.campaigns.some(c => (c.status === 'live' && c.end < t) || resultsDue(c, t))
+export const campaignsDue = (s: State, t: number) => s.strategy.campaigns.some(c => (c.status === 'live' && c.end < t) || resultsDue(c, t)) || pausedTasks(s).some(r => !raised(s, r)) || toFile(s).length > 0 || kitsDue(s, t) || remindDue(s, t) || resendDue(s, t) || s.strategy.kits.some(k => k.status === 'active' && !!k.sent && !k.seeded)
 export function closeCampaigns(s: State, t: number): State {
-  let next = trackCampaigns(s, t)
+  let next = autoResend(autoRemind(trackKits(tickKits(keepLists(coverPaused(trackCampaigns(s, t))), t), t), t), t)
   for (const c of next.strategy.campaigns.filter(x => x.status === 'live' && x.end < t)) next = endCampaign(next, c.id)
   return next
 }
@@ -323,7 +332,18 @@ export function endCampaign(s: State, id: string): State {
   return pushLog(next, { agent: 'sage', text: `${c.name} ended: ${fmtN(c, c.goal.current)} of ${fmtN(c, c.goal.target)} ${unit(c)}. Recap written${lesson ? `, proposed: ${lesson.text}` : ''}`, status: 'done', reason: `The campaign ran until ${dateLabel(c.end)}`, link: `/strategy/campaigns/${id}` })
 }
 
+/** Sam's decisions from Strategy are confirmed where he made them, with the journal's Undo. */
+const DECIDED: Partial<Record<StrategyAction['type'], true>> = { 'strategy/approve': true, 'strategy/moment': true, 'strategy/adjust': true, 'strategy/proposal': true }
 export function reduceStrategy(s: State, a: StrategyAction): State {
+  const next = reduceStrategyRaw(s, a)
+  if (!DECIDED[a.type] || next === s || next.log[0] === s.log[0]) return next
+  const l = next.log[0]
+  return notify(next, `${l.text}.`, l.undoUntil ? { undo: l.id } : {})
+}
+
+const isAdv = (a: StrategyAction): a is AdvocacyAction => a.type.startsWith('strategy/adv/')
+function reduceStrategyRaw(s: State, a: StrategyAction): State {
+  if (isAdv(a)) return reduceAdvocacy(s, a)
   switch (a.type) {
     case 'strategy/create':
       return addPlan(s, generatePlan(a.id, { ...a.input, text: a.brief }, now(s), { budget: a.budget, cadence: targetsOf(s).cadence }), { brief: a.brief })
@@ -335,12 +355,8 @@ export function reduceStrategy(s: State, a: StrategyAction): State {
       const v = revisePlan(c, a.feedback)
       return pushLog(updateCampaign(s, a.id, () => v), { agent: 'sage', text: `Revised ${c.name} (v${v.version}): ${v.diff?.length ?? 0} changes`, status: 'done', reason: `Your note: ${a.feedback}` })
     }
-    case 'strategy/discard': {
-      const c = campaign(s, a.id)
-      if (!c) return s
-      const next = { ...patch(s, { campaigns: s.strategy.campaigns.filter(x => x.id !== a.id) }), handoffs: s.handoffs.filter(h => h.ref !== a.id) }
-      return pushLog(next, { agent: 'sage', text: `Discarded the ${c.name} plan`, status: 'rejected', reason: 'Your call' })
-    }
+    case 'strategy/discard':
+      return discardPlan(s, a.id)
     case 'strategy/reassign': {
       const c = campaign(s, a.id)
       const t = c?.tasks.find(x => x.id === a.task)
@@ -361,7 +377,7 @@ export function reduceStrategy(s: State, a: StrategyAction): State {
       const p = s.strategy.proposals.find(x => x.id === a.id)
       if (!p || p.status !== 'proposed') return s
       const next = patch(s, { proposals: s.strategy.proposals.map(x => (x.id === a.id ? { ...x, status: a.accept ? 'accepted' : 'declined' } : x)) })
-      if (!a.accept) return pushLog(next, { agent: 'sage', text: `${p.text}: declined`, status: 'rejected', reason: 'Your call on the pillars', link: '/strategy/pillars' })
+      if (!a.accept) return pushLog(next, { agent: 'sage', text: `${p.text}: declined`, status: 'rejected', reason: 'Your call on the pillars', link: '/strategy/pillars', undoMinutes: 10, sage: { proposals: s.strategy.proposals } })
       return changeTargets(next, p.change ?? {}, { text: `${p.text}: applied`, reason: 'You applied Sage’s proposal', before: s.strategy })
     }
     case 'strategy/label': {
@@ -443,7 +459,7 @@ function applyAdjust(s: State, id: string, adj: string, accept: boolean, card?: 
   const cards = s.handoffs.filter(h => h.id !== card?.id && cardOf(h)?.adjust === adj && cardOf(h)?.campaign === id)
   let next = toAtlas({ ...updateCampaign(s, id, () => after), handoffs: s.handoffs.filter(h => !cards.includes(h)) }, moved)
   const what = a.text.split('. ').slice(-1)[0].replace(/\.$/, '')
-  if (!accept) return pushLog(next, { agent: 'sage', text: `${c.name}: ${what} (declined)`, status: 'rejected', reason: 'Your call on the campaign', link: `/strategy/campaigns/${id}` })
+  if (!accept) return pushLog(next, { agent: 'sage', text: `${c.name}: ${what} (declined)`, status: 'rejected', reason: 'Your call on the campaign', link: `/strategy/campaigns/${id}`, ...(card ? {} : { undoMinutes: 10, restore: cards, sage: { campaigns: [c] } }) })
   next = pushLog(next, {
     agent: 'sage', text: `${c.name}: ${what}${moved.length ? ` (${moved.length} post${moved.length > 1 ? 's' : ''} changed in Atlas’s calendar)` : ''}`, status: 'approved', reason: 'Your call on the campaign',
     link: `/strategy/campaigns/${id}`, undoMinutes: card ? undefined : 10, restore: card ? undefined : cards,
@@ -474,9 +490,83 @@ export function onResolveStrategy(s: State, h: Handoff, d: Decision): State {
   }
   if (h.topic === 'Campaign plan' && h.ref && h.kind === 'approval') {
     if (d.kind === 'approve' || d.kind === 'trial') return approveCampaign(s, h.ref, { card: h })
-    if (d.kind === 'reject') return { ...patch(s, { campaigns: s.strategy.campaigns.filter(c => c.id !== h.ref) }) }
+    if (d.kind === 'reject') return discardPlan(s, h.ref, h)
   }
+  if (k?.reassign) return yes ? reassignTasks(s, k.reassign, { card: h }) : s
+  if (h.adv) return onResolveAdvocacy(s, h, yes, d.kind === 'reject', d.kind === 'option' ? d.index : undefined)
   return s
+}
+
+/** A plan in review is discarded (from Strategy or by refusing its Desk card): journaled, undoable for 10 minutes. */
+function discardPlan(s: State, id: string, card?: Handoff): State {
+  const c = campaign(s, id)
+  if (!c || c.status !== 'review') return s
+  const cards = s.handoffs.filter(h => h.ref === id && h.id !== card?.id)
+  const next = { ...patch(s, { campaigns: s.strategy.campaigns.filter(x => x.id !== id) }), handoffs: s.handoffs.filter(h => !cards.includes(h)) }
+  return pushLog(next, { agent: 'sage', text: `Discarded the ${c.name} plan`, status: 'rejected', reason: card ? 'You refused it on the Desk' : 'Your call', link: '/strategy', undoMinutes: 10, restore: card ? [card] : cards, sage: { campaigns: [c] } })
+}
+
+/* ---------- Reallocation: a paused agent's campaign tasks go to one who is on shift ---------- */
+
+/** Who covers whom: the first one on shift takes the task. */
+const COVER: Record<AgentId, AgentId[]> = { atlas: ['juno', 'echo'], echo: ['nova', 'atlas'], nova: ['echo'], iris: ['sage'], juno: ['atlas'], sage: [] }
+export type Reassign = { campaign: string; from: AgentId; to: AgentId; tasks: string[] }
+
+/** Live campaigns' open tasks held by a paused agent, and who would take them. Cheap: runs every second. */
+export function pausedTasks(s: State): Reassign[] {
+  const off = new Set(s.agents.filter(a => a.status !== 'on').map(a => a.id))
+  if (!off.size) return []
+  const out: Reassign[] = []
+  for (const c of s.strategy.campaigns) {
+    if (c.status !== 'live') continue
+    for (const from of off) {
+      const tasks = c.tasks.filter(t => t.agent === from && t.status !== 'done').map(t => t.id)
+      const to = COVER[from].find(a => !off.has(a))
+      if (tasks.length && to) out.push({ campaign: c.id, from, to, tasks })
+    }
+  }
+  return out
+}
+const reassignKey = (r: Reassign) => `${r.campaign}:${r.from}`
+/** Sage already raised this one (card open or settled while the agent is still paused). */
+// ponytail: once per campaign and paused agent for the session (an undone move stays undone); key by pause time if pauses repeat.
+const raised = (s: State, r: Reassign) => [...s.handoffs, ...s.desk.done.map(x => x.h)].some(h => h?.sage?.reassign && reassignKey(h.sage.reassign) === reassignKey(r))
+  || s.log.some(l => l.sage?.reassigned === reassignKey(r))
+
+/** Sage moves the tasks: at Act on its own (30 min of Undo), on approval from the Desk otherwise. */
+function reassignTasks(s: State, r: Reassign, o: { card?: Handoff; why?: string }): State {
+  const c = campaign(s, r.campaign)
+  if (!c) return s
+  const ids = new Set(r.tasks)
+  const moved = c.tasks.filter(t => ids.has(t.id) && t.agent === r.from)
+  if (!moved.length) return s
+  const next = updateCampaign(s, c.id, x => ({ ...x, tasks: x.tasks.map(t => (ids.has(t.id) && t.agent === r.from ? { ...t, agent: r.to } : t)) }))
+  return pushLog(next, {
+    agent: 'sage', text: `${c.name}: moved ${list(moved.map(t => `“${t.label}”`))} from ${cap(r.from)} to ${cap(r.to)} while ${cap(r.from)} is paused`,
+    status: o.why ? 'done' : 'approved', reason: o.why ?? 'You approved it on the Desk', link: `/strategy/campaigns/${c.id}`,
+    undoMinutes: o.card ? undefined : 30, sage: { card: o.card?.id, campaigns: [c], reassigned: reassignKey(r) },
+  })
+}
+
+/** When an agent is paused during a live campaign: Act moves the tasks, Draft asks on the Desk, Suggest tells Sam. */
+export function coverPaused(s: State): State {
+  let next = s
+  const level = actionOf(s, 'sage', 'sage-reassign')?.autonomy ?? 'act'
+  for (const r of pausedTasks(s)) {
+    if (raised(next, r)) continue
+    if (level === 'act') { next = reassignTasks(next, r, { why: 'Task reallocation, set to Act' }); continue }
+    const c = campaign(next, r.campaign)!
+    const labels = c.tasks.filter(t => r.tasks.includes(t.id)).map(t => t.label)
+    next = pushHandoff(next, {
+      agent: 'sage', kind: level === 'suggest' ? 'news' : 'approval', urgency: 'today', topic: 'Campaign tasks', action: 'sage-reassign', ref: c.id,
+      title: `${cap(r.from)} is paused: move ${labels.length} ${c.name} task${labels.length > 1 ? 's' : ''} to ${cap(r.to)}?`,
+      context: labels.map(l => `“${l}”`).join(', '), confidence: 82, link: `/strategy/campaigns/${c.id}`,
+      why: level === 'suggest' ? 'Task reallocation is set to Suggest: drag the tasks yourself in Who does what.' : 'Task reallocation is set to Draft.',
+      ...(level === 'suggest' ? { cta: { label: 'Open Who does what', to: `/strategy/campaigns/${c.id}` } } : {}),
+      sage: { reassign: r },
+    })
+  }
+  return next
 }
 
 /* ---------- What Sage says in Chat and ⌘K (numbers read from the state, the same as the screens) ---------- */
@@ -609,8 +699,9 @@ function addMoment(s: State, id: string, o: { card?: Handoff; why?: string }): S
 function skipMoment(s: State, id: string): State {
   const m = s.strategy.moments.find(x => x.id === id)
   if (!m || m.status) return s
-  const next = patch({ ...s, handoffs: s.handoffs.filter(h => cardOf(h)?.moment !== id) }, { moments: s.strategy.moments.map(x => (x.id === id ? { ...x, status: 'skipped' } : x)) })
-  return pushLog(next, { agent: 'sage', text: `Left “${m.name}” out of the calendar this year`, status: 'rejected', reason: 'Your call', link: '/strategy' })
+  const cards = s.handoffs.filter(h => cardOf(h)?.moment === id)
+  const next = patch({ ...s, handoffs: s.handoffs.filter(h => !cards.includes(h)) }, { moments: s.strategy.moments.map(x => (x.id === id ? { ...x, status: 'skipped' } : x)) })
+  return pushLog(next, { agent: 'sage', text: `Left “${m.name}” out of the calendar this year`, status: 'rejected', reason: 'Your call', link: '/strategy', undoMinutes: 10, restore: cards, sage: { moments: s.strategy.moments } })
 }
 
 /* ---------- Campaign labels: Atlas's posts carry it, Nova labels the conversations ---------- */
@@ -641,3 +732,20 @@ export function labelStats(s: State, c: Campaign) {
     rule: novaRuleFor(s, c),
   }
 }
+
+/* ---------- What waits for Sam (Strategy › Campaigns, the rail badge) ---------- */
+
+/**
+ * Decisions on Strategy, grouped by gesture: plans to approve, moments Sage raised (3 weeks before),
+ * and the changes Sage proposes (live-campaign adjustments and pillar or cadence proposals). The rail badge counts exactly this.
+ */
+export function strategyNeeds(s: State, t = now(s)) {
+  return {
+    plans: s.strategy.campaigns.filter(c => c.status === 'review'),
+    moments: s.strategy.moments.filter(m => !m.status && m.end > t && m.start - MOMENT_LEAD <= t),
+    adjustments: s.strategy.campaigns.filter(c => c.status === 'live').flatMap(c => c.adjustments.filter(a => a.status === 'proposed').map(a => ({ c, a }))),
+    proposals: s.strategy.proposals.filter(p => p.status === 'proposed'),
+    kits: kitsToSend(s),
+  }
+}
+export const strategyNeedsCount = (s: State) => Object.values(strategyNeeds(s)).reduce((n, xs) => n + xs.length, 0)

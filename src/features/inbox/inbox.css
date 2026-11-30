@@ -1,18 +1,7 @@
 .ib-page { max-width: 1640px; }
-.ib-layout { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: var(--s4); align-items: start; }
-.ib-layout.has-current { grid-template-columns: 220px minmax(0, 1fr) minmax(480px, 620px); }
+.ib-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s4); align-items: start; }
+.ib-layout.has-current { grid-template-columns: minmax(0, 1fr) minmax(480px, 620px); }
 
-/* Sidebar: views, saved views, labels, filters */
-.ib-side { display: flex; flex-direction: column; gap: 1px; position: sticky; top: calc(var(--topbar) + var(--s4)); max-height: calc(100vh - var(--topbar) - var(--s8)); overflow-y: auto; }
-.ib-side-title { font-size: var(--t-sm); color: var(--ink-3); padding: var(--s4) 10px var(--s1); }
-.ib-view { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); min-height: 34px; padding: 0 10px; border-radius: var(--r-ctl); background: none; border: 0; color: var(--ink-2); font-weight: 500; text-align: left; }
-.ib-view:hover { background: var(--lift); color: var(--ink); }
-.ib-view.active { background: var(--panel); color: var(--ink); box-shadow: var(--card-shadow), 0 0 0 1px var(--card-border); }
-.ib-view.active:focus-visible { box-shadow: var(--focus); }
-.ib-view .num { font: 500 var(--t-sm) var(--mono); color: var(--ink-3); }
-/* A long label (a post's caption) truncates; its count and "N waiting" stay whole. */
-.ib-view > .row { min-width: 0; }
-.ib-view .ib-over, .ib-view .num { flex: none; }
 
 /* The list: dense, full width, selectable */
 .ib-list { min-width: 0; container-type: inline-size; padding-bottom: var(--s2); }
@@ -20,43 +9,6 @@
 .ib-search { flex: 1; display: flex; align-items: center; gap: 8px; color: var(--ink-3); min-width: 0; }
 .ib-search .input { border: 0; background: transparent; padding: 0; height: 32px; }
 .ib-search .input:focus { box-shadow: none; }
-.ib-row {
-  display: grid; grid-template-columns: 32px 32px minmax(140px, 1.1fr) minmax(170px, auto) 150px minmax(0, 0.8fr) 28px 44px;
-  gap: var(--s3); align-items: center; padding: 8px var(--s3) 8px var(--s2); border-bottom: 1px solid var(--line); cursor: pointer; transition: background-color var(--fast) var(--ease);
-}
-.ib-row:last-child { border-bottom: 0; }
-.ib-row:hover { background: var(--row-hover); }
-.ib-row.current { background: var(--brand-soft); }
-.ib-row.picked { background: var(--signal-wash); }
-.ib-who { display: flex; flex-direction: column; min-width: 0; line-height: 1.35; }
-.ib-who a { color: var(--ink); font-weight: 500; }
-.ib-who a:hover { color: var(--action-ink); }
-.ib-unread .ib-who a { font-weight: 700; }
-.ib-who p { color: var(--ink-2); font-size: var(--t-sm); }
-.ib-reviewed .ib-who p { color: var(--ink-3); }
-.ib-cell-tags, .ib-cell-status, .ib-cell-labels { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; min-width: 0; }
-.ib-cell-time { text-align: right; font-size: var(--t-xs); }
-.ib-check { color: var(--ok); display: inline-grid; }
-@container (max-width: 980px) {
-  .ib-row { grid-template-columns: 32px 32px minmax(0, 1fr) auto 28px 44px; }
-  .ib-cell-tags, .ib-cell-labels { display: none; }
-}
-@container (max-width: 560px) {
-  .ib-row { grid-template-columns: 32px 32px minmax(0, 1fr) 44px; row-gap: 4px; }
-  .ib-cell-who { display: none; }
-  /* The status stays: on a phone it goes under the message instead of leaving the row. */
-  .ib-cell-status { grid-column: 3 / -1; grid-row: 2; }
-  .ib-cell-status .ib-wait { flex-basis: auto; }
-}
-
-/* Tags */
-.ib-tag { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px; border-radius: 999px; font-size: var(--t-xs); font-weight: 600; white-space: nowrap; background: var(--lift); color: var(--ink-2); }
-.ib-type-dm { background: var(--a-atlas-wash); color: var(--a-atlas-ink); }
-.ib-type-review { background: var(--caution-tint); color: var(--caution-strong); }
-.ib-sent-negative { background: var(--alert-tint); color: var(--alert-strong); }
-.ib-sent-positive { background: var(--ok-tint); color: var(--ok-strong); }
-.ib-sent-neutral { background: transparent; color: var(--ink-3); box-shadow: inset 0 0 0 1px var(--line-strong); }
-.ib-intent { background: var(--brand-soft); color: var(--signal-hover); }
 .ib-label { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px; border-radius: var(--r-sm); font-size: var(--t-xs); font-weight: 600; background: var(--a-iris-wash); color: var(--a-iris-ink); white-space: nowrap; }
 .ib-label button { display: inline-grid; place-items: center; width: 16px; height: 16px; border: 0; border-radius: var(--r-sm); background: none; color: inherit; padding: 0; }
 .ib-label button:hover { background: var(--lift-2); }
@@ -76,19 +28,25 @@
 .ib-post { font-size: var(--t-sm); color: var(--ink-2); }
 .ib-stars { color: var(--caution); letter-spacing: 2px; }
 .ib-stars span { color: var(--ink-off); }
-.ib-msg { display: flex; gap: 10px; align-items: flex-start; max-width: 88%; }
-.ib-msg .bubble { padding: 8px 12px; border-radius: var(--r-ctl); background: var(--sunk); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 2px; align-items: flex-start; }
+/* The thread is a messenger: theirs on the left, ours on the right (Nova's in her colour), name and mono time above. */
+.ib-msg { display: flex; gap: 10px; align-items: flex-end; max-width: 82%; }
+.ib-msg .bubble { padding: 10px 14px; border-radius: 16px 16px 16px 4px; background: var(--sunk); display: flex; flex-direction: column; gap: 4px; align-items: flex-start; min-width: 0; }
 .ib-msg.nova, .ib-msg.you { align-self: flex-end; flex-direction: row-reverse; }
-.ib-msg.nova .bubble, .ib-msg.you .bubble { background: var(--lift); }
-.ib-msg .meta { display: flex; gap: var(--s3); justify-content: space-between; width: 100%; font-size: var(--t-sm); }
-.ib-msg .meta b { font-weight: 600; }
+.ib-msg.nova .bubble, .ib-msg.you .bubble { border-radius: 16px 16px 4px 16px; }
+.ib-msg.nova .bubble { background: var(--a-nova-wash); }
+.ib-msg.you .bubble { background: var(--lift-2); }
+.ib-msg .meta { display: flex; gap: var(--s3); justify-content: space-between; width: 100%; font-size: var(--t-xs); color: var(--ink-2); }
+.ib-msg .meta b { font-weight: 600; color: var(--ink); }
+.ib-msg p { line-height: 1.5; }
 .ib-msg.undone p { text-decoration: line-through; color: var(--ink-3); }
 .ib-note { font-size: var(--t-sm); text-align: center; }
 .ib-claire { display: flex; gap: 10px; padding: 10px 12px; border-radius: var(--r-ctl); background: var(--caution-wash); }
 .ib-claire b { font-size: var(--t-sm); }
-.ib-draft { margin: 0 var(--s4) var(--s4); padding: var(--s4); border-radius: var(--r-ctl); background: var(--panel); box-shadow: inset 0 0 0 1px var(--line); display: flex; flex-direction: column; gap: var(--s3); }
+/* Nova's draft: a reply card in her colour, each half an outgoing bubble as it will be sent. */
+.ib-draft { margin: 0 var(--s4) var(--s4); padding: var(--s4); border-radius: var(--r-card); background: var(--panel); border: 1px solid color-mix(in srgb, var(--a-nova) 35%, var(--line)); display: flex; flex-direction: column; gap: var(--s2); }
 .ib-draft-by { font-size: var(--t-sm); font-weight: 600; color: var(--a-nova-ink); }
-.ib-draft-text { font-size: var(--t-lg); line-height: 1.55; }
+.ib-draft-text { font-size: var(--t-md); line-height: 1.55; }
+.ib-draft > .row:last-child { margin-top: var(--s2); }
 .ib-attach { display: flex; flex-direction: column; gap: 6px; }
 .ib-attach li { display: flex; align-items: center; gap: 8px; font-size: var(--t-sm); padding: 6px 10px; border-radius: var(--r-ctl); background: var(--panel); border: 1px solid color-mix(in srgb, var(--a-nova) 20%, transparent); }
 .ib-attach li > span:first-of-type { color: var(--ink); }
@@ -125,20 +83,11 @@
 .ib-active { display: flex; flex-wrap: wrap; align-items: center; gap: 6px var(--s3); padding: var(--s2) var(--s3); border-bottom: 1px solid var(--line); }
 .ib-active .filter { gap: 4px; }
 .ib-active .row { flex: 1; min-width: 0; }
-/* The view menu stands in for the side nav when the nav is folded away. */
-.ib-view-pick { display: none; min-width: 0; max-width: 220px; flex: none; }
-.ib-view-pick .ellipsis { min-width: 0; }
 
-/* A conversation open on a laptop: the list keeps a readable width, the views move into the list's menu. */
-@media (max-width: 1500px) {
-  .ib-layout.has-current { grid-template-columns: minmax(0, 1fr) minmax(440px, 560px); }
-  .ib-layout.has-current .ib-side { display: none; }
-  .ib-layout.has-current .ib-view-pick { display: inline-flex; }
-}
+/* A conversation open on a laptop: the list keeps a readable width. */
+@media (max-width: 1500px) { .ib-layout.has-current { grid-template-columns: minmax(0, 1fr) minmax(440px, 560px); } }
 @media (max-width: 1100px) {
   .ib-layout, .ib-layout.has-current { grid-template-columns: minmax(0, 1fr); }
-  .ib-side { display: none; }
-  .ib-view-pick { display: inline-flex; }
   .ib-panel { position: fixed; top: 0; right: 0; bottom: 0; height: auto; z-index: 45; width: min(620px, 100vw); border-radius: 0; box-shadow: var(--float); }
 }
 @media (max-width: 820px) {
@@ -147,60 +96,11 @@
 }
 
 /* Selection toolbar replaces the list header while rows are selected */
-.ib-list-head.ib-selecting { background: var(--brand-soft); gap: 4px; flex-wrap: nowrap; overflow-x: auto; }
-.ib-sel-count { margin: 0 8px 0 2px; white-space: nowrap; }
 
-/* ---------- Needs you: grouped by what Nova needs from you, with the quick decision on the row ---------- */
-.ib-need-group { border-top: 1px solid var(--line); }
-.ib-need-group:first-child { border-top: 0; }
-.ib-need-head { display: flex; align-items: center; gap: var(--s2); padding: 10px var(--s4); background: var(--sunk); border-bottom: 1px solid var(--line); }
-.ib-need-head h3 { font-size: var(--t-md); font-weight: 600; white-space: nowrap; }
-.ib-need-head .faint { font-size: var(--t-sm); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-.ib-need-icon { width: 24px; height: 24px; border-radius: var(--r-ctl); display: grid; place-items: center; flex: none; background: var(--lift-2); color: var(--ink-2); }
-.ib-g-ready .ib-need-icon { background: var(--ok-tint); color: var(--ok-strong); }
-.ib-g-check .ib-need-icon { background: var(--caution-tint); color: var(--caution-strong); }
-.ib-g-call .ib-need-icon { background: var(--alert-tint); color: var(--alert-strong); }
-.ib-need { display: grid; grid-template-columns: 28px 32px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 10px var(--s4) 10px var(--s2); cursor: pointer; border-top: 1px solid var(--line); }
-.ib-need-group ul > .ib-need:first-child { border-top: 0; }
-.ib-need:hover { background: var(--row-hover); }
-.ib-need.current { background: var(--brand-soft); }
-.ib-need.picked { background: var(--signal-wash); }
-.ib-need-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.ib-need-them, .ib-need-line { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ib-need-them b { font-weight: 600; margin-right: 8px; }
-.ib-need-quote { color: var(--ink); }
-.ib-need-line { font-size: var(--t-sm); color: var(--ink-2); }
-.ib-need-by { font-weight: 600; color: var(--ink); margin-right: 6px; }
-.ib-g-check .ib-need-by { color: var(--caution-strong); }
-.ib-g-call .ib-need-by { color: var(--alert-strong); }
-.ib-need-acts { display: flex; align-items: center; gap: 6px; flex: none; }
-.ib-need-acts .mono { font-size: var(--t-xs); margin-right: 4px; }
-.ib-need-more { display: flex; align-items: center; gap: 4px; width: 100%; padding: 8px var(--s4) 10px 70px; border: 0; border-top: 1px solid var(--line); background: none; color: var(--action-ink); font-weight: 600; font-size: var(--t-sm); text-align: left; cursor: pointer; }
-.ib-need-more:hover { text-decoration: underline; text-underline-offset: 3px; }
-/* With a conversation open, the list is narrow: keep who and what, the panel carries the decision */
-.ib-layout.has-current .ib-need-acts .btn, .ib-layout.has-current .ib-need-head .faint, .ib-layout.has-current .ib-need-head .btn { display: none; }
-
-/* Narrow list (phone, or a list squeezed by the reading pane): the decision drops under the text so the message stays readable. */
-@media (max-width: 640px) {
-  .ib-need { grid-template-columns: 28px 32px minmax(0, 1fr); align-items: start; }
-  .ib-need-acts { grid-column: 3; justify-content: flex-start; flex-wrap: wrap; min-width: 0; }
-  .ib-need-them, .ib-need-line { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-  .ib-need-head .faint { display: none; }
-  .ib-need-more { padding-left: var(--s4); }
-}
-.ib-need-who { font-weight: 600; color: var(--ink); margin-right: 8px; text-decoration: none; }
-.ib-need-who:hover, .ib-need-who:focus-visible { text-decoration: underline; text-underline-offset: 3px; }
-.ib-g-yours .ib-need-icon { background: var(--signal-wash); color: var(--action-ink); }
-/* A narrow list: view, Filters and sort on the first line, search on its own line under them. */
-@container (max-width: 560px) {
-  .ib-list-head:not(.ib-selecting) { flex-wrap: wrap; row-gap: 4px; }
-  .ib-list-head:not(.ib-selecting) .ib-search { order: 9; flex-basis: 100%; padding-left: 4px; }
-}
-/* A phone: the sort keeps its icon (its name is in the menu), the count is in the view menu. */
-@container (max-width: 420px) {
-  .ib-sort-label, .ib-count { display: none; }
-  .ib-list-head:not(.ib-selecting) .ib-view-pick { flex: 1; max-width: none; }
-}
+/* The states (matrix §14) and the Views menu, above the list */
+.ib-bar { display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap; margin-bottom: var(--s3); }
+.ib-bar > .filters { margin: 0; }
+.ib-bar > .btn { margin-left: auto; max-width: 260px; }
 
 /* Nova's Inbox rules (sheet) */
 .ib-rules { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: var(--r-card); }
@@ -222,10 +122,6 @@
 .ib-target-row { display: contents; }
 .ib-over { margin-left: auto; font-size: var(--t-xs); color: var(--alert-strong); font-weight: 600; white-space: nowrap; }
 
-/* Saved views made by Sam */
-.ib-saved-view { display: flex; align-items: center; gap: 2px; }
-.ib-saved-view .ib-view { flex: 1; min-width: 0; }
-.ib-saved-view .ib-view > .row { min-width: 0; overflow: hidden; }
 
 /* One post's comments */
 .ib-post-head { display: flex; align-items: flex-start; gap: var(--s3); padding: var(--s3) var(--s4); border-bottom: 1px solid var(--line); }
@@ -237,3 +133,209 @@
 
 /* A filter just applied, a note field just opened: each settles in where it appears (under 250 ms, reduced-motion safe). */
 .ib-active .filter, .ib-reply:not(.ib-reply-folded) { animation: settle var(--slow) var(--ease); }
+
+/* Escalations: the words that triggered it, why, and a reply in two halves (public line, then the DM). */
+.ib-trigger { background: var(--alert-wash); box-shadow: inset 0 -1px 0 var(--alert); color: inherit; border-radius: 2px; }
+.ib-half { font-size: var(--t-sm); font-weight: 600; color: var(--ink); }
+.ib-why { display: grid; grid-template-columns: max-content 1fr; gap: 4px var(--s3); font-size: var(--t-sm); }
+.ib-why li { display: contents; }
+.ib-why b { font-weight: 600; color: var(--ink); }
+
+/* ---------- Shared pieces of a conversation: who · type · mood, the message, the reply ---------- */
+.ib-meta-line { display: flex; align-items: center; flex-wrap: wrap; gap: 2px var(--s2); font-size: var(--t-sm); color: var(--ink-2); min-width: 0; }
+.ib-meta-line > * + *::before { content: '·'; margin-right: var(--s2); color: var(--ink-2); }
+.ib-meta-line > .pill::before, .ib-meta-line > .ib-need-status::before, .ib-contact-line > .pill::before { content: none; }
+.ib-kind, .ib-mood { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.ib-mood.negative { color: var(--alert-strong); }
+.ib-mood.positive { color: var(--ok-strong); }
+.ib-said { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; padding: 4px 12px 4px 4px; border-radius: 999px; background: var(--lift); color: var(--ink); font-size: var(--t-sm); align-self: flex-start; }
+.ib-said.nova { background: var(--a-nova-wash); }
+.ib-said .mark { width: 20px; height: 20px; }
+.ib-said-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ib-said b { font-weight: 600; color: var(--a-nova-ink); }
+.ib-flag { background: var(--caution-tint); color: var(--caution-strong); font-weight: 600; border-radius: 4px; padding: 0 4px; box-shadow: inset 0 -1px 0 var(--caution-edge); }
+.ib-time { font-size: var(--t-xs); }
+
+/* ---------- Landing (matrix §15): the day in one band ---------- */
+.ib-overview { display: grid; grid-template-columns: minmax(0, 1.5fr) repeat(3, minmax(0, 1fr)); padding: 0; margin-bottom: var(--s4); }
+.ib-overview > * { padding: var(--s4) var(--s5); min-width: 0; }
+.ib-overview > * + * { border-left: 1px solid var(--line); }
+.ib-ov-nova { display: flex; align-items: center; gap: var(--s3); }
+.ib-ov-nova p { font-size: var(--t-md); font-weight: 500; color: var(--ink); line-height: 1.45; }
+.ib-ov-nova a { font-weight: 600; }
+.ib-ov-stat { display: flex; flex-direction: column; gap: 6px; justify-content: center; }
+.ib-ov-k { font-size: var(--t-sm); color: var(--ink-2); }
+.ib-ov-v { display: flex; align-items: center; gap: var(--s2) var(--s3); }
+.ib-ov-v .num { font-size: var(--t-xl); font-weight: 600; color: var(--ink); line-height: 1; }
+.ib-ov-v svg { flex: 0 1 96px; }
+.ib-ov-unit { font-size: var(--t-sm); color: var(--ink); }
+.ib-ov-sub { font-size: var(--t-sm); color: var(--ink-2); }
+.ib-ov-sub.late { color: var(--alert-strong); font-weight: 600; }
+.ib-ov-nets { display: flex; flex-wrap: wrap; gap: 2px var(--s3); color: var(--ink); }
+.ib-ov-nets > span { display: inline-flex; align-items: center; gap: 4px; }
+
+/* The conversation to answer first, set apart: their message, why, Nova's reply as it goes out, the decisions. */
+.ib-feature { padding: var(--s5); display: flex; flex-direction: column; gap: var(--s4); margin-bottom: var(--s4); }
+.ib-feature.urgent { border-color: color-mix(in srgb, var(--alert) 45%, var(--line)); }
+.ib-feature-head { display: flex; align-items: flex-start; gap: var(--s3); }
+.ib-feature-head .grow { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.ib-feature h2 { font-size: var(--t-xl); font-weight: 600; line-height: 1.3; }
+.ib-feature h2 a { color: var(--ink); }
+.ib-feature h2 a:hover { color: var(--action-ink); }
+.ib-feature-head .ib-wait { font-size: var(--t-sm); margin-top: 4px; }
+.ib-feature-thread { display: flex; flex-direction: column; gap: var(--s3); }
+.ib-bubble { padding: 10px 14px; border-radius: 16px 16px 16px 4px; background: var(--sunk); color: var(--ink); line-height: 1.5; }
+.ib-bubble.them { align-self: flex-start; max-width: min(640px, 80%); font-size: var(--t-lg); display: flex; flex-direction: column; gap: 4px; }
+.ib-bubble.nova { background: var(--a-nova-wash); border-radius: 16px 16px 4px 16px; }
+.ib-bubble-on { font-size: var(--t-xs); color: var(--ink-2); }
+.ib-feature-why { display: flex; align-items: center; flex-wrap: wrap; gap: 4px var(--s2); color: var(--ink); }
+.ib-reply-card { align-self: flex-end; width: min(560px, 88%); display: flex; flex-direction: column; gap: var(--s2); }
+.ib-reply-by { display: flex; align-items: center; gap: var(--s2); font-size: var(--t-sm); font-weight: 600; color: var(--a-nova-ink); }
+.ib-half { display: inline-flex; align-items: center; gap: 6px; }
+.ib-feature-acts { display: flex; flex-wrap: wrap; gap: var(--s2); }
+
+/* ---------- Needs you: grouped by gesture, one conversation per row ---------- */
+.ib-group + .ib-group { border-top: 1px solid var(--line); }
+.ib-group-head { display: flex; align-items: center; gap: var(--s2); padding: var(--s3) var(--s4) var(--s1) var(--s4); font-size: var(--t-md); font-weight: 600; color: var(--ink); }
+.ib-group-head .num { font-weight: 500; color: var(--ink-2); }
+.ib-group-head .btn { margin-left: auto; }
+.ib-needs { list-style: none; margin: 0; padding: 0; }
+.ib-need { display: grid; grid-template-columns: 28px 40px minmax(0, 1fr) auto; gap: var(--s3); align-items: start; padding: var(--s3) var(--s4) var(--s3) var(--s2); cursor: pointer; border-top: 1px solid var(--line); transition: background-color var(--fast) var(--ease); }
+.ib-group-head + .ib-needs > .ib-need:first-child, .ib-needs:first-child > .ib-need:first-child { border-top: 0; }
+.ib-need:hover { background: var(--row-hover); }
+.ib-need.current { background: var(--brand-soft); }
+.ib-need.picked { background: var(--signal-wash); }
+.ib-need-main { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.ib-need-head { flex-wrap: nowrap; overflow: hidden; }
+.ib-need-head > * { flex: none; }
+.ib-need-head > .ib-need-status { flex: 0 1 auto; min-width: 0; display: inline-flex; align-items: center; gap: 6px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--ink); }
+.ib-need-who { font-weight: 600; color: var(--ink); text-decoration: none; font-size: var(--t-md); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 260px; }
+.ib-need-who:hover, .ib-need-who:focus-visible { text-decoration: underline; text-underline-offset: 3px; }
+.ib-unread .ib-need-who { font-weight: 700; }
+.ib-need-quote { color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ib-need-acts { display: flex; flex-direction: column; align-items: flex-end; gap: var(--s2); flex: none; }
+.ib-need-btns { display: flex; align-items: center; gap: 4px; }
+/* With a conversation open, the list is narrow: keep who and what, the panel carries the decision */
+.ib-layout.has-current .ib-need-btns { display: none; }
+.ib-layout.has-current .ib-need-head > .ib-need-status, .ib-layout.has-current .ib-need-head > .ib-kind { display: none; }
+
+/* ---------- Other states: the same anatomy, plus status, labels, assignee and time; cut by day ---------- */
+.ib-rows { list-style: none; margin: 0; padding: 0; }
+.ib-day { padding: var(--s3) var(--s4) var(--s1); border-top: 1px solid var(--line); }
+.ib-rows > .ib-day:first-child { border-top: 0; }
+.ib-day h3 { font-size: var(--t-sm); font-weight: 600; color: var(--ink); }
+.ib-row {
+  display: grid; grid-template-columns: 28px 40px minmax(0, 1fr) minmax(150px, auto) minmax(0, 140px) 28px 44px;
+  gap: var(--s3); align-items: start; padding: var(--s3) var(--s3) var(--s3) var(--s2); border-top: 1px solid var(--line); cursor: pointer; transition: background-color var(--fast) var(--ease);
+}
+.ib-day + .ib-row { border-top: 0; }
+.ib-row:hover { background: var(--row-hover); }
+.ib-row.current { background: var(--brand-soft); }
+.ib-row.picked { background: var(--signal-wash); }
+.ib-who { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.ib-who > .ib-meta-line { flex-wrap: nowrap; overflow: hidden; white-space: nowrap; }
+.ib-reviewed .ib-need-quote { color: var(--ink-2); }
+.ib-cell-tags, .ib-cell-status, .ib-cell-labels { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; min-width: 0; }
+.ib-cell-time { text-align: right; font-size: var(--t-xs); padding-top: 2px; }
+.ib-check { color: var(--ok); display: inline-grid; }
+@container (max-width: 980px) {
+  .ib-row { grid-template-columns: 28px 40px minmax(0, 1fr) auto 44px; }
+  .ib-cell-labels, .ib-cell-who { display: none; }
+}
+@container (max-width: 560px) {
+  .ib-row { grid-template-columns: 28px 40px minmax(0, 1fr) 44px; row-gap: 4px; }
+  /* The status stays: on a phone it goes under the message instead of leaving the row. */
+  .ib-cell-status { grid-column: 3 / -1; grid-row: 2; }
+  .ib-cell-status .ib-wait { flex-basis: auto; }
+  .ib-who > .ib-meta-line { flex-wrap: wrap; }
+}
+
+/* A narrow list (phone): the decision drops under the text. */
+@container (max-width: 640px) {
+  .ib-need { grid-template-columns: 28px 40px minmax(0, 1fr); column-gap: 10px; }
+  .ib-need-acts { grid-column: 3; flex-direction: row-reverse; justify-content: flex-end; align-items: center; flex-wrap: wrap; }
+  .ib-need-quote { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .ib-need-head { flex-wrap: wrap; overflow: visible; }
+  .ib-need-head > .ib-need-status { display: none; }
+  .ib-group-head { padding-inline: var(--s4); }
+}
+
+@media (max-width: 1100px) {
+  .ib-overview { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .ib-ov-nova { grid-column: 1 / -1; border-bottom: 1px solid var(--line); }
+  .ib-overview > :nth-child(2) { border-left: 0; }
+}
+/* Phone: Nova's sentence, then the three numbers side by side. */
+@media (max-width: 720px) {
+  .ib-overview > * { padding: var(--s3); }
+  .ib-ov-v svg, .ib-ov-sub:not(.late) { display: none; }
+  .ib-ov-v { flex-wrap: wrap; }
+  .ib-ov-v .num { font-size: var(--t-lg); }
+  .ib-feature { padding: var(--s4); }
+  .ib-feature h2 { font-size: var(--t-lg); }
+  .ib-feature-head { flex-wrap: wrap; }
+  .ib-feature-head .ib-wait { flex-basis: 100%; margin-left: 60px; margin-top: 0; }
+  .ib-bubble.them { max-width: 100%; font-size: var(--t-md); }
+  .ib-reply-card { width: 100%; }
+}
+
+/* A narrow list: view, Filters and sort on the first line, search on its own line under them. */
+@container (max-width: 560px) {
+  .ib-list-head { flex-wrap: wrap; row-gap: 4px; }
+  .ib-list-head .ib-search { order: 9; flex-basis: 100%; padding-left: 4px; }
+}
+/* A phone: Filters and sort keep their icons (their names are in the menus). */
+@container (max-width: 420px) {
+  .ib-sort-label { display: none; }
+}
+
+/* ---------- Needs you as a pile: one conversation on screen, the next ones peeking behind ---------- */
+.ib-stack-wrap { display: flex; flex-direction: column; gap: var(--s3); max-width: 880px; margin: 0 auto var(--s6); }
+.ib-stack-wrap[hidden] { display: none; }
+.ib-stack-top { display: flex; align-items: center; gap: var(--s3); min-height: 32px; }
+.ib-stack-count { font-weight: 600; color: var(--ink); white-space: nowrap; }
+.ib-stack-bar { width: 160px; height: 4px; border-radius: 2px; background: var(--lift-2); overflow: hidden; }
+.ib-stack-bar i { display: block; height: 100%; background: var(--ink); transform-origin: left; transition: transform var(--slow) var(--ease); }
+/* Every layer in one grid cell: the ghosts take the front card's height. */
+.ib-stack { display: grid; padding-bottom: 24px; }
+.ib-stack > * { grid-area: 1 / 1; }
+.ib-stack-ghost { pointer-events: none; transform-origin: bottom center; }
+.ib-stack-ghost.g1 { transform: translateY(12px) scale(0.96); }
+.ib-stack-ghost.g2 { transform: translateY(24px) scale(0.92); }
+.ib-stack-front { position: relative; transition: transform var(--slow) var(--ease), opacity var(--slow) var(--ease); animation: ib-rise var(--slow) var(--ease); }
+.ib-stack-front.out { transform: translateX(-24px); opacity: 0; }
+.ib-stack-front .ib-feature { margin-bottom: 0; }
+@keyframes ib-rise { from { transform: translateY(12px) scale(0.96); } to { transform: none; } }
+.ib-stack-nav { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s2); }
+.ib-stack-hint { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; }
+@media (prefers-reduced-motion: reduce) {
+  .ib-stack-front, .ib-stack-bar i { transition: none; animation: none; }
+}
+@media (max-width: 640px) { .ib-stack-hint { display: none; } }
+
+/* History tab: one line per thing done to the conversation, oldest first */
+.ib-history { list-style: none; margin: 0; padding: var(--s3) var(--s4); display: flex; flex-direction: column; }
+.ib-history li { display: flex; align-items: flex-start; gap: var(--s3); padding: var(--s2) 0; border-bottom: 1px solid var(--line); font-size: var(--t-sm); line-height: 1.45; }
+.ib-history li:last-child { border-bottom: 0; }
+.ib-history li > .mono { flex: 0 0 40px; padding-top: 2px; font-size: var(--t-xs); }
+.ib-history li b { font-weight: 600; }
+.ib-history li.undone .grow { text-decoration: line-through; text-decoration-color: var(--ink-3); }
+.ib-history-rule { display: inline-grid; place-items: center; flex: 0 0 24px; height: 24px; border-radius: 50%; background: var(--sunk); color: var(--ink-2); }
+.ib-history-empty { padding: 0 var(--s4) var(--s4); }
+
+/* Assign with a note: Nova's handoff note to the teammate, under the tools */
+.ib-assign-note { display: flex; align-items: flex-start; gap: var(--s2); margin: 0 var(--s4) var(--s2); padding: var(--s2) var(--s3); border: 1px solid var(--line); border-radius: var(--r-ctl); font-size: var(--t-sm); line-height: 1.45; }
+.ib-assign-note .grow { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.ib-assign-note b { font-weight: 600; }
+
+/* Rule templates: Agorapulse's starting points, with what each would catch today */
+.ib-templates { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: var(--s2); }
+.ib-template { width: 100%; display: flex; align-items: center; gap: var(--s2); padding: var(--s2) var(--s3); border: 1px solid var(--line); border-radius: var(--r-ctl); background: transparent; color: var(--ink); font-size: var(--t-sm); text-align: left; }
+.ib-template:hover, .ib-template[aria-pressed='true'] { border-color: var(--signal-edge); }
+.ib-template .grow { font-weight: 600; }
+
+/* User view: the author's name opens everything they sent; Nova's line on who they are */
+.ib-author-btn { all: unset; cursor: pointer; border-radius: var(--r-sm); }
+.ib-author-btn:hover { text-decoration: underline; text-decoration-color: var(--line-loud); text-underline-offset: 3px; }
+.ib-author-btn:focus-visible { outline: 2px solid var(--focus, var(--signal-edge)); outline-offset: 2px; }
+.ib-person { display: flex; align-items: flex-start; gap: var(--s2); font-size: var(--t-sm); line-height: 1.5; }

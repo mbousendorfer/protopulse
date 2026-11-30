@@ -8,14 +8,15 @@ import { hhmm } from '../../app/time'
 import { actionOf, uid } from '../../app/core'
 import { NETWORK_LABEL } from '../../data/agents'
 import { BROLL, MUSIC, PEOPLE, TRANSCRIPT, speakerName, type Source } from '../../data/video'
-import { campaignFor, canTrial, holdReason, noRelease, unreleased } from './slice'
+import { campaignFor, canTrial, flopOf, holdReason, noRelease, recutFromDrop, recutOf, unreleased } from './slice'
+import { LineChart } from '../../ui/charts'
 import { BANNED } from '../../data/playbook'
 import { Btn, Empty, Mark, Net, Pill, Seg, Switch, Tabs, Thinking } from '../../ui'
-import { Notice } from '../../ui/Feedback'
+import { InfoPop, MoreInfo } from '../../ui/More'
 import { checkPost } from '../publishing/checks'
 import { diffWords, type DiffPart } from '../publishing/ideasModel'
 import {
-  LANG_LABEL, LANGS, NETWORK_FIT, NET_SPEC, SCORE_LABEL, buildVersions, versionFor, versionIssues, versionOf, applyAsk, captionLines, captionSlips, coverFrames, coverText, shortsTitle, clipPosts, clipText, extend, fillers, fitsLength, keptWords, lengthSpec, removeFillers, rescore, silenceSaved, slipLabel,
+  holdOf, LANG_LABEL, LANGS, NETWORK_FIT, NET_SPEC, SCORE_LABEL, buildVersions, versionFor, versionIssues, versionOf, applyAsk, captionLines, captionSlips, coverFrames, coverText, shortsTitle, clipPosts, clipText, extend, fillers, fitsLength, keptWords, lengthSpec, removeFillers, rescore, silenceSaved, slipLabel,
   silences, toSRT, wordText, hasNumber, numberWins, trialPair, winnerOf, type Captions, type Clip, type Frame as FrameMode, type Lang, type ScoreKey,
 } from './model'
 import { Frame, usePlayback, type Playback } from './Player'
@@ -47,6 +48,10 @@ function EditorBody({ clip, source }: { clip: Clip; source: Source }) {
   const canUndo = s.video.editor.clip === clip.id && s.video.editor.past.length > 0
   const canRedo = s.video.editor.clip === clip.id && s.video.editor.future.length > 0
   const open = clip.status === 'ready' || clip.status === 'snoozed'
+  // The card's status and decision, in the head too: Held (and Release signed), Below usual (and Recut).
+  const held = open ? holdReason(s, clip) : undefined
+  const who = held ? unreleased(s, clip)[0] : undefined
+  const flop = flopOf(s, clip) && !recutOf(s, clip) ? flopOf(s, clip) : undefined
   // Which version the frame shows: the clip as framed, or one network's version.
   const [pick, setView] = useState<'all' | Network>('all')
   const view = pick !== 'all' && clip.post.networks.includes(pick) ? pick : 'all'
@@ -86,22 +91,26 @@ function EditorBody({ clip, source }: { clip: Clip; source: Source }) {
           <input className="ed-title-input" defaultValue={clip.title} aria-label="Clip title" onBlur={e => { const v = e.target.value.trim(); if (v && v !== clip.title) edit({ title: v }) }} onKeyDown={e => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur() }} />
           <span className="muted t-sm ellipsis">From <Link to={`/video/sources/${source.id}`}>{source.title}</Link></span>
         </div>
-        <Pill tone={clip.status === 'sent' || clip.status === 'published' ? 'ok' : undefined}>{STATUS[clip.status]}</Pill>
+        {held ? <span className="vc-status"><Pill tone="caution">Held</Pill><InfoPop label="Why?">{held}. Juno won’t send it until that’s fixed.</InfoPop></span>
+          : flop ? <span className="vc-status"><Pill tone="caution">Below usual</Pill><InfoPop label="Why?">{Math.round(flop.share * 100)}% of your {NETWORK_FIT[flop.net] ?? flop.net} average views. Juno recuts it with the product first.</InfoPop></span>
+          : <Pill tone={clip.status === 'sent' || clip.status === 'published' ? 'ok' : undefined}>{STATUS[clip.status]}</Pill>}
         <ScoreBadge value={score.total} />
+        {clip.stats && <span className="t-sm nowrap"><b className="num">{(clip.stats.views / 1000).toFixed(1)}k</b> views · {clip.stats.er}% engagement{clip.stats.retention !== undefined && <> · {clip.stats.retention}% retention</>}</span>}
         <span className="spacer" />
         <span className="row tight nowrap">
           <Btn variant="ghost" icon size="sm" disabled={!canUndo} onClick={() => d({ type: 'video/undo' })} aria-label="Undo" kbd="⌘Z"><Undo2 size={16} /></Btn>
           <Btn variant="ghost" icon size="sm" disabled={!canRedo} onClick={() => d({ type: 'video/redo' })} aria-label="Redo" kbd="⇧⌘Z"><Redo2 size={16} /></Btn>
         </span>
-        {(open || clip.status === 'sent') && (
+        {(open || clip.status === 'sent' || flop) && (
           <span className="ed-acts">
             {open && <ClipNotNow c={clip} />}
-            {open ? <Btn variant="primary" onClick={() => d({ type: 'video/send', ids: [clip.id] })}>Send to Atlas</Btn>
-              : <Btn onClick={() => nav('/publishing/calendar')}>Open the calendar<ArrowUpRight size={14} /></Btn>}
+            {who && <Btn onClick={() => d({ type: 'video/release', person: who, signed: true })}>Release signed</Btn>}
+            {flop && <Btn onClick={() => d({ type: 'video/recut', id: clip.id })}>Recut</Btn>}
+            {open ? <Btn variant="primary" disabled={!!held} onClick={() => d({ type: 'video/send', ids: [clip.id] })}>Send to Atlas</Btn>
+              : clip.status === 'sent' && <Btn onClick={() => nav('/publishing/calendar')}>Open the calendar<ArrowUpRight size={14} /></Btn>}
           </span>
         )}
       </header>
-      <Notice scope="video" className="ed-notice" />
       <div className="ed-panes" role="tablist" aria-label="Editor panels">
         <Tabs value={pane} onChange={setPane} items={[{ value: 'transcript', label: 'Transcript' }, { value: 'edit', label: 'Edit' }]} />
       </div>
@@ -251,7 +260,45 @@ function TranscriptPanel({ clip, pb, sel, setSel, selected, onCut, edit }: {
 
 /* ---------- Inspector ---------- */
 
-type InspTab = 'captions' | 'layout' | 'brand' | 'audio' | 'post'
+/** A published clip: where viewers left, Iris's numbers named, the sentence at the drop, and a cut that starts there. */
+function ResultsTab({ clip, pb }: { clip: Clip; pb: Playback }) {
+  const { s, d } = useStore()
+  const h = holdOf(clip, pb.tr, clip.stats!)
+  const k = (n: number) => (n >= 1000 ? `${(n / 1000).toFixed(1)}k` : `${n}`)
+  const mm = (x: number) => `${Math.floor(x / 60)}:${String(Math.round(x % 60)).padStart(2, '0')}`
+  const recut = s.video.clips.find(x => x.recutOf === clip.id && x.status !== 'dismissed')
+  const can = !recut && !!recutFromDrop(s, clip)
+  const lost = h.drop && Math.round((1 - h.drop.after / h.drop.before) * 100)
+  return (
+    <div className="stack">
+      <LineChart h={140} label={`Viewers still watching “${clip.title}”, second by second`} labels={h.curve.map((_, i) => mm(i))} format={v => `${v}%`}
+        series={[{ name: 'Still watching', data: h.curve, color: 'var(--a-juno)' }]} />
+      <dl className="ed-results">
+        <div><dt>Views</dt><dd className="num">{k(clip.stats!.views)}</dd></div>
+        <div><dt>Average time watched</dt><dd className="num">{mm(h.avgWatched)}</dd></div>
+        <div><dt>Still watching at 3 s</dt><dd className="num">{h.at3}%</dd></div>
+        <div><dt>Completion rate</dt><dd className="num">{h.completion}%</dd></div>
+        <div><dt>Watched fully</dt><dd className="num">{k(h.fully)}</dd></div>
+        <div><dt>Replays</dt><dd className="num">{k(h.replays)}</dd></div>
+      </dl>
+      {h.drop && (
+        <section className="ed-drop" aria-label="Where viewers left">
+          <p><Mark agent="juno" /><b>{lost}% of the viewers still there left at {mm(h.drop.at)}</b>, when this starts:</p>
+          <blockquote>“{h.drop.sentence}”</blockquote>
+          <div className="row">
+            <Btn size="sm" variant="ghost" onClick={() => pb.seek(Math.max(0, h.drop!.at - 1))}><Play size={14} />Play from {mm(Math.max(0, h.drop.at - 1))}</Btn>
+            {recut ? <Link className="link-btn t-sm" to={`/video/clips/${recut.id}`}>{recut.status === 'ready' ? 'New cut to review' : 'New cut sent'}</Link>
+              : can ? <Btn size="sm" onClick={() => d({ type: 'video/recutFrom', id: clip.id })}>Recut from {mm(h.drop.at)}</Btn>
+              : <span className="t-sm">Not enough video after it for a 15 s clip.</span>}
+          </div>
+        </section>
+      )}
+      <p className="t-sm">Views and retention are Iris’s; the curve is how Juno reads them.</p>
+    </div>
+  )
+}
+
+type InspTab = 'results' | 'captions' | 'layout' | 'brand' | 'audio' | 'post'
 
 /** A slider that previews while you drag and saves once, when you let go. */
 function CommitRange({ value, min, max, step = 1, label, onCommit, format }: { value: number; min: number; max: number; step?: number; label: string; onCommit: (v: number) => void; format?: (v: number) => string }) {
@@ -271,11 +318,13 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
 }
 
 function Inspector({ clip, pb, edit, score }: { clip: Clip; pb: Playback; edit: (p: Partial<Clip>) => void; score: ReturnType<typeof rescore> }) {
-  const [tab, setTab] = useState<InspTab>('captions')
+  const out = clip.status === 'published' && !!clip.stats
+  const [tab, setTab] = useState<InspTab>(out ? 'results' : 'captions')
   return (
     <section className="ed-inspector" aria-label="Edit">
-      <Tabs value={tab} onChange={setTab} items={[{ value: 'captions', label: 'Captions' }, { value: 'layout', label: 'Layout' }, { value: 'brand', label: 'Brand' }, { value: 'audio', label: 'Audio' }, { value: 'post', label: 'Post' }]} />
+      <Tabs value={tab} onChange={setTab} items={[...(out ? [{ value: 'results' as const, label: 'Results' }] : []), { value: 'captions', label: 'Captions' }, { value: 'layout', label: 'Layout' }, { value: 'brand', label: 'Brand' }, { value: 'audio', label: 'Audio' }, { value: 'post', label: 'Post' }]} />
       <div className="ed-insp-body">
+        {tab === 'results' && out && <ResultsTab clip={clip} pb={pb} />}
         {tab === 'captions' && <CaptionsTab clip={clip} pb={pb} edit={edit} />}
         {tab === 'layout' && <LayoutTab clip={clip} pb={pb} edit={edit} />}
         {tab === 'brand' && <BrandTab clip={clip} pb={pb} edit={edit} />}
@@ -451,6 +500,16 @@ function AudioTab({ clip, pb, edit }: { clip: Clip; pb: Playback; edit: (p: Part
   )
 }
 
+/** Behind « Why? » on the score: each part, its number and Juno's reason, then the track record. */
+function ScoreWhy({ score }: { score: ReturnType<typeof rescore> }) {
+  return (
+    <dl className="ed-score-why">
+      {(Object.keys(SCORE_LABEL) as ScoreKey[]).map(k => <div key={k}><dt>{SCORE_LABEL[k]} <span className="num">{score.score[k]}</span></dt><dd>{score.reasons[k]}</dd></div>)}
+      {score.track && <div><dt>Track record <span className="num">{score.track.delta > 0 ? `+${score.track.delta}` : score.track.delta}</span></dt><dd>{score.track.why}</dd></div>}
+    </dl>
+  )
+}
+
 function PostTab({ clip, edit, score, dur }: { clip: Clip; edit: (p: Partial<Clip>) => void; score: ReturnType<typeof rescore>; dur: number }) {
   const { s, d } = useStore()
   const open = clip.status === 'ready' || clip.status === 'snoozed'
@@ -474,18 +533,17 @@ function PostTab({ clip, edit, score, dur }: { clip: Clip; edit: (p: Partial<Cli
           {who.map(p => <Btn key={p} size="xs" onClick={() => d({ type: 'video/release', person: p, signed: true })}>{PEOPLE[p].name}’s release is signed</Btn>)}
         </div>
       )}
+      {/* Visible: each part of the score, named, with its number. Juno's reason for each sits behind « Why? ». */}
       <div className="ed-score">
-        <div className="row between"><b>Virality score</b><b className="num ed-score-total">{score.total}</b></div>
+        <div className="row between"><b>Virality score</b><span className="row tight"><MoreInfo label="Why?" title={`Why Virality ${score.total}`}><ScoreWhy score={score} /></MoreInfo><b className="num ed-score-total">{score.total}</b></span></div>
         {(Object.keys(SCORE_LABEL) as ScoreKey[]).map(k => (
           <div key={k} className="ed-score-row">
             <span>{SCORE_LABEL[k]}</span><span className="ed-bar"><span style={{ width: `${score.score[k]}%` }} /></span><span className="num">{score.score[k]}</span>
-            <p className="muted t-sm">{score.reasons[k]}</p>
           </div>
         ))}
         {score.track && (
           <div className="ed-score-row">
             <span className="ed-score-wide">Track record</span><span className="num">{score.track.delta > 0 ? `+${score.track.delta}` : score.track.delta}</span>
-            <p className="muted t-sm">{score.track.why}</p>
           </div>
         )}
       </div>
@@ -564,7 +622,7 @@ function TrialField({ clip, edit }: { clip: Clip; edit: (p: Partial<Clip>) => vo
     <Field label="Hook trial">
       {clip.status === 'trial' && t ? (
         <>
-          <p className="t-sm">On Instagram Reels since {hhmm(t.from)}, each hook shown to non-followers first. Results {day(t.until)} at {hhmm(t.until)}; nothing reaches your followers before.</p>
+          <p className="t-sm">On Reels since {hhmm(t.from)} · results {day(t.until)} {hhmm(t.until)} <InfoPop label="How it works">Each hook is shown to non-followers first on Instagram Reels. Nothing reaches your followers before the results.</InfoPop></p>
           <ul className="ed-list">{pair.map((h, i) => <li key={h}><span>“{h}”</span><span className="muted t-sm">{i === 0 ? 'Current hook' : 'Challenger'}</span></li>)}</ul>
           <Btn size="sm" variant="ghost" className="self-start" onClick={() => d({ type: 'video/trialStop', id: clip.id })}>Stop the trial</Btn>
         </>
@@ -575,11 +633,12 @@ function TrialField({ clip, edit }: { clip: Clip; edit: (p: Partial<Clip>) => vo
         </>
       ) : (
         <>
-          <p className="t-sm"><Mark agent="juno" /> Juno would test “{pair[0]}” against “{pair[1]}”{hasNumber(pair[0]) !== hasNumber(pair[1]) && s.video.trials.length ? ` One opens on a number, the other doesn’t: a hook with a number won ${wins} of your ${s.video.trials.length} trials so far.` : ''}</p>
+          <p className="t-sm"><Mark agent="juno" /> Juno would test “{pair[0]}” against “{pair[1]}”{hasNumber(pair[0]) !== hasNumber(pair[1]) && s.video.trials.length ? <> <InfoPop label="Why these two?">One opens on a number, the other doesn’t: a hook with a number won {wins} of your {s.video.trials.length} trials so far.</InfoPop></> : ''}</p>
           {ok === true ? <Btn size="sm" className="self-start" onClick={() => d({ type: 'video/trial', id: clip.id })}>Trial 2 hooks first</Btn> : <p className="muted t-sm">Can’t trial it now: {ok.charAt(0).toLowerCase()}{ok.slice(1)}.</p>}
         </>
       )}
-      <p className="muted t-sm">{TRIAL_LEVEL[level]}</p>
+      {/* The setting is named; what it means is a popover (matrix §13). */}
+      <p className="t-sm"><InfoPop label={`Hook trials: ${level === 'act' ? 'Act' : level === 'draft' ? 'Draft' : 'Suggest'}`}>{TRIAL_LEVEL[level]}</InfoPop></p>
     </Field>
   )
 }

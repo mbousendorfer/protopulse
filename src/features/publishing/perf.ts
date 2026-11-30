@@ -40,3 +40,35 @@ export function recycleSeed(s: State, p: Post, perf: Perf): IdeaSeed {
     confidence: 82, pillar: p.pillar, networks: [perf.to], action: 'atlas-recycle', copy: { [perf.to]: text }, media: p.media, day: 7, topic: p.pillar.split(' ')[0].toLowerCase(),
   }
 }
+
+/* ---------- Use top performing posts (Archie): ranked by a named metric over a period ---------- */
+
+export type TopMetric = 'reach' | 'er' | 'clicks'
+export const METRIC_LABEL: Record<TopMetric, string> = { reach: 'reach', er: 'engagement rate', clicks: 'link clicks' }
+const shown = (m: TopMetric, v: number) => (m === 'er' ? `${v}%` : v.toLocaleString('en-GB'))
+const valueOf = (p: Post, m: TopMetric) => (m === 'er' ? p.stats!.er : m === 'clicks' ? p.stats!.clicks ?? 0 : p.stats!.reach)
+
+/** Published posts of the last `days`, best first on `metric`. The numbers are the posts' own (Iris's), as Explore shows them. */
+export function topPosts(s: State, metric: TopMetric, days: number, t: number): Post[] {
+  return s.publishing.posts.filter(p => p.status === 'published' && p.stats && p.at <= t && p.at > t - days * 86_400_000)
+    .sort((a, b) => valueOf(b, metric) - valueOf(a, metric) || b.at - a.at)
+}
+
+/**
+ * The three reprises Atlas proposes: the best posts on that metric it hasn't already reused, each rewritten for the
+ * network where it should travel next, with its figure and rank as the reason.
+ */
+export function reuseSeeds(s: State, metric: TopMetric, days: number, t: number): IdeaSeed[] {
+  const known = new Set(s.publishing.ideas.map(i => i.key))
+  return topPosts(s, metric, days, t).map((p, rank) => ({ p, rank })).filter(({ p }) => !known.has(`recycle-${p.id}`)).slice(0, 3).map(({ p, rank }) => {
+    const perf = perfOf(s, p) ?? { reach: p.stats!.reach, er: p.stats!.er, medianReach: p.stats!.reach, medianEr: p.stats!.er, ratio: 1, worth: true, reading: '', to: RECYCLE_TO[p.network] ?? p.network }
+    const seed = recycleSeed(s, p, perf)
+    const v = shown(metric, valueOf(p, metric))
+    const place = rank === 0 ? 'your best post' : `number ${rank + 1} of your posts`
+    return {
+      ...seed,
+      why: `${v} ${METRIC_LABEL[metric]}: ${place} of the last ${days} days${perf.to !== p.network ? `, and ${NETWORK_LABEL[perf.to]} never saw it` : ''}.`,
+      sources: [{ type: 'analytics', agent: 'iris', label: `${NETWORK_LABEL[p.network]} ${METRIC_LABEL[metric]}`, proof: `${v} ${METRIC_LABEL[metric]}, ranked ${rank + 1} of ${topPosts(s, metric, days, t).length} posts in ${days} days`, link: '/insights/explore', value: v, measure: METRIC_LABEL[metric] }],
+    }
+  })
+}

@@ -143,7 +143,7 @@ export function deleteTag(s: State, id: string): State {
   for (const [mid, ts] of Object.entries(tags)) if (ts.includes(def.name)) { before[mid] = ts; tags[mid] = ts.filter(t => t !== def.name) }
   const next = patchL(s, { tagDefs: s.listening.tagDefs.filter(d => d.id !== id), tags })
   const logged = pushLog(next, { agent: 'echo', text: `Deleted the tag “${def.name}” from ${Object.keys(before).length} mentions`, status: 'done', reason: 'You changed the tags', link: '/listening/mentions', undoMinutes: 30, tagsBefore: before, tagDef: def })
-  return notify(logged, 'listening', `Deleted “${def.name}” from ${Object.keys(before).length} mentions.`, { undo: logged.log[0].id })
+  return notify(logged, `Deleted “${def.name}” from ${Object.keys(before).length} mentions.`, { undo: logged.log[0].id })
 }
 
 /** Undo of any tag change: tags back as they were, a deleted tag back in the list. */

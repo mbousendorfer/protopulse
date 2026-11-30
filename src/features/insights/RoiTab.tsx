@@ -1,11 +1,17 @@
 // Insights › ROI: what social brings to the website, from GA4 (mocked), per network, campaign and post.
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { BookPlus, Check } from 'lucide-react'
 import { useStore } from '../../app/store'
 import { NETWORK_LABEL } from '../../data/agents'
 import { Btn, Mark, Net, Seg } from '../../ui'
 import { HBars } from '../../ui/charts'
+import { InfoPop } from '../../ui/More'
 import { bestReturn, postsByRevenue, roiByNetwork, roiCampaigns, roiTotals } from './roi'
+
+/** A number in a table with a small bar behind it, so a column reads as a chart. */
+export function DataBar({ value, max, children }: { value: number; max: number; children: ReactNode }) {
+  return <span className="in-databar"><span className="track" aria-hidden><i style={{ width: `${Math.max(2, (value / max) * 100)}%` }} /></span><span className="num">{children}</span></span>
+}
 
 const eur = (v: number) => `€${Math.round(v).toLocaleString('en-GB')}`
 const int = (v: number) => Math.round(v).toLocaleString('en-GB')
@@ -16,12 +22,12 @@ export default function Roi() {
   const rows = roiByNetwork(+days), t = roiTotals(rows)
   const camps = roiCampaigns(s), best = bestReturn(s)
   const told = best && s.playbook.rules.some(r => r.text === best.fact)
-  const posts = postsByRevenue(+days).slice(0, 5)
+  const posts = postsByRevenue(+days, undefined, s).slice(0, 5)
   return (
     <div className="stack lg">
       <div className="row explore-bar">
         <Seg name="roi-period" label="Period" value={days} onChange={setDays} options={[{ value: '7', label: '7 days' }, { value: '30', label: '30 days' }, { value: '90', label: '90 days' }]} />
-        <span className="faint">Google Analytics 4 · UTM source = social</span>
+        <InfoPop label="Source">Google Analytics 4: sessions whose UTM source is social, matched to the link clicks in Explore.</InfoPop>
       </div>
       <dl className="kpi-grid">
         {[['Sessions from social', int(t.sessions)], ['Orders', int(t.conversions)], ['Revenue', eur(t.revenue)], ['Revenue per link click', `€${t.perClick.toFixed(2)}`]].map(([k, v]) => (
@@ -33,7 +39,7 @@ export default function Roi() {
         <div className="table-wrap">
           <table className="table">
             <thead><tr><th>Network</th><th className="r">Link clicks</th><th className="r">Sessions</th><th className="r">Orders</th><th className="r">Revenue</th></tr></thead>
-            <tbody>{rows.map(r => <tr key={r.network}><td><span className="row tight nowrap"><Net n={r.network} />{NETWORK_LABEL[r.network]}</span></td><td className="r">{int(r.clicks)}</td><td className="r">{int(r.sessions)}</td><td className="r">{int(r.conversions)}</td><td className="r">{eur(r.revenue)}</td></tr>)}</tbody>
+            <tbody>{rows.map(r => <tr key={r.network}><td><span className="row tight nowrap"><Net n={r.network} />{NETWORK_LABEL[r.network]}</span></td><td className="r">{int(r.clicks)}</td><td className="r">{int(r.sessions)}</td><td className="r">{int(r.conversions)}</td><td className="r"><DataBar value={r.revenue} max={rows[0]?.revenue || 1}>{eur(r.revenue)}</DataBar></td></tr>)}</tbody>
           </table>
         </div>
       </section>
@@ -42,7 +48,7 @@ export default function Roi() {
           <div className="section-title">By campaign <span className="faint">· UTM campaign, since launch</span></div>
           <div className="table-wrap"><table className="table">
             <thead><tr><th>Campaign</th><th className="r">Sessions</th><th className="r">Goal reached</th><th className="r">Revenue</th><th className="r">Per boost euro</th></tr></thead>
-            <tbody>{camps.map(c => <tr key={c.id}><td>{c.name}</td><td className="r">{int(c.sessions)}</td><td className="r">{int(c.conversions)} {c.goal}</td><td className="r">{eur(c.revenue)}</td><td className="r">{c.perEuro ? `€${c.perEuro.toFixed(1)}` : 'No boost'}</td></tr>)}</tbody>
+            <tbody>{camps.map(c => <tr key={c.id}><td>{c.name}</td><td className="r">{int(c.sessions)}</td><td className="r">{int(c.conversions)} {c.goal}</td><td className="r"><DataBar value={c.revenue} max={camps[0]?.revenue || 1}>{eur(c.revenue)}</DataBar></td><td className="r">{c.perEuro ? `€${c.perEuro.toFixed(1)}` : 'No boost'}</td></tr>)}</tbody>
           </table></div>
           {best && (
             <div className="anomaly-cause"><Mark agent="iris" /><div className="stack gap-2">

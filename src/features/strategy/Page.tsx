@@ -1,20 +1,27 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { ArrowLeft, Check, ChevronDown, ChevronRight, Lock, Minus, Pencil, Plus, Sparkles, Trash2 } from 'lucide-react'
+import { ArrowLeft, CalendarPlus, Check, ChevronDown, ChevronRight, ClipboardCheck, Lock, Minus, Pencil, Plus, SlidersHorizontal, Sparkles, Trash2 } from 'lucide-react'
 import type { AgentId, Network } from '../../app/types'
 import { useNow, useStore } from '../../app/store'
 import { uid } from '../../app/core'
 import { DAY } from '../../app/time'
 import { AGENTS, NETWORK_LABEL } from '../../data/agents'
-import { GOAL_UNITS, PRODUCT_NAMES, readBrief, readGoal, readLaunch, type BriefGap, type BriefInput, type Campaign, type CampaignStatus, type GoalUnit, type Pillar } from '../../data/strategy'
+import { GOAL_UNITS, MOMENT_LEAD, PRODUCT_NAMES, readBrief, readGoal, readLaunch, type BriefGap, type BriefInput, type Campaign, type CampaignStatus, type GoalUnit, type Moment, type Pillar } from '../../data/strategy'
 import { PUBLISH_NETWORKS } from '../../data/publishing'
-import { accountLastWeek, labelStats, labelWords, lastWeekOf, launchBlock, mixOf, pillarCheck, targetsOf } from './slice'
+import { accountLastWeek, dayLabels, labelStats, labelWords, lastWeekOf, launchBlock, mixOf, pillarCheck, pillarStatus, strategyNeeds, targetsOf, type StrategyAction } from './slice'
 import { Btn, Empty, Mark, Menu, Modal, Net, PageHead, Pill, Tabs, Thinking } from '../../ui'
 import { Reopen } from '../../ui/Feedback'
+import { DecisionRow } from '../../ui/Decisions'
+import { gist } from '../../ui/gist'
 import { LineChart } from '../../ui/charts'
+import { InfoPop, MoreInfo } from '../../ui/More'
 import './strategy.css'
+import { Status } from '../listening/list'
+import '../insights/insights.css'
+import Advocates from '../advocacy/Advocates'
+import { KitList, KitRow, KitView } from '../advocacy/Kits'
 
-const STATUS: Record<CampaignStatus, { label: string; tone?: 'ok' | 'caution' | 'signal' }> = {
+const STATUS: Record<CampaignStatus, { label: string; tone?: 'ok' | 'caution' }> = {
   brief: { label: 'Brief' }, review: { label: 'Plan to review', tone: 'caution' }, live: { label: 'Live', tone: 'ok' }, done: { label: 'Done' },
 }
 const fmtDate = (t: number) => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
@@ -24,98 +31,256 @@ const fmtRange = (a: number, b: number) => {
   if (x.toDateString() === y.toDateString()) return fmtDate(a)
   return x.getMonth() === y.getMonth() ? `${x.getDate()}–${fmtDate(b)}` : `${fmtDate(a)} – ${fmtDate(b)}`
 }
+/** “Reason. Move.” → [move, reason]. One sentence stays whole. */
+const moveFirst = (t: string): [string, string] => { const p = t.split(/(?<=\.)\s+/); return p.length > 1 ? [p[p.length - 1], p.slice(0, -1).join(' ').replace(/\.$/, '')] : [t, ''] }
 const fmtGoal = (c: Campaign, v: number) => (c.goal.label.includes('€') ? `€${v.toLocaleString('en-GB')}` : v.toLocaleString('en-GB'))
 
 export default function StrategyPage() {
   const loc = useLocation()
   const nav = useNavigate()
   const seg = loc.pathname.split('/')[2] ?? ''
-  const tab = seg === 'pillars' ? 'pillars' : 'campaigns'
+  const tab = seg === 'pillars' ? 'pillars' : seg === 'advocates' ? 'advocates' : 'campaigns'
   return (
     <div className="page strategy">
-      <PageHead agent="sage" title="Strategy" lede="Sage turns a two-line brief into a plan the whole team follows, and keeps the pillars and cadence on track.">
+      <PageHead agent="sage" title="Strategy">
         {/* Only on the lists: on the brief it would point to itself, in a campaign it would compete with Approve. */}
         {(seg === '' || seg === 'pillars') && <Btn variant="primary" onClick={() => nav('/strategy/new')}><Sparkles size={14} />New campaign brief</Btn>}
       </PageHead>
-      {seg !== 'new' && <Tabs value={tab} onChange={v => nav(v === 'campaigns' ? '/strategy' : '/strategy/pillars')} items={[{ value: 'campaigns', label: 'Campaigns' }, { value: 'pillars', label: 'Pillars and cadence' }]} />}
+      {seg !== 'new' && <Tabs value={tab} onChange={v => nav(v === 'campaigns' ? '/strategy' : `/strategy/${v}`)} items={[{ value: 'campaigns', label: 'Campaigns' }, { value: 'advocates', label: 'Advocates' }, { value: 'pillars', label: 'Pillars and cadence' }]} />}
       <Routes>
         <Route index element={<Campaigns />} />
         <Route path="campaigns" element={<Campaigns />} />
         <Route path="campaigns/:id" element={<CampaignView />} />
+        <Route path="advocacy/:id" element={<KitView />} />
+        <Route path="advocacy/:id/:tab" element={<KitView />} />
         <Route path="new" element={<NewBrief />} />
         <Route path="pillars" element={<Pillars />} />
+        <Route path="advocates/*" element={<Advocates />} />
         <Route path="*" element={<Campaigns />} />
       </Routes>
     </div>
   )
 }
 
-/* ---------- Campaign list ---------- */
-function Campaigns() {
-  const { s } = useStore()
-  const order: CampaignStatus[] = ['review', 'live', 'brief', 'done']
-  const list = [...s.strategy.campaigns].sort((a, b) => order.indexOf(a.status) - order.indexOf(b.status))
+/* ---------- Campaigns landing: the overview, what needs you, then the campaigns as cards (matrix §15) ---------- */
+const trajectoryOf = (c: Campaign) => {
+  const expected = c.planned[Math.min(c.planned.length - 1, c.actual.length - 1)] ?? 0
+  return c.status === 'live' && expected > 0 ? Math.round((c.goal.current / expected) * 100) : undefined
+}
+const offTrack = (traj?: number) => traj !== undefined && (traj < 85 || traj > 120)
+const unitOf = (c: Campaign) => c.goal.label.replace(' (€)', '')
+const netsOf = (c: Campaign) => [...new Set(c.posts.map(p => p.network))]
+const dayOf = (c: Campaign, now: number) => Math.min(Math.ceil((c.end - c.start) / DAY), Math.max(1, Math.ceil((now - c.start) / DAY)))
+
+/** Progress toward the goal, with a tick where the plan expects it to be today. */
+function GoalBar({ c }: { c: Campaign }) {
+  const pct = Math.min(100, (c.goal.current / c.goal.target) * 100)
+  const expected = c.status === 'live' ? c.planned[Math.min(c.planned.length - 1, c.actual.length - 1)] : undefined
   return (
-    <div className="stack lg">
-    <Moments />
-    {!list.length ? <Empty title="No campaigns yet" body="Write a two-line brief and Sage builds the plan." action={<Link to="/strategy/new" className="btn primary">New campaign brief</Link>} /> : (
-    <div className="campaigns">
-      {list.map(c => {
-        const pct = Math.round((c.goal.current / c.goal.target) * 100)
-        return (
-          <Link key={c.id} to={`/strategy/campaigns/${c.id}`} className="card campaign-row">
-            <div className="row between">
-              <h2>{c.name}</h2>
-              <Pill tone={STATUS[c.status].tone} dot={c.status === 'live'}>{STATUS[c.status].label}{c.status === 'review' && c.version > 1 ? ` · v${c.version}` : ''}</Pill>
-            </div>
-            <p className="muted">{c.brief}</p>
-            <div className="campaign-meta">
-              <span className="mono faint">{fmtDate(c.start)} – {fmtDate(c.end)}</span>
-              <span className="faint">{c.posts.length} posts · €{c.budget} boost budget</span>
-            </div>
-            <div className="goal-line">
-              <span>{c.status === 'review' ? 'Goal' : 'Progress'}: <b className="num">{c.status === 'review' ? fmtGoal(c, c.goal.target) : `${fmtGoal(c, c.goal.current)} of ${fmtGoal(c, c.goal.target)}`}</b> {c.goal.label.replace(' (€)', '')}</span>
-              {c.status !== 'review' && <span className="goal-bar" aria-hidden><i style={{ width: `${Math.min(100, pct)}%` }} /></span>}
-              {c.status !== 'review' && <span className="num faint">{pct}%</span>}
-            </div>
-          </Link>
-        )
-      })}
-    </div>
-    )}
+    <span className="goal-bar" role="img" aria-label={`${Math.round(pct)}% of goal`}>
+      <i style={{ width: `${pct}%` }} className={offTrack(trajectoryOf(c)) ? 'off' : ''} />
+      {expected !== undefined && <span className="target" style={{ left: `${Math.min(100, (expected / c.goal.target) * 100)}%` }} />}
+    </span>
+  )
+}
+
+/** One pillar: its share of posts against its target (the tick). */
+function PillarBar({ name, actual, target }: { name: string; actual: number; target: number }) {
+  return (
+    <div className="pbar" role="img" aria-label={`${name}: ${actual}% of posts, target ${target}%`}>
+      <i style={{ width: `${Math.min(100, actual * 2)}%` }} className={Math.abs(actual - target) > 5 ? 'off' : ''} />
+      <span className="target" style={{ left: `${Math.min(100, target * 2)}%` }} />
     </div>
   )
 }
 
-/** Dates worth planning for. Sage raises each one 3 weeks before; added ones show in Atlas's calendar. */
-function Moments() {
-  const { s, d } = useStore()
-  const now = useNow()
-  const list = s.strategy.moments.filter(m => m.end > now)
-  if (!list.length) return null
+/** Strategy in one look: the live campaign against its goal, the pillar mix against its targets, Sage's read. */
+function SageOverview({ now }: { now: number }) {
+  const { s } = useStore()
+  const live = s.strategy.campaigns.filter(c => c.status === 'live').sort((a, b) => a.start - b.start)[0]
+  const pillars = pillarStatus(s, now)
+  const behind = pillars[0]
+  const onTarget = pillars.filter(p => Math.abs(p.gap) <= 5).length
+  const traj = live && trajectoryOf(live)
+  const read = [
+    live && `${live.name} is ${traj === undefined ? 'live' : traj < 85 ? 'behind plan' : traj > 120 ? 'ahead of plan' : 'on plan'}`,
+    behind && behind.gap < -5 ? `${behind.name} is ${-behind.gap} pt under target` : 'every pillar is near its target',
+  ].filter(Boolean).join(', and ')
+  const days = live ? Math.ceil((live.end - live.start) / DAY) : 0
+  const left = live ? days - dayOf(live, now) : 0
   return (
-    <section className="card">
-      <div className="card-head moments-head"><h2 className="row tight"><Mark agent="sage" />Moments ahead</h2><span className="faint">Sage raises each one 3 weeks before</span></div>
-      <ul className="rows">
-        {list.map(m => (
-          <li key={m.id} className="moment">
-            <span className="mono faint moment-date">{fmtRange(m.start, m.end)}</span>
-            <div className="moment-body">
-              <b>{m.name}</b>
-              <p className="muted">{m.why} <span className="faint">{m.ideas.length} ideas for Atlas · {m.pillars.join(', ')}</span></p>
-            </div>
-            {m.status === 'added' ? <Pill tone="ok">In the calendar</Pill>
-              : m.status === 'skipped' ? <Reopen label="Not this year" onUndo={() => d({ type: 'strategy/reopen', id: m.id })} />
-              : (
-                <div className="row nowrap">
-                  <Btn size="sm" onClick={() => d({ type: 'strategy/moment', id: m.id, add: true })}>Add to the calendar</Btn>
-                  <Btn size="sm" variant="ghost" onClick={() => d({ type: 'strategy/moment', id: m.id, add: false })}>Not this year</Btn>
-                </div>
-              )}
-          </li>
-        ))}
-      </ul>
+    <section className="card ov" aria-label="Overview">
+      <p className="ov-read"><Mark agent="sage" /><span>{read[0].toUpperCase() + read.slice(1)}.</span></p>
+      <div className="ov-body">
+        <dl className="ov-kpis">
+          {live && <>
+            <div className="ov-kpi"><dt>{live.name}</dt><dd><b className="num">{fmtGoal(live, live.goal.current)}</b><span className="t-sm">of {fmtGoal(live, live.goal.target)} {unitOf(live)}</span></dd></div>
+            <div className="ov-kpi"><dt>Trajectory</dt><dd><b className="num">{traj ?? 100}%</b>{offTrack(traj) && <Pill tone="caution">{traj! > 120 ? 'Ahead' : 'Behind'}</Pill>}</dd></div>
+            <div className="ov-kpi"><dt>Days left</dt><dd><b className="num">{left}</b><span className="t-sm">of {days}</span></dd></div>
+          </>}
+          <div className="ov-kpi"><dt>Pillars on target</dt><dd><b className="num">{onTarget}</b><span className="t-sm">of {pillars.length}</span></dd></div>
+        </dl>
+        <Link to="/strategy/pillars" className="ov-chart st-mix" aria-label="Pillar mix against targets, last 30 days">
+          <span className="t-sm">Pillar mix against target, 30 days</span>
+          {s.strategy.pillars.map(p => { const row = pillars.find(x => x.name === p.name)!; return (
+            <span key={p.id} className="st-mix-row"><span className="ellipsis">{p.name}</span><PillarBar name={p.name} actual={row.actual} target={p.target} /><b className="num">{row.actual}%</b></span>
+          ) })}
+        </Link>
+      </div>
     </section>
+  )
+}
+
+function Campaigns() {
+  const { s } = useStore()
+  const now = useNow()
+  const [more, setMore] = useState(false)
+  const needs = strategyNeeds(s, now)
+  // Live first and large, then plans waiting, then what's done.
+  const rank: Record<CampaignStatus, number> = { live: 0, brief: 1, review: 2, done: 3 }
+  // Among live ones, the one running longest first (it's the one set large); the others newest first.
+  const campaigns = [...s.strategy.campaigns].sort((a, b) => rank[a.status] - rank[b.status] || (a.status === 'live' ? a.start - b.start : b.start - a.start))
+  const later = s.strategy.moments.filter(m => !m.status && m.start - MOMENT_LEAD > now)
+  const rows: ReactNode[] = [
+    ...needs.plans.map(c => <PlanRow key={c.id} c={c} />),
+    ...needs.kits.map(k => <KitRow key={k.id} k={k} />),
+    ...needs.moments.map(m => <MomentRow key={m.id} m={m} />),
+    // Sage writes “reason. move.”: the move is the row's title, the reason its line.
+    ...needs.adjustments.map(({ c, a }) => { const [move, reason] = moveFirst(a.text); return <ChangeRow key={a.id} text={move} on={c.name} why={reason}
+      apply={{ type: 'strategy/adjust', id: c.id, adj: a.id, accept: true }} decline={{ type: 'strategy/adjust', id: c.id, adj: a.id, accept: false }} /> }),
+    ...needs.proposals.map(p => <ChangeRow key={p.id} text={p.text} on="Pillars and cadence" why={p.why}
+      apply={{ type: 'strategy/proposal', id: p.id, accept: true }} decline={{ type: 'strategy/proposal', id: p.id, accept: false }} />),
+  ]
+  // A short queue: the first few, the rest one click away.
+  const SHORT = 4
+  return (
+    <div className="stack lg">
+      <SageOverview now={now} />
+
+      <section className="stack" aria-labelledby="st-needs">
+        <h2 id="st-needs" className="section-title flush">Needs you <span className="faint num">{rows.length}</span></h2>
+        {rows.length ? (
+          <section className="card sl-list" aria-label="Needs you">
+            <ul className="rows">{more ? rows : rows.slice(0, SHORT)}</ul>
+            {rows.length > SHORT && <div className="sl-foot"><button type="button" className="link-btn t-sm" aria-expanded={more} onClick={() => setMore(o => !o)}>{more ? 'Show fewer' : `Show ${rows.length - SHORT} more`}</button></div>}
+          </section>
+        ) : <p className="muted">Nothing needs you here. Sage watches your campaigns, your pillars and the dates ahead.</p>}
+      </section>
+
+      <section className="stack" aria-labelledby="st-campaigns">
+        <h2 id="st-campaigns" className="section-title flush">Campaigns <span className="faint num">{campaigns.length}</span></h2>
+        {campaigns.length
+          ? <ul className="campaigns">{campaigns.map((c, i) => <li key={c.id} className={i === 0 && c.status === 'live' ? 'wide' : ''}><CampaignCard c={c} now={now} large={i === 0 && c.status === 'live'} /></li>)}</ul>
+          : <p className="muted">No campaign yet. <Link to="/strategy/new">Brief Sage</Link> to plan one.</p>}
+      </section>
+
+      <KitList />
+
+      {later.length > 0 && (
+        <section className="stack" aria-labelledby="st-later">
+          <h2 id="st-later" className="section-title flush">Coming up <span className="faint num">{later.length}</span></h2>
+          <section className="card sl-list"><ul className="rows">{later.map(m => <MomentRow key={m.id} m={m} early />)}</ul></section>
+        </section>
+      )}
+    </div>
+  )
+}
+
+/** A campaign: status, networks, the goal and its bar, then dates and posts. The live one is large, with its curve. */
+function CampaignCard({ c, now, large }: { c: Campaign; now: number; large?: boolean }) {
+  const pct = Math.round((c.goal.current / c.goal.target) * 100)
+  const traj = trajectoryOf(c)
+  const live = c.status === 'live'
+  const days = Math.ceil((c.end - c.start) / DAY)
+  return (
+    <Link to={`/strategy/campaigns/${c.id}`} className={`card campaign-card ${large ? 'live' : ''}`}>
+      <div className="campaign-main">
+        <div className="row tight">
+          <Pill tone={STATUS[c.status].tone} dot={live}>{STATUS[c.status].label}</Pill>
+          {offTrack(traj) && <Pill tone="caution">{traj}% of trajectory</Pill>}
+          <span className="spacer" />
+          <span className="row tight nowrap campaign-nets">{netsOf(c).map(n => <Net key={n} n={n} size={16} />)}</span>
+        </div>
+        <h3>{c.name}</h3>
+        {/* A plan has a goal, not progress yet. */}
+        {c.status === 'review' || c.status === 'brief'
+          ? <div className="campaign-goal"><span><span className="t-sm">Goal</span> <b className="num">{fmtGoal(c, c.goal.target)}</b> <span className="t-sm">{unitOf(c)}</span></span></div>
+          : <>
+            <div className="campaign-goal">
+              <span><b className="num">{fmtGoal(c, c.goal.current)}</b> <span className="t-sm">of {fmtGoal(c, c.goal.target)} {unitOf(c)}</span></span>
+              <span className="num t-sm">{pct}%</span>
+            </div>
+            <GoalBar c={c} />
+          </>}
+        <span className="t-sm campaign-meta">{fmtRange(c.start, c.end)}{live ? (now < c.start ? ` · starts ${fmtDate(c.start)}` : ` · day ${dayOf(c, now)} of ${days}`) : ''} · {c.posts.length} posts</span>
+      </div>
+      {large && c.planned.length > 1 && (
+        <div className="campaign-curve">
+          <LineChart label={`${c.name}: planned and actual ${unitOf(c)}`} labels={dayLabels(c)} h={150}
+            series={[{ name: 'Planned', data: c.planned, dashed: true, tone: 'faint' }, { name: 'Actual', data: c.actual, color: 'var(--a-sage)' }]} />
+        </div>
+      )}
+    </Link>
+  )
+}
+
+/** A plan to approve: Approve on the spot, or why it can't launch yet. */
+function PlanRow({ c }: { c: Campaign }) {
+  const { s, d } = useStore()
+  const block = launchBlock(s, c)
+  return (
+    <DecisionRow lead={<span className="sl-lead-icon" aria-hidden><ClipboardCheck size={14} /></span>}
+      title={<><Link to={`/strategy/campaigns/${c.id}`}>{c.name}</Link>{c.version > 1 && <span className="sl-quote">Version {c.version}</span>}</>}
+      line={<>
+        {block && <Status label={<><Lock size={12} aria-hidden />Can’t launch yet</>} tone="caution" why={block} />}
+        <span className="sl-gist">Goal {fmtGoal(c, c.goal.target)} {c.goal.label.replace(' (€)', '')} · {c.posts.length} posts · {fmtRange(c.start, c.end)}</span>
+      </>}
+      acts={<>
+        <Btn size="sm" disabled={!!block} onClick={() => d({ type: 'strategy/approve', id: c.id })}><Check size={14} />Approve</Btn>
+        <Link to={`/strategy/campaigns/${c.id}`} className="btn sm ghost">Open plan</Link>
+      </>} />
+  )
+}
+
+function MomentRow({ m, early }: { m: Moment; early?: boolean }) {
+  const { d } = useStore()
+  return (
+    <DecisionRow lead={<span className="sl-lead-icon" aria-hidden><CalendarPlus size={14} /></span>}
+      title={<>{m.name}<span className="sl-quote">{fmtRange(m.start, m.end)}</span></>}
+      line={<>
+        {early && <span>Sage raises it {fmtDate(m.start - MOMENT_LEAD)}</span>}
+        <span className="sl-gist">{gist(m.why)}</span>
+        <MoreInfo label="Why?" title={`Why Sage raised ${m.name}`}><MomentWhy m={m} /></MoreInfo>
+      </>}
+      acts={early ? <Btn size="sm" variant="ghost" onClick={() => d({ type: 'strategy/moment', id: m.id, add: true })}>Add it now</Btn> : <>
+        <Btn size="sm" onClick={() => d({ type: 'strategy/moment', id: m.id, add: true })}><CalendarPlus size={14} />Add to the calendar</Btn>
+        <Btn size="sm" variant="ghost" onClick={() => d({ type: 'strategy/moment', id: m.id, add: false })}>Not this year</Btn>
+      </>} />
+  )
+}
+
+/** Behind « Why? » on a moment: Sage's reason, where it comes from, the pillars and the ideas Atlas would get. */
+function MomentWhy({ m }: { m: Moment }) {
+  return (
+    <div className="stack">
+      <p>{m.why}</p>
+      <p className="faint">Source: {m.source} · {fmtRange(m.start, m.end)} · {m.pillars.join(', ')}</p>
+      <div className="section-title flush">Ideas for Atlas</div>
+      <ul className="bullets">{m.ideas.map(i => <li key={i.title}>{i.title}</li>)}</ul>
+    </div>
+  )
+}
+
+function ChangeRow({ text, on, why, apply, decline }: { text: string; on: string; why: string; apply: StrategyAction; decline: StrategyAction }) {
+  const { d } = useStore()
+  return (
+    <DecisionRow lead={<span className="sl-lead-icon" aria-hidden><SlidersHorizontal size={14} /></span>}
+      title={text}
+      line={<><span>{on}</span>{why && <span className="sl-gist">{gist(why)}</span>}{why && gist(why) !== why && <InfoPop label="Why?">{why}</InfoPop>}</>}
+      acts={<>
+        <Btn size="sm" onClick={() => d(apply)}>Apply</Btn>
+        <Btn size="sm" variant="ghost" onClick={() => d(decline)}>Decline</Btn>
+      </>} />
   )
 }
 
@@ -374,7 +539,8 @@ function CampaignView() {
                   <Pill tone={c.goal.current >= expected ? 'ok' : 'caution'}>{Math.round((c.goal.current / expected) * 100)}% of trajectory</Pill>
                 )}
               </div>
-              <LineChart label="Plan versus actual" labels={c.planned.map((_, i) => `Day ${i}`)} h={180}
+              <GoalBar c={c} />
+              <LineChart label="Plan versus actual" labels={dayLabels(c)} h={180}
                 series={[{ name: 'Planned', data: c.planned, dashed: true, tone: 'faint' }, { name: 'Actual', data: c.actual, color: 'var(--a-sage)' }]} />
             </section>
           )}
@@ -437,12 +603,12 @@ function CampaignView() {
       </div>
 
       <section className="card pad">
-        <div className="section-title">Who does what <span className="faint">· drag a task to another agent, or use its menu</span></div>
+        <div className="section-title">Who does what <span className="faint">· drag a task to reassign it</span></div>
         <DelegateBoard c={c} />
       </section>
 
       <Modal open={discard} onOpenChange={setDiscard} title={`Discard ${c.name}?`} footer={<><span className="spacer" /><Btn variant="ghost" onClick={() => setDiscard(false)}>Keep it</Btn><Btn variant="danger" onClick={() => { d({ type: 'strategy/discard', id: c.id }); nav('/strategy') }}>Discard plan</Btn></>}>
-        <p className="muted">The plan and its Desk card go away. Sage keeps the brief in the journal.</p>
+        <p className="muted">The plan and its Desk card go away. You can undo it from the journal for 10 minutes.</p>
       </Modal>
     </div>
   )
@@ -587,40 +753,36 @@ function Pillars() {
   const repair = accountLastWeek(s, 'ig-repair', now)
   return (
     <div className="stack lg">
-      <section className="card pad">
-        <div className="row between">
-          <div className="section-title flush">Editorial pillars <span className="faint">· share of posts, last 30 days</span></div>
-          {edit ? null : (
-            <div className="row tight">
-              <span className="row tight faint lock-note"><Lock size={14} />Sage suggests, you decide</span>
-              <Btn size="sm" onClick={() => setEdit(structuredClone(s.strategy.pillars))}><Pencil size={14} />Edit pillars</Btn>
-            </div>
-          )}
-        </div>
-        {edit && <PillarEditor draft={edit} onChange={setEdit} onDone={() => setEdit(null)} />}
-        <div className="pillars" hidden={!!edit}>
-          {s.strategy.pillars.map(p => {
-            const actual = mix[p.name] ?? 0
-            const off = actual - p.target
-            return (
-              <div key={p.id} className="pillar">
-                <div className="row between">
-                  <b>{p.name}</b>
-                  <span className="num">{actual}% <span className="faint">of posts · target {p.target}%</span></span>
-                </div>
-                <p className="faint">{p.desc}</p>
-                <div className="pbar" role="img" aria-label={`${p.name}: ${actual}% of posts, target ${p.target}%`}>
-                  <i style={{ width: `${Math.min(100, actual * 2)}%` }} className={Math.abs(off) > 5 ? 'off' : ''} />
-                  <span className="target" style={{ left: `${p.target * 2}%` }} />
-                </div>
-                {Math.abs(off) > 5 && <span className="off-target">{Math.abs(off)} pt {off > 0 ? 'over' : 'under'} target</span>}
+      <div className="grid-2 pillars-grid">
+        <section className={`card pad ${edit ? 'span-all' : ''}`}>
+          <div className="row between">
+            <div className="section-title flush">Editorial pillars <span className="faint">· share of posts, last 30 days</span></div>
+            {edit ? null : (
+              <div className="row tight">
+                <span className="row tight faint lock-note"><Lock size={14} />Sage suggests, you decide</span>
+                <Btn size="sm" onClick={() => setEdit(structuredClone(s.strategy.pillars))}><Pencil size={14} />Edit pillars</Btn>
               </div>
-            )
-          })}
-        </div>
-      </section>
-
-      <div className="grid-2">
+            )}
+          </div>
+          {edit && <PillarEditor draft={edit} onChange={setEdit} onDone={() => setEdit(null)} />}
+          <div className="pillars" hidden={!!edit}>
+            {s.strategy.pillars.map(p => {
+              const actual = mix[p.name] ?? 0
+              const off = actual - p.target
+              return (
+                <div key={p.id} className="pillar">
+                  <div className="row between">
+                    <b>{p.name}</b>
+                    <span className="num">{actual}% <span className="faint">of posts · target {p.target}%</span></span>
+                  </div>
+                  <p className="faint">{p.desc}</p>
+                  <PillarBar name={p.name} actual={actual} target={p.target} />
+                  {Math.abs(off) > 5 && <span className="off-target">{Math.abs(off)} pt {off > 0 ? 'over' : 'under'} target</span>}
+                </div>
+              )
+            })}
+          </div>
+        </section>
         <section className="card">
           <div className="card-head"><h2>Cadence per week</h2><span className="faint">Atlas plans to these targets</span></div>
           <table className="table">
@@ -645,27 +807,21 @@ function Pillars() {
             </tbody>
           </table>
         </section>
-
-        <section className="card">
-          <div className="card-head"><h2 className="row tight"><Mark agent="sage" />Sage’s proposals</h2></div>
-          <ul className="rows">
-            {s.strategy.proposals.map(p => (
-              <li key={p.id} className="proposal">
-                <div>
-                  <b>{p.text}</b>
-                  <p className="muted">{p.why}</p>
-                </div>
-                {p.status === 'proposed' ? (
-                  <div className="row nowrap">
-                    <Btn size="sm" onClick={() => d({ type: 'strategy/proposal', id: p.id, accept: true })}>Apply</Btn>
-                    <Btn size="sm" variant="ghost" onClick={() => d({ type: 'strategy/proposal', id: p.id, accept: false })}>Decline</Btn>
-                  </div>
-                ) : p.status === 'accepted' ? <Pill tone="ok">Applied</Pill> : <Reopen label="Declined" onUndo={() => d({ type: 'strategy/reopen', id: p.id })} />}
-              </li>
-            ))}
-          </ul>
-        </section>
       </div>
+      {s.strategy.proposals.length > 0 && <section className="stack" aria-labelledby="st-props">
+        <h2 id="st-props" className="section-title flush"><Mark agent="sage" />Sage’s proposals</h2>
+        <section className="card sl-list">
+        <ul className="rows">
+          {[...s.strategy.proposals].sort((a, b) => Number(b.status === 'proposed') - Number(a.status === 'proposed')).map(p => (
+            <DecisionRow key={p.id} lead={<Mark agent="sage" />} title={p.text}
+              line={<><span className="sl-gist">{gist(p.why)}</span>{gist(p.why) !== p.why && <InfoPop label="Why?">{p.why}</InfoPop>}</>}
+              acts={p.status === 'proposed' ? <>
+                <Btn size="sm" onClick={() => d({ type: 'strategy/proposal', id: p.id, accept: true })}>Apply</Btn>
+                <Btn size="sm" variant="ghost" onClick={() => d({ type: 'strategy/proposal', id: p.id, accept: false })}>Decline</Btn>
+              </> : p.status === 'accepted' ? <Pill tone="ok">Applied</Pill> : <Reopen label="Declined" onUndo={() => d({ type: 'strategy/reopen', id: p.id })} />} />
+          ))}
+        </ul>
+      </section></section>}
     </div>
   )
 }

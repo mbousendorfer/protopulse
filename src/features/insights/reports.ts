@@ -5,9 +5,10 @@ import { groupOf } from '../../app/reducer'
 import { DAY } from '../../app/time'
 import { NETWORK_LABEL } from '../../data/agents'
 import type { Cited, Report } from '../../data/insights'
-import { change, fmt, kpi, tiktokViews } from './metrics'
+import { calendarRange, change, fmt, kpi, tiktokViews } from './metrics'
 import { anomalyList, dayKey, patchInsights, reportList, shareWithClaire, type Schedule } from './slice'
 import { writeStudio } from './studio'
+import { communityOf } from './community'
 
 export { reportList, dayKey }
 
@@ -52,7 +53,7 @@ export function writeWeekly(s: State, t: number): Report {
       { heading: 'What worked', paras: [['Reach reached ', c(fmt.k(reach.value), 'All networks · unique reach · 7 days'), ', ', c(fmt.signed(change(reach)), `vs. ${fmt.k(reach.prev)} the week before`), '. ', c(`${fmt.int(followers.value)} new followers`, 'All networks · 7 days'), '.']], chart: 'reach' },
       { heading: 'What didn’t', paras: [down.length ? down.flatMap((a, i): Cited[] => [i ? ' ' : '', `${a.title}: `, c(a.value, `${NETWORK_LABEL[a.network]} · ${a.metric}`), '.']) : ['Nothing dropped outside its normal range.']] },
       { heading: 'By pillar', paras: [['Engagement rate by content pillar over 30 days.']], chart: 'pillars' },
-      { heading: 'Community', paras: [[c(`${fmt.int(replies.value)} replies`, 'Inbox · 7 days'), ' handled, median reply time ', c(`${reply.value} minutes`, 'Inbox · median first reply · 7 days'), '.']] },
+      { heading: 'Community', paras: [[c(`${fmt.int(replies.value)} replies`, 'Inbox · 7 days'), ' handled, median reply time ', c(`${reply.value} minutes`, 'Inbox · median first reply · 7 days'), '. Nova settled ', c(`${communityOf(s, { networks: [] }).alonePct}% of conversations on her own`, 'Inbox · conversations Nova settled without a person'), '.']] },
     ],
   }
 }
@@ -82,7 +83,7 @@ export function tickReports(s: State, t: number): State {
   next = patchInsights(next, { reports: [weekly, ...next.insights.reports] })
   if (lvl('iris-report') === 'act') {
     next = shareWithClaire(next, weekly, 'Sharing the weekly report is set to Act.')
-    return pushLog(next, { agent: 'iris', text: `Shared the weekly report (${weekly.title}) with Claire`, reason: 'Sharing the weekly report is set to Act', status: 'done', link: `/insights/reports/${weekly.id}` })
+    return pushLog(next, { agent: 'iris', text: `Shared the weekly report (${weekly.title}) with Claire`, reason: 'Sharing the weekly report is set to Act', status: 'done', undoMinutes: 30, link: `/insights/reports/${weekly.id}`, unshare: weekly.id })
   }
   if (lvl('iris-report') === 'draft') {
     return pushHandoff(next, { id: `h-${weekly.id}`, agent: 'iris', kind: 'approval', urgency: 'today', topic: 'Weekly report', action: 'iris-report', ref: weekly.id, title: 'Weekly report ready to share with Claire', context: weekly.summary, why: 'Sharing reports with Claire is set to Draft.', confidence: 88, link: `/insights/reports/${weekly.id}` })
@@ -115,14 +116,17 @@ export function tickSchedules(s: State, t: number): State {
   let next = s
   for (const sc of dueSchedules(s, t)) {
     const id = uid('r')
-    const r = { ...writeStudio(next, sc.recipe, id, t), title: sc.name }
+    // A monthly report covers the month that just ended, as Agorapulse's monthly send does.
+    const month = sc.every === 'month' ? calendarRange(t, 'previous-month') : undefined
+    const recipe = month ? { ...sc.recipe, days: month.days, offset: month.offset, period: month.period } : sc.recipe
+    const r = { ...writeStudio(next, recipe, id, t), title: sc.name }
     next = patchInsights(next, { reports: [r, ...next.insights.reports], schedules: next.insights.schedules.map(x => (x.id === sc.id ? { ...x, lastRun: dayKey(t) } : x)) })
     const lvl = actionOf(next, 'iris', 'iris-report')?.autonomy
     if (sc.to === 'sam' || lvl === 'suggest') {
-      next = pushLog(next, { agent: 'iris', text: `Wrote “${sc.name}”${sc.to === 'claire' ? ', ready for you to send to Claire' : ''}`, reason: `Scheduled every ${sc.every === 'week' ? 'Monday' : 'month'}`, status: 'done', link: `/insights/reports/${id}` })
+      next = pushLog(next, { agent: 'iris', text: `Wrote “${sc.name}”${sc.to === 'claire' ? `, ready for you to send to Claire as a ${(sc.format ?? 'pdf').toUpperCase()}` : ` (${(sc.format ?? 'pdf').toUpperCase()})`}`, reason: `Scheduled every ${sc.every === 'week' ? 'Monday' : 'month'}`, status: 'done', link: `/insights/reports/${id}` })
     } else if (lvl === 'act') {
       next = shareWithClaire(next, r, 'Sharing reports with Claire is set to Act.')
-      next = pushLog(next, { agent: 'iris', text: `Sent “${sc.name}” to Claire`, reason: `Scheduled every ${sc.every === 'week' ? 'Monday' : 'month'}; sharing is set to Act`, status: 'done', undoMinutes: 30, link: `/insights/reports/${id}`, unshare: id })
+      next = pushLog(next, { agent: 'iris', text: `Sent “${sc.name}” to Claire as a ${(sc.format ?? 'pdf').toUpperCase()}`, reason: `Scheduled every ${sc.every === 'week' ? 'Monday' : 'month'}; sharing is set to Act`, status: 'done', undoMinutes: 30, link: `/insights/reports/${id}`, unshare: id })
     } else {
       next = pushHandoff(next, { id: `h-${id}`, agent: 'iris', kind: 'approval', urgency: 'today', topic: 'Weekly report', action: 'iris-report', ref: id, title: `“${sc.name}” is ready to send to Claire`, context: r.summary, why: `You scheduled it every ${sc.every === 'week' ? 'Monday' : 'month'}. Sharing with Claire is set to Draft.`, confidence: 90, link: `/insights/reports/${id}` })
     }

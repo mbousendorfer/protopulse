@@ -146,10 +146,12 @@ export interface LogEntry {
 /** A Desk card the user settled this session. */
 export type DoneItem = { id: string; title: string; text: string; at: number; ms?: number; h: Handoff }
 
-/** Where your own action's confirmation shows: the top of the list it acted on. */
-export type NoticeScope = 'desk' | 'publishing' | 'listening' | 'agents' | 'video'
-/** The one confirmation of your last action. `undo` is a journal entry id; it lasts while that entry can be undone. */
-export type Notice = { scope: NoticeScope; text: string; undo?: string; link?: { to: string; label: string }; until: number }
+/**
+ * The one confirmation of your last action, shown in the dock (ActionDock) until `until` (app time).
+ * `undo` is a journal entry id: once the notice is gone, that entry stays undoable from the bell and Activity.
+ * `held`: the time it had left when the pointer or the focus paused it.
+ */
+export type Notice = { text: string; undo?: string; link?: { to: string; label: string }; until: number; held?: number }
 
 export type TesterEvent = { t: number; app: number; kind: string; detail?: Record<string, unknown> }
 

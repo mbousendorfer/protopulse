@@ -1,55 +1,36 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
-import { Check, RefreshCw } from 'lucide-react'
-import type { Network } from '../../app/types'
+import { useSearchParams } from 'react-router-dom'
+import { Check, MoreHorizontal, RefreshCw } from 'lucide-react'
 import { useNow, useStore } from '../../app/store'
 import { useTheme, type Theme } from '../../app/theme'
-import { ago, MIN } from '../../app/time'
-import { agentName } from '../../data/agents'
-import { Btn, Net, PageHead, Pill, Seg, Switch, Tabs, Thinking } from '../../ui'
-import { ShopifyMark } from '../onboarding/parts'
+import { ago } from '../../app/time'
+import { Btn, Menu, Modal, Net, PageHead, Pill, Seg, Switch, Tabs, Thinking } from '../../ui'
+import { NetIcon, ShopifyMark } from '../onboarding/parts'
+import { accountsOf, removalImpact, type Account } from './accounts'
+import { invitationsOf } from './team'
+import { BELL_KINDS } from './bell'
+import type { TimeZone } from './slice'
 import './settings.css'
 
-type Account = { id: string; name: string; handle: string; net?: Network; followers?: string; state: 'ok' | 'expiring' | 'error'; syncedMin: number; note?: string }
+type Tab = 'accounts' | 'notifications' | 'profile'
 
-const ACCOUNTS: Account[] = [
-  { id: 'ig', name: 'Instagram', handle: '@fernway', net: 'instagram', followers: '48k followers', state: 'ok', syncedMin: 2 },
-  { id: 'tt', name: 'TikTok', handle: '@fernway.co', net: 'tiktok', followers: '31k followers', state: 'ok', syncedMin: 3 },
-  { id: 'li', name: 'LinkedIn', handle: 'Fernway', net: 'linkedin', followers: '9k followers', state: 'expiring', syncedMin: 6, note: 'Access expires in 5 days' },
-  { id: 'fb', name: 'Facebook', handle: 'Fernway Outdoor', net: 'facebook', followers: '22k followers', state: 'ok', syncedMin: 2 },
-  { id: 'yt', name: 'YouTube', handle: 'Fernway', net: 'youtube', followers: '6k subscribers', state: 'ok', syncedMin: 14 },
-  { id: 'x', name: 'X', handle: '@fernwayco', net: 'x', followers: '4k followers', state: 'error', syncedMin: 190, note: 'X rejected the last sync. Reconnect to keep publishing.' },
-  { id: 'gr', name: 'Google Reviews', handle: 'Fernway Annecy', net: 'google', state: 'ok', syncedMin: 30 },
-  { id: 'tp', name: 'Trustpilot', handle: 'fernway.co', net: 'trustpilot', state: 'ok', syncedMin: 25 },
-  { id: 'shop', name: 'Shopify', handle: 'fernway.myshopify.com', state: 'ok', syncedMin: 1, note: 'Orders, products and refunds for Nova' },
-]
-
-const NOTIFS = [
-  { id: 'urgent', label: 'Urgent cards on the Desk', on: true },
-  { id: 'new', label: 'Every new card on the Desk', on: true },
-  { id: 'auto', label: 'Actions agents take on their own', on: true },
-  { id: 'claire', label: 'Claire’s replies', on: true },
-  { id: 'promo', label: 'Agents asking for more autonomy', on: true },
-  { id: 'competitor', label: 'Competitor events', on: false },
-]
-
-type Tab = 'accounts' | 'notifications' | 'appearance' | 'profile' | 'approver'
+const TABS: Tab[] = ['accounts', 'notifications', 'profile']
 
 export default function SettingsPage() {
-  const [tab, setTab] = useState<Tab>('accounts')
+  // `?tab=` so the avatar and ⌘K can open a tab directly.
+  const [params, setParams] = useSearchParams()
+  const tab: Tab = TABS.includes(params.get('tab') as Tab) ? (params.get('tab') as Tab) : 'accounts'
+  const setTab = (t: Tab) => setParams(t === 'accounts' ? {} : { tab: t }, { replace: true })
   return (
     <div className="page narrow">
-      <PageHead title="Settings" lede="Accounts your agents use, what pings you, and who approves what." />
+      <PageHead title="Settings" />
       <Tabs value={tab} onChange={setTab} items={[
-        { value: 'accounts', label: 'Connected accounts' }, { value: 'notifications', label: 'Notifications' }, { value: 'appearance', label: 'Appearance' },
-        { value: 'profile', label: 'Profile' }, { value: 'approver', label: 'Approver' },
+        { value: 'accounts', label: 'Connected accounts' }, { value: 'notifications', label: 'Notifications' }, { value: 'profile', label: 'Profile' },
       ]} />
       {/* Tabs stay mounted (hidden) so a reconnect, a switch or an unsaved edit survives switching tabs. */}
-      <div hidden={tab !== 'accounts'}><Accounts /></div>
+      <div hidden={tab !== 'accounts'}><div className="stack lg"><Accounts /><Invitations /></div></div>
       <div hidden={tab !== 'notifications'}><Notifications /></div>
-      <div hidden={tab !== 'appearance'}><Appearance /></div>
-      <div hidden={tab !== 'profile'}><Profile /></div>
-      <div hidden={tab !== 'approver'}><Approver /></div>
+      <div hidden={tab !== 'profile'}><div className="stack lg"><Profile /><Appearance /></div></div>
     </div>
   )
 }
@@ -57,53 +38,89 @@ export default function SettingsPage() {
 function Accounts() {
   const now = useNow()
   const { s, d } = useStore()
-  // Day 1: accounts were connected minutes ago, so none is expiring yet; those skipped at sign-up can be connected here.
-  const day1 = s.phase === 'day1'
-  const [list, setList] = useState<Account[]>(() => (day1 ? ACCOUNTS.map(a => ({ ...a, state: 'ok', syncedMin: 1, note: a.id === 'shop' ? a.note : undefined })) : ACCOUNTS))
+  const list = accountsOf(s)
+  // The OAuth round trip is the only local state: what it changes lands in the store.
   const [busy, setBusy] = useState<string | null>(null)
-  const off = (a: Account) => day1 && !s.setup.connected.includes(a.id)
+  const [removing, setRemoving] = useState<Account | null>(null)
+  const remove = (a: Account) => {
+    const agent = a.id === 'shop' || a.id === 'tp' || a.net === 'google' ? 'nova' : 'atlas'
+    d({ type: 'core/do', do: { type: 'admin/remove', id: a.id }, undo: [{ type: 'admin/remove', id: a.id, undo: true }], agent, text: `You removed ${a.name} ${a.handle}`, link: '/settings' })
+    setRemoving(null)
+  }
   const reconnect = (a: Account) => {
     setBusy(a.id)
     setTimeout(() => {
-      if (off(a)) d({ type: 'setup/connect', ids: [a.id] })
-      setList(l => l.map(x => (x.id === a.id ? { ...x, state: 'ok', syncedMin: 0, note: x.id === 'shop' ? x.note : undefined } : x)))
+      if (a.off) d({ type: 'setup/connect', ids: [a.id] })
+      else if (s.phase === 'day1' && a.state === 'error') d({ type: 'setup/patch', patch: { fixed: [...s.setup.fixed, a.id] } })
+      d({ type: 'admin/account', id: a.id, patch: { state: 'ok', syncedAt: now } })
       setBusy(null)
     }, 1400)
   }
   return (
+    <>
     <ul className="card rows">
       {list.map(a => (
         <li key={a.id} className="set-acc">
-          {a.net ? <Net n={a.net} /> : <ShopifyMark />}
+          {a.net ? <NetIcon id={a.net} size={20} /> : a.id === 'shop' ? <ShopifyMark /> : <Net n="trustpilot" size={20} />}
           <div className="grow">
             <div className="row tight"><b>{a.name}</b><span className="faint">{a.handle}</span></div>
             <div className="faint t-xs">
-              {off(a) ? 'Not connected yet' : [a.followers, a.note, busy === a.id ? null : `Synced ${ago(now - a.syncedMin * MIN, now)}`].filter(Boolean).join(' · ')}
+              {a.off ? 'Not connected yet' : [a.followers, a.note, busy === a.id ? null : `Synced ${ago(a.syncedAt, now)}`].filter(Boolean).join(' · ')}
             </div>
           </div>
-          {busy === a.id ? <Thinking label={off(a) ? 'Connecting…' : 'Reconnecting…'} /> : off(a) ? <Btn size="sm" onClick={() => reconnect(a)}>Connect</Btn> : (
+          {busy === a.id ? <Thinking label={a.off ? 'Connecting…' : 'Reconnecting…'} /> : a.off ? <Btn size="sm" onClick={() => reconnect(a)}>Connect</Btn> : (
             <>
               {a.state === 'expiring' && <Pill tone="caution" dot>Expires soon</Pill>}
-              {a.state === 'error' && <Pill tone="alert" dot>Disconnected</Pill>}
+              {a.state === 'error' && <Pill tone="alert" dot>{s.phase === 'day1' ? 'Permissions missing' : 'Disconnected'}</Pill>}
               <Btn size="sm" variant={a.state === 'ok' ? 'ghost' : undefined} onClick={() => reconnect(a)}><RefreshCw size={14} />{a.state === 'ok' ? 'Resync' : 'Reconnect'}</Btn>
+              <Menu trigger={<Btn size="sm" variant="ghost" icon aria-label={`More for ${a.name} ${a.handle}`}><MoreHorizontal size={16} /></Btn>} items={[{ label: 'Remove', onSelect: () => setRemoving(a) }]} />
             </>
           )}
         </li>
       ))}
     </ul>
+      <Modal open={!!removing} onOpenChange={o => !o && setRemoving(null)} title={removing ? `Remove ${removing.name} ${removing.handle}?` : ''}
+        footer={<><span className="spacer" /><Btn variant="ghost" onClick={() => setRemoving(null)}>Cancel</Btn><Btn variant="danger" onClick={() => removing && remove(removing)}>Remove</Btn></>}>
+        {removing && <p>{removalImpact(removing)} You can undo it for 10 minutes, then connect it again here.</p>}
+      </Modal>
+    </>
+  )
+}
+
+/** Invitations sent at sign-up: they stay visible, and can be cancelled, until the person joins. */
+function Invitations() {
+  const { s, d } = useStore()
+  const list = invitationsOf(s)
+  if (!list.length) return null
+  const cancel = (email: string) => d({ type: 'setup/patch', patch: email === s.setup.validator ? { validator: undefined } : { invites: s.setup.invites.filter(x => x !== email) } })
+  return (
+    <section className="card">
+      <div className="card-head"><h2>Invitations</h2><span className="faint">Sent when you signed up.</span></div>
+      <ul className="rows">
+        {list.map(i => (
+          <li key={i.email} className="set-row">
+            <div><b>{i.email}</b><div className="faint t-xs">{i.as}</div></div>
+            <div className="row tight nowrap">
+              <Pill tone={i.status === 'Joined' ? 'ok' : undefined}>{i.status}</Pill>
+              {i.status === 'Pending' && <Btn size="sm" variant="ghost" onClick={() => cancel(i.email)}>Cancel invitation</Btn>}
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
   )
 }
 
 function Notifications() {
-  const [list, setList] = useState(NOTIFS)
+  const { s, d } = useStore()
   return (
     <section className="card">
-      <div className="card-head"><h2>In-app notifications</h2><span className="faint">What reaches the bell in the top bar.</span></div>
+      <div className="card-head"><h2>In-app notifications</h2><span className="faint">What reaches the bell in the top bar. Everything stays in Activity.</span></div>
       <ul className="rows">
-        {list.map(n => (
-          <li key={n.id} className="set-row">
+        {BELL_KINDS.map(n => (
+          <li key={n.kind} className="set-row">
             <span>{n.label}</span>
-            <Switch checked={n.on} onChange={on => setList(l => l.map(x => (x.id === n.id ? { ...x, on } : x)))} label={n.label} hideLabel />
+            <Switch checked={s.admin.bell[n.kind]} onChange={on => d({ type: 'admin/bell', kind: n.kind, on })} label={n.label} hideLabel />
           </li>
         ))}
       </ul>
@@ -125,46 +142,26 @@ function Appearance() {
 }
 
 function Profile() {
+  const { s, d } = useStore()
+  const me = s.admin.me
+  // Typing stays a draft until Save; the time zone applies at once (it is a choice, not a text).
   const [saved, setSaved] = useState(false)
-  const [name, setName] = useState('Sam Rivera')
-  const [role, setRole] = useState('Social Media Lead')
-  const [tz, setTz] = useState('cet')
+  const [name, setName] = useState(me.name)
+  const [role, setRole] = useState(me.role)
+  const initials = me.name.split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase()
   return (
-    <form className="card pad stack set-profile" onSubmit={e => { e.preventDefault(); setSaved(true) }} onChange={() => setSaved(false)}>
-      <div className="row nowrap"><span className="avatar lg">SR</span><div><b>{name}</b><div className="faint">sam@fernway.co</div></div></div>
+    <form className="card pad stack set-profile" onSubmit={e => { e.preventDefault(); d({ type: 'admin/me', patch: { name: name.trim() || me.name, role: role.trim() } }); setSaved(true) }} onChange={() => setSaved(false)}>
+      <div className="row nowrap"><span className="avatar lg">{initials}</span><div><b>{me.name}</b><div className="faint">{s.phase === 'day1' && s.setup.email ? s.setup.email : 'sam@fernway.co'}</div></div></div>
       <div className="grid-2">
         <div className="field"><label htmlFor="p-name">Name</label><input id="p-name" className="input" value={name} onChange={e => setName(e.target.value)} /></div>
         <div className="field"><label htmlFor="p-role">Role</label><input id="p-role" className="input" value={role} onChange={e => setRole(e.target.value)} /></div>
       </div>
       <div className="field">
         <span className="label">Time zone</span>
-        <Seg name="tz" label="Time zone" value={tz} onChange={setTz} options={[{ value: 'cet', label: 'Paris (CET)' }, { value: 'utc', label: 'London (UTC)' }, { value: 'est', label: 'New York (EST)' }]} />
+        <Seg<TimeZone> name="tz" label="Time zone" value={me.tz} onChange={tz => d({ type: 'admin/me', patch: { tz } })} options={[{ value: 'cet', label: 'Paris (CET)' }, { value: 'utc', label: 'London (UTC)' }, { value: 'est', label: 'New York (EST)' }]} />
         <span className="hint">Your morning brief arrives at 07:00 in this time zone.</span>
       </div>
       <div className="row"><Btn type="submit" variant="primary">Save</Btn>{saved && <span className="faint" role="status"><Check size={14} aria-hidden /> Saved</span>}</div>
     </form>
-  )
-}
-
-/** A read-only summary: escalation is edited in Agents › Escalation. */
-function Approver() {
-  const { s } = useStore()
-  const on = s.playbook.escalate.filter(e => e.on)
-  const claire = on.filter(e => e.to === 'claire')
-  const toYou = on.length - claire.length
-  const off = s.playbook.escalate.length - on.length
-  return (
-    <section className="card">
-      <div className="card-head">
-        <div className="row nowrap"><span className="mark claire">CD</span><div><h2>Claire Dubois</h2><span className="faint t-xs">Head of Brand · approves what you send her</span></div></div>
-        <Link to="/agents/escalation" className="btn sm ghost">Edit in Escalation</Link>
-      </div>
-      <p className="card-body muted pb-0">Topics that go straight to Claire instead of you. You can still send her any card with “Ask Claire”.</p>
-      <ul className="rows">
-        {claire.map(e => <li key={e.id} className="set-row"><span>{e.label}</span><span className="faint">Watched by {e.agents.map(agentName).join(' and ')}</span></li>)}
-        {!claire.length && <li className="set-row faint">Nothing goes to Claire yet.</li>}
-      </ul>
-      <p className="card-body faint">{toYou} other topic{toYou === 1 ? '' : 's'} come{toYou === 1 ? 's' : ''} to you{off ? `, ${off} ${off === 1 ? 'is' : 'are'} off` : ''}.</p>
-    </section>
   )
 }

@@ -134,7 +134,7 @@ export const SEEDS: Record<string, ClipSeed[]> = {
       base: { hook: 70, flow: 82, value: 80, trend: 58 }, why: 'Satisfying process footage: watch-time is high on workshop videos.',
       evidence: [ev('71%', 'average watch-time on workshop videos', 'Insights', '/insights/explore')],
       networks: ['tiktok'], pillar: 'Repair & care', text: 'How we replace a strap, one stitch at a time.' },
-    { key: 'brands', from: 'most brands', to: 'ripped right', title: 'Most brands would sell you a new bag', hooks: ['Most brands would sell you a new bag.'], status: 'published', stats: { views: 48200, er: 7.1 },
+    { key: 'brands', from: 'most brands', to: 'ripped right', title: 'Most brands would sell you a new bag', hooks: ['Most brands would sell you a new bag.'], status: 'published', stats: { views: 48200, er: 7.1, retention: 58 },
       base: { hook: 84, flow: 70, value: 80, trend: 74 }, why: 'Contrarian line, then proof.',
       evidence: [ev('48.2k', 'views on TikTok since yesterday evening', 'Insights', '/insights/explore')],
       networks: ['tiktok'], pillar: 'Repair & care', text: 'Most brands would sell you a new bag. We fix yours.' },
@@ -152,6 +152,11 @@ export const SEEDS: Record<string, ClipSeed[]> = {
       base: { hook: 74, flow: 76, value: 82, trend: 55 }, why: 'Clear product promise. Shorter and less surprising than the other two.',
       evidence: [ev('7.8%', 'engagement on the bottle drop test', 'Insights', '/insights/explore')],
       networks: ['tiktok', 'instagram'], pillar: 'Gear that lasts', text: 'Dented your Summit Bottle? Lifetime warranty, dents included.' },
+    // Out on TikTok since the live, well under the account's usual views: what Juno's recut is for.
+    { key: 'fabric', from: 'Then buckles', to: 'cheap to replace', title: 'Fabric goes last', hooks: ['Fabric is the last thing to go.', 'The bag outlives the small parts.'], status: 'published', stats: { views: 8400, er: 2.1, retention: 31 },
+      base: { hook: 70, flow: 76, value: 78, trend: 58 }, why: 'Léo’s answer on what lasts. Good line, slow start.',
+      evidence: [ev('8.4k', 'views on TikTok since the live', 'Insights', '/insights/explore')],
+      networks: ['tiktok'], pillar: 'Repair & care', text: 'Fabric is the last thing to go. The bag outlives the small parts.' },
   ],
   gr20: [
     { key: 'refuge', from: 'Three days of rain', to: 'really stop', title: 'Three days of rain, still dry', hooks: ['3 days of rain on the GR20.', 'The forecast said sun.', 'It didn’t stop for three days.'],

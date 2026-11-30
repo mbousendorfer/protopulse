@@ -1,7 +1,8 @@
 import type { AgentId, Network } from '../app/types'
 import { T } from '../app/time'
 import type { Pillar } from './publishing'
-import { ANOMALIES, PILLAR_PERF, POSTS as PERF } from './insights'
+import { ANOMALIES, PILLAR_PERF } from './insights'
+import { PERF_POSTS as PERF } from './publishing'
 import { LESSONS, MENTIONS, TRENDS } from './listening'
 import { FACTS } from './playbook'
 
@@ -196,8 +197,8 @@ const SEEDS: IdeaSeed[] = [
   // Arrive during the session.
   {
     key: 'knots-winter', kind: 'post', topic: 'knots', title: '5 knots every hiker should know, winter edition',
-    why: 'The knots carousel is being saved again two weeks after it went out, and cold-weather questions are up.',
-    sources: [srcPost('p-knots'), { type: 'analytics', agent: 'iris', label: 'New saves', proof: '+380 saves since Sunday, 2 weeks after posting', link: '/insights/explore', value: '+380', measure: 'new saves since Sunday, 2 weeks after it was posted' }], confidence: 81, pillar: 'Trail stories', networks: ['instagram'], action: 'atlas-recycle',
+    why: 'The knots carousel is being saved again a week after it went out, and cold-weather questions are up.',
+    sources: [srcPost('p-01'), { type: 'analytics', agent: 'iris', label: 'New saves', proof: '+380 saves since Sunday, a week after posting', link: '/insights/explore', value: '+380', measure: 'new saves since Sunday, a week after it was posted' }], confidence: 81, pillar: 'Trail stories', networks: ['instagram'], action: 'atlas-recycle',
     copy: { instagram: 'Five knots every hiker should know, now with gloves on. Save this before your first winter trip.' },
     media: 'map', format: 'Carousel · 6 slides', day: 3,
   },

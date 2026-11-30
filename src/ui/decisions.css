@@ -1,0 +1,15 @@
+/* One decision on a row: who, what, why in one line, the decision on the right. */
+
+.dec-row { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; gap: var(--s3); align-items: center; padding: 12px var(--s4); }
+.dec-lead { display: grid; place-items: center; }
+.dec-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.dec-title { font-weight: 600; color: var(--ink); }
+.dec-line { font-size: var(--t-sm); color: var(--ink-2); }
+.dec-acts { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 6px; }
+
+@media (max-width: 720px) {
+  .dec-row { grid-template-columns: 32px minmax(0, 1fr); align-items: start; }
+  .dec-acts { grid-column: 2; justify-content: flex-start; }
+}
+.dec-answer { display: flex; align-items: center; gap: var(--s2); }
+.dec-answer .input { width: 140px; height: 32px; }

@@ -1,5 +1,8 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { Btn } from './index'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
+import { ChevronDown, X } from 'lucide-react'
+import { Btn, Menu, type MenuItem } from './index'
+import { useDock } from './Feedback'
 
 /**
  * Multi-select for any list. Shift-click selects a range, Esc clears.
@@ -67,25 +70,72 @@ export function SelectAll({ sel, label = 'Select all' }: { sel: Selection; label
   )
 }
 
-export type BulkAction = { label: ReactNode; onRun: () => void; primary?: boolean; note?: string; disabled?: boolean; icon?: ReactNode }
+/**
+ * One bulk action. `items`: a menu (Assign ▾, Label ▾); in More it is flattened into a section, ADS has no nested menu.
+ * `note`: why some of the selection is left out, said on screen under the actions.
+ */
+export type BulkAction = {
+  label: ReactNode; onRun?: () => void; primary?: boolean; note?: string; disabled?: boolean; icon?: ReactNode
+  items?: MenuItem[]; danger?: boolean; title?: string
+  /** A ready-made trigger shown while the action is visible (a popover such as Label, with its New label field); `items` stand in for it in More. */
+  control?: ReactNode
+  /** A routine list CTA: blue. Without it the primary is orange (an agent's work, Approve, Send). */
+  blue?: boolean
+}
 
-/** Selection toolbar: sits at the top of the list it acts on, replacing nothing else, one line. */
-/** `children`: extra controls after the actions (a menu such as Tag), same size and look. */
+const MAX_VISIBLE = 3
+const plain = (x: ReactNode) => (typeof x === 'string' ? x : '')
+
+/**
+ * The selection toolbar. It shows in the dock (ActionDock), at the bottom of the main column, never in the list:
+ * the count, one primary action, at most 3 others, the rest in More, then × to clear. Below 480 px: the primary and More.
+ * `children`: extra controls after the visible actions (rare; prefer an action with `items`).
+ */
 export function BulkBar({ count, noun = 'selected', actions, onClear, children }: { count: number; noun?: string; actions: BulkAction[]; onClear: () => void; children?: ReactNode }) {
-  if (!count) return null
-  return (
-    <div className="bulk-bar" role="toolbar" aria-label="Actions on the selection">
-      <b className="num">{count} {noun}</b>
-      {actions.map((a, i) => (
-        <Btn key={i} size="sm" variant={a.primary ? 'primary' : 'ghost'} disabled={a.disabled} onClick={a.onRun}>
-          {a.icon}{a.label}
-        </Btn>
-      ))}
-      {children}
+  const { slot, hold } = useDock()
+  const narrow = useNarrow()
+  const on = count > 0
+  useLayoutEffect(() => { if (!on) return; hold(true); return () => hold(false) }, [on, hold])
+  if (!on) return null
+  const primary = actions.find(a => a.primary)
+  const rest = actions.filter(a => a !== primary)
+  const visible = narrow ? [] : rest.slice(0, MAX_VISIBLE)
+  const more = narrow ? rest : rest.slice(MAX_VISIBLE)
+  const moreItems: MenuItem[] = more.flatMap((a, i): MenuItem[] => a.items
+    ? [...(i > 0 ? ['sep' as const] : []), { heading: plain(a.label) || 'More' }, ...a.items]
+    : [{ label: a.danger ? <span className="danger-ink">{a.label}</span> : a.label, icon: a.icon, disabled: a.disabled, onSelect: () => a.onRun?.() }])
+  const btn = (a: BulkAction, i: number, variant: 'primary' | 'ghost') => a.control ? <span key={i} className="contents">{a.control}</span> : a.items
+    ? <Menu key={i} align="start" trigger={<Btn size="sm" variant={variant} className={variant === 'primary' && a.blue ? 'blue' : ''} disabled={a.disabled} title={a.title}>{a.icon}{a.label}<ChevronDown size={12} /></Btn>} items={a.items} />
+    : <Btn key={i} size="sm" variant={variant} className={variant === 'primary' && a.blue ? 'blue' : a.danger ? 'danger' : ''} disabled={a.disabled} title={a.title} onClick={a.onRun}>{a.icon}{a.label}</Btn>
+  const notes = actions.filter(a => a.note)
+  const bar = (
+    <div className="dock-bar" role="toolbar" aria-label={`${count} ${noun}: actions`}>
+      <div className="dock-bar-row">
+        <b className="num dock-count">{count} {noun}</b>
+        {primary && btn(primary, -1, 'primary')}
+        {visible.map((a, i) => btn(a, i, 'ghost'))}
+        {!narrow && children}
+        {moreItems.length > 0 && <Menu align="end" trigger={<Btn size="sm" variant="ghost">More<ChevronDown size={12} /></Btn>} items={moreItems} />}
+        <span className="spacer" />
+        <Btn size="sm" variant="ghost" icon aria-label="Clear selection" onClick={onClear}><X size={14} /></Btn>
+      </div>
       {/* Why some items are skipped is said on screen, not in a tooltip. */}
-      {actions.filter(a => a.note).map((a, i) => <span key={`n${i}`} className="faint bulk-note">{a.note}</span>)}
-      <span className="spacer" />
-      <Btn size="sm" variant="ghost" onClick={onClear}>Cancel</Btn>
+      {notes.map((a, i) => <p key={i} className="bulk-note">{a.note}</p>)}
     </div>
   )
+  return slot ? createPortal(bar, slot) : bar
+}
+
+/** Below 480 px the dock keeps only the primary action and More. */
+function useNarrow() {
+  const q = '(max-width: 480px)'
+  const [narrow, setNarrow] = useState(() => typeof window !== 'undefined' && !!window.matchMedia?.(q).matches)
+  useEffect(() => {
+    const m = window.matchMedia?.(q)
+    if (!m) return
+    const on = () => setNarrow(m.matches)
+    m.addEventListener('change', on)
+    return () => m.removeEventListener('change', on)
+  }, [])
+  return narrow
 }

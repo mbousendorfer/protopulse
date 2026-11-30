@@ -51,7 +51,7 @@ export const FACTS: PlaybookRule[] = [
   r('f-ridge40', 'fact', 'No bag larger than 28L is on sale. The Ridge 40L is not announced', ['nova', 'atlas'], 1, 'Added by you', -2),
   r('f-pfas', 'fact', 'All products are PFAS-free since January 2023 (lab report on fernway.co/materials)', ['nova', 'echo'], 9, 'Added by you', -16),
   r('f-lab', 'fact', 'Bottle lids tested BPA-free by SGS, report dated March 2025', ['nova'], 4, 'Added by you', -16),
-  r('f-trailweek', 'fact', 'Trail Week: 1 to 7 December, 10% off bags, code TRAIL10', ['nova', 'atlas'], 14, 'Strategy · Sage', -4),
+  r('f-trailweek', 'fact', 'Trail Week: 24 November to 7 December. A free challenge: hike any trail and share it with #FernwayTrailWeek. No discount and no promo code', ['nova', 'atlas'], 14, 'Strategy · Sage', -4),
   r('f-founded', 'fact', 'Founded in Annecy in 2019 by two mountain guides', ['atlas'], 6, 'Onboarding', -30),
   r('f-b2b', 'fact', 'Team and club orders over 20 units go to sales@fernway.co', ['nova'], 5, 'Help centre', -30),
 ]
@@ -76,6 +76,40 @@ export const ESCALATIONS: Escalation[] = [
   { id: 'e-statement', label: 'Public statements during a negative spike', to: 'claire', on: true, agents: ['echo', 'atlas'] },
   { id: 'e-competitor', label: 'Any post that names a competitor', to: 'sam', on: true, agents: ['atlas'] },
   { id: 'e-pricing', label: 'Price changes and promo codes', to: 'claire', on: false, agents: ['atlas', 'nova'] },
+]
+
+/**
+ * Archie's « Audience and goals » and « Brand » sections, kept by Sage. Prefilled on Day 1 from the onboarding brief.
+ * `ctaUrls`: the links Atlas puts in posts that ask readers to act.
+ */
+export type Brand = {
+  summary: string; audiences: string[]; primary: string
+  objective: string; action: string; ctaUrls: string[]; language: string
+  /** The voice profile and where it was read (Archie's « Voice and style »). */
+  voice: string; voiceFrom: string
+  /** Sam edited it: it no longer follows the Day 1 brief. */
+  set?: boolean
+}
+export const LANGUAGES = ['English', 'French', 'German', 'Spanish', 'Italian']
+export const OBJECTIVES = ['Grow awareness', 'Build community', 'Drive traffic', 'Generate sales', 'Support customers']
+export const ACTIONS = ['Visit the website', 'Shop a product', 'Book a repair', 'Join a challenge', 'Follow the account']
+export const BRAND: Brand = {
+  summary: 'Outdoor gear built to last, from Annecy. Bags, bottles and jackets made to be repaired, with a free repair programme.',
+  audiences: ['City hikers 25–40', 'Thru-hikers and guides', 'Parents who hike with kids'], primary: 'City hikers 25–40',
+  objective: 'Build community', action: 'Book a repair',
+  ctaUrls: ['https://fernway.co/repair', 'https://fernway.co/trail-week'], language: 'English',
+  voice: 'Warm, direct, a bit playful. Short sentences and first names. One emoji at most. Opens on the trail, ends with a question.',
+  voiceFrom: 'From Fernway on Instagram · its last 200 posts',
+}
+/** A CTA URL Atlas can use: a full URL. Same check as Archie's « Valid CTA URLs (full URL required) ». */
+export const validUrl = (u: string) => /^https?:\/\/[^\s.]+\.[^\s]+$/i.test(u.trim())
+
+/** What fernway.co says today, as Sage reads it again: each line becomes a proposed rule unless the Playbook has it. */
+export const SITE_READ: { kind: 'do' | 'dont' | 'fact'; text: string; page: string }[] = [
+  { kind: 'dont', text: 'Never call the Storm Jacket waterproof: say “water-resistant, 3-layer shell”', page: 'fernway.co/storm' },
+  { kind: 'do', text: 'Name the trail and the distance when you show a hike', page: 'fernway.co/journal' },
+  { kind: 'fact', text: 'Gift cards from €25, valid for 2 years', page: 'fernway.co/gift-cards' },
+  { kind: 'do', text: 'Use the person’s first name in the first sentence', page: 'fernway.co/about' },
 ]
 
 export type Voice = { warmth: number; play: number; length: number }
@@ -113,7 +147,7 @@ export function checkMessage(text: string, banned: string[], preferred: { use: s
   const date = text.match(/\b(tomorrow|by (monday|tuesday|wednesday|thursday|friday|saturday|sunday)|in \d+ days?|guaranteed)\b/i)
   if (date) out.push({ rule: 'Never promise a delivery date. Say “usually within 2 days”', terms: [date[0]] })
   if (/lifetime warranty/i.test(text) && /\b(bag|ridge|backpack)\b/i.test(text)) out.push({ rule: 'Never mention the lifetime warranty for bags (bottles only)', terms: ['lifetime warranty'] })
-  if (/\b(code|promo)\b/i.test(text) && /\b[A-Z]{4,}\d{1,3}\b/.test(text) && !/TRAIL10/.test(text)) out.push({ rule: 'Never invent a promo code', terms: [text.match(/\b[A-Z]{4,}\d{1,3}\b/)![0]] })
+  if (/\b(code|promo)\b/i.test(text) && /\b[A-Z]{4,}\d{1,3}\b/.test(text)) out.push({ rule: 'Never invent a promo code', terms: [text.match(/\b[A-Z]{4,}\d{1,3}\b/)![0]] })
   const pref = preferred.filter(p => p.instead && new RegExp(`\\b${p.instead}\\b`, 'i').test(text))
   if (pref.length) out.push({ rule: `Preferred words: ${pref.map(p => `“${p.use}” instead of “${p.instead}”`).join(', ')}`, terms: pref.map(p => p.instead) })
   return out

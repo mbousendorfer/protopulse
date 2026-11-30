@@ -1,8 +1,7 @@
 import { useId, useState } from 'react'
 import { useStore } from '../app/store'
 
-// Generated stand-in "photos": deterministic SVG scenes keyed by name. No downloads, no hotlinks.
-// Muted natural tones so they sit quietly on the dark UI.
+// Stand-in photos keyed by scene name: an Unsplash stock photo, with a drawn SVG scene as the offline fallback.
 
 type Scene = { kind: 'land' | 'product' | 'room'; sky: [string, string]; hills: string[]; ground?: string; sun?: string; water?: boolean; snow?: boolean; trees?: boolean; obj?: Obj; night?: boolean }
 type Obj = 'pack' | 'bottle' | 'jacket' | 'fleece' | 'boots' | 'tent' | 'stove' | 'map' | 'bench' | 'mug'
@@ -89,9 +88,31 @@ export default function Photo({ name, alt = '', className = '', style }: { name?
   return <Scene name={name} alt={alt} className={className} style={style} />
 }
 
+// Unsplash stock photo per scene (hotlinked from images.unsplash.com). Offline, the drawn scene stands in.
+const UNSPLASH: Record<string, string> = {
+  mountain: '1677820915322-88e580e7fe70', lake: '1646680827787-ab9b44a0fdde', sunrise: '1558883493-8b86ff880fec',
+  trail: '1592859600972-1b0834d83747', forest: '1440581572325-0bea30075d9d', snow: '1648575586588-d9e36eef7794',
+  river: '1711996117027-d63cba4e9c8e', valley: '1658204127941-cc3c51b73328', ridge: '1761209844739-ec2c102f2fe7',
+  coast: '1725412626736-6c6ae14cb908', desert: '1682695795255-b236b1f1267d', night: '1509226704106-8a5a71ffbfa4',
+  rain: '1774700796451-9470d6811d87', camp: '1510312305653-8ed496efae75', tent: '1464547323744-4edd0cd0c746',
+  city: '1613539266165-e444d4d3c977', pack: '1551632811-561732d1e306', bottle: '1530711654140-23ef9ad45094',
+  jacket: '1790564952551-62989e5d8cbb', fleece: '1771414280104-58ae7ebb0d50', boots: '1778837705073-91d1e06acdfa',
+  stove: '1522041350204-22285237eeca', map: '1505778276668-26b3ff7af103', mug: '1583160218914-00baee3a66fb',
+  workshop: '1789016861876-0986d8310f8e', team: '1572021335469-31706a17aaef',
+}
+
+const sceneKey = (name?: string) => name && S[name] ? name : Object.keys(S)[hash(name ?? 'x') % Object.keys(S).length]
+
 function Scene({ name, alt, className, style }: { name?: string; alt: string; className: string; style?: React.CSSProperties }) {
+  const [broken, setBroken] = useState(false)
+  const key = sceneKey(name)
+  if (broken) return <Drawn name={name} alt={alt} className={className} style={style} />
+  return <img className={`photo ${className}`} src={`https://images.unsplash.com/photo-${UNSPLASH[key]}?w=800&q=70&auto=format&fit=crop`} alt={alt} loading="lazy" onError={() => setBroken(true)} style={{ display: 'block', width: '100%', height: '100%', objectFit: 'cover', outline: '1px solid var(--photo-edge)', outlineOffset: -1, ...style }} />
+}
+
+function Drawn({ name, alt, className, style }: { name?: string; alt: string; className: string; style?: React.CSSProperties }) {
   const id = useId()
-  const key = name && S[name] ? name : Object.keys(S)[hash(name ?? 'x') % Object.keys(S).length]
+  const key = sceneKey(name)
   const sc = S[key]
   const seed = hash(name ?? key)
   return (

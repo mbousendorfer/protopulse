@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { BellRing, ChevronDown, Pencil, Plus, Trash2 } from 'lucide-react'
 import { Btn, Menu, Modal, Switch } from '../../ui'
 import './alerts.css'
+import type { Network } from '../../app/types'
+import { NETWORK_LABEL } from '../../data/agents'
 
 /** A dropdown built on the shared Menu, for short option lists. */
 function Choice({ id, value, options, onChange }: { id: string; value: string; options: { value: string; label: string }[]; onChange: (v: string) => void }) {
@@ -10,7 +12,7 @@ function Choice({ id, value, options, onChange }: { id: string; value: string; o
 }
 
 /** An alert rule an agent watches for. Shared by Iris (metrics) and Echo (searches). */
-export type Alert = { id: string; subject: string; condition: string; threshold: number; unit: string; to: 'desk' | 'claire'; on: boolean }
+export type Alert = { id: string; subject: string; condition: string; threshold: number; unit: string; to: 'desk' | 'claire'; on: boolean; /** Only this network (Iris's rules); every network when absent. */ network?: Network }
 
 /** Trigger a real download of a text file. */
 export function downloadFile(name: string, content: string, type = 'text/csv') {
@@ -24,15 +26,17 @@ export function downloadFile(name: string, content: string, type = 'text/csv') {
   setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
+/** The first sentence of an agent's reason: what stays on the row; the rest goes behind « Why? » (PROMPT §10). */
+
 /** Rows → CSV, quoting every cell. */
 export const toCSV = (rows: (string | number)[][]) => rows.map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n')
 
 /** The rule as a sentence: “Views per video drops by more than 30% over 3 posts”. */
 export const ruleSentence = (a: Alert, subjects: { value: string; label: string }[]) =>
-  `${subjects.find(x => x.value === a.subject)?.label ?? a.subject} ${a.condition} ${a.threshold.toLocaleString('en-GB')}${a.unit}`
+  `${subjects.find(x => x.value === a.subject)?.label ?? a.subject}${a.network ? ` on ${NETWORK_LABEL[a.network]}` : ''} ${a.condition} ${a.threshold.toLocaleString('en-GB')}${a.unit}`
 
 /** Editable list of alert rules: on/off, edit, delete, add. */
-export function AlertsTable({ agent, alerts, subjects, conditions, units, onSave, onToggle, onDelete, intro }: {
+export function AlertsTable({ agent, alerts, subjects, conditions, units, onSave, onToggle, onDelete, intro, networks }: {
   agent: string
   alerts: Alert[]
   subjects: { value: string; label: string }[]
@@ -42,6 +46,8 @@ export function AlertsTable({ agent, alerts, subjects, conditions, units, onSave
   onToggle: (id: string) => void
   onDelete: (id: string) => void
   intro: string
+  /** Networks a rule can be narrowed to (Iris); no network field without it. */
+  networks?: Network[]
 }) {
   const [edit, setEdit] = useState<Alert | null>(null)
   const blank: Alert = { id: '', subject: subjects[0].value, condition: conditions[0], threshold: 20, unit: units[0], to: 'desk', on: true }
@@ -63,12 +69,12 @@ export function AlertsTable({ agent, alerts, subjects, conditions, units, onSave
         ))}
         {!alerts.length && <li className="faint">No alerts. {agent} only reports in the weekly report.</li>}
       </ul>
-      {edit && <AlertForm alert={edit} subjects={subjects} conditions={conditions} units={units} onClose={() => setEdit(null)} onSave={a => { onSave(a); setEdit(null) }} />}
+      {edit && <AlertForm alert={edit} networks={networks} subjects={subjects} conditions={conditions} units={units} onClose={() => setEdit(null)} onSave={a => { onSave(a); setEdit(null) }} />}
     </section>
   )
 }
 
-function AlertForm({ alert, subjects, conditions, units, onClose, onSave }: { alert: Alert; subjects: { value: string; label: string }[]; conditions: string[]; units: string[]; onClose: () => void; onSave: (a: Alert) => void }) {
+function AlertForm({ alert, networks, subjects, conditions, units, onClose, onSave }: { alert: Alert; networks?: Network[]; subjects: { value: string; label: string }[]; conditions: string[]; units: string[]; onClose: () => void; onSave: (a: Alert) => void }) {
   const [v, setV] = useState(alert)
   const valid = v.threshold > 0
   return (
@@ -77,6 +83,8 @@ function AlertForm({ alert, subjects, conditions, units, onClose, onSave }: { al
       <form className="stack" onSubmit={e => { e.preventDefault(); if (valid) onSave(v) }}>
         <div className="field"><label htmlFor="al-s">Watch</label>
           <Choice id="al-s" value={v.subject} options={subjects} onChange={x => setV({ ...v, subject: x })} /></div>
+        {networks && <div className="field"><label htmlFor="al-n">On</label>
+          <Choice id="al-n" value={v.network ?? ''} options={[{ value: '', label: 'All networks' }, ...networks.map(n => ({ value: n, label: NETWORK_LABEL[n] }))]} onChange={x => setV({ ...v, network: (x || undefined) as Network | undefined })} /></div>}
         <div className="row nowrap">
           <div className="field grow"><label htmlFor="al-c">When it</label>
             <Choice id="al-c" value={v.condition} options={conditions.map(x => ({ value: x, label: x }))} onChange={x => setV({ ...v, condition: x })} /></div>

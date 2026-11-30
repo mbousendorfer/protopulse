@@ -5,6 +5,7 @@ import { now, setAutonomy } from '../../app/core'
 import { hhmm } from '../../app/time'
 import { SCRIPT } from './script'
 import { betterSlot, betterSlots } from './slots'
+import { bestSlotOf } from '../insights/metrics'
 
 const fire = (s: ReturnType<typeof initialState>) => SCRIPT.find(e => e.id === 'ev-slot')!.run!(s, true)
 
@@ -24,7 +25,8 @@ test('Act (the default): the post moves and the journal says why; Undo puts it b
   const m = betterSlots(s)[0]
   s = fire(s)
   expect(s.publishing.posts.find(p => p.id === m.post.id)!.at).toBe(m.at)
-  expect(s.log[0].reason).toMatch(/2\.1×/)
+  // Iris's figure for that weekday, the same as Explore's heatmap (requests/atlas-from-iris-best-slot.md).
+  expect(s.log[0].reason).toContain(bestSlotOf(s, m.post.network, (new Date(m.post.at).getDay() + 6) % 7)!.reason)
   expect(s.handoffs.some(h => h.topic === 'Better slot')).toBe(false)
   s = reducer(s, { type: 'core/undo', id: s.log[0].id })
   expect(s.publishing.posts.find(p => p.id === m.post.id)!.at).toBe(m.post.at)

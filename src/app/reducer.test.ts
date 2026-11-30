@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { initialState } from './state'
 import { groupOf, reducer } from './reducer'
 import { MIN } from './time'
+import { now } from './core'
 import { AGENTS, levelFor, weeklyLoad } from '../data/agents'
 
 const s0 = () => initialState()
@@ -84,8 +85,9 @@ describe('core reducer', () => {
     expect(s.log[0].text).toBe('Sent 2 replies Nova drafted')
     expect(s.log.filter(l => l.text.startsWith('2-star') || l.text.startsWith('Ember')).length).toBe(0)
     expect(s.desk.done.map(x => x.id).sort()).toEqual([...ids].sort())
-    // No toast: the confirmation sits on the Desk and lasts as long as the journal's undo window.
-    expect(s.notice).toMatchObject({ scope: 'desk', text: 'Sent 2 replies Nova drafted', undo: s.log[0].id, until: s.log[0].undoUntil })
+    // The dock shows the notice 10 s; the journal entry behind its Undo stays undoable 10 min.
+    expect(s.notice).toMatchObject({ text: 'Sent 2 replies Nova drafted', undo: s.log[0].id })
+    expect(s.notice!.until).toBeLessThan(s.log[0].undoUntil!)
     s = reducer(s, { type: 'core/undo', id: s.log[0].id })
     expect(ids.every(id => s.handoffs.some(h => h.id === id))).toBe(true)
     expect(s.desk.done.length).toBe(0)
@@ -230,6 +232,12 @@ describe('Act does the action', () => {
     expect(s.listening.events['e-peak-price']?.move).toMatch(/Counter-post/)
   })
 
+  it('a comment on a post lands in its Activity', () => {
+    const s = reducer(s0(), { type: 'publishing/comment', id: 'p-sale', text: '  Ask Claire which code  ' })
+    expect(s.publishing.posts.find(p => p.id === 'p-sale')!.comments?.at(-1)).toMatchObject({ from: 'you', text: 'Ask Claire which code' })
+    expect(reducer(s0(), { type: 'publishing/comment', id: 'p-sale', text: ' ' }).publishing.posts.find(p => p.id === 'p-sale')!.comments).toBeUndefined()
+  })
+
   it('a choice the agent never recommended, or missing information, stays with Sam', () => {
     // Atlas never invents a promo code: the question stays on the Desk while the plan goes out.
     let s = reducer(s0(), { type: 'core/autonomy', agent: 'atlas', action: 'atlas-plan', level: 'act' })
@@ -244,5 +252,64 @@ describe('Act does the action', () => {
     s = reducer(unsure, { type: 'core/autonomy', agent: 'echo', action: 'echo-counter', level: 'act' })
     expect(s.handoffs.some(h => h.id === 'h-peakline')).toBe(true)
     expect(s.listening.events['e-peak-price']).toBeUndefined()
+  })
+})
+
+describe('one dock: every notice with Undo is a journal entry (matrix §7)', () => {
+  const undoable = (s: ReturnType<typeof s0>, id: string) => {
+    const l = s.log.find(x => x.id === id)!
+    expect(l.undoUntil! - l.at).toBe(10 * MIN)
+  }
+
+  it('an Inbox group action writes an entry undoable 10 min, and core/undo puts the conversations back', () => {
+    const before = s0()
+    const ids = before.inbox.convs.slice(0, 3).map(c => c.id)
+    let s = reducer(before, { type: 'inbox/bulk', ids, op: 'assign', value: 'claire' })
+    const id = s.notice!.undo!
+    expect(s.log[0].id).toBe(id)
+    undoable(s, id)
+    // The notice goes after 10 s; the entry can still be undone from the bell.
+    s = { ...s, notice: undefined }
+    s = reducer(s, { type: 'core/undo', id })
+    expect(ids.map(x => s.inbox.convs.find(c => c.id === x)!.assignee)).toEqual(ids.map(x => before.inbox.convs.find(c => c.id === x)!.assignee))
+    expect(s.log.find(l => l.id === id)!.status).toBe('undone')
+  })
+
+  it('a Publishing group action does the same: Undo brings back what it deleted, nothing else', () => {
+    let s = s0()
+    const count = s.publishing.posts.length
+    const ids = s.publishing.posts.filter(p => p.status !== 'published').slice(0, 2).map(p => p.id)
+    s = reducer(s, { type: 'publishing/bulk', ids, op: 'delete' })
+    expect(s.publishing.posts.length).toBe(count - 2)
+    undoable(s, s.notice!.undo!)
+    s = reducer(s, { type: 'core/undo', id: s.notice!.undo! })
+    expect(s.publishing.posts.length).toBe(count)
+    expect(s.notice).toBeUndefined()
+  })
+
+  it('a change journalled by core/do is undone by replaying its undo actions', () => {
+    let s = s0()
+    const view = { name: 'Refunds', view: 'all', f: {} }
+    s = reducer(s, { type: 'inbox/viewAdd', view })
+    const saved = s.inbox.views.at(-1)!
+    s = reducer(s, { type: 'core/do', agent: 'nova', do: { type: 'inbox/viewDelete', id: saved.id }, undo: [{ type: 'inbox/viewRestore', view: saved, index: s.inbox.views.length - 1 }], text: 'Deleted the view “Refunds”' })
+    expect(s.inbox.views.some(v => v.id === saved.id)).toBe(false)
+    undoable(s, s.notice!.undo!)
+    s = reducer(s, { type: 'core/undo', id: s.notice!.undo! })
+    expect(s.inbox.views.some(v => v.id === saved.id)).toBe(true)
+  })
+
+  it('a new notice replaces the last one, and hovering pauses its 10 seconds', () => {
+    const ids = s0().inbox.convs.slice(0, 2).map(c => c.id)
+    let s = reducer(s0(), { type: 'inbox/bulk', ids, op: 'reviewed', value: true })
+    const first = s.notice!
+    s = reducer(s, { type: 'inbox/bulk', ids, op: 'label', value: 'Refund' })
+    expect(s.notice!.undo).not.toBe(first.undo)
+    expect(s.notice!.text).toMatch(/Labelled/)
+    s = reducer(s, { type: 'core/holdNotice', on: true })
+    expect(s.notice!.held).toBeGreaterThan(9_000)
+    s = reducer(s, { type: 'core/holdNotice', on: false })
+    expect(s.notice!.held).toBeUndefined()
+    expect(s.notice!.until - now(s)).toBeGreaterThan(9_000)
   })
 })

@@ -1,22 +1,26 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
-  Activity, Bot, ChevronRight, Inbox, LayoutDashboard, LineChart, Menu as MenuIcon, PanelLeftClose, PanelLeftOpen,
+  Bot, ChevronRight, Inbox, LayoutDashboard, LineChart, Menu as MenuIcon, PanelLeftClose, PanelLeftOpen,
   Radar, Search, Clapperboard, Send, Settings, Target, Undo2, Bell, MessageCircle, Sun, Moon,
 } from 'lucide-react'
 import { useNow, useStore } from './store'
 import { groupOf } from './reducer'
-import { inboxNeedsCount } from '../features/inbox/slice'
+import { agentsNeedsCount, departmentNeeds } from '../features/agents/needs'
+import { virtualConvs } from '../features/inbox/slice'
 import { reportList } from '../features/insights/reports'
 import { useTheme } from './theme'
 import type { AgentId } from './types'
 import { Btn, Kbd, Mark, Modal, Pop } from '../ui'
-import { ago } from './time'
+import { ago, hhmm } from './time'
+import { approverOf } from '../features/settings/team'
+import { bellItems, isUnread, type BellItem } from '../features/settings/bell'
+import '../features/settings/bell.css'
 import CommandBar from '../features/command/CommandBar'
 import Boundary from './Boundary'
-import ChatDrawer from '../features/chats/Drawer'
 import { SocialAvatar } from '../ui/SocialAvatar'
 import Moderator from '../features/moderator/Moderator'
+import { ActionDock } from '../ui/Feedback'
 
 const DEPTS: { to: string; label: string; agent: AgentId; icon: ReactNode }[] = [
   { to: '/inbox', label: 'Inbox', agent: 'nova', icon: <Inbox size={16} /> },
@@ -33,11 +37,11 @@ const CRUMB: Record<string, string> = {
 }
 
 // Agents › Shared rules and Escalation are tabs of the Agents page, named in the crumbs.
-const AGENT_TABS: Record<string, string> = { rules: 'Shared rules', escalation: 'Escalation' }
+const AGENT_TABS: Record<string, string> = { rules: 'Shared rules', escalation: 'Escalation', activity: 'Activity' }
 // Crumbs a capital first letter can't spell.
 const CRUMB_WORD: Record<string, string> = { roi: 'ROI' }
 
-const GOTO: Record<string, string> = { d: '/', i: '/inbox', p: '/publishing', n: '/insights', l: '/listening', s: '/strategy', v: '/video', a: '/agents', y: '/activity', b: '/agents/rules' }
+const GOTO: Record<string, string> = { d: '/', i: '/inbox', p: '/publishing', n: '/insights', l: '/listening', s: '/strategy', v: '/video', a: '/agents', y: '/agents/activity', b: '/agents/rules' }
 
 export default function Shell() {
   const { s, d } = useStore()
@@ -48,16 +52,13 @@ export default function Shell() {
   const [cmd, setCmd] = useState(false)
   const [mod, setMod] = useState(false)
   const [help, setHelp] = useState(false)
-  const [chatOpen, setChatOpen] = useState(false)
-  const [chatId, setChatId] = useState<string | null>(null)
   const unread = s.chats.list.reduce((n, c) => n + c.unread, 0)
   const gPressed = useRef(0)
 
   // Counts everywhere mean the same thing: cards in Needs you. Worth a look and Good news never badge.
   const open = s.handoffs.filter(h => !h.lane && groupOf(h) === 'need')
-  // The Inbox badge predicts the Inbox's own Needs you view (conversations), not Nova's Desk cards.
-  const inboxNeeds = inboxNeedsCount(s)
-  const countFor = (agent: AgentId) => open.filter(h => h.agent === agent).length
+  // A department's badge is `departmentNeeds`: Agents › Team shows the same number per agent. The Inbox's counts its
+  // own Needs you view (conversations), not Nova's Desk cards.
   const urgentFor = (agent: AgentId) => open.some(h => h.agent === agent && h.urgency === 'urgent')
 
   // Track navigation for the tester log, close mobile rail.
@@ -84,6 +85,8 @@ export default function Shell() {
   }, [loc.pathname, nav, open.length])
 
   const seg = loc.pathname.split('/')[1] ?? ''
+  // A conversation shows as its author in the crumbs, never as its id (Desk cards open as `h:<card id>`).
+  const inboxConv = (id: string) => (seg === 'inbox' ? [...s.inbox.convs, ...virtualConvs(s)].find(c => c.id === decodeURIComponent(id)) : undefined)
   const sub = loc.pathname.split('/').slice(2).filter(Boolean)
 
   if (!s.onboarded && seg !== 'onboarding') { setTimeout(() => nav('/onboarding')); return null }
@@ -113,24 +116,23 @@ export default function Shell() {
           {DEPTS.map(dp => {
             const ag = s.agents.find(a => a.id === dp.agent)!
             return (
-              <RailLink key={dp.to} to={dp.to} label={dp.label} count={dp.agent === 'nova' ? inboxNeeds : countFor(dp.agent)} hot={urgentFor(dp.agent)}
+              <RailLink key={dp.to} to={dp.to} label={dp.label} count={departmentNeeds(s, dp.agent)} hot={urgentFor(dp.agent)}
                 icon={<Mark agent={dp.agent} state={ag.status === 'on' ? 'on' : 'paused'} />} />
             )
           })}
         </div>
 
+        {/* The team that works the departments: its rules, its escalation and its journal are tabs of Agents. */}
         <div className="rail-group">
-          <span className="label hide-collapsed">Team</span>
-          <RailLink to="/agents" icon={<Bot size={16} />} label="Agents" />
-          <RailLink to="/activity" icon={<Activity size={16} />} label="Activity" />
+          <RailLink to="/agents" icon={<Bot size={16} />} label="Agents" count={agentsNeedsCount(s)} />
         </div>
 
         <div className="rail-foot">
           <RailLink to="/settings" icon={<Settings size={16} />} label="Settings" />
-          <div className="rail-link cursor-default">
-            <SocialAvatar name="Sam Rivera" size={24} />
-            <span className="hide-collapsed">Sam Rivera</span>
-          </div>
+          <Link to="/settings?tab=profile" className="rail-link" title={`${s.admin.me.name} · your profile`}>
+            <SocialAvatar name={s.admin.me.name} size={24} />
+            <span className="hide-collapsed">{s.admin.me.name}</span>
+          </Link>
           {/* The phone drawer closes on its own: collapsing it would only shrink it. */}
           {!mobileOpen && (
             <button className="rail-link bare" onClick={() => setCollapsed(c => !c)} aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}>
@@ -141,14 +143,18 @@ export default function Shell() {
       </nav>
       {mobileOpen && <div className="overlay mobile-only" onClick={() => setMobileOpen(false)} />}
 
+      {/* The dock (selection bar, then the notice) floats at the bottom of this column, centred on it. */}
+      <ActionDock>
       <div className="main">
         <header className="top">
           <Btn variant="ghost" icon size="sm" className="mobile-only" aria-label="Open menu" onClick={() => setMobileOpen(true)}><MenuIcon size={16} /></Btn>
           <div className="crumbs">
-            <b>{CRUMB[seg] ?? seg}</b>
-            {sub.slice(0, 2).filter(x => !/^[a-z]{1,4}-/.test(x) || seg === 'agents').map(x => {
+            {/* The first crumb leads back to the section's landing: no separate Back button on sub-pages. */}
+            {sub.length ? <Link to={`/${seg}`} className="link-btn">{CRUMB[seg] ?? seg}</Link> : <b>{CRUMB[seg] ?? seg}</b>}
+            {sub.slice(0, 2).filter(x => !/^[a-z]{1,4}[-:]/.test(x) || seg === 'agents' || (seg === 'inbox' && inboxConv(x))).map(x => {
               // Ids never show as crumbs; an agent id shows as the agent's name.
               const t = seg === 'agents' ? (s.agents.find(a => a.id === x)?.name ?? AGENT_TABS[x] ?? x)
+                : seg === 'inbox' && inboxConv(x) ? inboxConv(x)!.author
                 : seg === 'listening' && s.listening.searches.some(q => q.id === x) ? s.listening.searches.find(q => q.id === x)!.name
                 : seg === 'strategy' && s.strategy.campaigns.some(c => c.id === x) ? s.strategy.campaigns.find(c => c.id === x)!.name
                 : seg === 'insights' && sub[0] === 'reports' && x !== 'reports' ? (reportList(s).find(r => r.id === x)?.title ?? x)
@@ -160,7 +166,6 @@ export default function Shell() {
           <button className="cmd-trigger" onClick={() => setCmd(true)}>
             <Search size={14} aria-hidden /><span>Ask or brief an agent…</span><Kbd>⌘K</Kbd>
           </button>
-          <Btn size="sm" onClick={() => setChatOpen(true)} aria-label="Chat with your agents"><MessageCircle size={14} /><span className="hide-sm">Chat</span></Btn>
           <ClaireStatus />
           <ThemeToggle />
           <Notifications />
@@ -169,11 +174,11 @@ export default function Shell() {
           <Boundary resetKey={loc.pathname}><Outlet /></Boundary>
         </main>
       </div>
+      </ActionDock>
 
       <CommandBar open={cmd} onOpenChange={setCmd} />
       <Moderator open={mod} onOpenChange={setMod} />
       <ShortcutHelp open={help} onOpenChange={setHelp} />
-      <ChatDrawer open={chatOpen} onOpenChange={setChatOpen} chatId={chatId} setChatId={setChatId} />
     </div>
   )
 }
@@ -190,45 +195,78 @@ function RailLink({ to, icon, label, count, hot, end }: { to: string; icon: Reac
 
 function ClaireStatus() {
   const { s } = useStore()
+  useNow()
+  const ap = approverOf(s)
   const waiting = s.handoffs.filter(h => h.lane === 'claire').length
+  const label = ap.status === 'none' ? 'No approver' : ap.status === 'pending' ? 'Claire · invited' : waiting ? `${waiting} with Claire` : 'Claire'
   return (
     <Pop trigger={
-      <button className="btn sm ghost" aria-label="Claire Dubois, approver">
-        <Mark agent="claire" />
-        <span className="hide-sm">{waiting ? `${waiting} with Claire` : 'Claire'}</span>
+      <button className="btn sm ghost" aria-label={ap.status === 'none' ? 'No approver yet' : `Claire Dubois, approver${ap.status === 'pending' ? ', invitation pending' : ''}`}>
+        <Mark agent="claire" state={ap.status === 'active' ? 'on' : 'paused'} />
+        <span className="hide-sm">{label}</span>
       </button>
     }>
       <div className="stack w-280">
-        <div className="row nowrap"><Mark agent="claire" size="md" /><div><b>Claire Dubois</b><div className="muted t-xs">Head of Brand · approves what you send her</div></div></div>
-        <div className="muted">Usually replies in about a minute.</div>
-        <div className="faint t-xs">{waiting ? `${waiting} card${waiting > 1 ? 's' : ''} waiting on her decision.` : 'Nothing waiting on her right now.'}</div>
+        {ap.status === 'none' ? (
+          <>
+            <b>No approver yet</b>
+            <div className="muted">You didn’t invite one when you signed up. Press, legal and budget stay on your Desk: you decide them yourself.</div>
+          </>
+        ) : (
+          <>
+            <div className="row nowrap"><Mark agent="claire" size="md" /><div><b>Claire Dubois</b><div className="muted t-xs">Head of Brand · approves what you send her</div></div></div>
+            <div className="muted">
+              {ap.status === 'pending' ? `Invitation sent to ${ap.email}. Until she joins (about ${hhmm(ap.joinsAt!)}), press, legal and budget stay on your Desk.`
+                : <>Usually replies in about a minute. {waiting ? `${waiting} card${waiting > 1 ? 's' : ''} waiting on her decision.` : 'Nothing waiting on her right now.'}</>}
+            </div>
+          </>
+        )}
+        <Link to="/agents/escalation" className="link-btn t-sm">What goes to Claire</Link>
       </div>
     </Pop>
   )
 }
 
+/** The bell (Admin): what agents flag for you, filtered by Settings › Notifications. A dot, never a number: counts mean "needs you". */
 function Notifications() {
   const { s, d } = useStore()
   const now = useNow()
   const nav = useNavigate()
-  const items = s.log.slice(0, 12)
+  const items = bellItems(s, now)
+  const unread = items.filter(i => isUnread(s, i))
+  const [shown, setShown] = useState(false)
+  const go = (to: string) => { setShown(false); nav(to) }
+  const open = (i: BellItem) => { d({ type: 'admin/read', ids: [i.id] }); if (i.link) go(i.link) }
   return (
-    <Pop trigger={<Btn variant="ghost" icon size="sm" aria-label="Recent agent activity"><Bell size={16} /></Btn>}>
+    <Pop open={shown} onOpenChange={setShown} trigger={
+      <Btn variant="ghost" icon size="sm" className="bell" aria-label={unread.length ? `Notifications, ${unread.length} unread` : 'Notifications'}>
+        <Bell size={16} />{unread.length > 0 && <span className="bell-dot" aria-hidden />}
+      </Btn>
+    }>
       <div className="w-360">
-        <div className="section-title">Recent activity</div>
-        <ul className="rows scroll-360">
-          {items.map(l => (
-            <li key={l.id} className="row nowrap py-2 items-start">
-              <Mark agent={l.agent} />
-              <div className="grow">
-                <div className={l.status === 'undone' ? 'struck' : undefined}>{l.text}</div>
-                <div className="faint mono">{ago(l.at, now)}</div>
-              </div>
-              {l.undoUntil && l.undoUntil > now && l.status !== 'undone' && <Btn size="xs" variant="ghost" onClick={() => d({ type: 'core/undo', id: l.id })}><Undo2 size={12} />Undo</Btn>}
-            </li>
-          ))}
-        </ul>
-        <Btn size="sm" variant="ghost" onClick={() => nav('/activity')}>See all activity</Btn>
+        <div className="row between">
+          <div className="section-title">Notifications</div>
+          {unread.length > 0 && <button className="link-btn t-sm" onClick={() => d({ type: 'admin/readAll', at: now })}>Mark all as read</button>}
+        </div>
+        {items.length ? (
+          <ul className="rows scroll-360">
+            {items.slice(0, 12).map(i => (
+              <li key={i.id} className="row nowrap py-2 items-start bell-item">
+                <Mark agent={i.who} />
+                <button className="grow bare bell-open" onClick={() => open(i)}>
+                  <div className={i.undone ? 'struck' : isUnread(s, i) ? 'strong' : undefined}>{i.text}</div>
+                  <div className="faint mono">{ago(i.at, now)}</div>
+                </button>
+                {isUnread(s, i) && <span className="bell-dot inline" aria-label="Unread" />}
+                {i.logId && i.undoUntil && i.undoUntil > now && !i.undone && <Btn size="xs" variant="ghost" onClick={() => d({ type: 'core/undo', id: i.logId! })}><Undo2 size={12} />Undo</Btn>}
+              </li>
+            ))}
+          </ul>
+        ) : <p className="muted py-2">Nothing for you right now. What agents do lives in Activity.</p>}
+        <div className="row between">
+          <Btn size="sm" variant="ghost" onClick={() => go('/agents/activity')}>View more</Btn>
+          <button className="link-btn t-sm" onClick={() => go('/settings?tab=notifications')}>Settings</button>
+        </div>
       </div>
     </Pop>
   )
@@ -236,7 +274,7 @@ function Notifications() {
 
 const SHORTCUTS: [string, string][] = [
   ['⌘K or /', 'Ask or brief an agent'], ['F', 'Process the Desk in Focus'], ['G then D', 'Desk'], ['G then I', 'Inbox'], ['G then P', 'Publishing'],
-  ['G then N', 'Insights'], ['G then L', 'Listening'], ['G then S', 'Strategy'], ['G then V', 'Video'], ['G then A', 'Agents'], ['G then Y', 'Activity'], ['G then B', 'Shared rules'],
+  ['G then N', 'Insights'], ['G then L', 'Listening'], ['G then S', 'Strategy'], ['G then V', 'Video'], ['G then A', 'Agents'], ['G then Y', 'Agents › Activity'], ['G then B', 'Shared rules'],
   ['↑ / ↓ or J / K', 'Desk and Focus: next / previous card'], ['A', 'Desk and Focus: approve, or pick the recommended option'], ['1–9', 'Desk and Focus: pick an option'],
   ['E', 'Desk and Focus: edit (⌘↵ approves the edit)'], ['R then 1–4', 'Desk and Focus: reject with a reason'], ['S then 1–4', 'Desk and Focus: snooze'],
   ['T / N', 'Autonomy request: try for a week / not yet'], ['C', 'Desk and Focus: ask Claire'], ['Z', 'Focus: undo the last decision'],

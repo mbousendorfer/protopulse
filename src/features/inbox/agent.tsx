@@ -6,14 +6,14 @@ import { CONTACTS, withTeam } from '../../data/inbox'
 import { now } from '../../app/core'
 import { dueInbox, dur, NEEDS_YOU, onResolveInbox, reduceInbox, tickInbox, waitingList, onUndoInbox, virtualConvs, type CardConv } from './slice'
 import { fill, savedNamed } from './saved'
-import { matches, thenText, whenText, wordsOf, type InboxRule, type RuleOp } from './rules'
+import { matches, thenText, whenText, wordsOf, type Cond, type InboxRule, type RuleOp } from './rules'
 import { SCRIPT } from './script'
 import { describe, matchFilters, parseFilters, toSearch, type Filters } from './filters'
 
 declare module '../../data/command' {
   interface IntentTypes {
     reply: { name: string; saved?: string }
-    inboxRule: { words: string[]; then: RuleOp }
+    inboxRule: { words: string[]; when?: Cond[]; then: RuleOp }
     waiting: object
     inboxFilter: { f: Filters }
   }
@@ -22,12 +22,14 @@ declare module '../../app/types' {
   interface Handoff {
     /** Nova reply cards: the conversation behind the card (kind, mood, contact), so the Inbox never has to guess. */
     conv?: CardConv
-    /** Nova proposes this Inbox rule (learned from Sam's labels); approving the card adds it. */
-    inboxRule?: Pick<InboxRule, 'words' | 'network' | 'type' | 'then'>
+    /** Nova proposes this Inbox rule (learned from Sam's labels, or after a scam DM); approving the card adds it. */
+    inboxRule?: Pick<InboxRule, 'words' | 'network' | 'type' | 'then' | 'when'> & { origin?: string }
     /** Nova's response-time warning: the conversations it is about (the card goes once they are answered). */
     sla?: string[]
     /** Nova's spam suspects (conversation ids): approving the card reports them as spam. */
     inboxSpam?: string[]
+    /** A wave of compliments (conversation ids): approving the card likes or answers each one, as Nova chose. */
+    compliments?: string[]
   }
 }
 
@@ -76,23 +78,36 @@ const reply = defineIntent({
   },
 })
 
-/** "Make Nova label refund requests as Refund", "assign press to Claire", "hide messages about crypto": a new Inbox rule. */
+/** The conditions a phrase names ("DMs with links", "comments that are only emojis"), and the words left once they're out. */
+const COND_WORDS: [Cond, RegExp][] = [
+  ['link', /\b(?:with|containing|that (?:contain|have)|having)\s+(?:a\s+)?links?\b/],
+  ['email', /\b(?:with|containing|that (?:contain|have))\s+(?:an\s+)?e-?mails?(?:\s+address(?:es)?)?\b/],
+  ['emojis', /\b(?:that are\s+|with\s+)?(?:only emojis?|just emojis?|emoji[- ]only)\b/],
+  ['mentions', /\b(?:that are\s+|with\s+)?(?:only (?:@\s*)?mentions|just tags|mention[- ]only)\b/],
+]
+function condsOf(phrase: string): { words: string[]; when?: Cond[] } {
+  let rest = phrase
+  const when = COND_WORDS.filter(([, re]) => re.test(rest) && (rest = rest.replace(re, ' '))).map(([k]) => k)
+  return { words: wordsOf(rest), when: when.length ? when : undefined }
+}
+
+/** "Make Nova label refund requests as Refund", "assign press to Claire", "hide messages about crypto", "hide DMs with links": a new Inbox rule. */
 const inboxRule = defineIntent({
   kind: 'inboxRule', owner: 'nova', order: 55,
   parse: t => {
     const q = t.replace(/^(?:make|have|ask|let)\s+nova\s+|^nova,?\s+/, '').replace(/^(?:please\s+)?(?:always\s+)?/, '')
     let m = q.match(/^(?:label|tag)\s+(.+?)\s+(?:as|with)\s+["“]?(.+?)["”]?$/)
-    if (m) return { kind: 'inboxRule', words: wordsOf(m[1]), then: { op: 'label', value: cap(m[2].trim()) } }
+    if (m) return { kind: 'inboxRule', ...condsOf(m[1]), then: { op: 'label', value: cap(m[2].trim()) } }
     m = q.match(/^assign\s+(.+?)\s+to\s+(claire|me|sam|l[eé]o|yanis)$/)
-    if (m) return { kind: 'inboxRule', words: wordsOf(m[1]), then: { op: 'assign', value: m[2] === 'me' || m[2] === 'sam' ? 'sam' : m[2] === 'yanis' ? 'yanis' : m[2] === 'claire' ? 'claire' : 'leo' } }
+    if (m) return { kind: 'inboxRule', ...condsOf(m[1]), then: { op: 'assign', value: m[2] === 'me' || m[2] === 'sam' ? 'sam' : m[2] === 'yanis' ? 'yanis' : m[2] === 'claire' ? 'claire' : 'leo' } }
     m = q.match(/^hide\s+(.+)$/)
-    if (m && wordsOf(m[1]).length) return { kind: 'inboxRule', words: wordsOf(m[1]), then: { op: 'hide' } }
+    if (m && (condsOf(m[1]).words.length || condsOf(m[1]).when)) return { kind: 'inboxRule', ...condsOf(m[1]), then: { op: 'hide' } }
     m = q.match(/^(?:mark\s+(.+?)\s+(?:as\s+)?reviewed|review\s+(.+))$/)
-    if (m) return { kind: 'inboxRule', words: wordsOf(m[1] ?? m[2]), then: { op: 'review' } }
+    if (m) return { kind: 'inboxRule', ...condsOf(m[1] ?? m[2]), then: { op: 'review' } }
   },
   bar: (i, { s, d, go }) => {
-    if (!i.words.length) return { text: 'Which words should I look for? Try “label refund requests as Refund”.' }
-    const rule = { words: i.words, then: i.then }
+    if (!i.words.length && !i.when) return { text: 'Which words should I look for? Try “label refund requests as Refund”.' }
+    const rule = { words: i.words, when: i.when, then: i.then }
     const n = s.inbox.convs.filter(c => matches({ ...rule, id: '', on: true, uses: 0, origin: '' }, withTeam(c))).length
     return {
       text: `Done. When a message ${whenText(rule)}, I’ll ${thenText(i.then).toLowerCase()}.${n ? ` ${n} conversation${n > 1 ? 's' : ''} already match: I applied it there too.` : ''} You can undo it from the journal.`,
@@ -101,8 +116,8 @@ const inboxRule = defineIntent({
     }
   },
   chat: (i, { s }) => {
-    if (!i.words.length) return { replies: [{ from: 'nova', text: 'Which words should I look for? Try “label refund requests as Refund”.' }], effects: [] }
-    const rule = { words: i.words, then: i.then }
+    if (!i.words.length && !i.when) return { replies: [{ from: 'nova', text: 'Which words should I look for? Try “label refund requests as Refund”.' }], effects: [] }
+    const rule = { words: i.words, when: i.when, then: i.then }
     const n = s.inbox.convs.filter(c => matches({ ...rule, id: '', on: true, uses: 0, origin: '' }, withTeam(c))).length
     return {
       replies: [{ from: 'nova', text: `Done. When a message ${whenText(rule)}, I’ll ${thenText(i.then).toLowerCase()}.${n ? ` ${n} conversation${n > 1 ? 's' : ''} already match: I applied it there too.` : ''} It’s in Inbox › Rules.` }],
@@ -178,8 +193,13 @@ const nova: AgentModule = {
   triggers: [
     { event: 'ev-sla', to: '/', label: 'Nova · warning before a response target is missed (Desk)' },
     { event: 'ev-injury', to: '/inbox', label: 'Nova · Playbook escalation, rule quoted (Your call)' },
+    { event: 'ev-legal', to: '/inbox', label: 'Nova · legal threat in public: “we’ve sent you a DM”, the rest in private' },
+    { event: 'ev-which', to: '/inbox', label: 'Nova · “which jacket is that?”: answers in public, product link in DM' },
     { event: 'ev-refund-ask', to: '/inbox?label=Refund', label: 'Nova · Inbox rule labels a new message Refund' },
     { event: 'ev-teach-rule', to: '/', label: 'Nova · proposes a rule learned from your labels (Desk)' },
+    { event: 'ev-compliments', to: '/inbox?view=handled', label: 'Nova · 8 compliments under a reel: likes 6, answers 2 (Handled by Nova)' },
+    { event: 'ev-claire-late', to: '/inbox?view=approve', label: 'Nova · nudges Claire about a reply past its target (Waiting on Claire)' },
+    { event: 'ev-scam-dm', to: '/', label: 'Nova · scam DM with a link: proposes a rule that hides them (Desk)' },
     { event: 'ev-bots', to: '/inbox?view=hidden', label: 'Nova · reports bot comments as spam (Hidden)' },
     { event: 'ev-german', to: '/inbox?view=handled', label: 'Nova · answers in German, English shown (Handled by Nova)' },
   ],
