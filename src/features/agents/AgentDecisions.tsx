@@ -41,9 +41,9 @@ function FeaturedRequest({ h, decide }: { h: Handoff; decide: Decide }) {
   const name = agentName(h.agent)
   const lines = h.preview?.type === 'evidence' ? h.preview.lines : []
   return (
-    <section className="card req-feature" aria-labelledby={`req-${h.id}`} style={{ ['--tone' as string]: `var(--a-${h.agent})`, ['--tone-wash' as string]: `var(--a-${h.agent}-wash)`, ['--tone-ink' as string]: `var(--a-${h.agent}-ink)` }}>
+    <section className="card req-feature" aria-labelledby={`req-${h.id}`}>
       <div className="req-head">
-        <Mark agent={h.agent} size="lg" />
+        <Mark agent={h.agent} size="md" />
         <div className="grow">
           <h2 id={`req-${h.id}`}>{h.title}</h2>
           <p>{h.context}</p>

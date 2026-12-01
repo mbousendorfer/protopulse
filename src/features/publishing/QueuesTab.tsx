@@ -1,4 +1,4 @@
-import { ChevronDown, Plus, Sparkles, X } from 'lucide-react'
+import { CalendarPlus, ChevronDown, Plus, X } from 'lucide-react'
 import { useNow, useStore } from '../../app/store'
 import { hhmm } from '../../app/time'
 import { NETWORK_LABEL } from '../../data/agents'
@@ -59,7 +59,7 @@ export default function Queues() {
             <p className="row tight t-sm q-reserve"><Mark agent="atlas" /><span><b>Atlas:</b> {reserveReading(s, q)}</span></p>
             <div className="q-foot">
               {empty > 0
-                ? <Btn onClick={() => d({ type: 'publishing/fillQueue', queue: q.id })}><Sparkles size={14} />Ask Atlas to fill {empty} slot{empty > 1 ? 's' : ''}</Btn>
+                ? <Btn onClick={() => d({ type: 'publishing/fillQueue', queue: q.id })}><CalendarPlus size={14} />Ask Atlas to fill {empty} slot{empty > 1 ? 's' : ''}</Btn>
                 : <span className="faint">The next two weeks are filled.</span>}
             </div>
           </section>
