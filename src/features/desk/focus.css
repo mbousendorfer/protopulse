@@ -1,6 +1,6 @@
 .focus { min-height: 100vh; display: flex; flex-direction: column; background: var(--void); }
 .focus-top { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: var(--s4); height: 56px; padding: 0 var(--s5); border-bottom: 1px solid var(--line); background: var(--deck); }
-.focus-progress { flex: 1; display: flex; align-items: center; justify-content: center; gap: var(--s3); font-weight: 500; }
+.focus-progress { flex: 1; display: flex; align-items: center; justify-content: center; gap: var(--s3); font-weight: 600; }
 .focus-progress .bar { width: 200px; height: 4px; border-radius: 2px; background: var(--lift-2); overflow: hidden; }
 .focus-progress .bar i { display: block; height: 100%; background: var(--ink); transform-origin: left; transition: transform var(--slow) var(--ease); }
 .focus-body { flex: 1; display: grid; grid-template-columns: 280px minmax(0, 760px); gap: var(--s6); justify-content: center; padding: var(--s6) var(--s5) 80px; }

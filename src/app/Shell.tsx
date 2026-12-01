@@ -102,10 +102,8 @@ export default function Shell() {
     <div className={`app ${collapsed ? 'rail-collapsed' : ''} ${mobileOpen ? 'rail-open' : ''}`}>
       <nav className="rail" aria-label="Main">
         <div className="rail-brand">
-          <span className="logo" aria-hidden>
-            <svg width="16" height="16" viewBox="0 0 32 32"><path d="M4 17h6l3-8 5 15 3-7h7" stroke="var(--void)" strokeWidth="3" fill="none" strokeLinecap="round" strokeLinejoin="round" /></svg>
-          </span>
-          <div className="hide-collapsed"><b>Protopulse</b><small>Fernway</small></div>
+          <span className="wordmark" aria-label="Agorapulse v2"><span className="wm-agora">a<span className="hide-collapsed">gora</span></span><span className="wm-pulse hide-collapsed">pulse</span><span className="v2 hide-collapsed" aria-hidden>v2</span></span>
+          <small className="hide-collapsed">Fernway demo</small>
         </div>
 
         <RailLink to="/" icon={<LayoutDashboard size={16} />} label="Desk" count={open.length} hot={open.some(h => h.urgency === 'urgent')} end />

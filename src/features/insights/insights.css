@@ -10,14 +10,14 @@
 .report h2 { font-size: var(--t-lg); font-weight: 600; margin-bottom: var(--s2); }
 .report p { font-size: var(--t-lg); line-height: 1.7; color: var(--ink-2); max-width: 68ch; margin-bottom: var(--s3); }
 .report-chart { margin: var(--s3) 0; padding: var(--s3); background: var(--sunk); border: 1px solid var(--line); border-radius: var(--r-ctl); }
-.cite { color: var(--ink); font-weight: 500; border-bottom: 1px dotted var(--ink-3); cursor: help; font-variant-numeric: tabular-nums; }
+.cite { color: var(--ink); font-weight: 600; border-bottom: 1px dotted var(--ink-3); cursor: help; font-variant-numeric: tabular-nums; }
 .cite:hover, .cite:focus-visible { border-bottom-color: var(--ink); background: var(--lift); border-radius: 2px; }
 .hint-cite { font-size: var(--t-sm) !important; }
 .report-side { position: sticky; top: calc(var(--topbar) + var(--s6)); display: flex; flex-direction: column; gap: var(--s4); }
 .report-side .btn { align-self: flex-start; }
 .claire-seen { display: flex; gap: 10px; padding: 10px; border-radius: var(--r-ctl); background: var(--sunk); border: 1px solid var(--line); }
 .qa { display: flex; flex-direction: column; gap: 6px; padding-bottom: var(--s3); border-bottom: 1px solid var(--line); }
-.qa .q { font-weight: 500; }
+.qa .q { font-weight: 600; }
 .qa .a { display: flex; gap: 8px; color: var(--ink-2); }
 
 .explore-bar { gap: var(--s4); }
@@ -38,7 +38,7 @@
 .pillar-er { display: flex; align-items: center; gap: var(--s2); min-width: 120px; }
 .pillar-er .track { flex: 1; height: 8px; border-radius: 4px; background: var(--lift); overflow: hidden; }
 .pillar-er .track i { display: block; height: 100%; border-radius: 4px; background: color-mix(in srgb, var(--a-iris) 55%, transparent); }
-.pillar-er b { width: 40px; text-align: right; font-weight: 500; color: var(--ink); }
+.pillar-er b { width: 40px; text-align: right; font-weight: 600; color: var(--ink); }
 .pillar-table tr.best .track i { background: var(--a-iris); }
 .pillar-table tr.best td:first-child { color: var(--ink); font-weight: 600; }
 /* Narrow screens keep the numbers, drop the bar. */
@@ -76,7 +76,7 @@
 
 /* Module overview (matrix §15): the agent's read on top, named numbers and one small chart under it. Shared with Strategy. */
 .ov { padding: var(--s4) var(--s5); display: flex; flex-direction: column; gap: var(--s4); }
-.ov-read { display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap; color: var(--ink); font-size: var(--t-lg); font-weight: 500; }
+.ov-read { display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap; color: var(--ink); font-size: var(--t-lg); font-weight: 600; }
 .ov-read .link-btn { margin-left: var(--s2); }
 .ov-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(220px, 360px); gap: var(--s5); align-items: end; }
 .ov-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; }
