@@ -173,7 +173,7 @@ function Overview({ now }: { now: number }) {
       </div>
       <div className="vc-ov-stat">
         <span className="vc-ov-k">Views this week</span>
-        <span className="vc-ov-v"><b className="num">{k1(Math.round(views))}</b>{views > 0 && <Spark data={days} w={88} h={28} color="var(--a-juno)" label="Views of this week’s clips per day, last 7 days" />}</span>
+        <span className="vc-ov-v"><b className="num">{k1(Math.round(views))}</b>{views > 0 && <Spark data={days} w={88} h={28} color="var(--chart)" label="Views of this week’s clips per day, last 7 days" />}</span>
       </div>
       {best && bestSrc && (
         <Link to={`/video/clips/${best.id}`} className="vc-ov-stat vc-ov-best">
