@@ -21,8 +21,8 @@ export function AgentAvatar({ agent, size = 28, title, mono }: { agent: Who; siz
   const c = mono ? `var(--a-${agent}-ink)` : `var(--a-${agent})`
   const glyph = (
     <>
-      {m.fill && <path d={m.fill} fill={c} fillRule="evenodd" />}
-      {m.stroke && <path d={m.stroke} stroke={c} fill="none" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />}
+      {m.fill && <path className="mark-core" d={m.fill} fill={c} fillRule="evenodd" />}
+      {m.stroke && <path className="mark-detail" pathLength={1} d={m.stroke} stroke={c} fill="none" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />}
     </>
   )
   const a11y = title ? { role: 'img', 'aria-label': title } : { 'aria-hidden': true as const }

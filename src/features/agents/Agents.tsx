@@ -126,7 +126,7 @@ export function AgentProfile() {
   return (
     <div className="page">
       <div className="profile-top">
-      <div className="profile-mark"><Mark agent={a.id} size="xl" /></div>
+      <div className="profile-mark"><Mark agent={a.id} size="xl" signature /></div>
       <div className="grow">
       <PageHead title={a.name} lede={<>{a.dept} · {a.role}</>}>
         {a.status === 'on' ? <Pill tone="ok" dot>On shift · {a.shift}</Pill> : <Pill tone="caution" dot>{pausedLabel(a)}</Pill>}

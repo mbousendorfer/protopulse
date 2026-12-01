@@ -31,10 +31,11 @@ export const Kbd = ({ children }: { children: ReactNode }) => <kbd className="kb
 
 /* ---------- Identity ---------- */
 const MARK_PX = { sm: 22, md: 28, lg: 44, xl: 96 } as const
-export function Mark({ agent, size, state }: { agent: AgentId | 'claire'; size?: 'md' | 'lg' | 'xl'; state?: 'on' | 'paused' | 'off' }) {
+/** `signature`: play the mark's entrance once on mount (profile header). Nothing moves under reduced motion. */
+export function Mark({ agent, size, state, signature }: { agent: AgentId | 'claire'; size?: 'md' | 'lg' | 'xl'; state?: 'on' | 'paused' | 'off'; signature?: boolean }) {
   const name = agentName(agent)
   return (
-    <span className={`mark ${size ?? ''}`} aria-label={name} title={name} role="img">
+    <span className={`mark ${size ?? ''} ${signature ? 'sig' : ''}`} aria-label={name} title={name} role="img">
       <AgentAvatar agent={agent} size={MARK_PX[size ?? 'sm']} />
       {state && <span className={`state ${state}`} aria-hidden />}
     </span>
