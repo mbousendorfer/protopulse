@@ -1,6 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { Link, Navigate, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { ArrowLeft, ArrowUpDown, CalendarClock, Check, ChevronDown, Download, Eye, FileText, Heart, MessageCircle, MousePointerClick, Pause, Play, RotateCcw, Send, Smile, Timer, Trash2, Users } from 'lucide-react'
+import { ArrowLeft, ArrowUpDown, CalendarClock, Check, ChevronDown, Download, Eye, Heart, MessageCircle, MousePointerClick, Pause, Play, RotateCcw, Send, Settings2, Smile, Timer, Trash2, Users } from 'lucide-react'
 import { BulkBar, SelectAll, SelectBox, useSelection } from '../../ui/Selection'
 import { downloadFile, toCSV } from './alerts'
 import { gist } from '../../ui/gist'
@@ -12,6 +12,7 @@ import {
   type Cited, type Kpi, type NetFilter, type Report,
 } from '../../data/insights'
 import { Btn, Confidence, Empty, Filters, Mark, Menu, Net, PageHead, Pill, Tabs, Tip } from '../../ui'
+import { AgentBrief, NeedsYou } from '../../ui/AgentPage'
 import { CardActs, DecisionRow } from '../../ui/Decisions'
 import { PERF_POSTS as POSTS, type PostRow } from '../../data/publishing'
 // One post, one sheet: Explore opens the same post sheet as Publishing (UI refactor 30/11).
@@ -45,15 +46,22 @@ type Tab = 'reports' | 'explore' | 'audience' | 'roi'
 export default function InsightsPage() {
   const loc = useLocation()
   const nav = useNavigate()
-  const { s } = useStore()
   const seg = loc.pathname.split('/')[2] ?? ''
   const tab: Tab = seg === 'explore' ? 'explore' : seg === 'roi' ? 'roi' : seg === 'audience' ? 'audience' : 'reports'
+  // An opened report is the item's own view: the brief and the queue stay on the landing tabs.
+  const opened = seg === 'reports' && !!loc.pathname.split('/')[3]
 
   return (
     <div className="page insights">
-      <PageHead agent="iris" title="Insights" />
+      <PageHead agent="iris" title="Insights">
+        <Menu align="end" trigger={<Btn variant="ghost"><Settings2 size={14} />Settings<ChevronDown size={12} /></Btn>} items={[
+          { label: 'Alert rules', onSelect: () => nav('/agents/iris?tab=alerts') },
+          { label: 'Closed anomalies', onSelect: () => nav('/insights?show=closed') },
+        ]} />
+      </PageHead>
+      {!opened && <><IrisBrief /><IrisNeeds /></>}
       <Tabs value={tab} onChange={v => nav(v === 'reports' ? '/insights' : `/insights/${v}`)} items={[
-        { value: 'reports', label: 'Reports', count: insightsNeeds(s).count || undefined },
+        { value: 'reports', label: 'Reports' },
         { value: 'explore', label: 'Explore' },
         { value: 'audience', label: 'Audience' },
         { value: 'roi', label: 'ROI' },
@@ -94,73 +102,69 @@ function kpiDelta(k: Kpi) {
   return { diff, txt, good: k.lowerBetter ? diff < 0 : diff > 0 }
 }
 
-/** The week in one look: four named numbers with their change, four weeks of reach, and Iris's read in one sentence. */
-function IrisOverview() {
+/** A drop is more urgent than a spike; then Iris's confidence. */
+const urgency = (a: Anomaly) => (a.down ? 1000 : 0) + a.confidence
+const openAnomalies = (s: State) => [...insightsNeeds(s).anomalies].sort((a, b) => urgency(b) - urgency(a))
+
+/** Iris's day: what to look at first, then the three numbers that tell the week (reach, engagement, sales). */
+function IrisBrief() {
   const { s } = useStore()
   const week = rangeKpis({ days: 7, offset: 0 }, 'all')
   const pick = (key: string) => week.find(k => k.key === key)!
-  const sales = roiTotals(roiByNetwork(7)).revenue, salesBefore = roiTotals(roiByNetwork(7, undefined, true)).revenue
-  const tiles: Kpi[] = [pick('reach'), pick('er'), pick('clicks'), { key: 'sales', label: 'Sales from social', value: sales, prev: salesBefore, fmt: 'int' }]
-  // Iris names the biggest mover among the counts (a rate's points don't compare with a count's percent).
-  const best = tiles.filter(k => k.fmt !== 'pct').reduce((a, b) => (kpiDelta(b).diff > kpiDelta(a).diff ? b : a))
+  const sales: Kpi = { key: 'sales', label: 'Sales from social', value: roiTotals(roiByNetwork(7)).revenue, prev: roiTotals(roiByNetwork(7, undefined, true)).revenue, fmt: 'int' }
+  const tiles = [pick('reach'), pick('er'), sales]
+  const [first] = openAnomalies(s)
   const weekly = reportList(s).find(r => r.kind === 'weekly')
   return (
-    <section className="card ov" aria-label="This week">
-      <p className="ov-read"><Mark agent="iris" /><span>{best.label}: the week’s biggest move, {kpiDelta(best).txt} on the week before.</span>
-        {weekly && <Link to={`/insights/reports/${weekly.id}`} className="link-btn t-sm">Weekly report</Link>}</p>
-      <div className="ov-body">
-        <dl className="ov-kpis">
-          {tiles.map(k => {
-            const dl = kpiDelta(k)
-            return <div key={k.key} className="ov-kpi"><dt>{k.label}</dt><dd><b className="num">{k.key === 'sales' ? eur(k.value) : fmtKpi(k, k.value)}</b><span className={`delta ${dl.good ? 'up' : 'down'}`}>{dl.txt}</span></dd></div>
-          })}
-        </dl>
-        <figure className="ov-chart">
-          <figcaption className="t-sm">Daily reach, last 4 weeks</figcaption>
-          <Spark data={reachSeries({ days: 28, offset: 0 })} w={360} h={56} color="var(--a-iris)" label="Daily reach, last 4 weeks" />
-        </figure>
-      </div>
-    </section>
+    <AgentBrief agent="iris"
+      say={<>{first ? <>I’d look at this first: {first.title}.</> : <>Nothing odd on your networks today.</>}{' '}
+        {weekly && <>The rest of the week is in the <Link to={`/insights/reports/${weekly.id}`}>weekly report</Link>.</>}</>}
+      stats={tiles.map(k => ({
+        label: k.label,
+        value: k.key === 'sales' ? eur(k.value) : fmtKpi(k, k.value),
+        sub: `${kpiDelta(k).txt} on the week before`,
+        viz: k.key === 'reach' ? <Spark data={reachSeries({ days: 28, offset: 0 })} w={96} h={28} color="var(--a-iris)" label="Daily reach, last 4 weeks" /> : undefined,
+      }))} />
   )
 }
 
-/** A drop is more urgent than a spike; then Iris's confidence. */
-const urgency = (a: Anomaly) => (a.down ? 1000 : 0) + a.confidence
+/** Everything Iris waits on Sam for: the open anomalies (most urgent first), then her other Desk cards. */
+function IrisNeeds() {
+  const { s } = useStore()
+  const now = useNow()
+  const { cards } = insightsNeeds(s)
+  const rows: ReactNode[] = [
+    ...openAnomalies(s).map(a => <AnomalyRow key={a.id} a={a} now={now} />),
+    ...cards.map(h => <DecisionRow key={h.id} lead={<Mark agent="iris" size="md" />}
+      title={h.link ? <Link to={h.link}>{h.title}</Link> : h.title}
+      line={<>{h.context}{h.why && <> · <MoreInfo label="Why?" title={`Why Iris asks: ${h.title}`}><p>{h.why}</p><Confidence v={h.confidence} /></MoreInfo></>}</>}
+      acts={<CardActs h={h} primary={h.topic === 'Weekly report' ? <><Send size={14} />Share with Claire</> : undefined} />} />),
+  ]
+  return <NeedsYou rows={rows} empty="Nothing needs you. Iris checks every network every hour." />
+}
 
 function Reports() {
   const { s, d } = useStore()
   const now = useNow()
   const [params] = useSearchParams()
-  const { anomalies, cards } = insightsNeeds(s)
   const reports = reportList(s)
   const closed = anomalyList(s).filter(a => !a.open)
   const showClosed = params.get('show') === 'closed' && closed.length > 0
-  const [lead, ...rest] = [...anomalies].sort((a, b) => urgency(b) - urgency(a))
   // Closed anomalies are the volume case: select them to reopen several at once.
   const ids = useMemo(() => closed.map(a => a.id), [closed.map(a => a.id).join()]) // eslint-disable-line react-hooks/exhaustive-deps
   const sel = useSelection(ids, 'closed')
   const lvl = actionOf(s, 'iris', 'iris-report')?.autonomy
   const does = (sc: Schedule) => (sc.to === 'sam' ? 'Iris writes it for you' : lvl === 'act' ? 'Iris sends it to Claire' : lvl === 'draft' ? 'Waits for you, then goes to Claire' : 'Iris writes it, you send it')
-  const queue: ReactNode[] = [
-    ...rest.map(a => <AnomalyRow key={a.id} a={a} now={now} />),
-    ...cards.map(h => <DecisionRow key={h.id} lead={<span className="sl-lead-icon" aria-hidden><FileText size={14} /></span>}
-      title={h.link ? <Link to={h.link}>{h.title}</Link> : h.title}
-      line={<><span className="sl-gist">{h.context}</span>{h.why && <MoreInfo label="Why?" title={`Why Iris asks: ${h.title}`}><p>{h.why}</p><Confidence v={h.confidence} /></MoreInfo>}</>}
-      acts={<CardActs h={h} primary={h.topic === 'Weekly report' ? <><Send size={14} />Share with Claire</> : undefined} />} />),
-  ]
 
   return (
     <div className="reports">
-      <IrisOverview />
-
-      <section className="stack" aria-labelledby="in-needs">
-        <div className="row in-sec">
-          <h2 id="in-needs" className="section-title flush">{showClosed ? 'Closed anomalies' : 'Needs you'} <span className="faint num">{showClosed ? closed.length : anomalies.length + cards.length}</span></h2>
-          <span className="spacer" />
-          {showClosed ? <Link to="/insights" className="link-btn t-sm">Needs you</Link> : closed.length > 0 && <Link to="/insights?show=closed" className="link-btn t-sm">Closed anomalies</Link>}
-          <Link to="/agents/iris?tab=alerts" className="link-btn t-sm">Alert rules</Link>
-        </div>
-        {showClosed ? (
+      {showClosed && (
+        <section className="stack" aria-labelledby="in-closed">
+          <div className="row in-sec">
+            <h2 id="in-closed" className="section-title flush">Closed anomalies <span className="faint num">{closed.length}</span></h2>
+            <span className="spacer" />
+            <Link to="/insights" className="link-btn t-sm">Hide</Link>
+          </div>
           <section className="card sl-list" aria-label="Closed anomalies">
             {/* Reopen is routine list work, not an agent's: the blue primary. */}
             <BulkBar count={sel.count} noun={sel.count > 1 ? 'anomalies selected' : 'anomaly selected'} onClear={sel.clear} actions={[{ label: 'Reopen', icon: <RotateCcw size={14} />, primary: true, blue: true, onRun: () => { d({ type: 'insights/anomalies', ids: [...sel.selected], op: 'reopen' }); sel.clear() } }]} />
@@ -171,13 +175,8 @@ function Reports() {
               line={<><span className="sl-gist">{a.resolution}</span><span>{ago(a.detectedAt, now)}</span></>}
               acts={<Btn size="sm" variant="ghost" onClick={() => d({ type: 'insights/reopen', id: a.id })}>Reopen</Btn>} />)}</ul>
           </section>
-        ) : lead || queue.length ? (
-          <div className={`in-needs ${lead && queue.length ? 'split' : ''}`}>
-            {lead && <AnomalyFeature a={lead} now={now} />}
-            {queue.length > 0 && <section className="card sl-list" aria-label="More to decide"><ul className="rows">{queue}</ul></section>}
-          </div>
-        ) : <p className="muted">Nothing needs you here. Iris checks every network every hour.</p>}
-      </section>
+        </section>
+      )}
 
       <section className="stack" aria-labelledby="in-reports">
         <h2 id="in-reports" className="section-title flush">Reports <span className="faint num">{reports.length}</span></h2>
@@ -248,36 +247,6 @@ function useAnomalyAct(a: Anomaly) {
     </InlineConfirm>
   )
   return { act, detail }
-}
-
-/** The anomaly to decide first, set apart: its number named, its curve, Iris's reason and her options. */
-function AnomalyFeature({ a, now }: { a: Anomaly; now: number }) {
-  const { s, d } = useStore()
-  const nav = useNavigate()
-  const { act, detail } = useAnomalyAct(a)
-  const desk = a.handoff && s.handoffs.some(h => h.id === a.handoff)
-  return (
-    <article className="card in-feature" aria-label={a.title}>
-      <div className="row tight"><Net n={a.network} /><span className="faint t-sm">{ago(a.detectedAt, now)}</span></div>
-      <h3>{a.title}</h3>
-      <div className="in-feature-fig">
-        <dl className="in-feature-num"><dt className="t-sm">{a.metric}</dt><dd><b className="num">{a.value}</b><span className={`delta ${a.down ? 'down' : 'up'}`}>{a.delta}</span></dd></dl>
-        <Spark data={a.series} w={420} h={64} tone={a.down ? 'alert' : 'ink'} color="var(--a-iris)" label={a.metric} />
-      </div>
-      <p className="in-feature-why"><Mark agent="iris" /><span>{gist(a.cause)} <span className="faint">{a.confidence}% confident</span>{' '}
-        <MoreInfo label="Why?" title={`Why Iris raised “${a.title}”`}><AnomalyWhy a={a} now={now} /></MoreInfo></span></p>
-      <div className="row tight">
-        {a.actions[0] && <Btn variant="primary" size="sm" onClick={() => act(a.actions[0])}>{a.actions[0]}</Btn>}
-        {a.actions.slice(1).map(x => <Btn key={x} size="sm" onClick={() => act(x)}>{x}</Btn>)}
-        <Menu trigger={<Btn size="sm" variant="ghost" aria-label={`More for ${a.title}`}>More<ChevronDown size={12} /></Btn>} items={[
-          ...(desk ? [{ label: 'Review on Desk', onSelect: () => nav(`/?card=${a.handoff}`) }, 'sep' as const] : []),
-          { label: 'Mark handled', onSelect: () => d({ type: 'insights/anomalies', ids: [a.id], op: 'handle' }) },
-          { label: 'Snooze a week', onSelect: () => d({ type: 'insights/anomalies', ids: [a.id], op: 'snooze' }) },
-        ]} />
-      </div>
-      {detail}
-    </article>
-  )
 }
 
 /** KPI tiles: the number, its trend, and the previous period, always named. */
@@ -580,23 +549,24 @@ function AnomalyWhy({ a, now }: { a: Anomaly; now: number }) {
   )
 }
 
-/** An open anomaly: Iris's first action on the row, the others in the menu, a paid boost behind an inline confirmation. */
+/** An open anomaly: the network, the finding, Iris's reason; her first action on the row, the rest in More. Its curve is behind « Why? ». */
 function AnomalyRow({ a, now }: { a: Anomaly; now: number }) {
   const { s, d } = useStore()
   const nav = useNavigate()
   const { act, detail } = useAnomalyAct(a)
   const desk = a.handoff && s.handoffs.some(h => h.id === a.handoff)
+  // « Snooze a week » is already in the menu's own pair: not listed twice.
+  const [first, ...others] = a.actions.filter(x => x !== 'Snooze a week')
   return (
-    <DecisionRow lead={<span className="in-row-spark"><Spark data={a.series} w={32} h={20} fill={false} tone={a.down ? 'alert' : 'ink'} color="var(--a-iris)" label={a.metric} /></span>} title={<><Net n={a.network} size={14} /> {a.title}</>}
-      line={<><span className="sl-gist">{gist(a.cause)}</span><span>{a.confidence}% confident</span>
-        <MoreInfo label="Why?" title={`Why Iris raised “${a.title}”`}><AnomalyWhy a={a} now={now} /></MoreInfo></>}
+    <DecisionRow lead={<Net n={a.network} size={32} />} title={a.title}
+      line={<>{gist(a.cause)} · {ago(a.detectedAt, now)} · <MoreInfo label="Why?" title={`Why Iris raised “${a.title}”`}><AnomalyWhy a={a} now={now} /></MoreInfo></>}
       detail={detail}
       acts={<>
-        {a.actions[0] && <Btn size="sm" onClick={() => act(a.actions[0])}>{a.actions[0]}</Btn>}
+        {first && <Btn size="sm" onClick={() => act(first)}>{first}</Btn>}
         <Menu trigger={<Btn size="sm" variant="ghost" aria-label={`More for ${a.title}`}>More<ChevronDown size={12} /></Btn>} items={[
-          ...a.actions.slice(1).map(x => ({ label: x, onSelect: () => act(x) })),
+          ...others.map(x => ({ label: x, onSelect: () => act(x) })),
           ...(desk ? [{ label: 'Review on Desk', onSelect: () => nav(`/?card=${a.handoff}`) }] : []),
-          'sep',
+          ...(others.length || desk ? ['sep' as const] : []),
           { label: 'Mark handled', onSelect: () => d({ type: 'insights/anomalies', ids: [a.id], op: 'handle' }) },
           { label: 'Snooze a week', onSelect: () => d({ type: 'insights/anomalies', ids: [a.id], op: 'snooze' }) },
         ]} />

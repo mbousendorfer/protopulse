@@ -119,69 +119,19 @@
   .ls-item-acts { grid-column: 2; }
 }
 
-/* ---------- Landing (matrix §15): overview band, the move set apart, competitors beside the queue ---------- */
-.ls-overview { display: grid; grid-template-columns: minmax(0, 1.6fr) repeat(3, minmax(0, 1fr)); padding: 0; }
-.ls-overview > * { padding: var(--s4) var(--s5); min-width: 0; }
-.ls-overview > * + * { border-left: 1px solid var(--line); }
-.ls-ov-echo { display: flex; align-items: center; gap: var(--s3); }
-.ls-ov-echo p { font-size: var(--t-md); font-weight: 500; color: var(--ink); line-height: 1.45; }
-.ls-ov-stat { display: flex; flex-direction: column; gap: 6px; justify-content: center; }
+/* Competitor cards' figures and the mood bar. */
 .ls-ov-k { font-size: var(--t-sm); color: var(--ink-2); }
 .ls-ov-v { display: flex; align-items: center; gap: var(--s3); }
 .ls-ov-v .num { font-size: var(--t-xl); font-weight: 600; color: var(--ink); line-height: 1; }
 .ls-ov-v svg { flex: 0 1 96px; }
-.ls-ov-sub { font-size: var(--t-sm); color: var(--ink-2); }
 .ls-mood-bar { display: flex; flex-direction: column; gap: 6px; }
 .ls-mood-key { display: flex; flex-wrap: wrap; gap: 2px var(--s3); font-size: var(--t-sm); color: var(--ink); }
 .ls-mood-key span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
 .ls-mood-key i { width: 8px; height: 8px; border-radius: 2px; }
 .ls-mood-key i.pos { background: var(--ok); }
 .ls-mood-key i.neg { background: var(--alert); }
+@media (max-width: 720px) { .ls-mood-key { flex-direction: column; } }
 
-.ls-landing { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: var(--s5); align-items: start; }
-.ls-main { display: flex; flex-direction: column; min-width: 0; }
-.ls-main > .ls-feature { margin-bottom: var(--s5); }
-.ls-feature { padding: var(--s5); display: flex; flex-direction: column; gap: var(--s3); }
-.ls-feature.urgent { border-color: color-mix(in srgb, var(--alert) 45%, var(--line)); }
-.ls-feature-head { display: flex; align-items: flex-start; gap: var(--s3); }
-.ls-feature-head .grow { min-width: 0; }
-.ls-feature-meta { display: flex; flex-wrap: wrap; gap: 0 var(--s2); font-size: var(--t-sm); color: var(--ink-2); }
-.ls-feature-meta > * + *::before { content: '·'; margin-right: var(--s2); }
-.ls-feature-meta a { color: var(--ink); font-weight: 600; }
-.ls-feature h2 { font-size: var(--t-xl); font-weight: 600; line-height: 1.35; margin-top: 2px; }
-.ls-feature h2 a { color: var(--ink); }
-.ls-feature h2 a:hover { color: var(--action-ink); }
-.ls-feature-why { color: var(--ink); }
-.ls-feature > .link-btn { align-self: flex-start; }
-.ls-moves .choice .mark { width: 22px; height: 22px; }
-.sl-lead-icon.lg { width: 48px; height: 48px; flex: none; }
-
-.ls-aside { position: sticky; top: calc(var(--topbar) + var(--s5)); overflow: hidden; }
-.ls-aside ul { list-style: none; margin: 0; padding: 0 0 var(--s2); }
-.ls-aside-row { display: flex; align-items: center; gap: var(--s3); padding: 10px var(--s4); color: var(--ink); text-decoration: none; }
-.ls-aside-row:hover { background: var(--row-hover); text-decoration: none; }
-.ls-aside-row .grow { display: flex; flex-direction: column; min-width: 0; }
-.ls-aside-row b { font-weight: 600; }
-.ls-aside-sub { font-size: var(--t-sm); color: var(--ink-2); }
-.ls-aside-row svg { flex: 0 0 64px; }
-
-@media (max-width: 1100px) {
-  .ls-overview { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .ls-ov-echo { grid-column: 1 / -1; border-bottom: 1px solid var(--line); }
-  .ls-overview > :nth-child(2) { border-left: 0; }
-  .ls-landing { grid-template-columns: minmax(0, 1fr); }
-  .ls-aside { position: static; }
-}
-/* Phone: Echo's sentence, then the three numbers side by side, without their sparklines. */
-@media (max-width: 720px) {
-  .ls-overview > * { padding: var(--s3); }
-  .ls-ov-v svg, .ls-ov-sub { display: none; }
-  .ls-ov-v .num { font-size: var(--t-lg); }
-  .ls-mood-key { flex-direction: column; }
-  .ls-feature { padding: var(--s4); }
-  .ls-feature h2 { font-size: var(--t-lg); }
-  .ls-feature-head { flex-wrap: wrap; }
-}
 .sl-trends { margin: 0 0 var(--s3); flex-wrap: wrap; }
 
 /* Your searches (Mentions): a competitor card's frame, as a button that opens the search. */

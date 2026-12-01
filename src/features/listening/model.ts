@@ -547,8 +547,8 @@ export const competitorMood = (id: string) => COMP_MOOD[id as keyof typeof COMP_
 
 const IMPACT_RANK = { High: 0, Medium: 1, Low: 2 } as const
 /** The open competitor move to answer first: highest impact, then newest. */
-export const strongestEvent = (s: State): CompEvent | undefined =>
-  [...openEvents(s)].sort((a, b) => IMPACT_RANK[a.impact] - IMPACT_RANK[b.impact] || b.at - a.at)[0]
+export const byStrength = (a: CompEvent, b: CompEvent) => IMPACT_RANK[a.impact] - IMPACT_RANK[b.impact] || b.at - a.at
+export const strongestEvent = (s: State): CompEvent | undefined => [...openEvents(s)].sort(byStrength)[0]
 
 /** Echo's read of the week, in one sentence, from the same numbers as the overview. */
 export function echoWeekRead(s: State) {
@@ -557,7 +557,7 @@ export function echoWeekRead(s: State) {
   const ev = strongestEvent(s)
   const c = moodCount(s, week)
   const move = ev && `${competitorName(s, ev.competitor)}’s ${ev.type.toLowerCase()}`
-  // The spike is the card under this band: the sentence says what it means for the week, not its title again.
+  // The spike is the first row under this brief: the sentence says what it means for the week, not its title again.
   if (listeningNeeds(s).urgent.length) return `${top ? `Complaints about the ${top[0]}` : 'Negative mentions'} are spiking${move ? `; ${move} is the next move to answer` : ''}.`
   const about = top ? `most complaints are about the ${top[0]}` : `${pct(c.positive, c.total)} of mentions are positive`
   return move ? `${move} is the move to answer; ${about}.` : `A calm week: ${about}.`

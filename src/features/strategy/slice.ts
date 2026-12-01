@@ -739,13 +739,23 @@ export function labelStats(s: State, c: Campaign) {
  * Decisions on Strategy, grouped by gesture: plans to approve, moments Sage raised (3 weeks before),
  * and the changes Sage proposes (live-campaign adjustments and pillar or cadence proposals). The rail badge counts exactly this.
  */
+// ponytail: groupOf (app/reducer) for Sage's cards, kept here because importing the reducer into a slice loops the modules.
+const isNeed = (h: Handoff) => (h.group ? h.group === 'need' : h.kind !== 'news' && h.kind !== 'alert')
 export function strategyNeeds(s: State, t = now(s)) {
+  const plans = s.strategy.campaigns.filter(c => c.status === 'review')
+  const moments = s.strategy.moments.filter(m => !m.status && m.end > t && m.start - MOMENT_LEAD <= t)
+  const adjustments = s.strategy.campaigns.filter(c => c.status === 'live').flatMap(c => c.adjustments.filter(a => a.status === 'proposed').map(a => ({ c, a })))
+  // Sage's open Desk cards, minus those that raise a plan, adjustment or moment already listed: one row per decision.
+  const kits = kitsToSend(s)
+  const shown = (h: Handoff) => { const k = cardOf(h)
+    return (h.topic === 'Campaign plan' && plans.some(c => c.id === h.ref)) || (h.topic === 'Advocacy campaign' && kits.some(x => x.id === h.ref)) || (!!k?.adjust && adjustments.some(x => x.a.id === k.adjust)) || (!!k?.moment && moments.some(m => m.id === k.moment)) }
   return {
-    plans: s.strategy.campaigns.filter(c => c.status === 'review'),
-    moments: s.strategy.moments.filter(m => !m.status && m.end > t && m.start - MOMENT_LEAD <= t),
-    adjustments: s.strategy.campaigns.filter(c => c.status === 'live').flatMap(c => c.adjustments.filter(a => a.status === 'proposed').map(a => ({ c, a }))),
+    cards: s.handoffs.filter(h => h.agent === 'sage' && !h.lane && isNeed(h) && !shown(h)),
+    plans,
+    moments,
+    adjustments,
     proposals: s.strategy.proposals.filter(p => p.status === 'proposed'),
-    kits: kitsToSend(s),
+    kits,
   }
 }
 export const strategyNeedsCount = (s: State) => Object.values(strategyNeeds(s)).reduce((n, xs) => n + xs.length, 0)

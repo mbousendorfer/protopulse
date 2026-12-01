@@ -1,9 +1,8 @@
-import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import type { Handoff } from '../../app/types'
 import { groupOf } from '../../app/reducer'
 import { Mark, Net, Pill } from '../../ui'
-import { CardActs } from '../../ui/Decisions'
+import { CardActs, DecisionRow } from '../../ui/Decisions'
 import { InfoPop } from '../../ui/More'
 import { gist } from '../../ui/gist'
 import { PAUSE_TOPIC } from './guards'
@@ -21,33 +20,28 @@ export const gestureOf = (h: Handoff): Gesture =>
 export const atlasNeeds = (handoffs: Handoff[]) => handoffs.filter(h => h.agent === 'atlas' && !h.lane && groupOf(h) === 'need')
 
 /** One card, one row: what, the reason in one line, the decision on the spot. Opening it is never required. */
-export function NeedRow({ h, check }: { h: Handoff; check?: ReactNode }) {
+export function NeedRow({ h }: { h: Handoff }) {
   const open = useOpenPost()
   const g = gestureOf(h)
   const post = h.preview?.type === 'post' ? h.preview : undefined
   // « Why? » only when it adds something to the visible line: the rest of the context, or the agent's reasoning.
   const more = [h.context && gist(h.context) !== h.context.trim() ? h.context : '', h.why ?? ''].filter(Boolean).join(' ')
-  const acts = <CardActs h={h} primary={g === 'plan' ? 'Approve the plan' : undefined} />
-
   // The title opens what the decision is about: the failed post, the plan, or the card on the Desk.
-  const title = g === 'fix' && h.ref ? <button className="dq-name" onClick={() => open(h.ref!)}>{h.title}</button>
-    : g === 'plan' ? <Link className="dq-name" to="/publishing/plan">{h.title}</Link>
-    : <Link className="dq-name" to={`/?card=${h.id}`}>{h.title}</Link>
+  const title = g === 'fix' && h.ref ? <button type="button" className="dq-name" onClick={() => open(h.ref!)}>{h.title}</button>
+    : g === 'plan' ? <Link to="/publishing/plan">{h.title}</Link>
+    : <Link to={`/?card=${h.id}`}>{h.title}</Link>
   const status = g === 'fix' ? 'Failed' : g === 'paused' ? 'Paused' : undefined
   return (
-    <li className="dq-row pub-need-row">
-      <span className="dq-check">{check}</span>
-      <span className="pub-need-lead">{post ? <Net n={post.network} /> : <Mark agent="atlas" />}</span>
-      <div className="dq-main">
-        <p className="dq-title">{title}</p>
-        <p className="dq-line">
-          {status && <Pill tone={g === 'fix' ? 'alert' : 'caution'}>{status}</Pill>}
-          {post && !h.title.includes(post.slot) && <span className="mono">{post.slot}</span>}
-          {h.context && <span className="dq-src">{gist(h.context)}</span>}
-          {more && <InfoPop label="Why?">{more}</InfoPop>}
-        </p>
-      </div>
-      <div className="dq-acts">{acts}</div>
-    </li>
+    <DecisionRow
+      lead={post ? <Net n={post.network} /> : <Mark agent="atlas" />}
+      title={title}
+      line={<>
+        {status && <Pill tone={g === 'fix' ? 'alert' : 'caution'}>{status}</Pill>}
+        {post && !h.title.includes(post.slot) && <span className="mono">{post.slot}</span>}
+        {h.context && <span>{gist(h.context)}</span>}
+        {more && <InfoPop label="Why?">{more}</InfoPop>}
+      </>}
+      acts={<CardActs h={h} primary={g === 'plan' ? 'Approve the plan' : undefined} />}
+    />
   )
 }
