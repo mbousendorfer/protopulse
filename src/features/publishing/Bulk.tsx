@@ -1,12 +1,12 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { BookOpen, CalendarCheck, FolderInput, Zap, CalendarClock, Check, ChevronDown, Copy, Hand, ImageUp, MoreHorizontal, Pencil, Play, Plus, Recycle, RotateCw, Tag, Trash2, TriangleAlert, UserRound, X } from 'lucide-react'
+import { CalendarCheck, FolderInput, Zap, CalendarClock, Check, ChevronDown, Copy, Hand, ImageUp, MoreHorizontal, Pencil, Play, Plus, Recycle, RotateCw, Tag, Trash2, TriangleAlert, UserRound, X } from 'lucide-react'
 import type { AgentId, Decision, Flagged, Network } from '../../app/types'
 import { useNow, useStore } from '../../app/store'
 import { DAY, ago, hhmm } from '../../app/time'
 import { NETWORK_LABEL, agentName } from '../../data/agents'
 import { PUBLISH_NETWORKS, type Post, type PostStatus } from '../../data/publishing'
-import { Btn, Confidence, Mark, Menu, Modal, Net, Pill, Seg, Sheet, Tip, type MenuItem } from '../../ui'
+import { Btn, Mark, Menu, Modal, Net, Pill, Seg, Sheet, Tip, type MenuItem } from '../../ui'
 import { Ask, Metrics, ObjectBody, Props, Section, Timeline, Who, type By, type Line } from '../../ui/ObjectPanel'
 import { BulkBar, type Selection } from '../../ui/Selection'
 import { SocialAvatar } from '../../ui/SocialAvatar'
@@ -335,13 +335,7 @@ export function PostPreview() {
               body: <>
                 <p><b>{chain.map(agentName).join(' → ')}:</b> {card.context}{card.kind === 'approval' && p.at > now && <> It goes out <b>{longWhen(p.at)}</b> once you approve.</>}
                   {/* The setting, the Playbook rule and the confidence: one click away (matrix §13). Already in a sheet, so a popover. */}
-                  {(card.why || !!card.rules?.length || !!card.confidence) && <> <Why agent={card.agent} title={`Why ${agentName(card.agent)} asks`}>
-                    <div className="stack">
-                      {card.why && <p>{card.why}</p>}
-                      {!!card.rules?.length && <p className="pd-rules"><BookOpen size={14} aria-hidden />Playbook: {card.rules.map(r => `“${r}”`).join(' · ')}</p>}
-                      {!!card.confidence && <Confidence v={card.confidence} />}
-                    </div>
-                  </Why></>}
+                  {(card.why || !!card.rules?.length || !!card.confidence) && <> <Why agent={card.agent} title={`Why ${agentName(card.agent)} asks`} rules={card.rules} confidence={card.confidence}>{card.why && <p>{card.why}</p>}</Why></>}
                 </p>
                 {last?.from === 'agent' && card.thread!.some(m => m.from === 'you') && <p aria-live="polite"><b>{agentName(card.agent)}:</b> {last.text}</p>}
               </>,

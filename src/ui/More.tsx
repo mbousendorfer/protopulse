@@ -1,5 +1,6 @@
 import { useRef, useState, type ReactNode } from 'react'
-import { Mark, Pop, Sheet } from './index'
+import { BookOpen } from 'lucide-react'
+import { Confidence, Mark, Pop, Sheet } from './index'
 import type { AgentId } from '../app/types'
 
 /**
@@ -29,11 +30,23 @@ export function InfoPop({ label, children, align = 'start' }: { label: ReactNode
   )
 }
 
-export function Why({ agent, title = 'Why?', label = 'Why?', children, align = 'start' }: { agent?: AgentId | 'claire'; title?: ReactNode; label?: ReactNode; children: ReactNode; align?: 'start' | 'end' | 'center' }) {
+/** A « Why? » can carry more than text: facts as label / value rows, the Playbook rules applied, the sources, the confidence. */
+export type WhyFact = { label: ReactNode; value: ReactNode }
+
+export function Why({ agent, title = 'Why?', label = 'Why?', children, facts, rules, sources, confidence, align = 'start' }: {
+  agent?: AgentId | 'claire'; title?: ReactNode; label?: ReactNode; children?: ReactNode; align?: 'start' | 'end' | 'center'
+  facts?: WhyFact[]; rules?: string[]; sources?: { label: string; from?: string }[]; confidence?: number
+}) {
   return (
     <Pop align={align} className="why-pop" trigger={<button type="button" className="link-btn t-sm" onClick={e => e.stopPropagation()}>{label}</button>}>
       <div className="why-pop-head">{agent && <Mark agent={agent} />}<b>{title}</b></div>
-      <div className="why-pop-body t-sm">{children}</div>
+      <div className="why-pop-body t-sm">
+        {children}
+        {!!facts?.length && <dl className="why-facts">{facts.map((f, i) => <div key={i}><dt>{f.label}</dt><dd>{f.value}</dd></div>)}</dl>}
+        {!!confidence && <Confidence v={confidence} />}
+        {!!rules?.length && <div className="why-rules"><BookOpen size={14} aria-hidden /><span>Playbook: {rules.map(r => `“${r}”`).join(' · ')}</span></div>}
+      </div>
+      {!!sources?.length && <ul className="why-sources" aria-label="Sources">{sources.map(x => <li key={x.label} className="why-source">{x.from ? `${x.from} · ` : ''}{x.label}</li>)}</ul>}
     </Pop>
   )
 }

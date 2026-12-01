@@ -39,7 +39,11 @@ export function NeedPostCard({ h }: { h: Handoff }) {
     : ref ? { network: ref.network, when: hhmm(ref.at), text: [ref.text], media: ref.media } : undefined
   const plan = h.preview?.type === 'plan' ? h.preview : undefined
   // « Why? » only when it adds something to the visible line: the rest of the context, or the agent's reasoning.
-  const more = [h.context && gist(h.context) !== h.context.trim() ? h.context : '', h.why ?? ''].filter(Boolean).join(' ')
+  const more = (!!h.context && gist(h.context) !== h.context.trim()) || !!h.why
+  // Paused: each held post as a row, network and time first; failed: the post and what the network said.
+  const held = g === 'paused' ? s.publishing.posts.filter(p => p.status === 'paused').sort((a, b) => a.at - b.at) : []
+  const facts = held.length ? held.map(p => ({ label: <span className="row tight"><Net n={p.network} size={16} /><span className="num">{hhmm(p.at)}</span></span>, value: <span className="ellipsis">{p.text}</span> }))
+    : g === 'fix' && ref?.failure ? [{ label: NETWORK_LABEL[ref.network], value: ref.failure.text }] : undefined
   // The title opens what the decision is about: the failed post, the plan, or the card on the Desk.
   const openIt = g === 'fix' && h.ref ? () => openPost(h.ref!) : g === 'plan' ? () => nav('/publishing/plan') : () => nav(`/?card=${h.id}`)
   const title = g === 'fix' && h.ref ? <button type="button" className="dq-name" onClick={openIt}>{h.title}</button>
@@ -52,7 +56,7 @@ export function NeedPostCard({ h }: { h: Handoff }) {
       title={title}
       meta={post ? (h.title.includes(post.when) ? NETWORK_LABEL[post.network] : `${post.when} · ${NETWORK_LABEL[post.network]}`) : plan?.title ?? h.topic}
       aside={g === 'fix' ? <Pill tone="alert">Failed</Pill> : g === 'paused' ? <Pill tone="caution">Paused</Pill> : URGENCY_LABEL[h.urgency]}
-      why={h.context ? <>{gist(h.context)}{more && <Why agent={h.agent} title={`Why ${agentName(h.agent)} raised this`}><p>{more}</p></Why>}</> : undefined}
+      why={h.context ? <>{gist(h.context)}{more && <Why agent={h.agent} title={`Why ${agentName(h.agent)} raised this`} facts={facts} rules={h.rules} sources={h.sources} confidence={h.confidence}>{h.why && <p>{h.why}</p>}</Why>}</> : undefined}
       main={tray.main} alt={tray.alt}
       open={<Btn size="sm" variant="ghost" onClick={openIt}><ArrowUpRight size={14} aria-hidden />{g === 'fix' || g === 'plan' ? 'Open' : 'Review on Desk'}</Btn>}>
       {post && (
