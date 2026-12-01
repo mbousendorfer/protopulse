@@ -5,10 +5,10 @@ import { useHandoffTray } from '../../ui/Decisions'
 import { groupOf } from '../../app/reducer'
 import { useStore } from '../../app/store'
 import { hhmm } from '../../app/time'
-import { NETWORK_LABEL } from '../../data/agents'
+import { NETWORK_LABEL, agentName } from '../../data/agents'
 import { Btn, FlagText, Mark, Net, Pill } from '../../ui'
 import { NeedCard } from '../../ui/AgentPage'
-import { InfoPop } from '../../ui/More'
+import { Why } from '../../ui/More'
 import Photo from '../../ui/Photo'
 import { gist } from '../../ui/gist'
 import { URGENCY_LABEL } from '../desk/parts'
@@ -52,7 +52,7 @@ export function NeedPostCard({ h }: { h: Handoff }) {
       title={title}
       meta={post ? (h.title.includes(post.when) ? NETWORK_LABEL[post.network] : `${post.when} · ${NETWORK_LABEL[post.network]}`) : plan?.title ?? h.topic}
       aside={g === 'fix' ? <Pill tone="alert">Failed</Pill> : g === 'paused' ? <Pill tone="caution">Paused</Pill> : URGENCY_LABEL[h.urgency]}
-      why={h.context ? <>{gist(h.context)}{more && <InfoPop label="Why?">{more}</InfoPop>}</> : undefined}
+      why={h.context ? <>{gist(h.context)}{more && <Why agent={h.agent} title={`Why ${agentName(h.agent)} raised this`}><p>{more}</p></Why>}</> : undefined}
       main={tray.main} alt={tray.alt}
       open={<Btn size="sm" variant="ghost" onClick={openIt}><ArrowUpRight size={14} aria-hidden />{g === 'fix' || g === 'plan' ? 'Open' : 'Review on Desk'}</Btn>}>
       {post && (

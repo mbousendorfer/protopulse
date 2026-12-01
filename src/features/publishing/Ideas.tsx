@@ -11,7 +11,7 @@ import type { Idea, IdeaSource } from '../../data/ideas'
 import { Btn, Empty, Filters, Mark, Menu, Net, Pill, Seg, Sheet, Thinking } from '../../ui'
 import { useSelection } from '../../ui/Selection'
 import { Reopen } from '../../ui/Feedback'
-import { MoreInfo } from '../../ui/More'
+import { Why } from '../../ui/More'
 import Photo from '../../ui/Photo'
 import { NetworkPreview } from './Previews'
 import { checkPost } from './checks'
@@ -353,7 +353,7 @@ function IdeaPanel({ i, onClose }: { i: Idea; onClose: () => void }) {
         <section className="idea-zone idea-why" aria-labelledby={`why-${i.id}`}>
           <h3 className="idea-zone-title" id={`why-${i.id}`}><Mark agent="atlas" />Why Atlas suggests this</h3>
           {/* Visible: Atlas's first sentence and the strongest proof. The whole reasoning, every source and the rule sit behind « Why? ». */}
-          <p className="idea-say">{sentences(i.why)[0]} <MoreInfo label="Why?" title="Why Atlas suggests this"><IdeaWhy i={i} now={now} /></MoreInfo></p>
+          <p className="idea-say">{sentences(i.why)[0]} <Why agent="atlas" title="Why Atlas suggests this"><IdeaWhy i={i} now={now} /></Why></p>
           <Evidence list={i.sources.slice(0, 1)} />
         </section>
 

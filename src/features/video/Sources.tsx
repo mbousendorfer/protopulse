@@ -5,7 +5,7 @@ import { useNow, useStore } from '../../app/store'
 import { dayLabel, hhmm } from '../../app/time'
 import { PHASES, PHASE_MS, TRANSCRIPT, WATCHING, type Source } from '../../data/video'
 import { Btn, Empty, Mark, Net, Pill, Seg, Switch, Thinking } from '../../ui'
-import { InfoPop } from '../../ui/More'
+import { Why } from '../../ui/More'
 import { WEEKLY_QUOTA, sentThisWeek, validUrl } from './slice'
 import { ClipThumb, SESSION_BLOBS, ScoreBadge, SourceThumb, clipScore, fmt, playable, videoUrl } from './parts'
 import { ON_SCREEN, PEOPLE, mediaUrl, speakerName } from '../../data/video'
@@ -41,7 +41,7 @@ export function SourceCard({ src, now }: { src: Source; now: number }) {
           <span className="vs-making"><span className="t-sm">{PHASES[Math.min(PHASES.length - 1, Math.floor(el / PHASE_MS))]}</span><span className="t-sm num">{pct}%</span></span>
           <span className="progress" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={`${src.title}: ${pct}%`}><span style={{ width: `${pct}%` }} /></span>
         </> : src.status === 'failed' ? <>
-          <span className="vc-status"><Pill tone="alert">Failed</Pill><InfoPop label="Why?">{src.error}</InfoPop></span>
+          <span className="vc-status"><Pill tone="alert">Failed</Pill><Why agent="juno" title="Why it failed">{src.error}</Why></span>
           <Btn size="sm" onClick={stop(() => d({ type: 'video/retry', id: src.id }))}>Retry</Btn>
         </> : src.status === 'waiting' ? <>
           <span className="t-sm">New video</span>

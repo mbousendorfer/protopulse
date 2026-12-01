@@ -16,7 +16,7 @@ import { DecisionRow, useHandoffTray } from '../../ui/Decisions'
 import { Reopen } from '../../ui/Feedback'
 import { SocialAvatar } from '../../ui/SocialAvatar'
 import { gist } from '../../ui/gist'
-import { InfoPop, MoreInfo } from '../../ui/More'
+import { InfoPop, Why } from '../../ui/More'
 import { canReply, MENTION_NET } from './slice'
 import { brandWeek, byStrength, echoWeekRead, moodCount, recent, shareOfVoice, sovTrend, WEEK, trendsOf, COLLAB_MIN_REACH, competitorName, competitorOf, creatorsOf, eventState, eventsOf, listeningNeeds, sentimentOf, watchedCount, type Creator } from './model'
 import { plural } from './list'
@@ -116,7 +116,7 @@ function UrgentCard({ h }: { h: Handoff }) {
       title={<Link to={h.link ?? '/listening/mentions'}>{h.title}</Link>}
       meta={<><span>{h.topic}</span><span>Mentions</span><span>{ago(h.at, now)}</span></>}
       aside={<Pill tone="alert">Urgent</Pill>}
-      why={<>{gist(h.why)}<MoreInfo label="Why?" title="Why Echo stopped here"><p>{h.why}</p>{h.context && <p>{h.context}</p>}</MoreInfo></>}
+      why={<>{gist(h.why)}<Why agent="echo" title="Why Echo stopped here"><p>{h.why}</p>{h.context && <p>{h.context}</p>}</Why></>}
       main={main} alt={alt}
       open={<OpenAt to={h.link ?? '/listening/mentions'} />}>
       {metric
@@ -147,7 +147,7 @@ function EventCard({ e }: { e: CompEvent }) {
       title={<Link to={`/listening/competitors/${e.id}`}>{e.title}</Link>}
       meta={<><span>{e.type}</span><span>{name} on {NETWORK_LABEL[e.proof.network]}</span><span>{ago(e.at, now)}</span></>}
       aside={<Pill tone={IMPACT_TONE[e.impact]}>{e.impact} impact</Pill>}
-      why={<>{gist(e.impactWhy)}<MoreInfo label="Why?" title={`Why Echo raised ${name}’s ${e.type.toLowerCase()}`}><EventWhy e={e} /></MoreInfo></>}
+      why={<>{gist(e.impactWhy)}<Why agent="echo" title={`Why Echo raised ${name}’s ${e.type.toLowerCase()}`}><EventWhy e={e} /></Why></>}
       main={rec ? <Btn variant="primary" onClick={() => pick(rec.i)}><Mark agent={rec.m.agent} />{rec.m.label}</Btn> : <Btn variant="primary" onClick={dismiss}>Dismiss</Btn>}
       alt={<>
         {moves.slice(1).map(({ m, i }) => <Btn key={m.label} size="sm" onClick={() => pick(i)}><Mark agent={m.agent} />{m.label}</Btn>)}
@@ -177,7 +177,7 @@ function MentionsCard({ ms }: { ms: Mention[] }) {
       meta={<><span>Mentions</span><span>{nets.slice(0, 3).join(', ')}{nets.length > 3 ? ` and ${nets.length - 3} more` : ''}</span><span>newest {ago(ms[0].at, now)}</span></>}
       aside={risk > 0 ? <Pill tone="alert">{risk} at risk</Pill> : negative > 0 ? <Pill tone="caution">{negative} negative</Pill> : undefined}
       why={<>{answerable.length === ms.length ? 'Nobody has answered them yet.' : `Nova can answer ${answerable.length} of them from here; ${ms.length - answerable.length} are on networks she can’t reply on.`}
-        <InfoPop label="Why?">{risk > 0 && <p>{plural(risk, 'mention')} could spread: Echo marks them at risk.</p>}<p>{negative} negative, {ms.length - negative} questions or neutral. Nova drafts each reply; you approve it before it goes out.</p></InfoPop></>}
+        <Why agent="echo" title="Why these need you">{risk > 0 && <p>{plural(risk, 'mention')} could spread: Echo marks them at risk.</p>}<p>{negative} negative, {ms.length - negative} questions or neutral. Nova drafts each reply; you approve it before it goes out.</p></Why></>}
       main={answerable.length > 0
         ? <Btn variant="primary" onClick={() => d({ type: 'listening/mentions', ids: answerable.map(m => m.id), op: 'nova' })}><MessageSquareReply size={14} />Ask Nova to reply to {answerable.length}</Btn>
         : <Btn variant="primary" onClick={() => nav('/listening/mentions')}>Read them</Btn>}
@@ -226,7 +226,7 @@ function CreatorCard({ c }: { c: Creator }) {
       lead={<SocialAvatar name={c.handle} network={MENTION_NET[c.network]} size={48} />}
       title={<Link to={at}>{c.handle}</Link>}
       meta={<><span>Creator</span><span>{c.name} on {c.network}</span>{post && <span>{ago(post.at, now)}</span>}</>}
-      why={<>{c.fitWhy}<InfoPop label="Why?">Positive about Fernway, not paid by a brand, and reaching {COLLAB_MIN_REACH.toLocaleString('en-GB')} people or more.{c.also.length > 0 && ` Also mentions ${c.also.map(a => a.competitor).join(', ')}.`}</InfoPop></>}
+      why={<>{c.fitWhy}<Why agent="echo" title="Why Echo picked them">Positive about Fernway, not paid by a brand, and reaching {COLLAB_MIN_REACH.toLocaleString('en-GB')} people or more.{c.also.length > 0 && ` Also mentions ${c.also.map(a => a.competitor).join(', ')}.`}</Why></>}
       main={<Btn variant="primary" onClick={() => d({ type: 'listening/creator', handle: c.handle, op: 'propose' })}><MessageSquareReply size={14} />Propose a collab</Btn>}
       alt={<Btn size="sm" onClick={() => { d({ type: 'core/do', agent: 'echo', do: { type: 'listening/creator', handle: c.handle, op: 'list' }, undo: [{ type: 'listening/creator', handle: c.handle, op: 'unlist' }], text: `Shortlisted ${c.handle}.` }) }}>Shortlist</Btn>}
       open={<OpenAt to={at} />}>
@@ -327,7 +327,7 @@ function CreatorRow({ c }: { c: Creator }) {
         {st && <Pill tone={st === 'contacted' ? 'ok' : undefined}>{CREATOR_STATUS[st]}</Pill>}
         <span>{c.followers.toLocaleString('en-GB')} followers</span><span>{plural(c.mentions.length, 'mention')}</span>
         {c.also.length > 0 && <span className="sl-gist">Also mentions {c.also.map(a => a.competitor).join(', ')}</span>}
-        <InfoPop label="Why?">{c.fitWhy}</InfoPop>
+        <Why agent="echo" title="Why Echo picked them">{c.fitWhy}</Why>
       </>}
       acts={st && st !== 'listed' ? null : c.fit ? <>
           <Btn size="sm" onClick={propose}>Propose a collab</Btn>
@@ -349,7 +349,7 @@ function TrendRow({ t }: { t: Trend }) {
         {t.fit !== 'High' && <Pill>{t.fit} fit</Pill>}
         <span>{t.growth}</span>
         {t.search ? <Link to={`/listening/mentions?search=${t.search}`}>From “{s.listening.searches.find(x => x.id === t.search)?.name}”</Link> : <span className="sl-gist">{t.networks}</span>}
-        <InfoPop label="Why?"><p>{t.fitWhy}</p><ul className="stack gap-2">{t.examples.map(x => <li key={x} className="muted">{x}</li>)}</ul></InfoPop>
+        <Why agent="echo" title="Why this trend fits"><p>{t.fitWhy}</p><ul className="stack gap-2">{t.examples.map(x => <li key={x}>{x}</li>)}</ul></Why>
       </>}
       acts={st === 'handed' ? <Pill><Check size={12} />With Atlas</Pill>
         : st === 'dismissed' ? <Reopen onUndo={() => d({ type: 'listening/reopen', kind: 'trends', id: t.id })} />

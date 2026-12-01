@@ -181,12 +181,12 @@ export function Menu({ trigger, items, align = 'end' }: { trigger: ReactNode; it
   )
 }
 
-export function Pop({ trigger, children, align = 'end', open, onOpenChange }: { trigger: ReactNode; children: ReactNode; align?: 'start' | 'end' | 'center'; open?: boolean; onOpenChange?: (o: boolean) => void }) {
+export function Pop({ trigger, children, align = 'end', open, onOpenChange, className }: { trigger: ReactNode; children: ReactNode; align?: 'start' | 'end' | 'center'; open?: boolean; onOpenChange?: (o: boolean) => void; className?: string }) {
   return (
     <Popover.Root open={open} onOpenChange={onOpenChange}>
       <Popover.Trigger asChild>{trigger}</Popover.Trigger>
       <Popover.Portal>
-        <Popover.Content className="pop" align={align} sideOffset={6}>{children}</Popover.Content>
+        <Popover.Content className={`pop ${className ?? ''}`} align={align} sideOffset={6} collisionPadding={16}>{children}</Popover.Content>
       </Popover.Portal>
     </Popover.Root>
   )

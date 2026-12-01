@@ -12,7 +12,7 @@ import { brandOf } from '../playbook/slice'
 import { Props } from '../../ui/ObjectPanel'
 import { Btn, Empty, Filters, Mark, Menu, Pill, Seg, Sheet, Switch } from '../../ui'
 import { AgentAvatar } from '../../ui/Avatar'
-import { InfoPop } from '../../ui/More'
+import { InfoPop, Why } from '../../ui/More'
 import { appliesTo } from './rules'
 import './rules.css'
 
@@ -154,7 +154,7 @@ function RuleList({ items, kinds }: { items: PlaybookRule[]; kinds?: boolean }) 
                 <div className="pb-meta">
                   <span>{appliesTo(h.proposal!.agents, TEAM, agentName)}</span>
                   {state !== 'proposed' && <span>Proposed by {agentName(h.agent)}</span>}
-                  <InfoPop label="Why?">{h.context}</InfoPop>
+                  <Why agent={h.agent} title={`Why ${agentName(h.agent)} proposes it`}>{h.context}</Why>
                 </div>
               </div>
               <div className="pb-actions">

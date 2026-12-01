@@ -15,7 +15,7 @@ import { DecisionRow, useHandoffTray } from '../../ui/Decisions'
 import { AgentBrief, NeedCard, NeedsStack, type BriefStat } from '../../ui/AgentPage'
 import { gist } from '../../ui/gist'
 import { LineChart } from '../../ui/charts'
-import { InfoPop, MoreInfo } from '../../ui/More'
+import { Why } from '../../ui/More'
 import './strategy.css'
 import Advocates from '../advocacy/Advocates'
 import { KitList, KitView } from '../advocacy/Kits'
@@ -373,7 +373,7 @@ function MomentRow({ m }: { m: Moment }) {
       line={<>
         <span>Sage raises it {fmtDate(m.start - MOMENT_LEAD)}</span>
         <span className="sl-gist">{gist(m.why)}</span>
-        <MoreInfo label="Why?" title={`Why Sage raised ${m.name}`}><MomentWhy m={m} /></MoreInfo>
+        <Why agent="sage" title={`Why Sage raised ${m.name}`}><MomentWhy m={m} /></Why>
       </>}
       acts={<Btn size="sm" variant="ghost" onClick={() => d({ type: 'strategy/moment', id: m.id, add: true })}>Add it now</Btn>} />
   )
@@ -927,7 +927,7 @@ function Pillars() {
         <ul className="rows">
           {decided.map(p => (
             <DecisionRow key={p.id} lead={<Mark agent="sage" />} title={p.text}
-              line={<><span className="sl-gist">{gist(p.why)}</span>{gist(p.why) !== p.why && <InfoPop label="Why?">{p.why}</InfoPop>}</>}
+              line={<><span className="sl-gist">{gist(p.why)}</span>{gist(p.why) !== p.why && <Why agent="sage" title="Why Sage proposed it">{p.why}</Why>}</>}
               acts={p.status === 'accepted' ? <Pill tone="ok">Applied</Pill> : <Reopen label="Declined" onUndo={() => d({ type: 'strategy/reopen', id: p.id })} />} />
           ))}
         </ul>

@@ -12,7 +12,7 @@ import { campaignFor, canTrial, flopOf, holdReason, noRelease, recutFromDrop, re
 import { LineChart } from '../../ui/charts'
 import { BANNED } from '../../data/playbook'
 import { Btn, Empty, Mark, Net, Pill, Seg, Switch, Tabs, Thinking } from '../../ui'
-import { InfoPop, MoreInfo } from '../../ui/More'
+import { InfoPop, Why } from '../../ui/More'
 import { checkPost } from '../publishing/checks'
 import { diffWords, type DiffPart } from '../publishing/ideasModel'
 import {
@@ -91,8 +91,8 @@ function EditorBody({ clip, source }: { clip: Clip; source: Source }) {
           <input className="ed-title-input" defaultValue={clip.title} aria-label="Clip title" onBlur={e => { const v = e.target.value.trim(); if (v && v !== clip.title) edit({ title: v }) }} onKeyDown={e => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur() }} />
           <span className="muted t-sm ellipsis">From <Link to={`/video/sources/${source.id}`}>{source.title}</Link></span>
         </div>
-        {held ? <span className="vc-status"><Pill tone="caution">Held</Pill><InfoPop label="Why?">{held}. Juno won’t send it until that’s fixed.</InfoPop></span>
-          : flop ? <span className="vc-status"><Pill tone="caution">Below usual</Pill><InfoPop label="Why?">{Math.round(flop.share * 100)}% of your {NETWORK_FIT[flop.net] ?? flop.net} average views. Juno recuts it with the product first.</InfoPop></span>
+        {held ? <span className="vc-status"><Pill tone="caution">Held</Pill><Why agent="juno" title="Why Juno holds it">{held}. Juno won’t send it until that’s fixed.</Why></span>
+          : flop ? <span className="vc-status"><Pill tone="caution">Below usual</Pill><Why agent="juno" title="Why below usual">{Math.round(flop.share * 100)}% of your {NETWORK_FIT[flop.net] ?? flop.net} average views. Juno recuts it with the product first.</Why></span>
           : <Pill tone={clip.status === 'sent' || clip.status === 'published' ? 'ok' : undefined}>{STATUS[clip.status]}</Pill>}
         <ScoreBadge value={score.total} />
         {clip.stats && <span className="t-sm nowrap"><b className="num">{(clip.stats.views / 1000).toFixed(1)}k</b> views · {clip.stats.er}% engagement{clip.stats.retention !== undefined && <> · {clip.stats.retention}% retention</>}</span>}
@@ -535,7 +535,7 @@ function PostTab({ clip, edit, score, dur }: { clip: Clip; edit: (p: Partial<Cli
       )}
       {/* Visible: each part of the score, named, with its number. Juno's reason for each sits behind « Why? ». */}
       <div className="ed-score">
-        <div className="row between"><b>Virality score</b><span className="row tight"><MoreInfo label="Why?" title={`Why Virality ${score.total}`}><ScoreWhy score={score} /></MoreInfo><b className="num ed-score-total">{score.total}</b></span></div>
+        <div className="row between"><b>Virality score</b><span className="row tight"><Why agent="juno" title={`Why Virality ${score.total}`} align="end"><ScoreWhy score={score} /></Why><b className="num ed-score-total">{score.total}</b></span></div>
         {(Object.keys(SCORE_LABEL) as ScoreKey[]).map(k => (
           <div key={k} className="ed-score-row">
             <span>{SCORE_LABEL[k]}</span><span className="ed-bar"><span style={{ width: `${score.score[k]}%` }} /></span><span className="num">{score.score[k]}</span>
@@ -633,7 +633,7 @@ function TrialField({ clip, edit }: { clip: Clip; edit: (p: Partial<Clip>) => vo
         </>
       ) : (
         <>
-          <p className="t-sm"><Mark agent="juno" /> Juno would test “{pair[0]}” against “{pair[1]}”{hasNumber(pair[0]) !== hasNumber(pair[1]) && s.video.trials.length ? <> <InfoPop label="Why these two?">One opens on a number, the other doesn’t: a hook with a number won {wins} of your {s.video.trials.length} trials so far.</InfoPop></> : ''}</p>
+          <p className="t-sm"><Mark agent="juno" /> Juno would test “{pair[0]}” against “{pair[1]}”{hasNumber(pair[0]) !== hasNumber(pair[1]) && s.video.trials.length ? <> <Why agent="juno" label="Why these two?" title="Why these two hooks">One opens on a number, the other doesn’t: a hook with a number won {wins} of your {s.video.trials.length} trials so far.</Why></> : ''}</p>
           {ok === true ? <Btn size="sm" className="self-start" onClick={() => d({ type: 'video/trial', id: clip.id })}>Trial 2 hooks first</Btn> : <p className="muted t-sm">Can’t trial it now: {ok.charAt(0).toLowerCase()}{ok.slice(1)}.</p>}
         </>
       )}
