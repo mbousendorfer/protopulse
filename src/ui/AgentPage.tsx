@@ -40,34 +40,6 @@ export function AgentBrief({ agent, say, stats }: { agent: AgentId; say: ReactNo
 }
 
 /**
- * What waits on you, decided on the spot. Each child is a `DecisionRow` (ui/Decisions). The first `limit` show, the rest
- * behind « Show all ». `action` is the one bulk action of the head (e.g. « Approve 6 ready »). Nothing waiting: one line.
- */
-export function NeedsYou({ rows, action, limit = 5, empty = 'Nothing needs you right now.', title = 'Needs you' }: {
-  rows: ReactNode[]; action?: ReactNode; limit?: number; empty?: ReactNode; title?: ReactNode
-}) {
-  const [all, setAll] = useState(false)
-  const shown = all ? rows : rows.slice(0, limit)
-  return (
-    <section className="card agent-needs" aria-label="Needs you">
-      <header className="agent-needs-head">
-        <h2>{title}</h2><span className="num agent-needs-n">{rows.length}</span>
-        <span className="spacer" />
-        {rows.length > 0 && action}
-      </header>
-      {rows.length
-        ? <ul className="agent-needs-rows">{shown}</ul>
-        : <p className="agent-needs-empty">{empty}</p>}
-      {rows.length > limit && (
-        <button type="button" className="link-btn agent-needs-more" onClick={() => setAll(a => !a)}>
-          {all ? 'Show less' : `Show all ${rows.length}`}
-        </button>
-      )}
-    </section>
-  )
-}
-
-/**
  * One thing waiting on you, in full: who / what (head), the thing itself (children: the message, the post, the clip, the
  * chart), why the agent stopped (why), and the decision in the tray: `main` = the recommended decision (one primary),
  * `alt` = the other ways out (Take over, Ask Claire, Snooze…) under a line, `open` = where to see it in full (right).
@@ -123,6 +95,8 @@ export function NeedsStack({ items, action, hidden, empty = 'Nothing needs you r
   const front = byKey.get(shown[0] ?? '')
   const total = Math.max(seen.size, shown.length)
   const done = total - shown.length
+  // Where the front card sits in the agent's order: Skip and Previous move it, deciding moves `done`.
+  const at = done + Math.max(0, keys.filter(k => byKey.has(k)).indexOf(shown[0] ?? '')) + 1
 
   const [out, setOut] = useState(false)
   const cardRef = useRef<HTMLDivElement>(null)
@@ -152,7 +126,7 @@ export function NeedsStack({ items, action, hidden, empty = 'Nothing needs you r
       <div className="needs-stack">
         <header className="needs-stack-top">
           <h2>{title}</h2>
-          {front && <span className="num needs-stack-count" aria-live="polite">{done + 1} of {total}</span>}
+          {front && <span className="num needs-stack-count" aria-live="polite">{at} of {total}</span>}
           {front && <span className="needs-stack-bar" aria-hidden><i style={{ transform: `scaleX(${done / Math.max(1, total)})` }} /></span>}
           <span className="spacer" />
           {front && action}

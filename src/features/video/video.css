@@ -52,9 +52,23 @@
 .progress { display: block; height: 6px; border-radius: 999px; background: var(--lift-2); overflow: hidden; max-width: 320px; }
 .progress > span { display: block; height: 100%; background: var(--ink); border-radius: inherit; transition: width var(--base) linear; }
 
-/* ---------- Clips (matrix §15): a 32px thumb on Needs you rows, the grid of vertical tiles below ---------- */
-.vc-lead > .clip-thumb.sm, .vc-lead > .src-thumb { width: 32px; height: 32px; border-radius: var(--r-sm); }
-.vc-lead .clip-thumb-len { display: none; }
+/* ---------- Needs you cards: the clip frame beside its hook and proof, a source's poster ---------- */
+.vn-clip { display: grid; grid-template-columns: 160px minmax(0, 1fr); gap: var(--s5); align-items: start; }
+.vn-frame { display: block; overflow: hidden; border-radius: var(--r-sm); background: var(--media-bg); }
+.vn-text { display: flex; flex-direction: column; gap: var(--s3); min-width: 0; }
+.vn-hook { font-size: var(--t-lg); line-height: 1.4; color: var(--ink); }
+.vn-proof { color: var(--ink); }
+.vn-proof b { font-size: var(--t-xl); font-weight: 600; margin-right: 4px; }
+.vn-poster { display: block; width: min(100%, 320px); }
+.vn-poster .src-thumb { width: 100%; height: auto; aspect-ratio: 16 / 9; }
+@media (max-width: 640px) {
+  .vn-clip { grid-template-columns: 112px minmax(0, 1fr); gap: var(--s3); }
+  .vn-hook { font-size: var(--t-md); }
+  .vn-proof { font-size: var(--t-sm); }
+  .vn-proof b { font-size: var(--t-lg); }
+}
+
+/* ---------- Clips (matrix §15): the grid of vertical tiles ---------- */
 .vc-status { display: inline-flex; align-items: center; gap: var(--s2); flex-wrap: wrap; }
 
 /* The frame: the clip in 9:16, its length (bottom right), its Virality (top left), the select box (top right). */

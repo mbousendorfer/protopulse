@@ -1,19 +1,18 @@
-// Listening › the shared agent layout (design-plans/agent-page-layout.md): Echo's brief, then Needs you (one DecisionRow
-// per item, decided on the row). Creators and trends Echo doesn't push are « Watching »; what was decided is « Done ».
-import { type ReactNode } from 'react'
+// Listening › the shared agent layout (design-plans/agent-page-layout.md): Echo's brief, then Needs you (the NeedsStack
+// pile, one NeedCard per item). Creators and trends Echo doesn't push are « Watching »; what was decided is « Done ».
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { Check, ChevronDown, Flame, MessageSquareReply, MoreHorizontal, TrendingUp } from 'lucide-react'
+import { ArrowUpRight, Check, ChevronDown, Flame, MessageSquareReply, MoreHorizontal, TrendingUp } from 'lucide-react'
 import { useNow, useStore } from '../../app/store'
 import type { State } from '../../app/state'
-import type { Network } from '../../app/types'
+import type { Handoff, Network } from '../../app/types'
 import { ago } from '../../app/time'
-import { type CompEvent, type Move, type Trend } from '../../data/listening'
+import { type CompEvent, type Mention, type Trend } from '../../data/listening'
 import { NETWORK_LABEL } from '../../data/agents'
 import { Btn, Delta, Empty, Mark, Menu, Pill, Sheet, type MenuItem } from '../../ui'
 import { Spark } from '../../ui/charts'
-import { AgentBrief, NeedsYou } from '../../ui/AgentPage'
+import { AgentBrief, NeedCard, NeedsStack } from '../../ui/AgentPage'
 import { Ask, ObjectBody, Props, Timeline } from '../../ui/ObjectPanel'
-import { CardActs, DecisionRow } from '../../ui/Decisions'
+import { DecisionRow, useHandoffTray } from '../../ui/Decisions'
 import { Reopen } from '../../ui/Feedback'
 import { SocialAvatar } from '../../ui/SocialAvatar'
 import { gist } from '../../ui/gist'
@@ -23,9 +22,6 @@ import { brandWeek, byStrength, echoWeekRead, moodCount, recent, shareOfVoice, s
 import { plural } from './list'
 
 export const IMPACT_TONE = { High: 'alert', Medium: 'caution', Low: undefined } as const
-
-/** The verb for a move, on its button. Every move, in full, is in the menu next to it. */
-const VERB: Record<Move['kind'], string> = { counter: 'Hand to Atlas', sage: 'Brief Sage', sales: 'Tell the sales team', nova: 'Hand to Nova', lesson: 'Add to Echo’s lessons', none: 'Nothing to do' }
 
 /** A row's other answers, behind one ghost « More » (the layout's rule: one primary, the rest in the menu). */
 function More({ label, items }: { label: string; items: MenuItem[] }) {
@@ -68,18 +64,203 @@ export function EchoBrief() {
 }
 const ORD = ['1st', '2nd', '3rd', '4th', '5th', '6th', '7th']
 
-/** Everything waiting on you, one row each, the spike first. Many mentions to answer are one batch row. */
+/** Everything waiting on you, as the shared pile (agent page layout §3): one NeedCard each, the spike first. Many
+ *  mentions to answer are one batch card. */
 export function EchoNeeds() {
   const { s } = useStore()
   const needs = listeningNeeds(s)
-  const rows: ReactNode[] = [
-    ...needs.urgent.map(h => <UrgentRow key={h.id} h={h} />),
-    ...[...needs.events].sort(byStrength).map(e => <EventNeedRow key={e.id} e={e} />),
-    ...(needs.mentions.length > 1 ? [<MentionsBatch key="mentions" ms={needs.mentions} />] : needs.mentions.map(m => <MentionRow key={m.id} m={m} />)),
-    ...needs.creators.map(c => <CreatorRow key={c.handle} c={c} />),
-    ...needs.trends.map(t => <TrendRow key={t.id} t={t} />),
+  const items = [
+    ...needs.urgent.map(h => ({ key: h.id, card: <UrgentCard h={h} /> })),
+    ...[...needs.events].sort(byStrength).map(e => ({ key: e.id, card: <EventCard e={e} /> })),
+    ...(needs.mentions.length > 1 ? [{ key: 'mentions', card: <MentionsCard ms={needs.mentions} /> }] : needs.mentions.map(m => ({ key: m.id, card: <MentionCard m={m} /> }))),
+    ...needs.creators.map(c => ({ key: `c:${c.handle}`, card: <CreatorCard c={c} /> })),
+    ...needs.trends.map(t => ({ key: `t:${t.id}`, card: <TrendCard t={t} /> })),
   ]
-  return <NeedsYou rows={rows} empty={`Nothing needs you. Echo watches ${watchedCount(s)} competitors, your mentions and the trends around you.`} />
+  return <NeedsStack items={items} empty={`Nothing needs you. Echo watches ${watchedCount(s)} competitors, your mentions and the trends around you.`} />
+}
+
+/** « Open » on the right of a card's tray: where the item lives in full. */
+function OpenAt({ to }: { to: string }) {
+  const nav = useNavigate()
+  return <Btn size="sm" variant="ghost" onClick={() => nav(to)}><ArrowUpRight size={14} aria-hidden />Open</Btn>
+}
+
+/** A few mentions as they were written: who, where, reach, when, then the words. */
+function Said({ ms }: { ms: Mention[] }) {
+  const now = useNow()
+  return (
+    <ul className="sl-said">
+      {ms.map(m => (
+        <li key={m.id}>
+          <SocialAvatar name={m.author} network={MENTION_NET[m.network]} org={!m.author.startsWith('@')} size={24} />
+          <div>
+            <p className="sl-said-who"><b>{m.author}</b><span>{m.network}</span><span>Reach {m.reach.toLocaleString('en-GB')}</span><span>{ago(m.at, now)}</span></p>
+            <p>{m.text}</p>
+          </div>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+/** An urgent Desk handoff from Echo (the negative spike): the count and its curve, the loudest mentions, Echo's options. */
+function UrgentCard({ h }: { h: Handoff }) {
+  const { s } = useStore()
+  const now = useNow()
+  const { main, alt } = useHandoffTray(h)
+  const metric = h.preview?.type === 'metric' ? h.preview : undefined
+  const loudest = s.listening.live.filter(m => m.id.startsWith('spike-')).sort((a, b) => b.reach - a.reach).slice(0, 2)
+  return (
+    <NeedCard
+      lead={<span className="sl-lead-icon urgent lg" aria-hidden><Flame size={20} /></span>}
+      title={<Link to={h.link ?? '/listening/mentions'}>{h.title}</Link>}
+      meta={<><span>{h.topic}</span><span>Mentions</span><span>{ago(h.at, now)}</span></>}
+      aside={<Pill tone="alert">Urgent</Pill>}
+      why={<>{gist(h.why)}<MoreInfo label="Why?" title="Why Echo stopped here"><p>{h.why}</p>{h.context && <p>{h.context}</p>}</MoreInfo></>}
+      main={main} alt={alt}
+      open={<OpenAt to={h.link ?? '/listening/mentions'} />}>
+      {metric
+        ? <div className="sl-figure">
+            <span className="sl-figure-k">{metric.label}</span>
+            <span className="sl-figure-v"><b className="num">{metric.value}</b><Delta v={metric.delta} down={metric.down} /></span>
+            <Spark data={metric.series} w={160} h={36} tone="alert" label={`${metric.label}, last hours`} />
+          </div>
+        : <p>{h.context}</p>}
+      {loudest.length > 0 && <Said ms={loudest} />}
+    </NeedCard>
+  )
+}
+
+/** A competitor move: the proof as they posted it, Echo's recommended move as the decision, the other moves next to it. */
+function EventCard({ e }: { e: CompEvent }) {
+  const { s, d } = useStore()
+  const now = useNow()
+  const name = competitorName(s, e.competitor)
+  const moves = e.moves.map((m, i) => ({ m, i })).filter(x => x.m.kind !== 'none')
+  const rec = moves[0]
+  const pick = (i: number) => d({ type: 'listening/move', event: e.id, index: i })
+  // « Nothing to do » and Dismiss were the same way out: one button, with Undo.
+  const dismiss = () => { d({ type: 'core/do', agent: 'echo', do: { type: 'listening/dismiss', event: e.id }, undo: [{ type: 'listening/reopen', kind: 'events', id: e.id }], text: `Dismissed “${e.title}”. Echo keeps watching ${name}.` }) }
+  return (
+    <NeedCard
+      lead={<SocialAvatar name={name} network={e.proof.network} org size={48} />}
+      title={<Link to={`/listening/competitors/${e.id}`}>{e.title}</Link>}
+      meta={<><span>{e.type}</span><span>{name} on {NETWORK_LABEL[e.proof.network]}</span><span>{ago(e.at, now)}</span></>}
+      aside={<Pill tone={IMPACT_TONE[e.impact]}>{e.impact} impact</Pill>}
+      why={<>{gist(e.impactWhy)}<MoreInfo label="Why?" title={`Why Echo raised ${name}’s ${e.type.toLowerCase()}`}><EventWhy e={e} /></MoreInfo></>}
+      main={rec ? <Btn variant="primary" onClick={() => pick(rec.i)}><Mark agent={rec.m.agent} />{rec.m.label}</Btn> : <Btn variant="primary" onClick={dismiss}>Dismiss</Btn>}
+      alt={<>
+        {moves.slice(1).map(({ m, i }) => <Btn key={m.label} size="sm" onClick={() => pick(i)}><Mark agent={m.agent} />{m.label}</Btn>)}
+        {rec && <Btn size="sm" onClick={dismiss}>Dismiss</Btn>}
+      </>}
+      open={<OpenAt to={`/listening/competitors/${e.id}`} />}>
+      <blockquote className="ls-quote">{e.proof.text}</blockquote>
+      <p className="sl-proof-metric">{e.proof.metric}</p>
+    </NeedCard>
+  )
+}
+
+/** Every mention waiting for a reply, as one card: how many, the first three as written, the one bulk verb. */
+function MentionsCard({ ms }: { ms: Mention[] }) {
+  const { s, d } = useStore()
+  const now = useNow()
+  const risk = ms.filter(m => m.risk).length
+  const negative = ms.filter(m => sentimentOf(s, m) === 'negative').length
+  const nav = useNavigate()
+  const answerable = ms.filter(canReply)
+  const nets = [...new Set(ms.map(m => m.network))]
+  const first = [...ms].sort((a, b) => Number(!!b.risk) - Number(!!a.risk) || b.at - a.at).slice(0, 3)
+  return (
+    <NeedCard
+      lead={<span className="sl-lead-icon lg" aria-hidden><MessageSquareReply size={20} /></span>}
+      title={<Link to="/listening/mentions">{answerable.length === ms.length ? `${ms.length} mentions waiting for a reply` : `${ms.length} mentions need you`}</Link>}
+      meta={<><span>Mentions</span><span>{nets.slice(0, 3).join(', ')}{nets.length > 3 ? ` and ${nets.length - 3} more` : ''}</span><span>newest {ago(ms[0].at, now)}</span></>}
+      aside={risk > 0 ? <Pill tone="alert">{risk} at risk</Pill> : negative > 0 ? <Pill tone="caution">{negative} negative</Pill> : undefined}
+      why={<>{answerable.length === ms.length ? 'Nobody has answered them yet.' : `Nova can answer ${answerable.length} of them from here; ${ms.length - answerable.length} are on networks she can’t reply on.`}
+        <InfoPop label="Why?">{risk > 0 && <p>{plural(risk, 'mention')} could spread: Echo marks them at risk.</p>}<p>{negative} negative, {ms.length - negative} questions or neutral. Nova drafts each reply; you approve it before it goes out.</p></InfoPop></>}
+      main={answerable.length > 0
+        ? <Btn variant="primary" onClick={() => d({ type: 'listening/mentions', ids: answerable.map(m => m.id), op: 'nova' })}><MessageSquareReply size={14} />Ask Nova to reply to {answerable.length}</Btn>
+        : <Btn variant="primary" onClick={() => nav('/listening/mentions')}>Read them</Btn>}
+      open={<OpenAt to="/listening/mentions" />}>
+      <Said ms={first} />
+      {ms.length > first.length && <p className="sl-proof-metric">and {plural(ms.length - first.length, 'more mention')}</p>}
+    </NeedCard>
+  )
+}
+
+/** One mention waiting for you (when it is the only one). */
+function MentionCard({ m }: { m: Mention }) {
+  const { s, d } = useStore()
+  const now = useNow()
+  const mood = sentimentOf(s, m)
+  const seen = () => { d({ type: 'core/do', agent: 'echo', do: { type: 'listening/seen', ids: [m.id] }, undo: [{ type: 'listening/unseen', ids: [m.id] }], text: `Marked ${m.author}’s mention as seen. It stays in Mentions.` }) }
+  return (
+    <NeedCard
+      lead={<SocialAvatar name={m.author} network={MENTION_NET[m.network]} org={!m.author.startsWith('@')} size={48} />}
+      title={<Link to="/listening/mentions">{m.author}</Link>}
+      meta={<><span>Mention</span><span>{m.network}</span><span>Reach {m.reach.toLocaleString('en-GB')}</span><span>{ago(m.at, now)}</span></>}
+      aside={m.risk ? <Pill tone="alert">At risk</Pill> : mood === 'negative' ? <Pill tone="caution">Negative</Pill> : <Pill>A question</Pill>}
+      why={m.risk ? 'It could spread, and nobody has answered yet.' : 'Nobody has answered yet.'}
+      main={canReply(m)
+        ? <Btn variant="primary" onClick={() => d({ type: 'listening/mentions', ids: [m.id], op: 'nova' })}><MessageSquareReply size={14} />Ask Nova to reply</Btn>
+        : <Btn variant="primary" onClick={seen} title={`Nova can’t answer on ${m.network} from here`}><Check size={14} />Mark seen</Btn>}
+      alt={<>
+        {canReply(m) && <Btn size="sm" onClick={seen}>Mark seen</Btn>}
+        <Btn size="sm" onClick={() => d({ type: 'listening/mentions', ids: [m.id], op: 'atlas' })}>Hand to Atlas</Btn>
+        <Btn size="sm" onClick={() => d({ type: 'listening/mentions', ids: [m.id], op: 'hide' })}>Hide</Btn>
+      </>}
+      open={<OpenAt to="/listening/mentions" />}>
+      <blockquote className="ls-quote">{m.text}</blockquote>
+    </NeedCard>
+  )
+}
+
+/** A creator worth a collab: their reach, what they posted about Fernway, Echo's call. */
+function CreatorCard({ c }: { c: Creator }) {
+  const { d } = useStore()
+  const now = useNow()
+  const at = `/listening?c=${encodeURIComponent(c.handle)}`
+  const post = c.mentions[0]
+  return (
+    <NeedCard
+      lead={<SocialAvatar name={c.handle} network={MENTION_NET[c.network]} size={48} />}
+      title={<Link to={at}>{c.handle}</Link>}
+      meta={<><span>Creator</span><span>{c.name} on {c.network}</span>{post && <span>{ago(post.at, now)}</span>}</>}
+      why={<>{c.fitWhy}<InfoPop label="Why?">Positive about Fernway, not paid by a brand, and reaching {COLLAB_MIN_REACH.toLocaleString('en-GB')} people or more.{c.also.length > 0 && ` Also mentions ${c.also.map(a => a.competitor).join(', ')}.`}</InfoPop></>}
+      main={<Btn variant="primary" onClick={() => d({ type: 'listening/creator', handle: c.handle, op: 'propose' })}><MessageSquareReply size={14} />Propose a collab</Btn>}
+      alt={<Btn size="sm" onClick={() => { d({ type: 'core/do', agent: 'echo', do: { type: 'listening/creator', handle: c.handle, op: 'list' }, undo: [{ type: 'listening/creator', handle: c.handle, op: 'unlist' }], text: `Shortlisted ${c.handle}.` }) }}>Shortlist</Btn>}
+      open={<OpenAt to={at} />}>
+      <div className="sl-figure">
+        <span className="sl-figure-k">Reach</span>
+        <span className="sl-figure-v"><b className="num">{c.followers.toLocaleString('en-GB')}</b>followers · {plural(c.mentions.length, 'mention')} of Fernway</span>
+      </div>
+      {post && <blockquote className="ls-quote">{post.text}</blockquote>}
+    </NeedCard>
+  )
+}
+
+/** A trend with a high fit: how fast it grows, where, and the posts that carry it. */
+function TrendCard({ t }: { t: Trend }) {
+  const { s, d } = useStore()
+  const at = t.search ? `/listening/mentions?search=${t.search}` : undefined
+  const dismiss = () => { d({ type: 'core/do', agent: 'echo', do: { type: 'listening/trend', id: t.id, hand: false }, undo: [{ type: 'listening/reopen', kind: 'trends', id: t.id }], text: `Dismissed “${t.name}”.` }) }
+  return (
+    <NeedCard
+      lead={<span className="sl-lead-icon lg" aria-hidden><TrendingUp size={20} /></span>}
+      title={at ? <Link to={at}>{t.name}</Link> : t.name}
+      meta={<><span>Trend</span><span>{t.networks}</span>{t.search && <span>From “{s.listening.searches.find(x => x.id === t.search)?.name}”</span>}</>}
+      aside={<Pill>{t.fit} fit</Pill>}
+      why={t.fitWhy}
+      main={<Btn variant="primary" onClick={() => d({ type: 'listening/trend', id: t.id, hand: true })}><Mark agent="atlas" />Hand to Atlas</Btn>}
+      alt={<Btn size="sm" onClick={dismiss}>Dismiss</Btn>}
+      open={at && <OpenAt to={at} />}>
+      <div className="sl-figure">
+        <span className="sl-figure-k">Growth</span>
+        <span className="sl-figure-v"><b className="num">{t.growth}</b></span>
+      </div>
+      <ul className="sl-examples">{t.examples.map(x => <li key={x}>{x}</li>)}</ul>
+    </NeedCard>
+  )
 }
 
 /** Workspace › Watching / Done: what Echo follows without asking, and what was already decided (reopen from here). */
@@ -92,29 +273,6 @@ export function Followed({ show }: { show: 'watching' | 'done' }) {
     : [...dn.events.map(e => <EventDoneRow key={e.id} e={e} />), ...dn.creators.map(c => <CreatorRow key={c.handle} c={c} />), ...dn.trends.map(t => <TrendRow key={t.id} t={t} />)]
   if (!rows.length) return <Empty title={show === 'watching' ? 'Echo isn’t watching any creator or trend yet' : 'Nothing decided yet'} />
   return <section className="card sl-list" aria-label={show === 'watching' ? 'Watching' : 'Done'}><ul className="rows">{rows}</ul></section>
-}
-
-/** One competitor event: Echo's recommended move on the row, every move in the menu next to it. Also on Desk links. */
-export function EventNeedRow({ e }: { e: CompEvent }) {
-  const { s, d } = useStore()
-  const name = competitorName(s, e.competitor)
-  const rec = e.moves.findIndex(m => m.kind !== 'none')
-  const pick = (i: number) => d({ type: 'listening/move', event: e.id, index: i })
-  const dismiss = () => { d({ type: 'core/do', agent: 'echo', do: { type: 'listening/dismiss', event: e.id }, undo: [{ type: 'listening/reopen', kind: 'events', id: e.id }], text: `Dismissed “${e.title}”. Echo keeps watching ${name}.` }) }
-  return (
-    <DecisionRow lead={<SocialAvatar name={name} network={e.proof.network} org size={32} />}
-      title={<Link to={`/listening/competitors/${e.id}`}>{e.title}</Link>}
-      line={<><Pill tone={IMPACT_TONE[e.impact]}>{e.impact} impact</Pill><span className="sl-gist">{gist(e.impactWhy)}</span>
-        <MoreInfo label="Why?" title={`Why Echo raised ${name}’s ${e.type.toLowerCase()}`}><EventWhy e={e} /></MoreInfo></>}
-      acts={<>
-        {rec >= 0 && <Btn size="sm" title={e.moves[rec].label} onClick={() => pick(rec)}>{VERB[e.moves[rec].kind]}</Btn>}
-        <More label={e.title} items={[
-          { heading: 'Echo’s moves' },
-          ...e.moves.map((m, i) => ({ label: m.label, icon: m.kind !== 'none' ? <Mark agent={m.agent} /> : undefined, hint: i === rec ? 'Recommended' : undefined, onSelect: () => pick(i) })),
-          'sep', { label: 'Dismiss', onSelect: dismiss },
-        ]} />
-      </>} />
-  )
 }
 
 /** Behind « Why? » on a competitor move: the proof, the impact in full, and Echo's read. */
@@ -149,63 +307,6 @@ function EventDoneRow({ e }: { e: CompEvent }) {
       title={<Link to={`/listening/competitors/${e.id}`}>{e.title}</Link>}
       line={<><span className="sl-gist">{st.result}</span><span>{ago(e.at, now)}</span></>}
       acts={s.listening.events[e.id]?.status === 'dismissed' ? <Reopen onUndo={() => d({ type: 'listening/reopen', kind: 'events', id: e.id })} /> : <Pill tone="ok"><Check size={12} />{st.status === 'handed' ? 'Handed over' : 'Handled'}</Pill>} />
-  )
-}
-
-function UrgentRow({ h }: { h: ReturnType<typeof listeningNeeds>['urgent'][number] }) {
-  return (
-    <DecisionRow lead={<span className="sl-lead-icon urgent" aria-hidden><Flame size={14} /></span>}
-      title={<Link to={h.link ?? '/listening/mentions'}>{h.title}</Link>}
-      line={<><Pill tone="alert">Urgent</Pill><span className="sl-gist">{gist(h.why)}</span>
-        <MoreInfo label="Why?" title="Why Echo stopped here"><p>{h.why}</p>{h.context && <p className="muted">{h.context}</p>}</MoreInfo></>}
-      acts={<CardActs h={h} />} />
-  )
-}
-
-/** Every mention waiting for a reply, as one row: who, how many, the one bulk verb, and the way in to read them first. */
-function MentionsBatch({ ms }: { ms: ReturnType<typeof listeningNeeds>['mentions'] }) {
-  const { s, d } = useStore()
-  const nav = useNavigate()
-  const read = () => nav('/listening/mentions')
-  const now = useNow()
-  const risk = ms.filter(m => m.risk).length
-  const negative = ms.filter(m => sentimentOf(s, m) === 'negative').length
-  const who = [...new Set(ms.map(m => m.author))].slice(0, 3).join(', ')
-  const answerable = ms.filter(canReply)
-  return (
-    <DecisionRow lead={<span className="sl-lead-icon" aria-hidden><MessageSquareReply size={14} /></span>}
-      title={<Link to="/listening/mentions">{answerable.length === ms.length ? `${ms.length} mentions waiting for a reply` : `${ms.length} mentions need you`}</Link>}
-      line={<>{risk > 0 && <Pill tone="alert">{risk} at risk</Pill>}{negative > 0 && <Pill tone="caution">{negative} negative</Pill>}<span className="sl-gist">{who}{ms.length > 3 ? ` and ${ms.length - 3} more` : ''}</span><span>newest {ago(ms[0].at, now)}</span></>}
-      acts={<>
-        {answerable.length > 0
-          ? <><Btn size="sm" onClick={() => d({ type: 'listening/mentions', ids: answerable.map(m => m.id), op: 'nova' })}><MessageSquareReply size={14} />Ask Nova to reply to {answerable.length}</Btn>
-            <More label="these mentions" items={[{ label: 'Read them first', onSelect: read }]} /></>
-          : <Btn size="sm" onClick={read}>Read them</Btn>}
-      </>} />
-  )
-}
-
-function MentionRow({ m }: { m: ReturnType<typeof listeningNeeds>['mentions'][number] }) {
-  const { s, d } = useStore()
-  const now = useNow()
-  const mood = sentimentOf(s, m)
-  const seen = () => { d({ type: 'core/do', agent: 'echo', do: { type: 'listening/seen', ids: [m.id] }, undo: [{ type: 'listening/unseen', ids: [m.id] }], text: `Marked ${m.author}’s mention as seen. It stays in Mentions.` }) }
-  return (
-    <DecisionRow lead={<SocialAvatar name={m.author} network={MENTION_NET[m.network]} org={!m.author.startsWith('@')} size={32} />}
-      title={<><Link to="/listening/mentions">{m.author}</Link><span className="sl-quote">“{m.text}”</span></>}
-      line={<>
-        {m.risk ? <Pill tone="alert">At risk</Pill> : mood === 'negative' ? <Pill tone="caution">Negative</Pill> : <Pill>A question</Pill>}
-        <span>Reach {m.reach.toLocaleString('en-GB')}</span><span>{ago(m.at, now)}</span>
-      </>}
-      acts={<>
-        {canReply(m) ? <Btn size="sm" onClick={() => d({ type: 'listening/mentions', ids: [m.id], op: 'nova' })} aria-label={`Ask Nova to reply to ${m.author}`}><MessageSquareReply size={14} />Reply</Btn>
-          : <Btn size="sm" onClick={seen} title={`Nova can’t answer on ${m.network} from here`}><Check size={14} />Mark seen</Btn>}
-        <More label={`${m.author}’s mention`} items={[
-          ...(canReply(m) ? [{ label: 'Mark seen', onSelect: seen }] : []),
-          { label: 'Hand to Atlas', onSelect: () => d({ type: 'listening/mentions', ids: [m.id], op: 'atlas' }) },
-          { label: 'Hide', onSelect: () => d({ type: 'listening/mentions', ids: [m.id], op: 'hide' }) },
-        ]} />
-      </>} />
   )
 }
 

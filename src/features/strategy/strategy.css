@@ -131,3 +131,18 @@
 .goal-bar .target { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--ink); border-radius: 1px; }
 .progress-card .goal-bar { margin-bottom: var(--s4); }
 
+
+/* Needs you cards: the kind's icon at the size of Sage's mark, then label → value facts. */
+.st-need-lead { width: 44px; height: 44px; display: grid; place-items: center; border-radius: var(--r-ctl); background: var(--sunk); color: var(--ink); }
+.st-brief { color: var(--ink-2); max-width: 72ch; }
+.st-facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--s2) var(--s4); margin: 0; }
+.st-facts > div { display: contents; }
+.st-facts dt { color: var(--ink-2); }
+.st-facts dd { margin: 0; color: var(--ink); min-width: 0; }
+.st-facts b { font-weight: 600; }
+.st-change { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 4px 6px; }
+.st-arrow { flex: none; color: var(--ink-2); }
+@media (max-width: 640px) {
+  .st-facts { grid-template-columns: minmax(0, 1fr); row-gap: 2px; }
+  .st-facts dd + dt, .st-facts > div + div dt { margin-top: var(--s2); }
+}

@@ -1,16 +1,23 @@
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
+import { ArrowUpRight } from 'lucide-react'
 import type { Handoff } from '../../app/types'
+import { useHandoffTray } from '../../ui/Decisions'
 import { groupOf } from '../../app/reducer'
-import { Mark, Net, Pill } from '../../ui'
-import { CardActs, DecisionRow } from '../../ui/Decisions'
+import { useStore } from '../../app/store'
+import { hhmm } from '../../app/time'
+import { NETWORK_LABEL } from '../../data/agents'
+import { Btn, FlagText, Mark, Net, Pill } from '../../ui'
+import { NeedCard } from '../../ui/AgentPage'
 import { InfoPop } from '../../ui/More'
+import Photo from '../../ui/Photo'
 import { gist } from '../../ui/gist'
+import { URGENCY_LABEL } from '../desk/parts'
 import { PAUSE_TOPIC } from './guards'
 import { useOpenPost } from './Bulk'
 
 /*
- * Needs you, the first filter of Publishing's landing list (matrix §14): one row per Atlas card the rail badge counts.
- * A row is the card's title, one line of reason, a status only when it's Failed or Paused, and one decision.
+ * Needs you on Publishing (design-plans/agent-page-layout.md §3): one card of the pile per Atlas card the rail badge
+ * counts. The post (or the plan) as it stands, Atlas's reason, and the decision in the tray, same `core/resolve` as the Desk.
  */
 type Gesture = 'fix' | 'paused' | 'approve' | 'answer' | 'plan'
 export const gestureOf = (h: Handoff): Gesture =>
@@ -19,29 +26,42 @@ export const gestureOf = (h: Handoff): Gesture =>
 /** Atlas's cards in Needs you: the same filter as the rail badge (Shell), so both always count the same. */
 export const atlasNeeds = (handoffs: Handoff[]) => handoffs.filter(h => h.agent === 'atlas' && !h.lane && groupOf(h) === 'need')
 
-/** One card, one row: what, the reason in one line, the decision on the spot. Opening it is never required. */
-export function NeedRow({ h }: { h: Handoff }) {
-  const open = useOpenPost()
+/** One Atlas card of the pile: decided on the spot, opening it is never required. */
+export function NeedPostCard({ h }: { h: Handoff }) {
+  const { s } = useStore()
+  const nav = useNavigate()
+  const openPost = useOpenPost()
   const g = gestureOf(h)
-  const post = h.preview?.type === 'post' ? h.preview : undefined
+  // The post the decision is about: the card's own preview, or the failed / paused post it points at.
+  const ref = h.ref ? s.publishing.posts.find(p => p.id === h.ref) : undefined
+  const pv = h.preview?.type === 'post' ? h.preview : undefined
+  const post = pv ? { network: pv.network, when: pv.slot, text: pv.text, media: pv.media }
+    : ref ? { network: ref.network, when: hhmm(ref.at), text: [ref.text], media: ref.media } : undefined
+  const plan = h.preview?.type === 'plan' ? h.preview : undefined
   // « Why? » only when it adds something to the visible line: the rest of the context, or the agent's reasoning.
   const more = [h.context && gist(h.context) !== h.context.trim() ? h.context : '', h.why ?? ''].filter(Boolean).join(' ')
   // The title opens what the decision is about: the failed post, the plan, or the card on the Desk.
-  const title = g === 'fix' && h.ref ? <button type="button" className="dq-name" onClick={() => open(h.ref!)}>{h.title}</button>
-    : g === 'plan' ? <Link to="/publishing/plan">{h.title}</Link>
-    : <Link to={`/?card=${h.id}`}>{h.title}</Link>
-  const status = g === 'fix' ? 'Failed' : g === 'paused' ? 'Paused' : undefined
+  const openIt = g === 'fix' && h.ref ? () => openPost(h.ref!) : g === 'plan' ? () => nav('/publishing/plan') : () => nav(`/?card=${h.id}`)
+  const title = g === 'fix' && h.ref ? <button type="button" className="dq-name" onClick={openIt}>{h.title}</button>
+    : <Link to={g === 'plan' ? '/publishing/plan' : `/?card=${h.id}`}>{h.title}</Link>
+  const tray = useHandoffTray(h, { primary: g === 'plan' ? 'Approve the plan' : undefined })
+
   return (
-    <DecisionRow
-      lead={post ? <Net n={post.network} /> : <Mark agent="atlas" />}
+    <NeedCard
+      lead={post ? <Net n={post.network} size={44} /> : <Mark agent="atlas" size="lg" />}
       title={title}
-      line={<>
-        {status && <Pill tone={g === 'fix' ? 'alert' : 'caution'}>{status}</Pill>}
-        {post && !h.title.includes(post.slot) && <span className="mono">{post.slot}</span>}
-        {h.context && <span>{gist(h.context)}</span>}
-        {more && <InfoPop label="Why?">{more}</InfoPop>}
-      </>}
-      acts={<CardActs h={h} primary={g === 'plan' ? 'Approve the plan' : undefined} />}
-    />
+      meta={post ? (h.title.includes(post.when) ? NETWORK_LABEL[post.network] : `${post.when} · ${NETWORK_LABEL[post.network]}`) : plan?.title ?? h.topic}
+      aside={g === 'fix' ? <Pill tone="alert">Failed</Pill> : g === 'paused' ? <Pill tone="caution">Paused</Pill> : URGENCY_LABEL[h.urgency]}
+      why={h.context ? <>{gist(h.context)}{more && <InfoPop label="Why?">{more}</InfoPop>}</> : undefined}
+      main={tray.main} alt={tray.alt}
+      open={<Btn size="sm" variant="ghost" onClick={openIt}><ArrowUpRight size={14} aria-hidden />{g === 'fix' || g === 'plan' ? 'Open' : 'Review on Desk'}</Btn>}>
+      {post && (
+        <div className="well post-prev">
+          {post.media && <span className="post-photo post-thumb"><Photo name={post.media} /></span>}
+          <p><FlagText parts={post.text} /></p>
+        </div>
+      )}
+      {plan && <div className="well"><ul className="plan-lines">{plan.lines.map(l => <li key={l}>{l}</li>)}</ul></div>}
+    </NeedCard>
   )
 }

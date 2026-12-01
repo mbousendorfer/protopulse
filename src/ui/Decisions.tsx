@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ChevronDown } from 'lucide-react'
+import { ArrowUpRight, ChevronDown } from 'lucide-react'
 import type { Decision, Handoff } from '../app/types'
 import { useStore } from '../app/store'
 import { Btn, Menu, type MenuItem } from './index'
@@ -52,4 +52,30 @@ export function CardActs({ h, primary }: { h: Handoff; primary?: ReactNode }) {
       : <Btn size="sm" onClick={() => resolve({ kind: 'approve' })}>{primary ?? 'Approve'}</Btn>}
     {menu}
   </>
+}
+
+/**
+ * The same decision as `CardActs`, laid out for a `NeedCard` tray: `main` = the recommended option (or the answer field,
+ * or Approve, renamed by `primary`), `alt` = the other options, or Reject; `open` = « Review on Desk ». One place for
+ * every agent page, so a Desk card decides the same way on all of them.
+ */
+export function useHandoffTray(h: Handoff, { primary }: { primary?: ReactNode } = {}) {
+  const { d } = useStore()
+  const nav = useNavigate()
+  const [answer, setAnswer] = useState('')
+  const resolve = (decision: Decision) => d({ type: 'core/resolve', id: h.id, decision })
+  const opts = h.options ?? []
+  const rec = Math.max(0, opts.findIndex(o => o.recommended))
+  const pick = (i: number) => resolve({ kind: 'option', index: i, option: opts[i].label })
+  const main = opts.length ? <Btn variant="primary" onClick={() => pick(rec)}>{opts[rec].label}</Btn>
+    : h.field ? (
+      <form className="need-answer" onSubmit={e => { e.preventDefault(); if (answer.trim()) resolve({ kind: 'answer', text: answer.trim() }) }}>
+        <input className="input" aria-label={h.field.label} placeholder={h.field.placeholder} value={answer} onChange={e => setAnswer(e.target.value)} />
+        <Btn variant="primary" type="submit" disabled={!answer.trim()}>Send</Btn>
+      </form>
+    ) : <Btn variant="primary" onClick={() => resolve({ kind: 'approve' })}>{primary ?? 'Approve'}</Btn>
+  const alt = opts.length > 1 ? <>{opts.map((o, i) => i === rec ? null : <Btn key={o.label} size="sm" onClick={() => pick(i)}>{o.label}</Btn>)}</>
+    : !opts.length && !h.field ? <Btn size="sm" onClick={() => resolve({ kind: 'reject', reason: 'Not now' })}>Reject</Btn> : undefined
+  const open = <Btn size="sm" variant="ghost" onClick={() => nav(`/?card=${h.id}`)}><ArrowUpRight size={14} aria-hidden />Review on Desk</Btn>
+  return { main, alt, open }
 }
