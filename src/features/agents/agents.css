@@ -13,7 +13,7 @@
 .agent-card:has(.agent-link:focus-visible) { box-shadow: var(--focus); }
 .team-sub { font-size: var(--t-sm); color: var(--ink-2); }
 .agent-card-state { display: flex; flex-wrap: wrap; gap: 6px; }
-.agent-now { color: var(--ink); font-weight: 600; }
+.agent-now { color: var(--ink); font-weight: 500; }
 .agent-card.paused .agent-now { color: var(--ink-2); font-weight: 400; }
 .agent-facts { margin: auto 0 0; padding-top: var(--s3); border-top: 1px solid var(--line); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s4); }
 .agent-facts dt { font-size: var(--t-sm); color: var(--ink-2); }
@@ -42,18 +42,18 @@
 .h2 { font-size: var(--t-lg); font-weight: 600; margin-bottom: 4px; }
 
 /* Autonomy: one line per action, grouped by risk. Suggest · Draft · Act is a control: blue, never the agent's colour (brandbook product). */
-.preset-says { margin-top: var(--s2); color: var(--ink); font-weight: 600; }
+.preset-says { margin-top: var(--s2); color: var(--ink); font-weight: 500; }
 .aset-load { font-size: var(--t-sm); color: var(--ink-2); margin-top: 2px; }
 .alist { container-type: inline-size; margin-top: var(--s5); display: flex; flex-direction: column; gap: var(--s5); }
 .alist-group h3 { display: flex; align-items: center; gap: 6px; font-size: var(--t-sm); font-weight: 600; color: var(--ink); padding-bottom: var(--s2); border-bottom: 1px solid var(--line); }
-.alist-group h3 .n { color: var(--ink-2); font-weight: 600; }
+.alist-group h3 .n { color: var(--ink-2); font-weight: 500; }
 .arow { border-bottom: 1px solid var(--line); }
 .arow-head { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto auto; align-items: center; column-gap: var(--s3); row-gap: var(--s2); padding: 10px 0; }
 .arow-icon { width: 32px; height: 32px; background: var(--sunk); color: var(--ink-2); }
 .arow-icon.off { background: var(--lift-2); color: var(--ink-2); }
 .arow-title { display: flex; flex-wrap: wrap; align-items: center; gap: 4px var(--s2); font-size: var(--t-md); font-weight: 600; color: var(--ink); line-height: 1.35; }
 .arow-sub { flex-basis: 100%; font-size: var(--t-sm); font-weight: 400; color: var(--ink-2); }
-.arow-now { grid-column: 2 / -1; font-size: var(--t-sm); font-weight: 600; color: var(--ink); animation: aset-in var(--slow) var(--ease); }
+.arow-now { grid-column: 2 / -1; font-size: var(--t-sm); font-weight: 500; color: var(--ink); animation: aset-in var(--slow) var(--ease); }
 @keyframes aset-in { from { opacity: 0; transform: translateY(-2px); } }
 .alist .seg span { min-width: 64px; }
 .aset .seg input:checked + span { background: var(--signal-wash); color: var(--action-ink); box-shadow: inset 0 0 0 1px var(--signal-edge); }
@@ -89,7 +89,7 @@
 .hist svg.down { color: var(--caution); }
 .guard { display: flex; align-items: center; gap: var(--s3); padding: 12px var(--s4); }
 .guard .muted { flex: 1; }
-.guard b { font-weight: 600; }
+.guard b { font-weight: 500; }
 /* Track record: one stacked chart, its totals as the key. */
 .record-chart .vbar i.part { min-height: 3px; border-radius: 2px; margin-bottom: 1px; }
 .record-key { display: flex; flex-wrap: wrap; gap: var(--s3) var(--s6); margin: var(--s5) 0 0; padding-top: var(--s4); border-top: 1px solid var(--line); }
