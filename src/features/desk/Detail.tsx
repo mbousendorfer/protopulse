@@ -55,12 +55,11 @@ export default function Detail({ h, position, keys = true, onSettled, onDiscuss,
   const chain = h.chain?.length ? h.chain : [h.agent]
   const rec = h.options ? Math.max(0, h.options.findIndex(o => o.recommended)) : 0
   const hasObject = !!(h.preview || h.proposal)
-  // Open and Discuss are tools, not decisions. In the Desk's narrower pane they sit in the head, icon-only, so the bar stays on one line.
-  const headTools = docked && !big
+  // Open and Discuss are tools, not decisions: on the right of the tray, like every card tray.
   const tools = (h.link || onDiscuss) && (
     <span className="decide-tools">
-      {h.link && <Btn size="sm" variant="ghost" icon={headTools} aria-label="Open" title="Open" onClick={() => nav(h.link!)}><ArrowUpRight size={14} aria-hidden />{!headTools && 'Open'}</Btn>}
-      {onDiscuss && <Btn size="sm" variant="ghost" icon={headTools && !h.thread?.length} aria-label="Discuss" title="Discuss" onClick={() => onDiscuss(h.id)}><MessageSquare size={14} aria-hidden />{!headTools && 'Discuss'}{h.thread?.length ? <span className="count-badge num">{h.thread.length}</span> : null}</Btn>}
+      {h.link && <Btn size="sm" variant="ghost" onClick={() => nav(h.link!)}><ArrowUpRight size={14} aria-hidden />Open</Btn>}
+      {onDiscuss && <Btn size="sm" variant="ghost" onClick={() => onDiscuss(h.id)}><MessageSquare size={14} aria-hidden />Discuss{h.thread?.length ? <span className="count-badge num">{h.thread.length}</span> : null}</Btn>}
     </span>
   )
 
@@ -74,7 +73,6 @@ export default function Detail({ h, position, keys = true, onSettled, onDiscuss,
           <span className="detail-name"><b>{chain.map(agentName).join(' → ')}</b><UrgencyPill h={h} /></span>
           <span className="detail-sub">{slipVerb(h)} · {h.topic} · {hhmm(h.at)}{position && <> · <span className="num">{position}</span></>}</span>
         </div>
-        {headTools && tools}
       </header>
       <h2 className="detail-title">{h.title}</h2>
       <p className="handoff-ctx">{h.context}</p>
@@ -104,7 +102,7 @@ export default function Detail({ h, position, keys = true, onSettled, onDiscuss,
         </ol>
       )}
 
-      {/* One action bar: the decision first, then not now (Snooze, Ask Claire, Skip); Open and Discuss are tools on the right. */}
+      {/* The tray, as on every card: the decision (primary, Edit, Reject), a line, then not now (Snooze, Ask Claire, Skip); Open and Discuss on the right. */}
       <section className={`decide ${docked ? 'bar' : ''}`} aria-label="Your decision">
         {waiting ? (
           <div className="decide-main">
@@ -129,7 +127,7 @@ export default function Detail({ h, position, keys = true, onSettled, onDiscuss,
             {SNOOZE(act.now()).map((o, i) => <Btn key={o.label} onClick={() => finish('snoozed', `Snoozed until ${o.label}`, () => act.snooze(h, o.until, o.label))} kbd={`${i + 1}`}>{o.label}</Btn>)}
             <Btn variant="ghost" onClick={() => setMode('idle')} kbd="Esc">Back</Btn>
           </div>
-        ) : (
+        ) : (<>
           <div className="decide-main">
             {h.kind === 'news' ? <>
               <Btn variant="primary" kbd="A" onClick={() => finish('approved', h.cta?.label ?? 'Done', () => { act.approve(h); if (h.cta?.to) nav(h.cta.to) })}>{h.cta?.label ?? 'Got it'}</Btn>
@@ -152,14 +150,17 @@ export default function Detail({ h, position, keys = true, onSettled, onDiscuss,
               <Btn onClick={startEdit} kbd="E" disabled={!editable(h)} title={editable(h) ? undefined : 'Nothing to edit on this card'}>Edit</Btn>
               <Btn onClick={() => setMode('reject')} kbd="R">Reject</Btn>
             </>}
+          </div>
+          <div className="decide-alt">
             {deferrable && <>
               <Btn onClick={() => setMode('snooze')} kbd="S"><Clock size={14} aria-hidden />Snooze</Btn>
               {claire && <Btn onClick={() => finish('claire', 'Asked Claire', () => act.claire(h))} kbd="C" title="If Claire approves, it goes out"><UserRound size={14} aria-hidden />Ask Claire</Btn>}
             </>}
             {onSkip && mode === 'idle' && <Btn variant="ghost" onClick={onSkip} kbd="J" title="Next item, without deciding"><ChevronRight size={14} aria-hidden />Skip</Btn>}
-            {!headTools && tools}
+            <span className="spacer" />
+            {tools}
           </div>
-        )}
+        </>)}
       </section>
     </article>
   )
