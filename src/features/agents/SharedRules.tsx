@@ -11,6 +11,7 @@ import { Link } from 'react-router-dom'
 import { brandOf } from '../playbook/slice'
 import { Props } from '../../ui/ObjectPanel'
 import { Btn, Empty, Filters, Mark, Menu, Pill, Seg, Sheet, Switch } from '../../ui'
+import { AgentAvatar } from '../../ui/Avatar'
 import { InfoPop } from '../../ui/More'
 import { appliesTo } from './rules'
 import './rules.css'
@@ -152,7 +153,7 @@ function RuleList({ items, kinds }: { items: PlaybookRule[]; kinds?: boolean }) 
                 <p className="pb-text">{h.proposal!.text}</p>
                 <div className="pb-meta">
                   <span>{appliesTo(h.proposal!.agents, TEAM, agentName)}</span>
-                  {state !== 'proposed' && <Pill>Proposed by {agentName(h.agent)}</Pill>}
+                  {state !== 'proposed' && <span>Proposed by {agentName(h.agent)}</span>}
                   <InfoPop label="Why?">{h.context}</InfoPop>
                 </div>
               </div>
@@ -306,12 +307,12 @@ function VoicePanel() {
         <ul className="rows" aria-label="What the website says that the Playbook doesn't">
           {open.map(f => (
             <li key={f.text} className="row between pb-found">
-              <span className="stack tight"><span><Pill>{f.kind === 'fact' ? 'Fact' : f.kind === 'do' ? 'Do' : 'Don’t'}</Pill> {f.text}</span><span className="t-sm muted row tight"><Mark agent="sage" />Found on {f.page}</span></span>
+              <span className="stack tight"><span><Pill>{f.kind === 'fact' ? 'Fact' : f.kind === 'do' ? 'Do' : 'Don’t'}</Pill> {f.text}</span><span className="t-sm muted row tight"><AgentAvatar agent="sage" size={16} mono title="Sage" />Found on {f.page}</span></span>
               <span className="row tight"><Btn size="sm" onClick={() => d({ type: 'playbook/found', text: f.text, add: true })}><Check size={14} />Add</Btn><Btn size="sm" variant="ghost" onClick={() => d({ type: 'playbook/found', text: f.text, add: false })}>No</Btn></span>
             </li>
           ))}
         </ul>
-      ) : <p className="t-sm row tight"><Mark agent="sage" />Nothing on the website that your Playbook doesn’t already say.</p>)}
+      ) : <p className="t-sm row tight"><AgentAvatar agent="sage" size={16} mono title="Sage" />Nothing on the website that your Playbook doesn’t already say.</p>)}
     </section>
     <div className="grid-2">
       <section className="card pad stack">
@@ -353,7 +354,7 @@ function BrandPanel() {
   const competitors = s.listening.watch.filter(w => w.tracking)
   return (
     <div className="stack">
-      <p className="pb-brand-who t-sm"><Mark agent="sage" /><span>Sage keeps this from your Day 1 answers. Every agent reads it; Atlas puts your links in posts that ask readers to act.</span></p>
+      <p className="pb-brand-who t-sm"><AgentAvatar agent="sage" size={16} mono /><span>Sage keeps this from your Day 1 answers. Every agent reads it; Atlas puts your links in posts that ask readers to act.</span></p>
       <div className="grid-2">
         <section className="card pad" aria-label="Audience and goals">
           <Props label="Audience and goals" rows={[
@@ -389,7 +390,7 @@ function BrandPanel() {
           <section className="card pad stack" aria-label="Competitors">
             <h2 className="section-title flush">Competitors <span className="faint num">{competitors.length}</span></h2>
             <p>{competitors.map(c => c.name).join(', ') || 'None yet.'}</p>
-            <p className="t-sm row tight"><Mark agent="echo" /><span>Echo watches them. <Link to="/listening/competitors">Change them in Listening</Link>.</span></p>
+            <p className="t-sm row tight"><AgentAvatar agent="echo" size={16} mono /><span>Echo watches them. <Link to="/listening/competitors">Change them in Listening</Link>.</span></p>
           </section>
         </div>
       </div>
