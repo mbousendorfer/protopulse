@@ -1,12 +1,13 @@
 import { Fragment, useMemo, useState, type DragEvent, type ReactNode } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
-import { ArrowDown, ArrowUp, ChevronDown, ChevronLeft, ChevronRight, CircleAlert, Lightbulb, ListOrdered, Pause, PenLine, Play, Plus, Sparkles, StickyNote, TriangleAlert, UserRound, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, ChevronDown, ChevronLeft, ChevronRight, CircleAlert, Lightbulb, ListOrdered, Pause, PenLine, Play, Plus, StickyNote, TriangleAlert, UserRound, X } from 'lucide-react'
 import type { Network } from '../../app/types'
 import { useNow, useStore } from '../../app/store'
 import { DAY, T, hhmm } from '../../app/time'
 import { NETWORK_LABEL } from '../../data/agents'
 import { BEST_SLOT, PUBLISH_NETWORKS, type Post, type PostStatus } from '../../data/publishing'
 import { Btn, Empty, Mark, Menu, Net, PageHead, Pill, Pop, Seg, Sheet, Tabs } from '../../ui'
+import { AgentAvatar } from '../../ui/Avatar'
 import { SelectAll, SelectBox, useSelection } from '../../ui/Selection'
 import { SocialAvatar } from '../../ui/SocialAvatar'
 import { PostPreview, PostsBulk, useOpenPost } from './Bulk'
@@ -196,7 +197,7 @@ function Calendar() {
                   </Link>
                 ) : rec && !s.handoffs.some(h => h.topic === 'Empty slot' && h.preview?.type === 'post' && h.preview.network === rec) ? (
                   <button className="cal-rec" onClick={() => d({ type: 'publishing/askFill', day: Math.round((day - T(0, 0, 0)) / DAY), network: rec })} aria-label={`Ask Atlas for an idea: ${NETWORK_LABEL[rec]} at ${BEST_SLOT[rec].time}, a recommended slot`}>
-                    <span className="cal-post-top"><Net n={rec} /><span className="mono">{BEST_SLOT[rec].time}</span><span className="spacer" /><Sparkles size={12} aria-hidden /></span>
+                    <span className="cal-post-top"><Net n={rec} /><span className="mono">{BEST_SLOT[rec].time}</span><span className="spacer" /><Lightbulb size={12} aria-hidden /></span>
                     <span className="cal-rec-act">Ask Atlas for an idea</span>
                   </button>
                 ) : null}
@@ -274,7 +275,7 @@ function DayTimeline({ onWeek }: { onWeek: (day: number) => void }) {
       tools={<Btn size="sm" variant="ghost" onClick={() => { onWeek(day); close() }}>See the week</Btn>}>
       <div className="stack day-tl">
         <div className="obj-note day-tl-read"><Mark agent="atlas" /><p><b>Atlas:</b> {reading.text}</p>
-          {reading.idea && !asked && <Btn size="sm" onClick={() => d({ type: 'publishing/askFill', day: Math.round((day - T(0, 0, 0)) / DAY), network: reading.idea! })}><Sparkles size={14} />Ask Atlas for a {NETWORK_LABEL[reading.idea]} idea</Btn>}
+          {reading.idea && !asked && <Btn size="sm" onClick={() => d({ type: 'publishing/askFill', day: Math.round((day - T(0, 0, 0)) / DAY), network: reading.idea! })}><Lightbulb size={14} />Ask Atlas for a {NETWORK_LABEL[reading.idea]} idea</Btn>}
           {asked && <Link className="btn sm" to="/publishing">Its idea is in Ideas</Link>}
         </div>
         <Themes day={day} />
@@ -402,7 +403,7 @@ function PostChip({ p, onOpen, checked = false, anySelected = false, onToggle }:
         <span className="cal-post-text">{p.text}</span>
         {/* The status is named only when it asks something of Sam; its reason follows on the same line. */}
         {(named || going) && <span className="cal-post-state">{named && <Pill tone={STATUS[p.status].tone}>{STATUS[p.status].label}</Pill>}{going && <Pill tone="caution">{going.title.split(':')[0]}</Pill>}</span>}
-        {line && <span className={`cal-post-line ${line.kind}`}>{line.kind === 'atlas' && <Mark agent="atlas" />}{line.text}</span>}
+        {line && <span className={`cal-post-line ${line.kind}`}>{line.kind === 'atlas' && <AgentAvatar agent="atlas" mono size={16} />}{line.text}</span>}
       </button>
     </article>
   )
@@ -440,7 +441,7 @@ function PostTable({ posts, sel, onOpen, now, filtered }: { posts: Post[]; sel: 
                   <td className="pub-col-net"><Net n={p.network} size={20} /></td>
                   <td className="pub-table-text">
                     <span className="ellipsis">{p.text}</span>
-                    {line && <span className={`cal-post-line ${line.kind}`}>{line.kind === 'atlas' && <Mark agent="atlas" />}{line.text}</span>}
+                    {line && <span className={`cal-post-line ${line.kind}`}>{line.kind === 'atlas' && <AgentAvatar agent="atlas" mono size={16} />}{line.text}</span>}
                   </td>
                   <td className="pub-col-status"><Pill tone={STATUS[p.status].tone}>{STATUS[p.status].label}</Pill></td>
                   <td className="pub-col-pillar">{p.pillar}</td>

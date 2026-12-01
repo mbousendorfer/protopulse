@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { AlertTriangle, CalendarPlus, Check, ChevronDown, ChevronRight, Plus, Scissors, Send, Smartphone, Sparkles, Trash2, Wand2, X, Zap } from 'lucide-react'
+import { AlertTriangle, CalendarPlus, Check, Copy, ChevronDown, ChevronRight, Plus, Scissors, Send, Smartphone, Trash2, X, Zap } from 'lucide-react'
 import type { Network } from '../../app/types'
 import { useNow, useStore } from '../../app/store'
 import { uid } from '../../app/core'
@@ -357,9 +357,9 @@ export default function Composer({ open, onClose, post, initial }: { open: boole
               {!text.trim() ? <span className="muted t-sm">Write a first line, then ask Atlas for variants.</span>
                 : busy ? <Thinking label={busy} />
                 : <>
-                    <Btn size="sm" variant="ghost" onClick={() => { setBusy('Writing 3 variants'); setTimeout(() => { setIdeas(variantsOf(text, { pillar, network: net, words, rules: s.playbook.rules ?? [] })); setBusy(null) }, 700) }}><Sparkles size={14} />3 variants</Btn>
+                    <Btn size="sm" variant="ghost" onClick={() => { setBusy('Writing 3 variants'); setTimeout(() => { setIdeas(variantsOf(text, { pillar, network: net, words, rules: s.playbook.rules ?? [] })); setBusy(null) }, 700) }}><Copy size={14} />3 variants</Btn>
                     <Btn size="sm" variant="ghost" onClick={() => think('Shortening', 'Atlas shortened the caption', () => setText(shorten(text)))}><Scissors size={14} />Shorten</Btn>
-                    {!inQueue && <Btn size="sm" variant="ghost" title="Adds a LinkedIn version: no emoji, one line of context, a question to close." onClick={() => think('Adapting for LinkedIn', 'Atlas added a LinkedIn version', () => { setAccounts(a => (a.includes('linkedin') ? a : [...a, 'linkedin'])); setVariants(v => ({ ...v, linkedin: forLinkedIn(text) })); setScope('linkedin') })}><Wand2 size={14} />Adapt for LinkedIn</Btn>}
+                    {!inQueue && <Btn size="sm" variant="ghost" title="Adds a LinkedIn version: no emoji, one line of context, a question to close." onClick={() => think('Adapting for LinkedIn', 'Atlas added a LinkedIn version', () => { setAccounts(a => (a.includes('linkedin') ? a : [...a, 'linkedin'])); setVariants(v => ({ ...v, linkedin: forLinkedIn(text) })); setScope('linkedin') })}><Net n="linkedin" size={14} />Adapt for LinkedIn</Btn>}
                   </>}
             </div>
             {/* An edit to the draft in hand, not an action on the account: it stays next to the text, as Reopen. */}

@@ -2,8 +2,6 @@
 .onb { min-height: 100vh; display: flex; flex-direction: column; background: var(--void); }
 
 .onb-top { position: sticky; top: 0; z-index: 20; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: var(--s4); height: 56px; padding: 0 var(--s5); border-bottom: 1px solid var(--line); background: color-mix(in srgb, var(--deck) 92%, transparent); backdrop-filter: blur(8px); }
-.onb-top .logo { width: 24px; height: 24px; border-radius: var(--r-sm); background: var(--ink); display: grid; place-items: center; }
-.onb-top b { font-weight: 600; letter-spacing: -0.01em; }
 .onb-top-end { justify-self: end; }
 .onb-stages { display: flex; gap: var(--s2); }
 .onb-stages li { display: flex; flex-direction: column; gap: 6px; width: 120px; font-size: var(--t-sm); color: var(--ink-2); }
@@ -44,8 +42,8 @@
 .onb-signup-side { display: flex; flex-direction: column; gap: var(--s4); }
 .onb-signup-side ul { display: flex; flex-direction: column; gap: var(--s2); }
 .onb-signup-side li { display: flex; align-items: center; gap: var(--s3); animation: rise var(--slow) var(--ease) both; }
-.onb-signup-side li:nth-child(2) { animation-delay: 60ms; } .onb-signup-side li:nth-child(3) { animation-delay: 120ms; }
-.onb-signup-side li:nth-child(4) { animation-delay: 180ms; } .onb-signup-side li:nth-child(5) { animation-delay: 240ms; }
+.onb-signup-side li:nth-child(2) { animation-delay: 30ms; } .onb-signup-side li:nth-child(3) { animation-delay: 60ms; }
+.onb-signup-side li:nth-child(4) { animation-delay: 90ms; } .onb-signup-side li:nth-child(5) { animation-delay: 120ms; }
 .onb-signup-side b { font-weight: 600; }
 .onb-signup-grid .onb-step h1 { font-size: var(--t-3xl); }
 

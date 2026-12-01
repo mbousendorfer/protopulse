@@ -67,7 +67,7 @@ function OAuthFlow({ net, onClose }: { net: NetworkDef; onClose: () => void }) {
         </>}>
         <div className="onb-oauth" aria-live="polite">
           <p className="onb-oauth-who"><NetIcon id={VIA[net.via] ?? net.id} size={20} /><span><b>{net.via}</b> · signed in as Sam Rivera</span></p>
-          <h3>{stage === 'fix' ? `Protopulse needs one more permission for ${page?.name}` : `Protopulse wants access to your ${net.reads}`}</h3>
+          <h3>{stage === 'fix' ? `Agorapulse needs one more permission for ${page?.name}` : `Agorapulse wants access to your ${net.reads}`}</h3>
           <ul className="onb-perms">
             {(stage === 'fix' ? ['Read and reply to its comments and messages'] : PERMS).map(p => <li key={p}><Check size={14} aria-hidden className="ok" />{p}</li>)}
           </ul>
@@ -103,7 +103,7 @@ function OAuthFlow({ net, onClose }: { net: NetworkDef; onClose: () => void }) {
                   {blocked && (
                     <div className="onb-fix">
                       <Pill tone="caution">Permissions missing</Pill>
-                      <span className="onb-found">Protopulse can’t read its messages yet.</span>
+                      <span className="onb-found">Agorapulse can’t read its messages yet.</span>
                       <Btn size="sm" onClick={() => { setFixing(p.id); setStage('fix') }}>Fix permissions</Btn>
                     </div>
                   )}
@@ -118,9 +118,9 @@ function OAuthFlow({ net, onClose }: { net: NetworkDef; onClose: () => void }) {
   )
 }
 
-/** What a connection lets Protopulse do, said before anyone clicks. */
+/** What a connection lets Agorapulse do, said before anyone clicks. */
 export const Reassurance = () => (
-  <ul className="onb-trust" aria-label="What Protopulse does with your profiles">
+  <ul className="onb-trust" aria-label="What Agorapulse does with your profiles">
     <li><Eye size={16} aria-hidden /><span><b>Reads</b> your posts, comments, messages and results.</span></li>
     <li><ShieldCheck size={16} aria-hidden /><span><b>Publishes nothing</b> without your approval.</span></li>
     <li><KeyRound size={16} aria-hidden /><span><b>Never sees your password.</b> Disconnect anytime.</span></li>
