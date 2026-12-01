@@ -673,7 +673,7 @@ export function raiseMoment(s: State, m: Moment): State {
   return pushHandoff(s, {
     agent: 'sage', kind: 'decision', urgency: 'week', topic: 'Calendar moment', action: 'sage-moments', ref: m.id, group: 'look',
     title: `${m.name}: ${dateRange(m)}`, context: m.why, why: 'Calendar moments are set to Suggest: you decide what goes in the calendar.', confidence: 80, link: '/strategy',
-    preview: { type: 'plan', title: `Ideas for Atlas · ${m.pillars.join(', ')}`, lines: m.ideas.map(x => `${NETWORK_LABEL[x.network]}: ${x.title}`) },
+    preview: { type: 'plan', title: `Ideas for Atlas · ${m.pillars.join(', ')}`, lines: [], items: m.ideas.map(x => ({ network: x.network, title: x.title, media: x.media })) },
     options: [{ label: 'Add to the calendar', recommended: true }, { label: 'Not this year' }],
     sources: [{ label: m.why, from: m.source }],
     sage: { moment: m.id },

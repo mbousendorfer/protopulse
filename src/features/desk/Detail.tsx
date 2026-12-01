@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ArrowRight, ArrowUpRight, Check, ChevronRight, Clock, MessageSquare, Star, UserRound } from 'lucide-react'
+import { ArrowUpRight, Check, ChevronRight, Clock, MessageSquare, UserRound } from 'lucide-react'
 import type { Handoff } from '../../app/types'
 import { useNow, useStore } from '../../app/store'
 import { approverOf } from '../settings/team'
@@ -92,17 +92,7 @@ export default function Detail({ h, position, keys = true, onSettled, onDiscuss,
       {/* Facts that go out in public stay under the draft; other sources are behind « Why? ». */}
       {publicFacts && <Sources h={h} />}
       <WontGuess h={h} />
-      {h.options && !waiting && (
-        <ol className="options" aria-label="Options">
-          {h.options.map((o, i) => (
-            <li key={o.label}><button className={`choice ${o.recommended ? 'rec' : ''}`} onClick={() => finish('decided', o.label, () => act.option(h, i))}>
-              <span className="kbd">{i + 1}</span><span className="choice-label">{o.label}</span>{o.recommended && <span className="rec-tag"><Star size={12} aria-hidden />Recommended</span>}<ArrowRight size={16} className="go" aria-hidden />
-            </button></li>
-          ))}
-        </ol>
-      )}
-
-      {/* The tray, as on every card: the decision (primary, Edit, Reject), a line, then not now (Snooze, Ask Claire, Skip); Open and Discuss on the right. */}
+      {/* The tray, as on every card: the decision (primary, Edit, Reject — or the options, the recommended one first), a line, then not now (Snooze, Ask Claire, Skip); Open and Discuss on the right. */}
       <section className={`decide ${docked ? 'bar' : ''}`} aria-label="Your decision">
         {waiting ? (
           <div className="decide-main">
@@ -136,9 +126,11 @@ export default function Detail({ h, position, keys = true, onSettled, onDiscuss,
               <Btn variant="primary" onClick={() => finish('approved', h.promote?.to === 'act' ? 'Allowed' : `Moved to ${h.promote?.to === 'draft' ? 'Draft' : 'Suggest'}`, () => act.approve(h))} kbd="A">{h.promote?.to === 'act' ? 'Allow' : `Move to ${h.promote?.to === 'draft' ? 'Draft' : 'Suggest'}`}</Btn>
               {h.promote?.to === 'act' && <Btn onClick={() => finish('approved', 'Trial for a week', () => act.trial(h))} kbd="T">Try for a week</Btn>}
               <Btn onClick={() => finish('rejected', 'Not yet', () => act.reject(h, 'Not yet'))} kbd="N">{h.promote?.to === 'act' ? 'Not yet' : 'Keep on Act'}</Btn>
-            </> : h.options ? (
-              <Btn variant="primary" onClick={() => finish('decided', h.options![rec].label, () => act.option(h, rec))} kbd="A">{h.options[rec].recommended ? 'Go with the recommended' : 'Go with option 1'}</Btn>
-            ) : h.field ? (
+            </> : h.options ? <>
+              {/* The recommended option is the primary and says what it does; the others follow, each on its number. */}
+              <Btn variant="primary" onClick={() => finish('decided', h.options![rec].label, () => act.option(h, rec))} kbd="A" title={h.options[rec].recommended ? `Recommended by ${agentName(h.agent)}` : undefined}>{h.options[rec].label}</Btn>
+              {h.options.map((o, i) => i === rec ? null : <Btn key={o.label} onClick={() => finish('decided', o.label, () => act.option(h, i))} kbd={`${i + 1}`}>{o.label}</Btn>)}
+            </> : h.field ? (
               <form className="decide-field" onSubmit={e => { e.preventDefault(); if (answer.trim()) finish('decided', 'Answered', () => act.answer(h, answer.trim())) }}>
                 <label className="sr-only" htmlFor={`ans-${h.id}`}>{h.field.label}</label>
                 <input id={`ans-${h.id}`} className="input" placeholder={h.field.placeholder} value={answer} onChange={e => setAnswer(e.target.value)} />

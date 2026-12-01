@@ -13,6 +13,7 @@ import { SocialAvatar } from '../../ui/SocialAvatar'
 import { registry } from '../../app/agents-registry'
 import { Why } from '../../ui/More'
 import { gist } from '../../ui/gist'
+import { EvidenceList, PlanItems } from './Evidence'
 
 export const KIND_LABEL: Record<Kind, string> = { approval: 'Approval', decision: 'Decision', info: 'Missing info', alert: 'Alert', promotion: 'Autonomy request', news: 'Good news' }
 export const URGENCY_LABEL = { urgent: 'Urgent', today: 'Today', week: 'This week' } as const
@@ -27,6 +28,7 @@ export function objectLabel(h: Handoff): string {
   if (!p) return h.proposal ? 'Proposed rule' : KIND_LABEL[h.kind]
   if (p.type === 'reply') return `Reply on ${NETWORK_LABEL[p.network!]}`
   if (p.type === 'post') return `Post on ${NETWORK_LABEL[p.network!]} · ${p.slot}`
+  if (p.type === 'evidence' && p.title) return p.title
   return ({ metric: 'Metric', plan: 'Plan', evidence: 'Evidence', text: 'Details', clip: 'Clips', pair: 'Two openings' } as Record<string, string>)[p.type] ?? KIND_LABEL[h.kind]
 }
 
@@ -97,15 +99,11 @@ export function PreviewBlock({ h, editing, draft, setDraft }: { h: Handoff; edit
         <b>{p.title}</b>
         {h.link && <button className="link-btn row tight" onClick={() => nav(h.link!)}>Open <ArrowRight size={12} /></button>}
       </div>
-      <ul className="plan-lines">{p.lines.map(l => <li key={l}>{l}</li>)}</ul>
+      {p.items && <PlanItems items={p.items} />}
+      {p.lines.length > 0 && <ul className="plan-lines">{p.lines.map(l => <li key={l}>{l}</li>)}</ul>}
     </div>
   )
-  if (p.type === 'evidence') return (
-    <div className="well preview">
-      <div className="faint caption">Evidence</div>
-      <ul className="plan-lines">{p.lines.map(l => <li key={l}>{l}</li>)}</ul>
-    </div>
-  )
+  if (p.type === 'evidence') return <div className="well preview"><EvidenceList items={p.items} /></div>
   // Preview types an agent adds render from its registry module.
   for (const m of registry()) {
     const render = m.previews?.[p.type] as ((p: Preview, h: Handoff) => ReactNode) | undefined
