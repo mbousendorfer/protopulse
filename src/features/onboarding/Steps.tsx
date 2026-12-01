@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Check, Sparkles, UserPlus } from 'lucide-react'
+import { Check, UserPlus } from 'lucide-react'
 import { useStore } from '../../app/store'
 import type { AgentId } from '../../app/types'
 import { AGENTS } from '../../data/agents'
@@ -82,7 +82,7 @@ export function Team({ onBack, onDone }: { onBack: () => void; onDone: () => voi
       {team && <Approver />}
 
       <Foot onBack={onBack} note={s.phase === 'day1' ? 'Your team is already running. Starting again replaces today’s first results.' : undefined}>
-        <Btn variant="primary" onClick={onDone}><Sparkles size={14} />{s.phase === 'day1' ? 'Start again' : 'Start my team'}</Btn>
+        <Btn variant="primary" onClick={onDone}>{s.phase === 'day1' ? 'Start again' : 'Start my team'}</Btn>
       </Foot>
     </section>
   )
