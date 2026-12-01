@@ -3,7 +3,8 @@ import { useNavigate } from 'react-router-dom'
 import { ArrowLeft, Undo2 } from 'lucide-react'
 import { useStore } from '../../app/store'
 import { groupOf } from '../../app/reducer'
-import { Btn, Kbd, Mark, TopicIcon } from '../../ui'
+import { Btn, Kbd, TopicIcon } from '../../ui'
+import { AgentAvatar } from '../../ui/Avatar'
 import { agentName } from '../../data/agents'
 import Detail from './Detail'
 import { AllClear, Urgency } from './Desk'
@@ -74,7 +75,7 @@ export default function Focus() {
                   <TopicIcon agent={x.agent} kind={x.kind} topic={x.topic} size={28} />
                   <span className="txt">
                     <span className="ellipsis">{x.title}</span>
-                    <span className="day-meta"><Mark agent={x.agent} /><Urgency u={x.urgency} /><span className="ellipsis">{agentName(x.agent)}</span></span>
+                    <span className="day-meta"><AgentAvatar agent={x.agent} size={16} mono /><Urgency u={x.urgency} /><span className="ellipsis">{agentName(x.agent)}</span></span>
                   </span>
                   <span className="mono faint">{i + 1}</span>
                 </button>
