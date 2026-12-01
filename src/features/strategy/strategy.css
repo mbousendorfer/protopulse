@@ -14,7 +14,7 @@
 .side-label { font-weight: 600; }
 .diff ul { display: flex; flex-direction: column; gap: 6px; }
 .diff li { display: flex; gap: var(--s3); align-items: baseline; }
-.diff-kind { font: 500 var(--t-xs) var(--mono); width: 64px; flex: none; color: var(--ink-3); }
+.diff-kind { font: 400 var(--t-xs) var(--mono); width: 64px; flex: none; color: var(--ink-3); }
 .diff li.added .diff-kind { color: var(--ok); }
 .diff li.removed .diff-kind { color: var(--alert); }
 .diff li.changed .diff-kind { color: var(--caution); }
