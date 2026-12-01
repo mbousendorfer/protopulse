@@ -3,7 +3,7 @@ import * as DM from '@radix-ui/react-dropdown-menu'
 import * as Dialog from '@radix-ui/react-dialog'
 import * as Tooltip from '@radix-ui/react-tooltip'
 import * as Popover from '@radix-ui/react-popover'
-import { BookOpen, CalendarDays, ChartLine, ChevronDown, ChevronUp, CircleHelp, Flame, Image as ImageIcon, Megaphone, MessageCircle, Radar, ShieldCheck, Sparkles, Star, Target, TrendingUp, TriangleAlert, X } from 'lucide-react'
+import { BookOpen, CalendarDays, ChartLine, ChevronDown, ChevronUp, CircleHelp, Flame, Image as ImageIcon, Megaphone, MessageCircle, Radar, ShieldCheck, Lightbulb, Star, Target, TrendingUp, TriangleAlert, X } from 'lucide-react'
 import { AgentAvatar } from './Avatar'
 import { Glyph, ROUND } from './SocialAvatar'
 import { EmptyScene, type EmptyKind } from './Illustrations'
@@ -56,7 +56,7 @@ export function TopicIcon({ agent, kind, topic, size = 30 }: { agent: AgentId | 
     : /press|safety|creator/.test(t) ? Megaphone : /plan|cadence|slot|pillar/.test(t) ? CalendarDays
     : /trend/.test(t) ? Flame : /competitor/.test(t) ? Radar : /anomaly|spike|boost|report/.test(t) ? ChartLine
     : /campaign/.test(t) ? Target : /visual|post|recycle|counter|hook|draft/.test(t) ? ImageIcon
-    : /failed/.test(t) ? TriangleAlert : /info|missing/.test(t) ? CircleHelp : Sparkles
+    : /failed/.test(t) ? TriangleAlert : /info|missing/.test(t) ? CircleHelp : Lightbulb
   return (
     <span className="topic-icon" aria-hidden style={{ width: size, height: size, background: `var(--a-${agent}-wash)`, color: `var(--a-${agent}-ink)` }}>
       <I size={Math.round(size * 0.53)} strokeWidth={2} />
