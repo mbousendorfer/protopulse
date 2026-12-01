@@ -16,6 +16,7 @@ import { initialVideo, type VideoState } from '../features/video/slice'
 import { initialLibrary, type LibraryState } from '../features/library/slice'
 import { initialSetup, type Setup } from '../features/onboarding/model'
 import { initialAdmin, type AdminState } from '../features/settings/slice'
+import { initialAds, type AdsState } from '../features/ads/slice'
 
 export type Engine = { live: boolean; cadence: number; nextAt: number; cursor: number }
 
@@ -47,6 +48,8 @@ export type State = {
   admin: AdminState
   /** The media library (Juno). */
   library: LibraryState
+  /** Paid boosts and ads (Vega). */
+  ads: AdsState
 }
 
 // 4: the first run is rebuilt on Agorapulse's and Archie's real screens; old setups can't resume.
@@ -80,5 +83,6 @@ export function initialState(): State {
     video: initialVideo(),
     admin: initialAdmin(),
     library: initialLibrary(),
+    ads: initialAds(),
   }
 }

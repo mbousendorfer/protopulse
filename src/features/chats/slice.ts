@@ -4,7 +4,7 @@ import { addRule, now, pushLog, pushHandoff, uid } from '../../app/core'
 import { T } from '../../app/time'
 import { respond, routeText } from './respond'
 import { TIKTOK_VIEWS } from '../../data/insights'
-import { recordBoost } from '../insights/slice'
+import { recordBoost } from '../ads/slice'
 
 /** Rich, serialisable cards an agent can put in a conversation. */
 export type Card =
@@ -96,7 +96,7 @@ export function reduceChats(s: State, a: ChatsAction, resolve: Resolve): State {
           let next = pushHandoff(s, { id: hid, agent: 'atlas', kind: 'approval', urgency: 'today', topic: 'Draft from a chat', title: `Post from your chat: “${card.text.slice(0, 48)}…”`, context: chat.title, why: 'You asked for it in a conversation.', confidence: 90, preview: { type: 'post', network: card.network, slot: card.slot, text: [a.text ?? card.text] } })
           next = resolve(next, hid, { kind: 'approve' })
           next = setCard(next, a.id, a.msg, { status: 'scheduled', text: a.text ?? card.text })
-          return setChat(next, a.id, c => ({ ...c, followUps: [...c.followUps, { dueAt: t + 75_000, msg: { from: 'iris', text: `Early read on the post Atlas scheduled for ${card.slot}: similar posts got 2.1× the average saves in their first hour. Want to put €100 behind it when it goes live?`, card: { type: 'boost', post: card.text.slice(0, 60), amount: 100, status: 'proposed' } } }] }))
+          return setChat(next, a.id, c => ({ ...c, followUps: [...c.followUps, { dueAt: t + 75_000, msg: { from: 'vega', text: `Iris’s early read on the post Atlas scheduled for ${card.slot}: similar posts got 2.1× the average saves in their first hour. Want to put €100 behind it when it goes live?`, card: { type: 'boost', post: card.text.slice(0, 60), amount: 100, status: 'proposed' } } }] }))
         }
       }
       if (card.type === 'reply' && a.action === 'send') {
@@ -113,10 +113,10 @@ export function reduceChats(s: State, a: ChatsAction, resolve: Resolve): State {
       if (card.type === 'brief' && a.action === 'startBrief') return setCard(s, a.id, a.msg, { status: 'started' })
       if (card.type === 'boost') {
         if (a.action === 'decline') return setCard(s, a.id, a.msg, { status: 'declined' })
-        // Every boost goes through Iris: her monthly cap applies, and undoing the journal line gives the money back.
+        // Every boost goes through Vega: her monthly cap applies, and undoing the journal line gives the money back.
         const r = recordBoost(s, { post: card.post, budget: card.amount, days: 3 })
-        if (r.refused) return setCard(pushLog(s, { agent: 'iris', text: `Boost on “${card.post}” not set up`, status: 'rejected', reason: r.refused, link: '/agents/iris?tab=guardrails' }), a.id, a.msg, { status: 'declined' })
-        const next = pushLog(r.s, { agent: 'iris', text: `Boost of €${card.amount} on “${card.post}” set up for when it goes live`, status: 'approved', reason: 'From a chat', undoMinutes: 30, boost: r.id })
+        if (r.refused) return setCard(pushLog(s, { agent: 'vega', text: `Boost on “${card.post}” not set up`, status: 'rejected', reason: r.refused, link: '/agents/vega?tab=guardrails' }), a.id, a.msg, { status: 'declined' })
+        const next = pushLog(r.s, { agent: 'vega', text: `Boost of €${card.amount} on “${card.post}” set up for when it goes live`, status: 'approved', reason: 'From a chat', undoMinutes: 30, boost: r.id })
         return setCard(next, a.id, a.msg, { status: 'boosted' })
       }
       return s

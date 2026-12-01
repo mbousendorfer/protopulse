@@ -509,7 +509,7 @@ function discardPlan(s: State, id: string, card?: Handoff): State {
 /* ---------- Reallocation: a paused agent's campaign tasks go to one who is on shift ---------- */
 
 /** Who covers whom: the first one on shift takes the task. */
-const COVER: Record<AgentId, AgentId[]> = { atlas: ['juno', 'echo'], echo: ['nova', 'atlas'], nova: ['echo'], iris: ['sage'], juno: ['atlas'], sage: [] }
+const COVER: Record<AgentId, AgentId[]> = { atlas: ['juno', 'echo'], echo: ['nova', 'atlas'], nova: ['echo'], iris: ['sage'], juno: ['atlas'], sage: [], vega: [] }
 export type Reassign = { campaign: string; from: AgentId; to: AgentId; tasks: string[] }
 
 /** Live campaigns' open tasks held by a paused agent, and who would take them. Cheap: runs every second. */

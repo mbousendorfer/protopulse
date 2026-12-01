@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
   Bot, ChevronRight, Inbox, LayoutDashboard, LineChart, Menu as MenuIcon, PanelLeftClose, PanelLeftOpen,
-  Radar, Search, Clapperboard, Send, Settings, Target, Undo2, Bell, MessageCircle, Sun, Moon,
+  Radar, Search, Clapperboard, Megaphone, Send, Settings, Target, Undo2, Bell, MessageCircle, Sun, Moon,
 } from 'lucide-react'
 import { useNow, useStore } from './store'
 import { groupOf } from './reducer'
@@ -29,10 +29,11 @@ const DEPTS: { to: string; label: string; agent: AgentId; icon: ReactNode }[] = 
   { to: '/listening', label: 'Listening', agent: 'echo', icon: <Radar size={16} /> },
   { to: '/strategy', label: 'Strategy', agent: 'sage', icon: <Target size={16} /> },
   { to: '/video', label: 'Video', agent: 'juno', icon: <Clapperboard size={16} /> },
+  { to: '/ads', label: 'Ads', agent: 'vega', icon: <Megaphone size={16} /> },
 ]
 
 const CRUMB: Record<string, string> = {
-  '': 'Desk', focus: 'Focus', inbox: 'Inbox', publishing: 'Publishing', insights: 'Insights', listening: 'Listening', strategy: 'Strategy', video: 'Video',
+  '': 'Desk', focus: 'Focus', inbox: 'Inbox', publishing: 'Publishing', insights: 'Insights', listening: 'Listening', strategy: 'Strategy', video: 'Video', ads: 'Ads',
   agents: 'Agents', chats: 'Chats', activity: 'Activity', settings: 'Settings', onboarding: 'Onboarding',
 }
 
@@ -41,7 +42,7 @@ const AGENT_TABS: Record<string, string> = { rules: 'Shared rules', escalation: 
 // Crumbs a capital first letter can't spell.
 const CRUMB_WORD: Record<string, string> = { roi: 'ROI' }
 
-const GOTO: Record<string, string> = { d: '/', i: '/inbox', p: '/publishing', n: '/insights', l: '/listening', s: '/strategy', v: '/video', a: '/agents', y: '/agents/activity', b: '/agents/rules' }
+const GOTO: Record<string, string> = { d: '/', i: '/inbox', p: '/publishing', n: '/insights', l: '/listening', s: '/strategy', v: '/video', e: '/ads', a: '/agents', y: '/agents/activity', b: '/agents/rules' }
 
 export default function Shell() {
   const { s, d } = useStore()

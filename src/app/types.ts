@@ -1,7 +1,7 @@
 // Shared domain types. Feature-specific types live next to their feature.
 import type { Pillar } from '../data/publishing'
 
-export type AgentId = 'nova' | 'atlas' | 'iris' | 'echo' | 'sage' | 'juno'
+export type AgentId = 'nova' | 'atlas' | 'iris' | 'echo' | 'sage' | 'juno' | 'vega'
 export type Autonomy = 'suggest' | 'draft' | 'act'
 export type Risk = 'safe' | 'risky' | 'destructive'
 export type Network = 'instagram' | 'tiktok' | 'linkedin' | 'facebook' | 'youtube' | 'x' | 'google' | 'trustpilot'

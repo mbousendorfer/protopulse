@@ -148,7 +148,7 @@ function AnswerView({ run, agentName: name, onReroute }: { run: Run; agentName: 
 
 const THINK: Record<AgentId, string> = {
   nova: 'Nova is checking the inbox and the Playbook…', atlas: 'Atlas is reading the calendar and the Playbook…', iris: 'Iris is pulling the numbers…',
-  echo: 'Echo is scanning competitors and mentions…', sage: 'Sage is reading the plan and the pillars…', juno: 'Juno is watching the latest videos…',
+  echo: 'Echo is scanning competitors and mentions…', sage: 'Sage is reading the plan and the pillars…', juno: 'Juno is watching the latest videos…', vega: 'Vega is reading the ad spend…',
 }
 
 /** The scripted answer for one intent. `go` navigates and closes the bar. */

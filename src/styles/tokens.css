@@ -116,6 +116,8 @@
   --a-echo: #12AABA;  --a-echo-wash: #E5F6F7;  --a-echo-ink: #0C747E;
   --a-sage: #42B85A;  --a-sage-wash: #EAF7ED;  --a-sage-ink: #2C793B;
   --a-juno: #12A87A;  --a-juno-wash: #E5F5F0;  --a-juno-ink: #0D7655;
+  /* Vega: provisional, not in the brandbook yet (design-plans/agent-depth/vega-brand-patch.md). */
+  --a-vega: #C08A12;  --a-vega-wash: #FBF3E2;  --a-vega-ink: #7F5B0A;
   --a-claire: #5D6A82; --a-claire-wash: #EAECEF; --a-claire-ink: #344563;
 
   /* Networks: ADS brand colours */
@@ -198,6 +200,7 @@
   --a-echo: #2EB4C2;  --a-echo-wash: #123A48;  --a-echo-ink: #59C4CF;
   --a-sage: #59C16E;  --a-sage-wash: #1D3D33;  --a-sage-ink: #7BCD8C;
   --a-juno: #2EB28A;  --a-juno-wash: #12393A;  --a-juno-ink: #59C2A2;
+  --a-vega: #D19F2E;  --a-vega-wash: #3A3020;  --a-vega-ink: #E2BC66;
   --a-claire: #AEB5C1; --a-claire-wash: #232F45; --a-claire-ink: #D6DAE0;
 
   --n-instagram: #f0609f; --n-tiktok: #EAECEF; --n-linkedin: #5b95d6; --n-facebook: #4d8fff;

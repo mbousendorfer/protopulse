@@ -13,7 +13,7 @@ import { Field, Foot, Head, Pick } from './parts'
 
 const LINES: Record<string, string> = {
   nova: 'answers your community', atlas: 'plans and writes your posts', iris: 'tells you what works',
-  echo: 'watches your competitors', sage: 'keeps your strategy on track', juno: 'cuts your videos into clips',
+  echo: 'watches your competitors', sage: 'keeps your strategy on track', juno: 'cuts your videos into clips', vega: 'runs your ads within budget',
 }
 
 const GoogleG = () => (

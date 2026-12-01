@@ -8,7 +8,7 @@ export const NETWORK_LABEL: Record<Network, string> = {
   youtube: 'YouTube', x: 'X', google: 'Google Reviews', trustpilot: 'Trustpilot',
 }
 
-export const AGENT_INITIAL: Record<AgentId, string> = { nova: 'N', atlas: 'A', iris: 'I', echo: 'E', sage: 'S', juno: 'J' }
+export const AGENT_INITIAL: Record<AgentId, string> = { nova: 'N', atlas: 'A', iris: 'I', echo: 'E', sage: 'S', juno: 'J', vega: 'V' }
 
 const says = (suggest: string, draft: string, act: string) => ({ suggest, draft, act })
 
@@ -100,13 +100,9 @@ export const AGENTS: Agent[] = [
         says: says('Iris lists anomalies in Insights. You decide what to do.', 'Iris brings each anomaly to your Desk with what she’d do about it.', 'Iris does what she’d recommend, like asking Atlas for a post, and tells you in the journal.') },
       { id: 'iris-audience', perWeek: 1, example: 'TikTok is 62% under 25: a brief for Atlas', label: 'Recommend content from the audience', risk: 'safe', autonomy: 'draft', reviewed: 3, approvedUnchanged: 67,
         says: says('Iris shows what the audience wants in Insights. You brief Atlas.', 'Iris drafts a brief for Atlas and waits for you.', 'Iris briefs Atlas on her own and tells you in the journal.') },
-      { id: 'iris-boost', perWeek: 1, example: 'Your Ember Fleece reel is beating its average by 4×', label: 'Recommend a paid boost', risk: 'destructive', autonomy: 'suggest', locked: true,
-        lockReason: 'Spending money always needs a person.',
-        says: says('Iris suggests posts to boost with a budget. You decide.', '', '') },
     ],
     guardrails: [
       { id: 'g1', label: 'Shares reports with', value: 'Sam and Claire only' },
-      { id: 'g2', label: 'Boost budget this month', value: '€580 of €1,500 used' },
     ],
   },
   {
@@ -211,6 +207,35 @@ export const AGENTS: Agent[] = [
       { id: 'g3', label: 'Brand kit', value: 'On every clip' },
       { id: 'g4', label: 'Clips per video per week', value: '5 max' },
       { id: 'g5', label: 'Guests and customers on screen', value: 'Only with a signed release' },
+    ],
+  },
+  {
+    id: 'vega', unit: 'ad decisions', name: 'Vega', dept: 'Ads', route: '/ads',
+    role: 'Runs the paid side: boosts, ads, budget and cost per result. Never spends without you.',
+    status: 'on', shift: 'Checks spend every hour · digest on Mondays', now: 'Watching the cost per sign-up on Trail Week',
+    record: { handled: 96, escalated: 22, approvedUnchanged: 81, undone: 2, series: [2, 3, 4, 3, 2, 3, 5, 4, 3, 2, 4, 3, 3, 5, 4, 2, 3, 4, 3, 2, 3, 4, 5, 3, 2, 4, 3, 4, 5, 3] },
+    actions: [
+      { id: 'vega-boost', perWeek: 1, example: 'Iris: the Storm Jacket carousel is at 3× the average', label: 'Recommend a paid boost', risk: 'destructive', autonomy: 'suggest', locked: true,
+        lockReason: 'Spending money always needs a person.',
+        says: says('Vega proposes posts to boost, with an amount and a duration. You decide.', '', '') },
+      { id: 'vega-realloc', perWeek: 1, example: 'Move €10 a day from the Summit ad to the TikTok ad', label: 'Move budget between ads', risk: 'destructive', autonomy: 'suggest', locked: true,
+        lockReason: 'Moving money always needs a person.',
+        says: says('Vega proposes where the budget would work harder. You move it.', '', '') },
+      { id: 'vega-pause', perWeek: 1, example: '“Summit Bottle” costs €17 per sign-up, over the €12 cap', label: 'Pause an ad that’s wasting money', risk: 'risky', autonomy: 'draft', reviewed: 6, approvedUnchanged: 83,
+        says: says('Vega points out ads over the cost cap. You pause them.', 'Vega prepares the pause with the numbers and waits for you.', 'Vega pauses ads over the cost cap on her own, never one younger than 48 hours. You can undo for 30 minutes.') },
+      { id: 'vega-variant', perWeek: 1, example: 'The Trail Week reel is tiring: two new hooks', label: 'Draft creative variants', risk: 'safe', autonomy: 'draft', reviewed: 4, approvedUnchanged: 75,
+        says: says('Vega tells you when an ad is tiring. You write the variant.', 'Vega drafts a variant and asks you before it runs.', 'Vega adds a variant next to a tiring ad on her own, at the same budget. You can undo for 30 minutes.') },
+      { id: 'vega-audience', perWeek: 1, example: 'Sign-ups come from 25–34: narrow the Summit audience', label: 'Change an ad’s audience', risk: 'risky', autonomy: 'suggest', reviewed: 3, approvedUnchanged: 67,
+        says: says('Vega suggests an audience change with the numbers. You make it.', 'Vega prepares the audience change and asks you first.', 'Vega changes audiences on her own and tells you in the journal.') },
+      { id: 'vega-moderate', perWeek: 20, example: '“10k followers, DM us” under the Trail Week reel', label: 'Hide spam under ads', risk: 'safe', autonomy: 'act', reviewed: 80, approvedUnchanged: 99,
+        says: says('Vega flags spam under your ads. You hide it.', 'Vega asks before hiding spam under an ad.', 'Vega hides spam under ads on her own. Real questions go to Nova.') },
+      { id: 'vega-digest', perWeek: 1, example: 'Monday: €496 spent, 148 sign-ups, best ad the reel', label: 'Write the weekly paid digest', risk: 'safe', autonomy: 'act', reviewed: 4, approvedUnchanged: 100,
+        says: says('Vega gives you the numbers. You write the digest.', 'Vega writes the digest and waits before sharing it.', 'Vega writes the digest every Monday and puts it on your Desk.') },
+    ],
+    guardrails: [
+      { id: 'g1', label: 'Boost budget this month', value: '€580 of €1,500 used' },
+      { id: 'g2', label: 'Cost per result cap', value: '€12' },
+      { id: 'g3', label: 'Never pauses an ad younger than', value: '48 hours' },
     ],
   },
 ]

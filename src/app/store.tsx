@@ -8,7 +8,7 @@ import { hasDue } from '../features/onboarding/day1'
 
 const KEY = 'protopulse:state'
 
-const SLICES = ['inbox', 'publishing', 'insights', 'listening', 'strategy', 'playbook', 'chats', 'video', 'setup', 'admin'] as const
+const SLICES = ['inbox', 'publishing', 'insights', 'listening', 'strategy', 'playbook', 'chats', 'video', 'setup', 'admin', 'ads'] as const
 
 /** Saved state merged over a fresh one, slice by slice, so fields added since the save get their defaults. */
 export function mergeSaved(raw: string | null, fresh: State): State {
@@ -18,6 +18,11 @@ export function mergeSaved(raw: string | null, fresh: State): State {
       if (s.v === STATE_VERSION) {
         const merged = { ...fresh, ...s, notice: undefined } as State
         for (const k of SLICES) (merged as Record<string, unknown>)[k] = { ...fresh[k], ...(s[k] ?? {}) }
+        // An agent added since the save joins the team; paid boosts moved from Iris to Vega.
+        merged.agents = [
+          ...s.agents.map(a => (a.id !== 'iris' ? a : { ...a, actions: a.actions.filter(x => x.id !== 'iris-boost'), guardrails: a.guardrails.filter(g => g.id !== 'g2') })),
+          ...fresh.agents.filter(f => !s.agents.some(a => a.id === f.id)),
+        ]
         return merged
       }
     }

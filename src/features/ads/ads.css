@@ -1,0 +1,6 @@
+/* Ads (Vega): the ad name column carries name and audience; it takes the room. */
+.ads-table td:first-child { min-width: 300px; }
+.ads-table td { vertical-align: middle; }
+.ads-name { display: flex; gap: var(--s2); align-items: flex-start; }
+.ads-name > svg, .ads-name > span:first-child { flex-shrink: 0; margin-top: 2px; }
+.ads-table .nowrap { white-space: nowrap; }

@@ -16,6 +16,7 @@ import { reduceStrategy, type StrategyAction } from '../features/strategy/slice'
 import { reducePlaybook, type PlaybookAction } from '../features/playbook/slice'
 import { deliverFollowUps, reduceChats, type ChatsAction } from '../features/chats/slice'
 import { reduceVideo, type VideoAction } from '../features/video/slice'
+import { reduceAds, type AdsAction } from '../features/ads/slice'
 import { reduceSetup, type SetupAction } from '../features/onboarding/slice'
 import { reduceAdmin, type AdminAction } from '../features/settings/slice'
 import { approverOf } from '../features/settings/team'
@@ -69,7 +70,7 @@ declare module './types' {
   }
 }
 
-export type Action = CoreAction | InboxAction | PublishingAction | InsightsAction | ListeningAction | StrategyAction | PlaybookAction | ChatsAction | SetupAction | VideoAction | AdminAction | LibraryAction
+export type Action = CoreAction | InboxAction | PublishingAction | InsightsAction | ListeningAction | StrategyAction | PlaybookAction | ChatsAction | SetupAction | VideoAction | AdminAction | LibraryAction | AdsAction
 
 const QUIET = new Set(['core/heartbeat', 'core/track', 'core/dropNotice', 'core/holdNotice', 'core/unfresh', 'core/hydrate', 'core/clearTracker'])
 
@@ -88,6 +89,7 @@ function reduceAll(s: State, a: Action): State {
   if (a.type.startsWith('strategy/')) return reduceStrategy(s, a as StrategyAction)
   if (a.type.startsWith('playbook/')) return reducePlaybook(s, a as PlaybookAction)
   if (a.type.startsWith('video/')) return reduceVideo(s, a as VideoAction)
+  if (a.type.startsWith('ads/')) return reduceAds(s, a as AdsAction)
   if (a.type.startsWith('chats/')) return reduceChats(s, a as ChatsAction, resolve)
   if (a.type.startsWith('setup/')) return reduceSetup(s, a as SetupAction, initialState)
   if (a.type.startsWith('admin/')) return reduceAdmin(s, a as AdminAction)
