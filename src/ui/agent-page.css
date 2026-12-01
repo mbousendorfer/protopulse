@@ -78,3 +78,11 @@
   /* A sentence-long decision wraps instead of leaving the card. */
   .need-card .decide .btn { max-width: 100%; white-space: normal; height: auto; min-height: 32px; text-align: left; }
 }
+/* A tray of buttons only fits one line: the decision, a short divider, the other ways out, « open » on the right.
+   Below 640 px it keeps its two rows, and so does a tray whose main holds a quote, a field or options. */
+@media (min-width: 641px) {
+  .need-card .decide:not(:has(> .decide-main > :not(.btn))) { flex-direction: row; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); padding: var(--s3); }
+  .need-card .decide:not(:has(> .decide-main > :not(.btn))) > .decide-alt { flex: 1; padding-top: 0; border-top: 0; }
+  .need-card .decide:not(:has(> .decide-main > :not(.btn))) > .decide-alt:has(> .decide-or) { padding-left: var(--s3); border-left: 1px solid var(--line); }
+  .need-card .decide:not(:has(> .decide-main > :not(.btn))) .decide-or { display: none; }
+}
