@@ -20,7 +20,7 @@ import { ROUTE_REASON, accountById, accountLabel } from './accounts'
 import { FIRST_COMMENT, FORMATS, FORMAT_LABEL, firstCommentFor, formatFor, type Format } from './formats'
 import { LINK_IN_COMMENT, PLAIN_ONLY, UTM_CONVENTION, captionOf, commentOf, query, shown, track } from './links'
 import { forLinkedIn, sentences, shorten } from './ideasModel'
-import { InfoPop } from '../../ui/More'
+import { Why } from '../../ui/More'
 import { STATUS_LABEL, knownLabels, withLabels } from './labels'
 import { upcoming } from './queues'
 import { isQuiet, notesOn } from './notes'
@@ -503,7 +503,7 @@ export default function Composer({ open, onClose, post, initial }: { open: boole
                     <Btn key={b.n} size="xs" title={`Iris: ${b.reason}`} onClick={() => setAt(nextOn(now, b.day, b.time))}><Net n={b.n} size={12} />{b.dayName.slice(0, 3)} {b.time}</Btn>
                   ))}
                 </div>
-                <p className="cmp-atlas-says"><Mark agent="atlas" /><span>{sentences(comment)[0]}{sentences(comment).length > 1 && <> <InfoPop label="Why?">{sentences(comment).slice(1).join(' ')}</InfoPop></>}</span>
+                <p className="cmp-atlas-says"><Mark agent="atlas" /><span>{sentences(comment)[0]}{sentences(comment).length > 1 && <> <Why agent="atlas" title="Atlas’s note"><p>{sentences(comment).slice(1).join(' ')}</p></Why></>}</span>
                   {!comment.startsWith('Good slot') && bestAt > now && <Btn size="xs" onClick={() => setAt(bestAt)}>Use {best.time}</Btn>}</p>
                 {at < now && <p className="cmp-hint bad"><AlertTriangle size={14} aria-hidden />That time has passed. Pick one ahead.</p>}
               </>

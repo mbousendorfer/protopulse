@@ -11,7 +11,7 @@ import { Spark } from '../../ui/charts'
 import Photo from '../../ui/Photo'
 import { SocialAvatar } from '../../ui/SocialAvatar'
 import { registry } from '../../app/agents-registry'
-import { MoreInfo } from '../../ui/More'
+import { Why } from '../../ui/More'
 import { gist } from '../../ui/gist'
 
 export const KIND_LABEL: Record<Kind, string> = { approval: 'Approval', decision: 'Decision', info: 'Missing info', alert: 'Alert', promotion: 'Autonomy request', news: 'Good news' }
@@ -143,7 +143,7 @@ export function WhyLine({ h, sourcesShown }: { h: Handoff; sourcesShown?: boolea
   const more = short !== h.why || !!h.rules?.length || (!!h.sources?.length && !sourcesShown)
   return (
     <div className="why">
-      <span><b className="why-k">Why</b> {short}{more && <>{' '}<MoreInfo label="Why?" title={`Why ${agentName(h.agent)} raised this`}><WhyPanel h={h} /></MoreInfo></>}</span>
+      <span><b className="why-k">Why</b> {short}{more && <>{' '}<Why agent={h.agent} title={`Why ${agentName(h.agent)} raised this`}><WhyPanel h={h} /></Why></>}</span>
       <Confidence v={h.confidence} />
     </div>
   )

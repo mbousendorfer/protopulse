@@ -1,6 +1,6 @@
 /**
  * The gist of a text for a one-line row or reason (matrix §13): its first sentence, or its first `max` words and "…".
- * The full text stays one click away (the conversation, the « Why? » panel).
+ * The full text stays one click away (the conversation, the « Why? » popover).
  */
 export function gist(text: string, max = 14): string {
   const t = text.trim()

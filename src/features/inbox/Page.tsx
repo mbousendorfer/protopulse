@@ -28,7 +28,7 @@ import { thenText, whenText } from './rules'
 import { historyOf, type Actor, type HistoryLine } from './history'
 import { itemsOf, personOf } from './person'
 import './inbox.css'
-import { InfoPop, MoreInfo } from '../../ui/More'
+import { MoreInfo, Why } from '../../ui/More'
 import { gist } from '../../ui/gist'
 import { cap, dayStats, flagsOf, Kind, lastAnswer, lastText, leadOf, Mood, NEED_RANK, needOf, reasonOf, ReplyLine, SENT, Trigger, TYPE_LABEL, WaitTag, WhyEscalated, type Need } from './parts'
 
@@ -428,7 +428,7 @@ function NeedConvCard({ c, onOpen }: { c: Conversation; onOpen: (edit?: boolean)
       meta={<><Kind t={c.type} /><Mood s={c.sentiment} /><span>{NETWORK_LABEL[c.network]}</span><span>{ago(c.at, now)}</span></>}
       aside={<WaitTag c={c} />}
       why={need === 'call' ? <><Pill tone="alert">Your call</Pill>{reasonOf(c)}
-          <MoreInfo label="Why?" title="Why Nova escalated">{c.trigger ? <WhyEscalated c={c} fan={fanOf(s, c)} /> : <p>{c.note}</p>}</MoreInfo></>
+          <Why agent="nova" title="Why Nova escalated">{c.trigger ? <WhyEscalated c={c} fan={fanOf(s, c)} /> : <p>{c.note}</p>}</Why></>
         : need === 'check' && flag ? <><Pill tone="caution">Check a passage</Pill>{gist(flag.note, 14)}</>
         : need === 'yours' ? <Pill>You’re replying</Pill> : undefined}
       main={need === 'yours' ? <Btn variant="primary" onClick={() => onOpen()}><MessageSquare size={14} />Reply</Btn>
@@ -699,13 +699,13 @@ function ConversationPanel({ c, labels, onClose, onSaveReply, onPost }: { c: Con
           {(c.status === 'draft' || (c.status === 'escalated' && c.draft)) && (
             <div className="ib-draft">
               <div className="row tight ib-draft-by">
-                <Mark agent="nova" />{c.status === 'escalated' ? <>Nova’s holding reply · your call{c.trigger && <MoreInfo label="Why?" title="Why Nova escalated"><WhyEscalated c={c} fan={fanOf(s, c)} /></MoreInfo>}</>
+                <Mark agent="nova" />{c.status === 'escalated' ? <>Nova’s holding reply · your call{c.trigger && <Why agent="nova" title="Why Nova escalated"><WhyEscalated c={c} fan={fanOf(s, c)} /></Why>}</>
                   : <>Nova’s draft{(savedFrom || !!c.rules?.length) && (
                     // Where the draft comes from (matrix §13: a source is a popover).
-                    <InfoPop label="Why?">
+                    <Why agent="nova" title="Where Nova’s draft comes from">
                       {savedFrom && <p>Saved reply “{savedFrom.name}”, adapted by Nova.</p>}
                       {!!c.rules?.length && <p>Playbook: {c.rules.join(' · ')}</p>}
-                    </InfoPop>
+                    </Why>
                   )}</>}
               </div>
               {c.product && <ProductFound d={c.product} />}
@@ -756,7 +756,7 @@ function ConversationPanel({ c, labels, onClose, onSaveReply, onPost }: { c: Con
           {c.status === 'claire' && (c.trigger || !card?.claire?.reply) && (
             <div className="ib-draft">
               {c.trigger && <>
-                <div className="row tight ib-draft-by"><Mark agent="nova" />Nova escalated this to Claire with a holding reply<MoreInfo label="Why?" title="Why Nova escalated"><WhyEscalated c={c} fan={fanOf(s, c)} /></MoreInfo></div>
+                <div className="row tight ib-draft-by"><Mark agent="nova" />Nova escalated this to Claire with a holding reply<Why agent="nova" title="Why Nova escalated"><WhyEscalated c={c} fan={fanOf(s, c)} /></Why></div>
                 {c.dm && <div className="ib-half"><MessageSquare size={14} aria-hidden />In public</div>}
                 {!!c.draft?.length && <p className="ib-draft-text ib-bubble nova"><FlagText parts={c.draft} /></p>}
                 {c.dm && <><div className="ib-half"><Mail size={14} aria-hidden />Then by DM</div><p className="ib-draft-text ib-bubble nova">{c.dm}</p></>}

@@ -7,7 +7,7 @@ import { DAY, hhmm } from '../../app/time'
 import { TRANSCRIPT, type Source } from '../../data/video'
 import { Btn, Empty, Filters, Menu, Net, PageHead, Pill, Sheet, Tabs, type MenuItem } from '../../ui'
 import { Spark } from '../../ui/charts'
-import { InfoPop } from '../../ui/More'
+import { InfoPop, Why } from '../../ui/More'
 import { AgentBrief, NeedCard, NeedsStack } from '../../ui/AgentPage'
 import { netAverage } from '../insights/metrics'
 import { LANG_LABEL, NETWORK_FIT, captionSlips, winnerOf, type Clip } from './model'
@@ -211,7 +211,7 @@ function NeedClip({ c, later, flop }: { c: Clip; later?: boolean; flop?: boolean
       </>}
       why={f ? <><Pill tone="caution">Below usual</Pill>{Math.round(f.share * 100)}% of your {NETWORK_FIT[f.net] ?? f.net} average views. Juno recuts it with the product first.</>
         : held ? <><Pill tone="caution">Held</Pill>{held}</>
-        : later ? <>Goes next week<InfoPop label="Why?">Juno sends {WEEKLY_QUOTA} clips per video a week, best first. This one goes next week.</InfoPop></>
+        : later ? <>Goes next week<Why agent="juno" title="Why next week">Juno sends {WEEKLY_QUOTA} clips per video a week, best first. This one goes next week.</Why></>
         : undefined}
       main={f ? <><Btn variant="primary" onClick={() => d({ type: 'video/recut', id: c.id })}>Recut</Btn>{review}</>
         : held ? (who ? <><Btn variant="primary" onClick={() => d({ type: 'video/release', person: who, signed: true })}>Release signed</Btn>{review}</>

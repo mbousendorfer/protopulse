@@ -10,7 +10,7 @@ import { Btn, Confidence, Mark, Menu, Modal, Net, Pill, Seg, Sheet, Tip, type Me
 import { Ask, Metrics, ObjectBody, Props, Section, Timeline, Who, type By, type Line } from '../../ui/ObjectPanel'
 import { BulkBar, type Selection } from '../../ui/Selection'
 import { SocialAvatar } from '../../ui/SocialAvatar'
-import { InfoPop } from '../../ui/More'
+import { Why } from '../../ui/More'
 import { NetworkPreview, SLOT } from './Previews'
 import type { BulkOp } from './slice'
 import { RETRY_OPTIONS, failureCardOf, type Retry } from './failures'
@@ -270,7 +270,7 @@ export function PostPreview() {
             }
             ask = {
               agents: ['atlas'], title: p.failure ? `${net} refused it at ${hhmm(p.failure.at)}` : 'Publishing failed',
-              body: <p>{p.failure?.text ?? p.note}{fail?.why && <> <InfoPop label="Why?">{fail.why}</InfoPop></>}</p>,
+              body: <p>{p.failure?.text ?? p.note}{fail?.why && <> <Why agent="atlas" title="Why it failed">{fail.why}</Why></>}</p>,
               acts: <>
                 <Btn variant="primary" onClick={() => retry('fix')}><RotateCw size={14} />{RETRY_OPTIONS[0].label}</Btn>
                 <Btn onClick={() => retry('nolink')}>{RETRY_OPTIONS[1].label}</Btn>
@@ -335,13 +335,13 @@ export function PostPreview() {
               body: <>
                 <p><b>{chain.map(agentName).join(' → ')}:</b> {card.context}{card.kind === 'approval' && p.at > now && <> It goes out <b>{longWhen(p.at)}</b> once you approve.</>}
                   {/* The setting, the Playbook rule and the confidence: one click away (matrix §13). Already in a sheet, so a popover. */}
-                  {(card.why || !!card.rules?.length || !!card.confidence) && <> <InfoPop label="Why?">
+                  {(card.why || !!card.rules?.length || !!card.confidence) && <> <Why agent={card.agent} title={`Why ${agentName(card.agent)} asks`}>
                     <div className="stack">
                       {card.why && <p>{card.why}</p>}
                       {!!card.rules?.length && <p className="pd-rules"><BookOpen size={14} aria-hidden />Playbook: {card.rules.map(r => `“${r}”`).join(' · ')}</p>}
                       {!!card.confidence && <Confidence v={card.confidence} />}
                     </div>
-                  </InfoPop></>}
+                  </Why></>}
                 </p>
                 {last?.from === 'agent' && card.thread!.some(m => m.from === 'you') && <p aria-live="polite"><b>{agentName(card.agent)}:</b> {last.text}</p>}
               </>,

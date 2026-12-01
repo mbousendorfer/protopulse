@@ -23,7 +23,7 @@ import { actionOf } from '../../app/core'
 import { nextRun } from './reports'
 import type { Schedule } from './slice'
 import '../listening/list.css'
-import { MoreInfo } from '../../ui/More'
+import { Why } from '../../ui/More'
 import { HBars, Heatmap, LineChart, Spark } from '../../ui/charts'
 import { bestTime, calendarRange, heat, rangeKpis, reachSeries, type Range } from './metrics'
 import { anomalyList, boostBudget } from './slice'
@@ -563,7 +563,7 @@ function AnomalyCard({ a }: { a: Anomaly }) {
       lead={<Net n={a.network} size={44} />}
       title={a.title}
       meta={<><span>{NETWORK_LABEL[a.network]}</span><span>{ago(a.detectedAt, now)}</span><span>{a.confidence}% confident</span></>}
-      why={<span>{gist(a.cause)} <MoreInfo label="Why?" title={`Why Iris raised “${a.title}”`}><AnomalyWhy a={a} now={now} /></MoreInfo></span>}
+      why={<span>{gist(a.cause)} <Why agent="iris" title={`Why Iris raised “${a.title}”`}><AnomalyWhy a={a} now={now} /></Why></span>}
       main={detail || (first
         ? <Btn variant="primary" onClick={() => act(first)}>{first}</Btn>
         : <Btn variant="primary" onClick={() => op('handle')}><Check size={14} />Mark handled</Btn>)}
@@ -590,7 +590,7 @@ function DeskNeedCard({ h }: { h: Handoff }) {
       lead={<Mark agent="iris" size="lg" />}
       title={h.link ? <Link to={h.link}>{h.title}</Link> : h.title}
       meta={<><span>{h.topic}</span><span>{ago(h.at, now)}</span><span>{h.confidence}% confident</span></>}
-      why={h.why && <span>{gist(h.why)} <MoreInfo label="Why?" title={`Why Iris asks: ${h.title}`}><p>{h.why}</p><Confidence v={h.confidence} /></MoreInfo></span>}
+      why={h.why && <span>{gist(h.why)} <Why agent="iris" title="Why Iris asks"><p>{h.why}</p><Confidence v={h.confidence} /></Why></span>}
       main={main} alt={alt} open={open}>
       {h.preview ? <PreviewBlock h={h} /> : <p>{h.context}</p>}
     </NeedCard>
