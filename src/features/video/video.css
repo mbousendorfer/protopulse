@@ -107,7 +107,7 @@ a.vc-ov-stat:hover b { color: var(--action-ink); }
 .vc-proof { color: var(--ink); }
 .vc-proof b { font-size: var(--t-xl); font-weight: 600; margin-right: 4px; }
 .vc-feature .vc-meta { font-size: var(--t-sm); }
-.vc-feature-acts { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s2); margin-top: auto; padding-top: var(--s2); }
+.vc-feature-acts { margin-top: auto; }
 
 /* The grid of clips */
 .vc-grid-head { display: flex; align-items: center; gap: var(--s2); margin: 0 0 var(--s3) calc(-1 * var(--s1)); font-weight: 600; color: var(--ink); }
@@ -121,7 +121,7 @@ a.vc-ov-stat:hover b { color: var(--action-ink); }
 .vc-hook a:hover { text-decoration: underline; text-underline-offset: 3px; }
 .vc-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 4px var(--s2); font-size: var(--t-xs); color: var(--ink-2); min-width: 0; }
 .vc-meta > .ellipsis { min-width: 0; flex: 0 1 auto; }
-.vc-acts { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; padding: var(--s2) var(--s2) var(--s3); }
+.vc-card > .vc-acts { margin: auto var(--s2) var(--s2); }
 .vc-views b { font-weight: 600; color: var(--ink); }
 
 /* Sources: 16:9 cards */
@@ -387,7 +387,6 @@ a.vc-ov-stat:hover b { color: var(--action-ink); }
   .vc-proof b { font-size: var(--t-lg); }
   .vc-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s3); }
   .vc-body { padding: var(--s2) var(--s2) 0; }
-  .vc-acts { padding: var(--s2); }
   .vc-act .src-thumb { width: 72px; height: 40px; }
   .kit-top { flex-direction: column; }
   .dq-row { grid-template-columns: 32px auto minmax(0, 1fr); align-items: start; gap: var(--s2) var(--s3); }

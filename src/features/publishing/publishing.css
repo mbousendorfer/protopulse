@@ -632,7 +632,7 @@ button.dq-name { padding: 0; border: 0; background: none; font: inherit; font-we
 .idea-proof b { font-weight: 600; }
 .idea-proof.big b { font-size: var(--t-xl); }
 .idea-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 4px var(--s2); font-size: var(--t-xs); color: var(--ink-2); margin-top: auto; }
-.idea-acts { display: flex; align-items: center; flex-wrap: wrap; gap: 4px var(--s2); padding: var(--s3) var(--s4) var(--s4); }
+.idea-card > .idea-acts { margin: 0 var(--s4) var(--s4); }
 .idea-card > .idea-rule, .idea-settled > .idea-rule { margin: 0 var(--s4) var(--s4); }
 .idea-rule { display: flex; align-items: center; gap: var(--s3); flex-wrap: wrap; padding: var(--s3) var(--s4); border-radius: var(--r-ctl); background: var(--sunk); color: var(--ink); cursor: default; }
 .idea-rule p { flex: 1; min-width: 180px; font-size: var(--t-sm); }
@@ -648,13 +648,13 @@ button.dq-name { padding: 0; border: 0; background: none; font: inherit; font-we
 .idea-caption { margin: 0; padding: var(--s2) var(--s3); border-radius: var(--r-ctl); background: var(--sunk); color: var(--ink); line-height: 1.5; max-width: 72ch; }
 .idea-caption span { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .idea-feature .idea-meta { margin-top: 0; font-size: var(--t-sm); }
-.idea-feature .idea-acts { padding: var(--s1) 0 0; }
+.idea-feature .idea-acts { margin-top: var(--s1); }
 .idea-feature > .idea-feature-body > .idea-rule { margin: 0; }
 
 /* A series: one wide card, its posts as linked tiles in order */
 .idea-series { grid-column: 1 / -1; display: flex; flex-direction: column; gap: var(--s3); padding: var(--s4); cursor: pointer; min-width: 0; }
 .idea-series-head { display: flex; align-items: flex-start; gap: var(--s3); flex-wrap: wrap; }
-.idea-series-head .idea-acts { padding: 0; }
+.idea-series > .idea-acts { margin-top: 0; }
 .idea-series-head .idea-meta { margin-top: 4px; }
 .idea-series-icon { width: 36px; height: 36px; flex: none; border-radius: var(--r-ctl); display: grid; place-items: center; background: var(--a-atlas-wash); color: var(--a-atlas-ink); }
 .idea-steps-row { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--s3); counter-reset: step; }

@@ -50,11 +50,13 @@ function FeaturedRequest({ h, decide }: { h: Handoff; decide: Decide }) {
         </div>
       </div>
       {lines.length > 0 && <ul className="req-proof" aria-label="The proof">{lines.map(l => <li key={l}><Check size={14} aria-hidden />{l}</li>)}</ul>}
-      <div className="req-acts">
-        <Btn variant="primary" onClick={() => decide(h, { kind: 'approve' }, `${name} now does it on ${pronoun(h.agent)} own.`)}>Allow</Btn>
-        <Btn title="Goes back to Draft after 7 days, with a report" onClick={() => decide(h, { kind: 'trial' }, `${name} tries it for a week, then goes back to Draft with a report.`)}>Try for a week</Btn>
-        <Btn variant="ghost" onClick={() => decide(h, { kind: 'reject', reason: 'Not yet' }, `Not yet. ${name} keeps drafting and will ask again.`)}>Not yet</Btn>
-      </div>
+      <section className="decide req-acts" aria-label="Your decision">
+        <div className="decide-main">
+          <Btn variant="primary" onClick={() => decide(h, { kind: 'approve' }, `${name} now does it on ${pronoun(h.agent)} own.`)}>Allow</Btn>
+          <Btn title="Goes back to Draft after 7 days, with a report" onClick={() => decide(h, { kind: 'trial' }, `${name} tries it for a week, then goes back to Draft with a report.`)}>Try for a week</Btn>
+          <Btn variant="ghost" onClick={() => decide(h, { kind: 'reject', reason: 'Not yet' }, `Not yet. ${name} keeps drafting and will ask again.`)}>Not yet</Btn>
+        </div>
+      </section>
     </section>
   )
 }

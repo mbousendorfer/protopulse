@@ -50,7 +50,7 @@ export default function Thread({ id, onClose }: { id: string | null; onClose: ()
                     <div className="ccard">
                       <b>“{m.rule}”</b>
                       {m.ruleAdded ? <span className="pill ok"><Check size={12} />In the Playbook</span>
-                        : <div className="row"><Btn size="sm" variant="primary" onClick={() => d({ type: 'core/acceptRule', id: h.id, msg: m.id })}><BookPlus size={14} />Add to Playbook</Btn></div>}
+                        : <div className="row ccard-acts"><Btn size="sm" variant="primary" onClick={() => d({ type: 'core/acceptRule', id: h.id, msg: m.id })}><BookPlus size={14} />Add to Playbook</Btn></div>}
                     </div>
                   )}
                 </div>

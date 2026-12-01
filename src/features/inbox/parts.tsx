@@ -2,7 +2,7 @@
 // conversation row shares (who · type · mood, Nova's reply on her wash, the wait against its target).
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { AtSign, Frown, Hand, Mail, Megaphone, Meh, MessageSquare, Send, Smile, Star, UserRound } from 'lucide-react'
+import { ArrowUpRight, AtSign, Frown, Hand, Mail, Megaphone, Meh, MessageSquare, Send, Smile, Star, UserRound } from 'lucide-react'
 import type { Network } from '../../app/types'
 import { useNow, useStore } from '../../app/store'
 import type { State } from '../../app/state'
@@ -195,14 +195,21 @@ export function FeaturedConv({ c, onOpen }: { c: Conversation; onOpen: (edit?: b
           </div>
         )}
       </div>
-      <div className="ib-feature-acts">
-        {need === 'yours' ? <Btn variant="primary" onClick={() => onOpen()}><MessageSquare size={14} />Reply</Btn> : c.draft?.length ? <>
-          <Btn variant="primary" onClick={send}><Send size={14} />{need === 'call' ? 'Send holding reply' : need === 'check' ? 'Send as is' : 'Send'}</Btn>
-          <Btn onClick={() => onOpen(true)}>Edit</Btn>
-          <Btn variant="ghost" onClick={takeOver}><Hand size={14} />Take over</Btn>
-        </> : <Btn variant="primary" onClick={takeOver}><Hand size={14} />Take over</Btn>}
-        {need === 'call' && c.status !== 'claire' && claireOn(s) && <Btn variant="ghost" onClick={() => d({ type: 'inbox/claire', id: c.id })}><UserRound size={14} />Ask Claire</Btn>}
-      </div>
+      <section className="decide" aria-label="Your decision">
+        <div className="decide-main">
+          {need === 'yours' ? <Btn variant="primary" onClick={() => onOpen()}><MessageSquare size={14} />Reply</Btn> : c.draft?.length ? <>
+            <Btn variant="primary" onClick={send}><Send size={14} />{need === 'call' ? 'Send holding reply' : need === 'check' ? 'Send as is' : 'Send'}</Btn>
+            <Btn onClick={() => onOpen(true)}>Edit</Btn>
+          </> : <Btn variant="primary" onClick={takeOver}><Hand size={14} />Take over</Btn>}
+        </div>
+        <div className="decide-alt">
+          {(!!c.draft?.length && need !== 'yours') || (need === 'call' && c.status !== 'claire' && claireOn(s)) ? <span className="decide-or">Or</span> : null}
+          {need !== 'yours' && !!c.draft?.length && <Btn size="sm" onClick={takeOver}><Hand size={14} />Take over</Btn>}
+          {need === 'call' && c.status !== 'claire' && claireOn(s) && <Btn size="sm" onClick={() => d({ type: 'inbox/claire', id: c.id })}><UserRound size={14} />Ask Claire</Btn>}
+          <span className="spacer" />
+          <Btn size="sm" variant="ghost" onClick={() => onOpen()}><ArrowUpRight size={14} aria-hidden />Open</Btn>
+        </div>
+      </section>
     </section>
   )
 }

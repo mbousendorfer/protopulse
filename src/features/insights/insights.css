@@ -109,6 +109,7 @@
 .in-feature-num dt { color: var(--ink-2); }
 .in-feature-num dd { margin: 0; display: flex; align-items: baseline; gap: 8px; }
 .in-feature-num b { font-size: var(--t-3xl); font-weight: 600; letter-spacing: -0.02em; color: var(--ink); }
+.in-feature > .decide { margin-top: var(--s2); }
 .in-feature-why { display: flex; gap: var(--s2); align-items: flex-start; color: var(--ink); }
 .in-row-spark { width: 32px; display: grid; place-items: center; }
 /* Beside the featured anomaly the queue is narrow: the decision goes under its line. */

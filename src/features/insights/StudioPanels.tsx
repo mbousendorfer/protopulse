@@ -27,7 +27,7 @@ export function StudioAsk() {
   }
   const tpl = s.insights.templates
   return (
-    <form className="row nowrap in-studio-ask" onSubmit={e => { e.preventDefault(); if (text.trim()) write(text) }}>
+    <form className="row nowrap ask-tray in-studio-ask" onSubmit={e => { e.preventDefault(); if (text.trim()) write(text) }}>
       <label htmlFor="studio-ask" className="sr-only">Ask Iris for a report</label>
       <input id="studio-ask" className="input grow" placeholder="Ask Iris for a report: a monthly one for Claire on Instagram and TikTok" value={text} onChange={e => setText(e.target.value)} />
       {tpl.length > 0 && <Menu align="end" trigger={<Btn type="button" variant="ghost">Templates<ChevronDown size={12} /></Btn>} items={[

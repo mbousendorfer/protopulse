@@ -126,7 +126,7 @@ function ClipCard({ c, src, now, sel, status, acts }: { c: Clip; src: Source; no
         </p>
         {status}
       </div>
-      <div className="vc-acts">{acts}</div>
+      <section className="decide compact vc-acts" aria-label="Your decision"><div className="decide-main">{acts}</div></section>
     </li>
   )
 }
@@ -215,11 +215,14 @@ function Featured({ c, src, sending, sel, onSend }: { c: Clip; src: Source; send
           <span className="ellipsis">From {src.title}</span>
           {todo.length > 0 && <InfoPop label={`${todo.length} to check`}>{todo.join(' · ')}</InfoPop>}
         </p>
-        <div className="vc-feature-acts">
-          {onSend && <Btn variant="primary" onClick={e => { e.stopPropagation(); onSend() }}>Send {sending} to Atlas</Btn>}
-          <Btn onClick={e => { e.stopPropagation(); nav(`/video/clips/${c.id}`) }}>Review</Btn>
-          <NotNow c={c} />
-        </div>
+        <section className="decide vc-feature-acts" aria-label="Your decision">
+          <div className="decide-main">
+            {onSend && <Btn variant="primary" onClick={e => { e.stopPropagation(); onSend() }}>Send {sending} to Atlas</Btn>}
+            <Btn onClick={e => { e.stopPropagation(); nav(`/video/clips/${c.id}`) }}>Review</Btn>
+            <span className="spacer" />
+            <NotNow c={c} />
+          </div>
+        </section>
       </div>
     </section>
   )
