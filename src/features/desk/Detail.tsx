@@ -55,6 +55,14 @@ export default function Detail({ h, position, keys = true, onSettled, onDiscuss,
   const chain = h.chain?.length ? h.chain : [h.agent]
   const rec = h.options ? Math.max(0, h.options.findIndex(o => o.recommended)) : 0
   const hasObject = !!(h.preview || h.proposal)
+  // Open and Discuss are tools, not decisions. In the Desk's narrower pane they sit in the head, icon-only, so the bar stays on one line.
+  const headTools = docked && !big
+  const tools = (h.link || onDiscuss) && (
+    <span className="decide-tools">
+      {h.link && <Btn size="sm" variant="ghost" icon={headTools} aria-label="Open" title="Open" onClick={() => nav(h.link!)}><ArrowUpRight size={14} aria-hidden />{!headTools && 'Open'}</Btn>}
+      {onDiscuss && <Btn size="sm" variant="ghost" icon={headTools && !h.thread?.length} aria-label="Discuss" title="Discuss" onClick={() => onDiscuss(h.id)}><MessageSquare size={14} aria-hidden />{!headTools && 'Discuss'}{h.thread?.length ? <span className="count-badge num">{h.thread.length}</span> : null}</Btn>}
+    </span>
+  )
 
   return (
     <article className={`detail ${big ? 'big' : ''} ${docked ? 'docked' : ''} ${stamp ? 'leaving' : ''}`} aria-label={h.title} data-mode={mode}>
@@ -66,6 +74,7 @@ export default function Detail({ h, position, keys = true, onSettled, onDiscuss,
           <span className="detail-name"><b>{chain.map(agentName).join(' → ')}</b><UrgencyPill h={h} /></span>
           <span className="detail-sub">{slipVerb(h)} · {h.topic} · {hhmm(h.at)}{position && <> · <span className="num">{position}</span></>}</span>
         </div>
+        {headTools && tools}
       </header>
       <h2 className="detail-title">{h.title}</h2>
       <p className="handoff-ctx">{h.context}</p>
@@ -148,10 +157,7 @@ export default function Detail({ h, position, keys = true, onSettled, onDiscuss,
               {claire && <Btn onClick={() => finish('claire', 'Asked Claire', () => act.claire(h))} kbd="C" title="If Claire approves, it goes out"><UserRound size={14} aria-hidden />Ask Claire</Btn>}
             </>}
             {onSkip && mode === 'idle' && <Btn variant="ghost" onClick={onSkip} kbd="J" title="Next item, without deciding"><ChevronRight size={14} aria-hidden />Skip</Btn>}
-            {(h.link || onDiscuss) && <span className="decide-tools">
-              {h.link && <Btn size="sm" variant="ghost" onClick={() => nav(h.link!)}><ArrowUpRight size={14} aria-hidden />Open</Btn>}
-              {onDiscuss && <Btn size="sm" variant="ghost" onClick={() => onDiscuss(h.id)}><MessageSquare size={14} aria-hidden />Discuss{h.thread?.length ? <span className="count-badge num">{h.thread.length}</span> : null}</Btn>}
-            </span>}
+            {!headTools && tools}
           </div>
         )}
       </section>

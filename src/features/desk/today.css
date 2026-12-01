@@ -144,9 +144,9 @@ div.sources ul { display: flex; flex-direction: column; gap: 2px; min-width: 0; 
 
 .review { display: grid; grid-template-columns: minmax(320px, 36%) minmax(0, 1fr); height: calc(100dvh - var(--topbar) - 136px); min-height: 520px; overflow: hidden; }
 .review-list { display: flex; flex-direction: column; min-height: 0; overflow-y: auto; background: var(--sunk); border-right: 1px solid var(--line); }
-.review-tabs { position: sticky; top: 0; z-index: 2; padding: var(--s3); background: var(--sunk); border-bottom: 1px solid var(--line); }
-.review-tabs .filters { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; gap: 2px; }
-.review-tabs .filter { flex: none; height: 32px; padding: 0 10px; border-radius: var(--r-ctl); border-color: transparent; white-space: nowrap; }
+.review-tabs { position: sticky; top: 0; z-index: 2; flex: none; display: flex; align-items: center; gap: 0; padding: var(--s3) var(--s2); overflow-x: auto; scrollbar-width: none; background: var(--sunk); border-bottom: 1px solid var(--line); }
+.review-tabs .filters { flex-wrap: nowrap; gap: 0; }
+.review-tabs .filter { flex: none; height: 32px; padding: 0 8px; border-radius: var(--r-ctl); border-color: transparent; white-space: nowrap; }
 .review-tabs .filter[aria-pressed='true'] { background: var(--panel); border-color: var(--line); color: var(--ink); }
 .review-list .bulk-bar { margin: var(--s2) var(--s2) 0; }
 
@@ -174,18 +174,23 @@ div.sources ul { display: flex; flex-direction: column; gap: 2px; min-width: 0; 
 .day-empty { padding: var(--s5) var(--s4); font-size: var(--t-sm); color: var(--ink-2); }
 
 /* The item: its own scroll, the bar sticks to the bottom, separated by a hairline. */
-.review-pane { position: relative; display: flex; flex-direction: column; min-height: 0; overflow-y: auto; padding: var(--s6) var(--s8) 0; background: var(--panel); }
+.review-pane { position: relative; display: flex; flex-direction: column; min-height: 0; overflow-y: auto; padding: var(--s6) var(--s6) 0; background: var(--panel); }
 .review-pane > :last-child:not(.detail.docked) { margin-bottom: var(--s6); }
 .pane-back { display: none; align-self: flex-start; margin: 0 0 var(--s3) -8px; }
 .detail.docked { flex: 1; }
 .detail.docked > .decide.bar { margin-top: auto; }
 .detail.docked > :nth-last-child(2) { margin-bottom: var(--s6); }
-.decide.bar { position: sticky; bottom: 0; z-index: 3; margin: auto calc(-1 * var(--s8)) 0; padding: var(--s3) var(--s8); border-radius: 0; background: var(--panel); border-top: 1px solid var(--line); }
+.decide.bar { position: sticky; bottom: 0; z-index: 3; margin: auto calc(-1 * var(--s6)) 0; padding: var(--s3) var(--s6); border-radius: 0; background: var(--panel); border-top: 1px solid var(--line); }
 .detail .decide .decide-main { display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap; }
 /* Keys are taught where the decision is made: each bar button carries its key in a small chip. */
 .decide.bar .btn .kbd, .review-head .btn .kbd, .focus-top .btn .kbd { display: inline-flex; margin-left: 4px; }
 .decide.bar .btn.primary .kbd { background: color-mix(in srgb, currentColor 18%, transparent); border-color: transparent; color: inherit; }
 .decide-tools { display: flex; gap: var(--s1); margin-left: auto; }
+.detail-head .decide-tools { align-self: flex-start; }
+/* A narrow pane keeps the bar on one line: secondary buttons drop their key chip first (the key stays in the tooltip), then their icon. */
+.review-pane { container-type: inline-size; }
+@container (max-width: 760px) { .decide.bar .btn:not(.primary) .kbd { display: none; } }
+@container (max-width: 600px) { .decide.bar .btn:not(.primary) > svg { display: none; } }
 .decide-field { display: flex; gap: var(--s2); flex: 1 1 320px; min-width: 0; }
 .decide-field .input { flex: 1; min-width: 0; max-width: 360px; }
 
@@ -219,7 +224,7 @@ div.sources ul { display: flex; flex-direction: column; gap: 2px; min-width: 0; 
   .review { grid-template-columns: minmax(0, 1fr); height: auto; min-height: 0; overflow: visible; }
   .review[data-open='true'] .review-list, .review:not([data-open='true']) .review-pane { display: none; }
   .review-list { border-right: 0; overflow: visible; border-radius: inherit; }
-  .review-tabs { position: static; border-radius: inherit; }
+  .review-tabs, .review-tabs .filters { position: static; flex-wrap: wrap; overflow: visible; border-radius: inherit; }
   .review-pane { overflow: visible; padding: var(--s4) var(--s4) 0; border-radius: inherit; }
   .pane-back { display: inline-flex; }
   .decide.bar { margin-left: calc(-1 * var(--s4)); margin-right: calc(-1 * var(--s4)); padding: var(--s3) var(--s4); }

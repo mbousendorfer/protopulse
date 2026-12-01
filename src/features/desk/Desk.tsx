@@ -24,6 +24,9 @@ import { firstBriefAt } from '../onboarding/day1'
 /** The list's states (matrix §14): one Filters row with counts, the empty ones hidden. */
 type Show = 'need' | 'look' | 'good' | 'claire' | 'later' | 'done'
 const SHOW_LABEL: Record<Show, string> = { need: 'Needs you', look: 'Worth a look', good: 'Good news', claire: 'Waiting on Claire', later: 'Later', done: 'Done' }
+/** Shorter labels for the tabs over the list, so they never clip in the narrow pane. */
+const TAB_LABEL: Record<Show, string> = { ...SHOW_LABEL, claire: 'Claire' }
+const MAIN: Show[] = ['need', 'look', 'good']
 export type Entry = { key: string; group: Exclude<Show, 'done'>; h?: Handoff; b?: Batch }
 const size = (e: Entry) => (e.b ? e.b.items.length : 1)
 const groupOfCard = (h: Handoff): Entry['group'] => h.lane === 'claire' ? 'claire' : h.lane === 'snoozed' ? 'later' : groupOf(h)
@@ -124,6 +127,7 @@ export default function Desk() {
   // Phone: one pane at a time, the list first; opening a row shows the item with a way back.
   const [open, setOpen] = useState(false)
   const pickRow = (k: string) => { setSelected(k); setOpen(true) }
+  const pickShow = (v: Show) => { setShow(v); setLastIndex(0); setSelected(null) }
 
   return (
     <div className="page today">
@@ -145,8 +149,13 @@ export default function Desk() {
       <div className="review card" data-open={open}>
         <nav className="review-list" aria-label={SHOW_LABEL[show]}>
           <div className="review-tabs">
-            <Filters label="Your day" value={show} onChange={v => { setShow(v); setLastIndex(0); setSelected(null) }}
-              items={shown.map(k => ({ value: k, label: SHOW_LABEL[k], count: counts[k] }))} />
+            {/* The three day states as tabs; Claire, Later and Done (when they hold something) behind one menu, so the row always fits. */}
+            <Filters label="Your day" value={show} onChange={pickShow}
+              items={shown.filter(k => MAIN.includes(k)).map(k => ({ value: k, label: SHOW_LABEL[k], count: counts[k] }))} />
+            {shown.some(k => !MAIN.includes(k)) && (
+              <Menu align="end" trigger={<button className="filter" aria-pressed={!MAIN.includes(show)}>{MAIN.includes(show) ? 'More' : <>{TAB_LABEL[show]}<span className="count">{counts[show]}</span></>}<ChevronDown size={12} aria-hidden /></button>}
+                items={shown.filter(k => !MAIN.includes(k)).map(k => ({ label: SHOW_LABEL[k], hint: String(counts[k]), onSelect: () => pickShow(k) }))} />
+            )}
           </div>
           <BulkBar count={picked.length} noun={picked.length === 1 ? 'item' : 'items'} onClear={sel.clear} actions={[
             { label: approvable.length < picked.length ? `Approve ${approvable.length} of ${picked.length}` : `Approve ${picked.length}`, primary: true, disabled: !approvable.length,
