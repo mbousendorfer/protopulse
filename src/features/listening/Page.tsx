@@ -84,7 +84,7 @@ function EventView() {
         <section className="card pad proof">
           <div className="faint proof-label row tight"><SocialAvatar name={c.handle} network={e.proof.network} org size={24} />Proof · {NETWORK_LABEL[e.proof.network]} · {c.handle}</div>
           <blockquote>{e.proof.text}</blockquote>
-          <span className="mono">{e.proof.metric}</span>
+          <span className="num">{e.proof.metric}</span>
         </section>
         <section className="card pad">
           <div className="section-title">Estimated impact <Pill tone={IMPACT_TONE[e.impact]}>{e.impact}</Pill></div>
@@ -205,7 +205,7 @@ function Benchmark() {
             <li key={p.id}>
               <div className="row tight"><SocialAvatar name={competitorName(s, p.competitor)} network={p.network} org size={24} /><b>{competitorName(s, p.competitor)}</b><span className="faint">· {p.format}</span></div>
               <p className="tp-title">{p.title}</p>
-              <p className="mono faint">{p.views} views · {p.er}% engagement</p>
+              <p className="num faint">{p.views} views · {p.er}% engagement</p>
               <p className="tp-take"><Mark agent="echo" /><span>{p.takeaway}</span></p>
             </li>
           ))}
@@ -428,14 +428,14 @@ function Mentions() {
                       {s.listening.liked?.[m.id] && <span className="row tight"><Heart size={12} aria-hidden />Liked</span>}
                       {s.listening.reposted?.[m.id] && <span>Reposted</span>}
                       {m.product && <span>{m.product}</span>}
-                      {tags.map(t => <span key={t} className="chip ls-tag">{t}</span>)}
+                      {tags.map(t => <span key={t} className="chip">{t}</span>)}
                       {pending.map(t => <Btn key={t} size="xs" variant="ghost" aria-label={`Add Echo’s suggested tag ${t}`} onClick={() => d({ type: 'listening/tagAccept', id: m.id, tag: t })}><Plus size={12} />{t}</Btn>)}
                     </p>
                   </div>
                   <div className="ls-item-acts">
                     {st === 'replied' ? <Pill tone="ok"><Check size={12} />Reply on your Desk</Pill> : st === 'handed' ? <Pill>With Atlas</Pill>
-                      : canReply(m) ? <Btn size="sm" onClick={() => run('nova', {}, [m.id])} aria-label={`Ask Nova to reply to ${m.author}`}><Mark agent="nova" />Reply</Btn>
-                      : <Btn size="sm" onClick={() => run('atlas', {}, [m.id])} aria-label={`Hand ${m.author}’s mention to Atlas`}><Mark agent="atlas" />Hand to Atlas</Btn>}
+                      : canReply(m) ? <Btn size="sm" onClick={() => run('nova', {}, [m.id])} aria-label={`Ask Nova to reply to ${m.author}`}><MessageSquareReply size={14} />Reply</Btn>
+                      : <Btn size="sm" onClick={() => run('atlas', {}, [m.id])} aria-label={`Hand ${m.author}’s mention to Atlas`}><Send size={14} />Hand to Atlas</Btn>}
                     <Menu trigger={<Btn size="sm" variant="ghost" aria-label={`More for ${m.author}’s mention`}>More<ChevronDown size={12} /></Btn>} items={[
                       { label: 'Open', onSelect: openIt },
                       { label: hidden ? 'Unhide' : 'Hide', onSelect: () => run(hidden ? 'unhide' : 'hide', {}, [m.id]) },
@@ -497,7 +497,7 @@ function Mentions() {
                     {s.listening.sentiment[open.id] ? <span className="muted t-sm">You corrected Echo</span> : learnedFor(s, open) && <span className="muted t-sm">Echo read “{learnedFor(s, open)!.word}” with your Playbook rule</span>}
                   </> },
                   { label: 'Product', value: open.product },
-                  { label: 'Tags', value: tags.length ? <>{tags.map(t => <span key={t} className="chip ls-tag">{t}</span>)}{addTag}</> : undefined, empty: addTag },
+                  { label: 'Tags', value: tags.length ? <>{tags.map(t => <span key={t} className="chip">{t}</span>)}{addTag}</> : undefined, empty: addTag },
                 ]} />}
               />
             </div>
@@ -655,7 +655,7 @@ function NetworkBench({ n }: { n: Network }) {
         <Mark agent="echo" />
         <div className="stack">
           <div><div className="section-title mb-1">Echo’s read · {NETWORK_LABEL[n]}</div><p>{read.text}</p></div>
-          {read.them && read.them.er > (rows.find(r => r.us)?.er ?? 0) && <Btn size="sm" className="self-start" onClick={() => d({ type: 'listening/testFormat', network: n, competitor: read.them!.id })}><Mark agent="atlas" />Atlas tests their format</Btn>}
+          {read.them && read.them.er > (rows.find(r => r.us)?.er ?? 0) && <Btn size="sm" className="self-start" onClick={() => d({ type: 'listening/testFormat', network: n, competitor: read.them!.id })}>Atlas tests their format</Btn>}
         </div>
       </section>
       <section className="card">
@@ -681,8 +681,8 @@ function NetworkBench({ n }: { n: Network }) {
         <section className="card">
           <div className="card-head"><h2>Best post · yours and {read.them?.name ?? 'theirs'}</h2></div>
           <ul className="top-posts">
-            {mine && <li><div className="row tight"><b>Fernway</b><span className="faint">· {mine.author}</span></div><p className="tp-title">{mine.title}</p><p className="mono faint">{mine.reach.toLocaleString('en-GB')} reach · {mine.er}% engagement</p></li>}
-            {theirs && <li><div className="row tight"><b>{competitorName(s, theirs.competitor)}</b><span className="faint">· {theirs.format}</span></div><p className="tp-title">{theirs.title}</p><p className="mono faint">{theirs.views} views · {theirs.er}% engagement</p><p className="tp-take"><Mark agent="echo" /><span>{theirs.takeaway}</span></p></li>}
+            {mine && <li><div className="row tight"><b>Fernway</b><span className="faint">· {mine.author}</span></div><p className="tp-title">{mine.title}</p><p className="num faint">{mine.reach.toLocaleString('en-GB')} reach · {mine.er}% engagement</p></li>}
+            {theirs && <li><div className="row tight"><b>{competitorName(s, theirs.competitor)}</b><span className="faint">· {theirs.format}</span></div><p className="tp-title">{theirs.title}</p><p className="num faint">{theirs.views} views · {theirs.er}% engagement</p><p className="tp-take"><Mark agent="echo" /><span>{theirs.takeaway}</span></p></li>}
           </ul>
         </section>
       )}
