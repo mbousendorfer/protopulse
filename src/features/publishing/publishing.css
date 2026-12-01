@@ -31,7 +31,6 @@
 .cal-post-line.reason { color: var(--ink); }
 .cal-post-state { display: flex; }
 .cal-post-line.atlas { display: flex; align-items: center; gap: 4px; }
-.cal-post-line .mark { width: 16px; height: 16px; }
 /* Now, inside today: what's published above, what's ahead below. */
 .cal-now { position: relative; display: flex; align-items: center; gap: 6px; font-size: var(--t-xs); color: var(--ink); }
 .cal-now::after { content: ''; flex: 1; height: 1px; background: var(--ink); }
@@ -504,7 +503,6 @@
 .idea-zone + .idea-zone { border-top: 1px solid var(--line); }
 .idea-zone-title { display: flex; align-items: center; gap: var(--s2); font-size: var(--t-md); font-weight: 600; margin-bottom: var(--s3); }
 
-.idea-why { background: var(--a-atlas-wash); }
 .idea-say { color: var(--ink); line-height: 1.55; }
 /* Evidence: a plain list. The figure leads in bold, the measure is named, the source is a link at the end. */
 .idea-evidence { list-style: none; margin: var(--s3) 0 0; padding: 0; display: flex; flex-direction: column; gap: var(--s2); font-size: var(--t-sm); color: var(--ink); }
@@ -542,7 +540,6 @@
 
 .idea-dock { background: var(--sunk); border-top: 1px solid var(--line); padding: var(--s3) var(--s4); display: flex; flex-direction: column; gap: var(--s2); }
 .idea-dock .idea-zone-title { margin: 0; font-size: var(--t-sm); }
-.idea-dock .idea-zone-title .mark { width: 20px; height: 20px; }
 .idea-bubble { display: flex; gap: var(--s2); align-items: flex-start; }
 .idea-bubble p { background: var(--panel); border: 1px solid var(--line); border-radius: 4px 12px 12px 12px; padding: 6px var(--s3); font-size: var(--t-sm); }
 .idea-dock .idea-rule { margin: 0; }
@@ -615,7 +612,7 @@ button.dq-name { padding: 0; border: 0; background: none; font: inherit; font-we
 .idea-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: var(--s4); align-items: stretch; }
 .idea-card { display: flex; flex-direction: column; overflow: hidden; cursor: pointer; min-width: 0; transition: border-color var(--fast) var(--ease); }
 .idea-card.current, .idea-series.current, .idea-feature.current { border-color: var(--signal); }
-.idea-card.arrive { animation: drop-in var(--slow) var(--ease); }
+.idea-card.arrive { animation: drop-in var(--beat) var(--ease); }
 .idea-visual { position: relative; aspect-ratio: 16 / 9; background: var(--sunk); border-bottom: 1px solid var(--line); overflow: hidden; }
 .idea-visual > .photo { position: absolute; inset: 0; }
 .idea-nets { position: absolute; left: var(--s3); bottom: var(--s3); display: flex; gap: 4px; }
@@ -637,7 +634,7 @@ button.dq-name { padding: 0; border: 0; background: none; font: inherit; font-we
 .idea-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 4px var(--s2); font-size: var(--t-xs); color: var(--ink-2); margin-top: auto; }
 .idea-acts { display: flex; align-items: center; flex-wrap: wrap; gap: 4px var(--s2); padding: var(--s3) var(--s4) var(--s4); }
 .idea-card > .idea-rule, .idea-settled > .idea-rule { margin: 0 var(--s4) var(--s4); }
-.idea-rule { display: flex; align-items: center; gap: var(--s3); flex-wrap: wrap; padding: var(--s3) var(--s4); border-radius: var(--r-ctl); background: var(--a-atlas-wash); color: var(--ink); cursor: default; }
+.idea-rule { display: flex; align-items: center; gap: var(--s3); flex-wrap: wrap; padding: var(--s3) var(--s4); border-radius: var(--r-ctl); background: var(--sunk); color: var(--ink); cursor: default; }
 .idea-rule p { flex: 1; min-width: 180px; font-size: var(--t-sm); }
 
 /* The strongest idea, set apart: wider, the picture large, the zone's one orange button */
