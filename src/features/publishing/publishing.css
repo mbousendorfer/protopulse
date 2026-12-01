@@ -564,8 +564,6 @@
 }
 
 /* ---------- Post detail: bits of the post panel that aren't the shared object panel (base.css, matrix §16) ---------- */
-.pd-rules { display: inline-flex; align-items: flex-start; gap: 6px; }
-.pd-rules > svg { flex: none; margin-top: 2px; }
 .pd-link { min-width: 0; overflow-wrap: anywhere; }
 .cal-cell.today > .pub-cell-day:hover { color: var(--panel); }
 

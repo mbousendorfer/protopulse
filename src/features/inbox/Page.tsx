@@ -702,9 +702,8 @@ function ConversationPanel({ c, labels, onClose, onSaveReply, onPost }: { c: Con
                 <Mark agent="nova" />{c.status === 'escalated' ? <>Nova’s holding reply · your call{c.trigger && <Why agent="nova" title="Why Nova escalated"><WhyEscalated c={c} fan={fanOf(s, c)} /></Why>}</>
                   : <>Nova’s draft{(savedFrom || !!c.rules?.length) && (
                     // Where the draft comes from (matrix §13: a source is a popover).
-                    <Why agent="nova" title="Where Nova’s draft comes from">
+                    <Why agent="nova" title="Where Nova’s draft comes from" rules={c.rules}>
                       {savedFrom && <p>Saved reply “{savedFrom.name}”, adapted by Nova.</p>}
-                      {!!c.rules?.length && <p>Playbook: {c.rules.join(' · ')}</p>}
                     </Why>
                   )}</>}
               </div>

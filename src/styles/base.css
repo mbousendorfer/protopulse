@@ -262,6 +262,14 @@ a.card:hover, .card.hoverable:hover { border-color: var(--signal); }
 .why-pop-head { display: flex; align-items: flex-start; gap: var(--s2); margin-bottom: var(--s2); color: var(--ink); }
 .why-pop-body { display: flex; flex-direction: column; gap: var(--s2); color: var(--ink); }
 .why-pop-body > p { margin: 0; }
+.why-facts { display: grid; grid-template-columns: max-content 1fr; gap: 6px var(--s3); margin: 0; padding-top: var(--s2); border-top: 1px solid var(--line); }
+.why-facts > div { display: contents; }
+.why-facts dt { color: var(--ink-2); }
+.why-facts dd { margin: 0; display: flex; align-items: center; gap: 6px; min-width: 0; color: var(--ink); }
+.why-rules { display: flex; align-items: flex-start; gap: 6px; color: var(--ink-2); }
+.why-rules svg { flex: none; margin-top: 2px; }
+.why-sources { display: flex; flex-wrap: wrap; gap: 6px; margin: var(--s3) 0 0; padding: 0; list-style: none; }
+.why-source { padding: 2px 8px; border-radius: var(--r-sm); background: var(--lift-2); font-size: var(--t-sm); color: var(--ink-2); }
 .menu-item { display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 8px; border-radius: var(--r-sm); font-size: var(--t-md); color: var(--ink); cursor: pointer; outline: none; user-select: none; }
 .menu-item[data-highlighted], button.menu-item:hover { background: var(--lift-2); }
 button.menu-item { width: 100%; border: 0; background: none; text-align: left; }

@@ -143,32 +143,12 @@ export function WhyLine({ h, sourcesShown }: { h: Handoff; sourcesShown?: boolea
   const more = short !== h.why || !!h.rules?.length || (!!h.sources?.length && !sourcesShown)
   return (
     <div className="why">
-      <span><b className="why-k">Why</b> {short}{more && <>{' '}<Why agent={h.agent} title={`Why ${agentName(h.agent)} raised this`}><WhyPanel h={h} /></Why></>}</span>
+      <span><b className="why-k">Why</b> {short}{more && <>{' '}<Why agent={h.agent} title={`Why ${agentName(h.agent)} raised this`} confidence={h.confidence} rules={h.rules} sources={h.sources}><p>{h.why}</p></Why></>}</span>
       <Confidence v={h.confidence} />
     </div>
   )
 }
 
-function WhyPanel({ h }: { h: Handoff }) {
-  return (
-    <div className="stack">
-      <p>{h.why}</p>
-      <Confidence v={h.confidence} />
-      {!!h.rules?.length && (
-        <div>
-          <div className="section-title">Playbook rules applied</div>
-          <div className="row tight">{h.rules.map(r => <span key={r} className="chip">{r}</span>)}</div>
-        </div>
-      )}
-      {!!h.sources?.length && (
-        <div>
-          <div className="section-title">Sources</div>
-          <ul aria-label="Sources">{h.sources.map(x => <li key={x.label}>{x.label} <span className="faint">· {x.from}</span></li>)}</ul>
-        </div>
-      )}
-    </div>
-  )
-}
 
 export function ClaireNote({ h }: { h: Handoff }) {
   if (!h.claire?.reply) return null
