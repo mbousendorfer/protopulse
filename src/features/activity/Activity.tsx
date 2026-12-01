@@ -87,7 +87,7 @@ export default function Activity() {
                 <li key={l.id} className={`${l.status === 'undone' ? 'undone' : ''}`}>
                   <div className="lrow">
                     <span className="mono faint">{hhmm(l.at)}</span>
-                    <Mark agent={l.agent} size="md" />
+                    <Mark agent={l.agent} />
                     <button className="ltext" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : l.id)}>
                       {isOpen ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
                       <span><b className="lagent" style={{ color: `var(--a-${l.agent}-ink)` }}>{agentName(l.agent)}</b>{l.text}</span>
@@ -102,7 +102,7 @@ export default function Activity() {
                   {isOpen && (
                     <div className="ldetail">
                       {l.reason && <p><span className="faint">Why:</span> {l.reason}</p>}
-                      {l.rule && <p><span className="faint">Playbook rule:</span> <span className="chip">{l.rule}</span></p>}
+                      {l.rule && <p><span className="faint">Playbook rule:</span> {l.rule}</p>}
                       {l.detail && <div className="beforeafter"><div><span className="faint">Before</span><p>{l.detail.before}</p></div><div><span className="faint">After</span><p>{l.detail.after}</p></div></div>}
                       <p className="faint">{l.undoUntil ? (canUndo(l) ? `Reversible for ${left(l.undoUntil, now)}.` : 'The undo window has closed.') : 'This action can’t be undone.'}</p>
                       {l.link && <Link to={l.link} className="btn sm">Open</Link>}
