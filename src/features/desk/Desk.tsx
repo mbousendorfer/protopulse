@@ -1,6 +1,6 @@
 import { Fragment, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { ArrowLeft, Check, ChevronDown, Focus as FocusIcon, Undo2 } from 'lucide-react'
+import { ArrowLeft, Check, ChevronDown, Focus as FocusIcon, Undo2, X } from 'lucide-react'
 import type { AgentId, Decision, DoneItem, Handoff } from '../../app/types'
 import { useNow, useStore } from '../../app/store'
 import { approverOf } from '../settings/team'
@@ -61,7 +61,9 @@ export default function Desk() {
   const shown = (Object.keys(SHOW_LABEL) as Show[]).filter(k => k === 'need' || counts[k] > 0)
   const show = shown.includes(pick) ? pick : 'need'
   // The decision to take first is set apart by being first in the list and open in the detail pane (matrix §15).
-  const rows = show === 'done' ? [] : entries.filter(e => e.group === show)
+  // « Urgent » in the brief narrows Needs you to what is urgent; any other tab ignores it.
+  const [urgentOnly, setUrgentOnly] = useState(false)
+  const rows = show === 'done' ? [] : entries.filter(e => e.group === show && (!urgentOnly || show !== 'need' || urgencyOf(e) === 'urgent'))
   const keys = show === 'done' ? done.map(x => `d:${x.id}`) : rows.map(e => e.key)
 
   // Links from other pages ("Review on Desk") open that card directly, in its state; a card in a batch opens its batch.
@@ -123,7 +125,6 @@ export default function Desk() {
   // The session in one line: how much of today's Needs you is handled, and how long the oldest one has waited.
   const needItems = entries.filter(e => e.group === 'need').flatMap(e => (e.b ? e.b.items : [e.h!]))
   const oldest = needItems.length ? Math.min(...needItems.map(h => h.at)) : undefined
-  const [brief, setBrief] = useState(false)
   // Phone: one pane at a time, the list first; opening a row shows the item with a way back.
   const [open, setOpen] = useState(false)
   const pickRow = (k: string) => { setSelected(k); setOpen(true) }
@@ -131,16 +132,18 @@ export default function Desk() {
 
   return (
     <div className="page today">
-      {s.phase === 'day1' && nowT < firstBriefAt(s.setup.startedAt ?? nowT) ? <Welcome /> : brief && <Brief />}
+      {s.phase === 'day1' && nowT < firstBriefAt(s.setup.startedAt ?? nowT) ? <Welcome />
+        : <Brief agent={agent} urgentOnly={urgentOnly && show === 'need'}
+            onNeed={() => { setUrgentOnly(false); setAgent('all'); pickShow('need') }}
+            onUrgent={() => { const on = !(urgentOnly && show === 'need'); setUrgentOnly(on); pickShow('need') }}
+            onAgent={a => { setAgent(agent === a ? 'all' : a); setLastIndex(0); setSelected(null) }} />}
       {s.phase === 'day1' && <Checklist />}
 
       <header className="review-head">
         <h1>Your day</h1>
         <Progress done={done.length} total={done.length + counts.need} oldest={oldest} now={nowT} />
         <span className="spacer" />
-        {!(s.phase === 'day1' && nowT < firstBriefAt(s.setup.startedAt ?? nowT)) && (
-          <Btn size="sm" variant="ghost" aria-expanded={brief} onClick={() => setBrief(v => !v)}>Morning brief<ChevronDown size={12} className={brief ? 'flip' : ''} /></Btn>
-        )}
+        {urgentOnly && show === 'need' && <Btn size="sm" variant="ghost" onClick={() => setUrgentOnly(false)}>Urgent only<X size={12} aria-label="Show all" /></Btn>}
         <Menu align="end" trigger={<Btn size="sm" variant="ghost">{agent === 'all' ? 'All agents' : agentName(agent)}<ChevronDown size={12} /></Btn>}
           items={[{ label: 'All agents', onSelect: () => setAgent('all') }, ...AGENTS.map(a => ({ label: a.name, hint: a.dept, onSelect: () => setAgent(a.id) }))]} />
         <Btn size="sm" variant="ghost" onClick={() => nav('/focus')} disabled={!counts.need} kbd="F"><FocusIcon size={13} />Focus</Btn>

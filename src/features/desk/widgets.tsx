@@ -6,11 +6,10 @@ import { groupOf } from '../../app/reducer'
 import { useNow, useStore } from '../../app/store'
 import { ago, hhmm, left, MIN } from '../../app/time'
 import { Btn, Delta, Mark } from '../../ui'
-import { Spark } from '../../ui/charts'
 import { MoreInfo } from '../../ui/More'
 import { BriefScene } from '../../ui/Illustrations'
 import { AGENTS } from '../../data/agents'
-import { change, fmt, kpi, reachSeries } from '../insights/metrics'
+import { change, fmt, kpi } from '../insights/metrics'
 import { shareOfVoice, sovTrend, visibleMentions } from '../listening/model'
 
 type S = ReturnType<typeof useStore>['s']
@@ -77,19 +76,17 @@ export function Stat({ k, v, sub, tone }: { k: ReactNode; v: ReactNode; sub?: Re
   )
 }
 
-/** One fact from an agent's module, as a small card: who, the named number, its change and its trend. */
-function Fact({ agent, to, k, v, delta, down, series }: { agent: AgentId; to: string; k: string; v: string; delta: string; down?: boolean; series: number[] }) {
-  return (
-    <Link className="band-fact" to={to}>
-      <span className="band-k"><Mark agent={agent} />{k}</span>
-      <span className="band-fact-v"><b className="num">{v}</b><Delta v={delta} down={down} /></span>
-      <Spark data={series} w={150} h={30} color={`var(--a-${agent})`} label={`${k}, trend`} />
-    </Link>
-  )
-}
-
-/** Day 30: the morning brief as a band. */
-export function Brief() {
+/**
+ * Day 30: the morning brief, always above the Desk and kept to two short lines. Each number does something:
+ * Need you and Urgent filter the list, each agent filters by agent (again: all agents), the facts open their module.
+ */
+export function Brief({ agent, urgentOnly, onNeed, onUrgent, onAgent }: {
+  agent: 'all' | AgentId
+  urgentOnly: boolean
+  onNeed: () => void
+  onUrgent: () => void
+  onAgent: (a: AgentId) => void
+}) {
   const { s } = useStore()
   const now = useNow()
   const since = s.brief.since
@@ -101,13 +98,44 @@ export function Brief() {
   // Iris's reach and Echo's share of voice: the facts the Insights and Listening bands lead with.
   const reach = kpi('reach'), dReach = change(reach)
   const trend = sovTrend(s).fernway, dSov = trend[trend.length - 1] - trend[0]
+  const line = (id: AgentId) => AGENT_LINE[id](s)
   return (
-    <Band title={`${hello}, Sam.`} panel={`What your agents did since ${hhmm(since)} yesterday`}>
-      <Stat k="Need you" v={need || 'None'} sub={urgent ? `${urgent} urgent` : undefined} tone="alert" />
-      <Stat k="Handled alone" v={handled} sub={`since ${hhmm(since)} yesterday`} />
-      <Fact agent="iris" to="/insights" k="Reach · 7 days" v={fmt.k(reach.value)} delta={fmt.signed(dReach)} down={dReach < 0} series={reachSeries({ days: 28, offset: 0 })} />
-      <Fact agent="echo" to="/listening" k="Share of voice" v={`${shareOfVoice(s).fernway}%`} delta={`${dSov > 0 ? '+' : ''}${dSov} pts`} down={dSov < 0} series={trend} />
-    </Band>
+    <section className="card brief" aria-label="Your morning">
+      <div className="brief-top">
+        <div className="brief-hello">
+          <span className="brief-scene"><BriefScene hour={hour} /></span>
+          <div><h1 className="hello">{hello}, Sam.</h1><span className="brief-since">Since {hhmm(since)} yesterday</span></div>
+        </div>
+        <button className="brief-stat" onClick={onNeed} aria-pressed={agent === 'all' && !urgentOnly ? undefined : false} title="Show everything that needs you">
+          <span className="band-k">Need you</span><b className="num">{need || 'None'}</b>
+        </button>
+        {urgent > 0 && (
+          <button className="brief-stat" onClick={onUrgent} aria-pressed={urgentOnly} title="Show only what is urgent">
+            <span className="band-k">Urgent</span><b className="num alert">{urgent}</b>
+          </button>
+        )}
+        <Link className="brief-stat" to="/agents/activity"><span className="band-k">Handled alone</span><b className="num">{handled}</b></Link>
+        <Link className="brief-stat" to="/insights"><span className="band-k"><Mark agent="iris" />Reach · 7 days</span><span className="brief-v"><b className="num">{fmt.k(reach.value)}</b><Delta v={fmt.signed(dReach)} down={dReach < 0} /></span></Link>
+        <Link className="brief-stat" to="/listening"><span className="band-k"><Mark agent="echo" />Share of voice</span><span className="brief-v"><b className="num">{shareOfVoice(s).fernway}%</b><Delta v={`${dSov > 0 ? '+' : ''}${dSov} pts`} down={dSov < 0} /></span></Link>
+      </div>
+      <div className="brief-agents">
+        <span className="band-k">For you</span>
+        <ul aria-label="Filter by agent">
+          {s.agents.map(a => {
+            const n = needCount(s, a.id)
+            return (
+              <li key={a.id}>
+                <button className="brief-agent" aria-pressed={agent === a.id} onClick={() => onAgent(a.id)} title={a.status === 'on' ? line(a.id) : 'Paused'}>
+                  <Mark agent={a.id} state={a.status === 'on' ? 'on' : 'paused'} />
+                  <b>{a.name}</b><span className="num">{a.status !== 'on' ? 'Paused' : n}</span>
+                </button>
+              </li>
+            )
+          })}
+        </ul>
+        <MoreInfo label="What they did" title={`What your agents did since ${hhmm(since)} yesterday`}><AgentsPanel line={line} /></MoreInfo>
+      </div>
+    </section>
   )
 }
 
