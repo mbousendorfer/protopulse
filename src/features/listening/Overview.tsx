@@ -195,7 +195,7 @@ export function CompetitorsAside() {
             <Link to={`/listening/competitors/profile/${c.id}`} className="ls-aside-row">
               <SocialAvatar name={c.name} org size={32} />
               <span className="grow"><b>{c.name}</b><span className="ls-aside-sub">{sov[c.id] ?? 0}% share of voice</span></span>
-              <Spark data={trend[c.id] ?? []} w={64} h={24} fill={false} color="var(--ink-3)" label={`${c.name} share of voice, last 6 weeks`} />
+              <Spark data={trend[c.id] ?? []} w={64} h={24} fill={false} color="var(--chart)" label={`${c.name} share of voice, last 6 weeks`} />
             </Link>
           </li>
         ))}

@@ -1,4 +1,4 @@
-import { expect, test } from 'vitest'
+import { expect, test, vi } from 'vitest'
 import { reducer } from '../../app/reducer'
 import { initialState, type State } from '../../app/state'
 import { MIN } from '../../app/time'
@@ -25,12 +25,13 @@ test('Share with advocates on a scheduled post: the kit is approved now, the ema
 })
 
 test('a published post: the usual 10 minutes', () => {
+  vi.spyOn(Date, 'now').mockReturnValue(Date.now()) // the reducer reads the real clock: freeze it so CI's slower run can't cross a millisecond
   const s0 = initialState()
   const p = s0.publishing.posts.find(x => x.status === 'published')!
   let s = reducer(s0, { type: 'strategy/adv/fromPost', postId: p.id })
   s = reducer(s, { type: 'strategy/adv/start', id: kitOfPost(s, p.id)!.id })
-  // ponytail: now() reads the wall clock, so allow the ms it ticks between the reducer and the assertion
-  expect(Math.abs(kitOfPost(s, p.id)!.sendAt! - (now(s) + 10 * MIN))).toBeLessThan(1000)
+  expect(kitOfPost(s, p.id)!.sendAt).toBe(now(s) + 10 * MIN)
+  vi.restoreAllMocks()
 })
 
 test('“Share the Lac Blanc reel with advocates” finds Atlas’s post', () => {

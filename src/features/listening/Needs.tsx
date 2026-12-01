@@ -2,7 +2,7 @@
 // creators, trends) is a menu. Creators and trends Echo doesn't push are « Watching »; what was decided is « Done ».
 import { useMemo, useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { Check, ChevronDown, Flame, MessageSquareReply, MoreHorizontal, Sparkles } from 'lucide-react'
+import { Check, ChevronDown, Flame, MessageSquareReply, MoreHorizontal, TrendingUp } from 'lucide-react'
 import { useNow, useStore } from '../../app/store'
 import type { State } from '../../app/state'
 import type { Handoff, Network } from '../../app/types'
@@ -116,7 +116,7 @@ export default function NeedsYou() {
         <span className="spacer" />
         {sel.count > 0 ? null : mentions.length > 0
           ? replyAll.length > 0 && <Btn size="sm" variant="primary" onClick={() => d({ type: 'listening/mentions', ids: replyAll, op: 'nova' })}><MessageSquareReply size={14} />Ask Nova to reply to {replyAll.length}</Btn>
-          : <Btn size="sm" variant="primary" onClick={() => d({ type: 'listening/trends', ids: trends.map(t => t.id) })}><Mark agent="atlas" />Hand {trends.length} trends to Atlas</Btn>}
+          : <Btn size="sm" variant="primary" onClick={() => d({ type: 'listening/trends', ids: trends.map(t => t.id) })}>Hand {trends.length} trends to Atlas</Btn>}
       </div>
     ) : null
 
@@ -166,7 +166,7 @@ export function EventNeedRow({ e }: { e: CompEvent }) {
       line={<><Pill tone={IMPACT_TONE[e.impact]}>{e.impact} impact</Pill><span className="sl-gist">{gist(e.impactWhy)}</span>
         <MoreInfo label="Why?" title={`Why Echo raised ${name}’s ${e.type.toLowerCase()}`}><EventWhy e={e} /></MoreInfo></>}
       acts={<>
-        {rec >= 0 && <Btn size="sm" title={e.moves[rec].label} onClick={() => pick(rec)}><Mark agent={e.moves[rec].agent} />{VERB[e.moves[rec].kind]}</Btn>}
+        {rec >= 0 && <Btn size="sm" title={e.moves[rec].label} onClick={() => pick(rec)}>{VERB[e.moves[rec].kind]}</Btn>}
         <Menu trigger={<Btn size="sm" variant="ghost">Moves<ChevronDown size={12} /></Btn>} items={[
           { heading: 'Echo’s moves' },
           ...e.moves.map((m, i) => ({ label: m.label, icon: m.kind !== 'none' ? <Mark agent={m.agent} /> : undefined, hint: i === rec ? 'Recommended' : undefined, onSelect: () => pick(i) })),
@@ -187,7 +187,7 @@ export function EventWhy({ e }: { e: CompEvent }) {
       <section className="stack gap-2">
         <div className="faint row tight"><SocialAvatar name={handle} network={e.proof.network} org size={24} />Proof · {NETWORK_LABEL[e.proof.network]} · {handle}</div>
         <blockquote className="ls-quote">{e.proof.text}</blockquote>
-        <span className="mono faint">{e.proof.metric}</span>
+        <span className="num faint">{e.proof.metric}</span>
       </section>
       <section className="stack gap-2">
         <div className="section-title flush">Estimated impact <Pill tone={IMPACT_TONE[e.impact]}>{e.impact}</Pill></div>
@@ -234,7 +234,7 @@ function MentionsBatch({ ms, onOpen }: { ms: ReturnType<typeof listeningNeeds>['
       title={answerable.length === ms.length ? `${ms.length} mentions waiting for a reply` : `${ms.length} mentions need you`}
       line={<>{risk > 0 && <Pill tone="alert">{risk} at risk</Pill>}{negative > 0 && <Pill tone="caution">{negative} negative</Pill>}<span className="sl-gist">{who}{ms.length > 3 ? ` and ${ms.length - 3} more` : ''}</span><span>newest {ago(ms[0].at, now)}</span></>}
       acts={<>
-        {answerable.length > 0 && <Btn size="sm" onClick={() => d({ type: 'listening/mentions', ids: answerable.map(m => m.id), op: 'nova' })}><Mark agent="nova" />Ask Nova to reply to {answerable.length}</Btn>}
+        {answerable.length > 0 && <Btn size="sm" onClick={() => d({ type: 'listening/mentions', ids: answerable.map(m => m.id), op: 'nova' })}><MessageSquareReply size={14} />Ask Nova to reply to {answerable.length}</Btn>}
         <Btn size="sm" variant="ghost" onClick={onOpen}>Read them</Btn>
       </>} />
   )
@@ -254,7 +254,7 @@ function MentionRow({ m, check }: { m: ReturnType<typeof listeningNeeds>['mentio
         <span>Reach {m.reach.toLocaleString('en-GB')}</span><span>{ago(m.at, now)}</span>
       </>}
       acts={<>
-        {canReply(m) ? <Btn size="sm" onClick={() => d({ type: 'listening/mentions', ids: [m.id], op: 'nova' })} aria-label={`Ask Nova to reply to ${m.author}`}><Mark agent="nova" />Reply</Btn>
+        {canReply(m) ? <Btn size="sm" onClick={() => d({ type: 'listening/mentions', ids: [m.id], op: 'nova' })} aria-label={`Ask Nova to reply to ${m.author}`}><MessageSquareReply size={14} />Reply</Btn>
           : <Btn size="sm" onClick={seen} title={`Nova can’t answer on ${m.network} from here`}><Check size={14} />Mark seen</Btn>}
         <Menu trigger={<Btn size="sm" variant="ghost" aria-label={`More for ${m.author}’s mention`}>More<ChevronDown size={12} /></Btn>} items={[
           ...(canReply(m) ? [{ label: 'Mark seen', onSelect: seen }] : []),
@@ -283,10 +283,10 @@ function CreatorRow({ c }: { c: Creator }) {
         <InfoPop label="Why?">{c.fitWhy}</InfoPop>
       </>}
       acts={st === 'listed' ? <>
-          {c.fit && <Btn size="sm" onClick={() => d({ type: 'listening/creator', handle: c.handle, op: 'propose' })}><Mark agent="nova" />Propose a collab</Btn>}
+          {c.fit && <Btn size="sm" onClick={() => d({ type: 'listening/creator', handle: c.handle, op: 'propose' })}>Propose a collab</Btn>}
           <Btn size="sm" variant="ghost" onClick={() => d({ type: 'listening/creator', handle: c.handle, op: 'unlist' })}>Remove from shortlist</Btn>
         </> : st ? null : <>
-          {c.fit && <Btn size="sm" onClick={() => d({ type: 'listening/creator', handle: c.handle, op: 'propose' })}><Mark agent="nova" />Propose a collab</Btn>}
+          {c.fit && <Btn size="sm" onClick={() => d({ type: 'listening/creator', handle: c.handle, op: 'propose' })}>Propose a collab</Btn>}
           <Btn size="sm" variant={c.fit ? 'ghost' : undefined} onClick={list}>Shortlist</Btn>
         </>} />
   )
@@ -297,7 +297,7 @@ function TrendRow({ t }: { t: Trend }) {
   const st = s.listening.trends[t.id]
   const dismiss = () => { d({ type: 'core/do', agent: 'echo', do: { type: 'listening/trend', id: t.id, hand: false }, undo: [{ type: 'listening/reopen', kind: 'trends', id: t.id }], text: `Dismissed “${t.name}”.` }) }
   return (
-    <DecisionRow lead={<span className="sl-lead-icon" aria-hidden><Sparkles size={14} /></span>}
+    <DecisionRow lead={<span className="sl-lead-icon" aria-hidden><TrendingUp size={14} /></span>}
       title={t.name}
       line={<>
         {t.fit !== 'High' && <Pill>{t.fit} fit</Pill>}
@@ -307,7 +307,7 @@ function TrendRow({ t }: { t: Trend }) {
       </>}
       acts={st === 'handed' ? <Pill><Check size={12} />With Atlas</Pill>
         : st === 'dismissed' ? <Reopen onUndo={() => d({ type: 'listening/reopen', kind: 'trends', id: t.id })} />
-        : <><Btn size="sm" onClick={() => d({ type: 'listening/trend', id: t.id, hand: true })}><Mark agent="atlas" />Hand to Atlas</Btn><Btn size="sm" variant="ghost" onClick={dismiss}>Dismiss</Btn></>} />
+        : <><Btn size="sm" onClick={() => d({ type: 'listening/trend', id: t.id, hand: true })}>Hand to Atlas</Btn><Btn size="sm" variant="ghost" onClick={dismiss}>Dismiss</Btn></>} />
   )
 }
 
