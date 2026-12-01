@@ -1,6 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { Link, Navigate, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { ArrowLeft, ArrowUpDown, CalendarClock, Check, ChevronDown, Download, Eye, FileText, Heart, MessageCircle, MousePointerClick, Pause, Play, RotateCcw, Send, Smile, Timer, Trash2, Users } from 'lucide-react'
+import { ArrowLeft, ArrowRight, ArrowUpDown, ArrowUpRight, Clock, Star, CalendarClock, Check, ChevronDown, Download, Eye, FileText, Heart, MessageCircle, MousePointerClick, Pause, Play, RotateCcw, Send, Smile, Timer, Trash2, Users } from 'lucide-react'
 import { BulkBar, SelectAll, SelectBox, useSelection } from '../../ui/Selection'
 import { downloadFile, toCSV } from './alerts'
 import { gist } from '../../ui/gist'
@@ -266,15 +266,23 @@ function AnomalyFeature({ a, now }: { a: Anomaly; now: number }) {
       </div>
       <p className="in-feature-why"><Mark agent="iris" /><span>{gist(a.cause)} <span className="faint">{a.confidence}% confident</span>{' '}
         <MoreInfo label="Why?" title={`Why Iris raised “${a.title}”`}><AnomalyWhy a={a} now={now} /></MoreInfo></span></p>
-      <div className="row tight">
-        {a.actions[0] && <Btn variant="primary" size="sm" onClick={() => act(a.actions[0])}>{a.actions[0]}</Btn>}
-        {a.actions.slice(1).map(x => <Btn key={x} size="sm" onClick={() => act(x)}>{x}</Btn>)}
-        <Menu trigger={<Btn size="sm" variant="ghost" aria-label={`More for ${a.title}`}>More<ChevronDown size={12} /></Btn>} items={[
-          ...(desk ? [{ label: 'Review on Desk', onSelect: () => nav(`/?card=${a.handoff}`) }, 'sep' as const] : []),
-          { label: 'Mark handled', onSelect: () => d({ type: 'insights/anomalies', ids: [a.id], op: 'handle' }) },
-          { label: 'Snooze a week', onSelect: () => d({ type: 'insights/anomalies', ids: [a.id], op: 'snooze' }) },
-        ]} />
-      </div>
+      {/* Iris's options as the Desk shows them: one row each, the first recommended; « not now » and the Desk under them. */}
+      <section className="decide in-feature-decide" aria-label="Your decision">
+        <ol className="options">
+          {a.actions.map((x, i) => (
+            <li key={x}><button type="button" className={`choice ${i === 0 ? 'rec' : ''}`} onClick={() => act(x)}>
+              <span className="kbd">{i + 1}</span><span className="choice-label">{x}</span>{i === 0 && <span className="rec-tag"><Star size={12} aria-hidden />Recommended</span>}<ArrowRight size={16} className="go" aria-hidden />
+            </button></li>
+          ))}
+        </ol>
+        <div className="decide-alt">
+          <span className="decide-or">Not now?</span>
+          {!a.actions.some(x => /snooze/i.test(x)) && <Btn size="sm" onClick={() => d({ type: 'insights/anomalies', ids: [a.id], op: 'snooze' })}><Clock size={14} aria-hidden />Snooze a week</Btn>}
+          <Btn size="sm" onClick={() => d({ type: 'insights/anomalies', ids: [a.id], op: 'handle' })}><Check size={14} aria-hidden />Mark handled</Btn>
+          <span className="spacer" />
+          {desk && <Btn size="sm" variant="ghost" onClick={() => nav(`/?card=${a.handoff}`)}><ArrowUpRight size={14} aria-hidden />Review on Desk</Btn>}
+        </div>
+      </section>
       {detail}
     </article>
   )

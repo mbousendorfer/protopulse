@@ -24,10 +24,6 @@
 .plan-lines { margin-top: 6px; display: flex; flex-direction: column; gap: 4px; color: var(--ink-2); }
 .plan-lines li::before { content: '–'; color: var(--ink-3); margin-right: 8px; }
 .why { display: flex; flex-wrap: wrap; gap: 6px var(--s4); align-items: center; margin-top: var(--s3); font-size: var(--t-sm); color: var(--ink-2); }
-.options { display: flex; flex-direction: column; gap: 6px; }
-/* A decision is never cut: its label wraps. */
-.choice-label { flex: 1; min-width: 0; }
-.choice.rec { border-color: var(--signal-edge); }
 .claire-note { display: flex; gap: 10px; margin-top: var(--s3); padding: 10px 12px; border-radius: var(--r-ctl); background: var(--caution-wash); }
 .claire-note.decline { background: var(--alert-wash); }
 .claire-note b { font-weight: 600; font-size: var(--t-sm); }

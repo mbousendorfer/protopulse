@@ -189,7 +189,7 @@
 .ib-reply-card { align-self: flex-end; width: min(560px, 88%); display: flex; flex-direction: column; gap: var(--s2); }
 .ib-reply-by { display: flex; align-items: center; gap: var(--s2); font-size: var(--t-sm); font-weight: 600; color: var(--a-nova-ink); }
 .ib-half { display: inline-flex; align-items: center; gap: 6px; }
-.ib-feature-acts { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.ib-feature > .decide { margin-top: 0; }
 
 /* ---------- Needs you: grouped by gesture, one conversation per row ---------- */
 .ib-group + .ib-group { border-top: 1px solid var(--line); }
