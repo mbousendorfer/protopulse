@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type MouseEvent } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { ArrowUpRight, BookOpen, CalendarDays, ChartLine, Check, ChevronDown, ChevronRight, Flame, Layers, Lightbulb, MessageCircle, Radar, Recycle, Sparkles, TriangleAlert } from 'lucide-react'
+import { ArrowUpRight, BookOpen, CalendarDays, ChartLine, Check, ChevronDown, ChevronRight, Copy, Flame, Layers, Lightbulb, MessageCircle, Radar, Recycle, TriangleAlert } from 'lucide-react'
 import type { AgentId, Network } from '../../app/types'
 import { useNow, useStore } from '../../app/store'
 import { DAY, T, ago, hhmm } from '../../app/time'
@@ -474,7 +474,7 @@ function IdeaPanel({ i, onClose }: { i: Idea; onClose: () => void }) {
           </div>
         )}
 
-        {/* 1. Why: Atlas speaking, on its own colour */}
+        {/* 1. Why: Atlas speaking; the mark says who, the zone stays neutral */}
         <section className="idea-zone idea-why" aria-labelledby={`why-${i.id}`}>
           <h3 className="idea-zone-title" id={`why-${i.id}`}><Mark agent="atlas" />Why Atlas suggests this</h3>
           {/* Visible: Atlas's first sentence and the strongest proof. The whole reasoning, every source and the rule sit behind « Why? ». */}
@@ -598,7 +598,7 @@ function IdeaPanel({ i, onClose }: { i: Idea; onClose: () => void }) {
             <Menu align="end" trigger={<Btn type="button" variant="ghost" disabled={!!busy}>Quick changes<ChevronDown size={12} /></Btn>} items={[
               ...ANGLES.map(a => ({ label: a.label, onSelect: () => angle(a.key, a.label) })),
               'sep',
-              { label: '3 variants', icon: <Sparkles size={14} />, onSelect: () => think('Atlas is writing 3 variants', () => setVariants(variantsOf(i, shownNet))) },
+              { label: '3 variants', icon: <Copy size={14} />, onSelect: () => think('Atlas is writing 3 variants', () => setVariants(variantsOf(i, shownNet))) },
             ]} />
             <Btn type="submit" disabled={!ask.trim() || !!busy}>Send</Btn>
           </form>

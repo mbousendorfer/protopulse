@@ -77,7 +77,7 @@ export function PreviewBlock({ h, editing, draft, setDraft }: { h: Handoff; edit
         <div className="faint t-xs">{p.label}</div>
         <div className="row tight"><b className="num">{p.value}</b><span className={`delta ${p.down ? 'down' : 'up'}`}>{p.delta}</span></div>
       </div>
-      <Spark data={p.series} w={180} h={40} tone={p.down ? 'alert' : 'ink'} color={`var(--a-${h.agent})`} label={p.label} />
+      <Spark data={p.series} w={180} h={40} color={`var(--a-${h.agent})`} label={p.label} />
     </div>
   )
   if (p.type === 'plan') return (
