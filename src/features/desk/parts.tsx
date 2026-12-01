@@ -19,10 +19,21 @@ export const URGENCY_LABEL = { urgent: 'Urgent', today: 'Today', week: 'This wee
 
 export const REJECT_REASONS = ['Wrong info', 'Tone', 'Not allowed', 'Other']
 
+export const slipVerb = (h: Handoff) => h.kind === 'news' ? 'has good news' : h.kind === 'alert' ? 'flags this' : h.kind === 'promotion' ? (h.promote?.to === 'act' ? 'asks for more autonomy' : 'suggests stepping back') : 'needs you'
+
+/** What the object in the middle of a card is, for the header line of its container. */
+export function objectLabel(h: Handoff): string {
+  const p = h.preview as (Preview & { network?: keyof typeof NETWORK_LABEL; slot?: string }) | undefined
+  if (!p) return h.proposal ? 'Proposed rule' : KIND_LABEL[h.kind]
+  if (p.type === 'reply') return `Reply on ${NETWORK_LABEL[p.network!]}`
+  if (p.type === 'post') return `Post on ${NETWORK_LABEL[p.network!]} · ${p.slot}`
+  return ({ metric: 'Metric', plan: 'Plan', evidence: 'Evidence', text: 'Details', clip: 'Clips', pair: 'Two openings' } as Record<string, string>)[p.type] ?? KIND_LABEL[h.kind]
+}
+
 /** The routing slip: when, who, to whom, what. The signature line of every card. */
 export function Slip({ h }: { h: Handoff }) {
   const chain = h.chain?.length ? h.chain : [h.agent]
-  const verb = h.kind === 'news' ? 'has good news' : h.kind === 'alert' ? 'flags this' : h.kind === 'promotion' ? (h.promote?.to === 'act' ? 'asks for more autonomy' : 'suggests stepping back') : 'needs you'
+  const verb = slipVerb(h)
   return (
     <div className="slip">
       <span className="chain">{chain.map((a, i) => <Mark key={a + i} agent={a} />)}</span>
@@ -132,7 +143,7 @@ export function WhyLine({ h, sourcesShown }: { h: Handoff; sourcesShown?: boolea
   const more = short !== h.why || !!h.rules?.length || (!!h.sources?.length && !sourcesShown)
   return (
     <div className="why">
-      <span>{short}{more && <>{' '}<MoreInfo label="Why?" title={`Why ${agentName(h.agent)} raised this`}><WhyPanel h={h} /></MoreInfo></>}</span>
+      <span><b className="why-k">Why</b> {short}{more && <>{' '}<MoreInfo label="Why?" title={`Why ${agentName(h.agent)} raised this`}><WhyPanel h={h} /></MoreInfo></>}</span>
       <Confidence v={h.confidence} />
     </div>
   )
