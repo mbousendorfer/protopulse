@@ -2,7 +2,7 @@ import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from '
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import {
   Settings2,   ArrowUpDown, Check, CheckCheck, ChevronDown, ListFilter, EyeOff, Eye, Hand, Mail, MessageSquare, MoreHorizontal, Pencil,
-  Ban, Heart, ListChecks, MessageSquareText, OctagonAlert, Trash2, Paperclip, Plus, Search, Sparkles, Send, ShoppingBag, StickyNote, Tag, Undo2, UserRound, X,
+  Ban, Heart, ListChecks, MessageSquareText, OctagonAlert, Trash2, Paperclip, Plus, Search, Send, ShoppingBag, StickyNote, Tag, Undo2, UserRound, X,
 } from 'lucide-react'
 import type { Network } from '../../app/types'
 import { useNow, useStore } from '../../app/store'
@@ -12,6 +12,7 @@ import { assignNoteOf, CONTACTS, hiddenOf, isSpam, ROSTER, TEAMMATES, withTeam, 
 import { Btn, Empty, Filters as StateFilters, FlagText, Mark, Menu, Net, PageHead, Pill, Pop, Switch, Tabs, type MenuItem } from '../../ui'
 import { CountBadge, InlineConfirm } from '../../ui/Feedback'
 import { SocialAvatar } from '../../ui/SocialAvatar'
+import { AgentAvatar } from '../../ui/Avatar'
 import { BulkBar, SelectAll, SelectBox, useSelection } from '../../ui/Selection'
 import { canModerate, claireOn, deleteWarning, dmId, fanOf, PUBLIC, needsYou, type ModOp, virtualConvs, waitOf, waitSince, waitingOn, type BulkOp } from './slice'
 import { RulesSheet } from './RulesSheet'
@@ -76,7 +77,7 @@ const STATUS: Record<ConvStatus, { label: string; tone?: 'alert' | 'caution' | '
 }
 function AssigneeFace({ who, size = 24 }: { who?: Assignee; size?: 16 | 24 }) {
   if (!who) return null
-  return who === 'claire' ? <span title="Assigned to Claire"><Mark agent="claire" /></span> : <span title={who === 'sam' ? 'Assigned to you' : `Assigned to ${ROSTER[who].name}`}><SocialAvatar name={ROSTER[who].name} size={size === 16 ? 16 : 24} /></span>
+  return who === 'claire' ? <span title="Assigned to Claire">{size === 16 ? <AgentAvatar agent="claire" mono size={16} title="Claire" /> : <Mark agent="claire" />}</span> : <span title={who === 'sam' ? 'Assigned to you' : `Assigned to ${ROSTER[who].name}`}><SocialAvatar name={ROSTER[who].name} size={size === 16 ? 16 : 24} /></span>
 }
 /** The status, said with the right person: "Léo replied", "Yanis is replying". */
 function statusOf(c: Conversation) {
@@ -501,7 +502,7 @@ function English({ text, from }: { text: string; from?: boolean }) {
 
 const assignItems = (go: (v?: Assignee) => void, claire: boolean): MenuItem[] => [
   { label: 'Me', icon: <SocialAvatar name="Sam Rivera" size={16} />, onSelect: () => go('sam') },
-  ...(claire ? [{ label: 'Claire', icon: <Mark agent="claire" />, hint: 'Approves', onSelect: () => go('claire') }] : []),
+  ...(claire ? [{ label: 'Claire', icon: <AgentAvatar agent="claire" mono size={16} />, hint: 'Approves', onSelect: () => go('claire') }] : []),
   ...TEAMMATES.map(k => ({ label: ROSTER[k].short, icon: <SocialAvatar name={ROSTER[k].name} size={16} />, hint: ROSTER[k].role.split(' · ')[0], onSelect: () => go(k) })),
   'sep',
   { label: 'Nobody', onSelect: () => go(undefined) },
@@ -629,7 +630,7 @@ function ConversationPanel({ c, labels, onClose, onSaveReply, onPost }: { c: Con
       <AssignNote c={c} />
       {(c.suggested ?? []).map(id => s.inbox.rules.find(r => r.id === id && r.on)).filter(r => !!r).map(r => (
         <div key={r.id} className="ib-suggest" role="status">
-          <Sparkles size={14} aria-hidden /><span className="grow"><b>Nova suggests: {thenText(r.then)}</b><span className="faint"> · rule: {whenText(r)}</span></span>
+          <AgentAvatar agent="nova" mono size={16} /><span className="grow"><b>Nova suggests: {thenText(r.then)}</b><span className="faint"> · rule: {whenText(r)}</span></span>
           <Btn size="xs" onClick={() => d({ type: 'inbox/ruleApply', id: c.id, rule: r.id })}>Apply</Btn>
           <Btn size="xs" variant="ghost" onClick={() => d({ type: 'inbox/ruleDismiss', id: c.id, rule: r.id })}>Dismiss</Btn>
         </div>
