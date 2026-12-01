@@ -30,9 +30,9 @@
 .ib-stars span { color: var(--ink-off); }
 /* The thread is a messenger: theirs on the left, ours on the right (Nova's in her colour), name and mono time above. */
 .ib-msg { display: flex; gap: 10px; align-items: flex-end; max-width: 82%; }
-.ib-msg .bubble { padding: 10px 14px; border-radius: 16px 16px 16px 4px; background: var(--sunk); display: flex; flex-direction: column; gap: 4px; align-items: flex-start; min-width: 0; }
+.ib-msg .bubble { padding: 10px 14px; border-radius: var(--r-card) var(--r-card) var(--r-card) 4px; background: var(--sunk); display: flex; flex-direction: column; gap: 4px; align-items: flex-start; min-width: 0; }
 .ib-msg.nova, .ib-msg.you { align-self: flex-end; flex-direction: row-reverse; }
-.ib-msg.nova .bubble, .ib-msg.you .bubble { border-radius: 16px 16px 4px 16px; }
+.ib-msg.nova .bubble, .ib-msg.you .bubble { border-radius: var(--r-card) var(--r-card) 4px var(--r-card); }
 .ib-msg.nova .bubble { background: var(--a-nova-wash); }
 .ib-msg.you .bubble { background: var(--lift-2); }
 .ib-msg .meta { display: flex; gap: var(--s3); justify-content: space-between; width: 100%; font-size: var(--t-xs); color: var(--ink-2); }
@@ -61,14 +61,14 @@
 .ib-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s2) var(--s3); margin: 0; }
 .ib-facts div { display: flex; flex-direction: column-reverse; }
 .ib-facts dt { font-size: var(--t-xs); color: var(--ink-3); }
-.ib-facts dd { margin: 0; font-weight: 600; }
+.ib-facts dd { margin: 0; font-weight: 500; }
 .ib-orders { display: flex; flex-direction: column; gap: 8px; }
 .ib-orders li { padding: 8px 10px; border-radius: var(--r-ctl); background: var(--sunk); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 4px; }
 .ib-contact .section-title { margin-bottom: var(--s2); }
 
 
 /* Reply or note */
-.ib-mode { display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 10px; border-radius: 999px; border: 0; background: none; color: var(--ink-3); font-size: var(--t-sm); font-weight: 600; }
+.ib-mode { display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 10px; border-radius: 999px; border: 0; background: none; color: var(--ink-3); font-size: var(--t-sm); font-weight: 500; }
 .ib-mode:hover { color: var(--ink); background: var(--lift); }
 .ib-mode.on { background: var(--lift-2); color: var(--ink); }
 .ib-reply { margin-top: auto; position: sticky; bottom: 0; background: var(--panel); }
@@ -126,7 +126,7 @@
 /* One post's comments */
 .ib-post-head { display: flex; align-items: flex-start; gap: var(--s3); padding: var(--s3) var(--s4); border-bottom: 1px solid var(--line); }
 .ib-post-head p { margin: 0; }
-.ib-post .link-btn { font-weight: 600; text-align: left; }
+.ib-post .link-btn { font-weight: 500; text-align: left; }
 .ib-post-head .grow { min-width: 0; }
 .ib-tr { margin: 4px 0 0; font-size: var(--t-sm); color: var(--ink-2); }
 .ib-reply-folded { flex-direction: row; padding: var(--s2) var(--s4); }
@@ -159,7 +159,7 @@
 .ib-overview > * { padding: var(--s4) var(--s5); min-width: 0; }
 .ib-overview > * + * { border-left: 1px solid var(--line); }
 .ib-ov-nova { display: flex; align-items: center; gap: var(--s3); }
-.ib-ov-nova p { font-size: var(--t-md); font-weight: 600; color: var(--ink); line-height: 1.45; }
+.ib-ov-nova p { font-size: var(--t-md); font-weight: 500; color: var(--ink); line-height: 1.45; }
 .ib-ov-nova a { font-weight: 600; }
 .ib-ov-stat { display: flex; flex-direction: column; gap: 6px; justify-content: center; }
 .ib-ov-k { font-size: var(--t-sm); color: var(--ink-2); }
@@ -181,9 +181,9 @@
 .ib-feature h2 a:hover { color: var(--action-ink); }
 .ib-feature-head .ib-wait { font-size: var(--t-sm); margin-top: 4px; }
 .ib-feature-thread { display: flex; flex-direction: column; gap: var(--s3); }
-.ib-bubble { padding: 10px 14px; border-radius: 16px 16px 16px 4px; background: var(--sunk); color: var(--ink); line-height: 1.5; }
+.ib-bubble { padding: 10px 14px; border-radius: var(--r-card) var(--r-card) var(--r-card) 4px; background: var(--sunk); color: var(--ink); line-height: 1.5; }
 .ib-bubble.them { align-self: flex-start; max-width: min(640px, 80%); font-size: var(--t-lg); display: flex; flex-direction: column; gap: 4px; }
-.ib-bubble.nova { background: var(--a-nova-wash); border-radius: 16px 16px 4px 16px; }
+.ib-bubble.nova { background: var(--a-nova-wash); border-radius: var(--r-card) var(--r-card) 4px var(--r-card); }
 .ib-bubble-on { font-size: var(--t-xs); color: var(--ink-2); }
 .ib-feature-why { display: flex; align-items: center; flex-wrap: wrap; gap: 4px var(--s2); color: var(--ink); }
 .ib-reply-card { align-self: flex-end; width: min(560px, 88%); display: flex; flex-direction: column; gap: var(--s2); }
@@ -194,7 +194,7 @@
 /* ---------- Needs you: grouped by gesture, one conversation per row ---------- */
 .ib-group + .ib-group { border-top: 1px solid var(--line); }
 .ib-group-head { display: flex; align-items: center; gap: var(--s2); padding: var(--s3) var(--s4) var(--s1) var(--s4); font-size: var(--t-md); font-weight: 600; color: var(--ink); }
-.ib-group-head .num { font-weight: 600; color: var(--ink-2); }
+.ib-group-head .num { font-weight: 500; color: var(--ink-2); }
 .ib-group-head .btn { margin-left: auto; }
 .ib-needs { list-style: none; margin: 0; padding: 0; }
 .ib-need { display: grid; grid-template-columns: 28px 40px minmax(0, 1fr) auto; gap: var(--s3); align-items: start; padding: var(--s3) var(--s4) var(--s3) var(--s2); cursor: pointer; border-top: 1px solid var(--line); transition: background-color var(--fast) var(--ease); }
@@ -243,7 +243,7 @@
 .ib-meta-line > .ib-row-labels::before { content: none; }
 .ib-row .ib-need-who { flex: none; }
 .ib-row-labels { display: inline-flex; gap: 4px; margin-left: var(--s1); min-width: 0; overflow: hidden; }
-.ib-row .ib-label { height: 20px; background: none; border: 1px solid var(--line); color: var(--ink-2); font-weight: 600; }
+.ib-row .ib-label { height: 20px; background: none; border: 1px solid var(--line); color: var(--ink-2); font-weight: 500; }
 /* Nova's reply: a quiet quote line, not a filled bubble that outshouts the customer. */
 .ib-row .ib-said { background: none; padding: 0; gap: 6px; color: var(--ink-2); border-radius: 0; }
 /* Time and assignee, swapped for the row's quick actions on hover or keyboard focus, in place. */
