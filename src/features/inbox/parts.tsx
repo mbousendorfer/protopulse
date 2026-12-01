@@ -10,6 +10,7 @@ import { ago, hhmm } from '../../app/time'
 import { NETWORK_LABEL } from '../../data/agents'
 import { TEAMMATES, type ConvType, type Conversation, type Sentiment } from '../../data/inbox'
 import { Btn, FlagText, Mark, Net, Pill } from '../../ui'
+import { AgentAvatar } from '../../ui/Avatar'
 import { Spark } from '../../ui/charts'
 import { SocialAvatar } from '../../ui/SocialAvatar'
 import { MoreInfo } from '../../ui/More'
@@ -70,7 +71,7 @@ export function WaitTag({ c, fallback }: { c: Conversation; fallback?: boolean }
 
 /** Nova's (or a teammate's) reply, previewed on the row in the replier's colour. */
 export function ReplyLine({ by = 'nova', children }: { by?: 'nova' | string; children: ReactNode }) {
-  return <p className={`ib-said ${by === 'nova' ? 'nova' : ''}`}>{by === 'nova' ? <Mark agent="nova" /> : <SocialAvatar name={by} size={16} />}<span className="ib-said-text">{children}</span></p>
+  return <p className="ib-said">{by === 'nova' ? <AgentAvatar agent="nova" mono size={16} title="Nova" /> : <SocialAvatar name={by} size={16} />}<span className="ib-said-text">{children}</span></p>
 }
 
 /** The words that made Nova escalate, marked in the customer's message. */
@@ -144,7 +145,7 @@ export function InboxOverview({ all, lead }: { all: Conversation[]; lead?: Conve
       </div>
       <div className="ib-ov-stat">
         <span className="ib-ov-k">New today</span>
-        <span className="ib-ov-v"><b className="num">{st.total}</b><Spark data={st.hours} w={96} h={28} color="var(--a-nova)" label="New conversations per hour, today" /></span>
+        <span className="ib-ov-v"><b className="num">{st.total}</b><Spark data={st.hours} w={96} h={28} color="var(--chart)" label="New conversations per hour, today" /></span>
         <span className="ib-ov-sub ib-ov-nets">{st.nets.slice(0, 3).map(([n, k]) => <span key={n} title={`${NETWORK_LABEL[n]}: ${k}`}><Net n={n} size={14} /><span className="num">{k}</span></span>)}</span>
       </div>
     </section>
@@ -165,7 +166,7 @@ export function FeaturedConv({ c, onOpen }: { c: Conversation; onOpen: (edit?: b
   const takeOver = () => { d({ type: 'inbox/takeover', id: c.id }); onOpen() }
   const flag = flagsOf(c)[0]
   return (
-    <section className={`card ib-feature ${need === 'call' ? 'urgent' : ''}`} aria-labelledby="ib-feature-h">
+    <section className="card ib-feature" aria-labelledby="ib-feature-h">
       <header className="ib-feature-head">
         <SocialAvatar name={c.author} network={c.network} size={48} />
         <div className="grow">
