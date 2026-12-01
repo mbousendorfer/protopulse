@@ -1,7 +1,7 @@
 // The full-page clip editor: transcript on the left, the frame in the middle, the inspector on the right, the timeline below.
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { ArrowLeft, ArrowUpRight, Download, Lock, Pause, Play, Redo2, Scissors, Sparkles, Undo2, Wand2 } from 'lucide-react'
+import { ArrowLeft, ArrowUpRight, Download, Lock, Pause, Play, Redo2, Scissors, Send, Undo2 } from 'lucide-react'
 import type { Network } from '../../app/types'
 import { useNow, useStore } from '../../app/store'
 import { hhmm } from '../../app/time'
@@ -272,7 +272,7 @@ function ResultsTab({ clip, pb }: { clip: Clip; pb: Playback }) {
   return (
     <div className="stack">
       <LineChart h={140} label={`Viewers still watching “${clip.title}”, second by second`} labels={h.curve.map((_, i) => mm(i))} format={v => `${v}%`}
-        series={[{ name: 'Still watching', data: h.curve, color: 'var(--a-juno)' }]} />
+        series={[{ name: 'Still watching', data: h.curve, color: 'var(--chart)' }]} />
       <dl className="ed-results">
         <div><dt>Views</dt><dd className="num">{k(clip.stats!.views)}</dd></div>
         <div><dt>Average time watched</dt><dd className="num">{mm(h.avgWatched)}</dd></div>
@@ -712,9 +712,9 @@ function AskJuno({ clip, pb, edit }: { clip: Clip; pb: Playback; edit: (p: Parti
       )}
       <form className="add-link" onSubmit={e => { e.preventDefault(); ask(q) }}>
         <input className="input grow" placeholder="Make it shorter, open on the strap…" value={q} onChange={e => setQ(e.target.value)} aria-label="Ask Juno" />
-        <Btn type="submit" size="sm" disabled={!q.trim() || busy}><Wand2 size={14} />Send</Btn>
+        <Btn type="submit" size="sm" disabled={!q.trim() || busy}><Send size={14} aria-hidden />Send</Btn>
       </form>
-      <div className="filters ed-chips">{ASKS.map(a => <button key={a} className="filter" onClick={() => ask(a)} disabled={busy}><Sparkles size={12} aria-hidden />{a}</button>)}</div>
+      <div className="filters ed-chips">{ASKS.map(a => <button key={a} className="filter" onClick={() => ask(a)} disabled={busy}>{a}</button>)}</div>
     </div>
   )
 }
