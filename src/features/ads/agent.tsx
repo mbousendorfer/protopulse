@@ -2,6 +2,7 @@
 import { defineIntent, type AgentModule } from '../../app/agent-module'
 import type { ScriptEvent } from '../../data/script'
 import { ADS } from '../../data/ads'
+import { adBotWave } from '../inbox/slice'
 import { adsNeeds, budgetLine, cpa, cpaCap, findAd, onResolveAds, onUndoAds, raiseWaste, reduceAds, wasting } from './slice'
 
 declare module '../../data/command' {
@@ -28,6 +29,17 @@ const SCRIPT: ScriptEvent[] = [
       vega: { ad: reel.id, add: { ...reel, id: 'ad-reel-b', name: 'Trail Week reel, variant B: 3 days, 1 pack', spend: 0, results: 0, age: 0, trend: Array(14).fill(0) } },
     },
   },
+  {
+    id: 'ev-ad-realloc', order: 195, agent: 'vega', label: 'Vega · Move budget to the ad that works', tag: 'ads',
+    handoff: {
+      agent: 'vega', kind: 'decision', urgency: 'today', topic: 'Ad budget', action: 'vega-realloc', ref: 'ad-summit',
+      title: 'Move €10 a day from the Summit ad to the TikTok ad?', context: 'Summit Bottle: €17.09 per sign-up and falling. Pack in 30 seconds: €2.34 and rising.',
+      why: 'Budget moves are locked to Suggest. Same total: €35 a day.', confidence: 78, link: '/ads',
+      options: [{ label: 'Move €10 a day', recommended: true }, { label: 'Keep the split' }],
+      vega: { ad: 'ad-summit', set: { daily: 10 }, was: { daily: 20 }, also: { ad: 'ad-tiktok', set: { daily: 25 }, was: { daily: 15 } } },
+    },
+  },
+  { id: 'ev-ad-bots', order: 207, agent: 'vega', label: 'Vega · bot comments under an ad (spam)', tag: 'spam', run: s => adBotWave(s) },
   {
     id: 'ev-ad-audience', order: 215, agent: 'vega', label: 'Vega · Narrow an audience', tag: 'ads',
     handoff: {
@@ -103,6 +115,6 @@ const vega: AgentModule = {
   onResolve: onResolveAds,
   onUndo: onUndoAds,
   intents: [adBudget, adWaste, adPause, adBoost],
-  triggers: [{ event: 'ev-ad-waste', to: '/' }, { event: 'ev-ad-variant', to: '/' }, { event: 'ev-ad-audience', to: '/' }],
+  triggers: [{ event: 'ev-ad-waste', to: '/' }, { event: 'ev-ad-variant', to: '/' }, { event: 'ev-ad-audience', to: '/' }, { event: 'ev-ad-realloc', to: '/' }, { event: 'ev-ad-bots', to: '/inbox?view=hidden' }],
 }
 export default vega

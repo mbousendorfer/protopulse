@@ -19,7 +19,7 @@ declare module '../../app/types' {
   }
   interface Handoff {
     /** A change Vega proposes on her ads: applied on approval (or Act), reversed by Undo. */
-    vega?: { ad: string; set?: Partial<Ad>; was?: Partial<Ad>; add?: Ad }
+    vega?: { ad: string; set?: Partial<Ad>; was?: Partial<Ad>; add?: Ad; also?: { ad: string; set: Partial<Ad>; was: Partial<Ad> } }
   }
 }
 
@@ -122,7 +122,7 @@ export function raiseWaste(s: State): State {
 function applyCard(s: State, h: Handoff): State {
   const v = h.vega!
   if (v.add) return patch(s, { ads: [...s.ads.ads, v.add] })
-  return setAds(s, a => (a.id === v.ad ? { ...a, ...v.set } : a))
+  return setAds(s, a => (a.id === v.ad ? { ...a, ...v.set } : a.id === v.also?.ad ? { ...a, ...v.also.set } : a))
 }
 
 export function onResolveAds(s: State, h: Handoff, d: Decision): State {
@@ -145,7 +145,7 @@ export function onUndoAds(s: State, entry: LogEntry): State {
   for (const h of cards) {
     const v = h.vega!
     if (v.add) next = patch(next, { ads: next.ads.ads.filter(a => a.id !== v.add!.id) })
-    else if (v.was) next = setAds(next, a => (a.id === v.ad ? { ...a, ...v.was } : a))
+    else if (v.was) next = setAds(next, a => (a.id === v.ad ? { ...a, ...v.was } : a.id === v.also?.ad ? { ...a, ...v.also.was } : a))
   }
   const ids = new Set((entry.restore ?? []).map(h => h.id))
   if (entry.boost || ids.size) next = dropBoosts(next, b => b.id !== entry.boost && !(b.card && ids.has(b.card)))

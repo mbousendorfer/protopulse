@@ -103,3 +103,8 @@ interdite sur une ad lancée depuis moins de 48 h.
 ## Scénarios de test (PROMPT.md §1)
 « Boost the Trail Week reel with €200 » · « Which ad is wasting money? » · « How's the ad budget? »
 · « Pause the Summit ad » · « Hide the spam under the Summit ad ».
+
+## Fait (01/12/2026)
+Câblage du 7e agent, migration des boosts, `/ads`, événements ⇧D (`ev-ad-waste`, `ev-ad-variant`,
+`ev-ad-realloc`, `ev-ad-bots`, `ev-ad-audience`), intents ⌘K/Chat. Le spam sous les ads passe par
+`moderate()` de Nova, signé Vega (`hiddenBy: 'vega'`) ; les vraies conversations `ad` restent à Nova.

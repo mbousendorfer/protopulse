@@ -381,7 +381,7 @@ export function handledAlone(s: State, h: Omit<Handoff, 'id' | 'at'>, auto: { te
  * in Handled by Nova). What it looked like before is kept, so the journal's Undo puts it back (see onUndoInbox).
  */
 export function onResolveInbox(s0: State, h: Handoff, d: Decision): State {
-  if (h.inboxSpam) return d.kind === 'approve' ? moderate(s0, h.inboxSpam, 'spam', d.act ? 'nova' : 'sam') : s0
+  if (h.inboxSpam) return d.kind === 'approve' ? moderate(s0, h.inboxSpam, 'spam', d.act ? 'nova' : 'sam', h.agent === 'vega' ? 'vega' : 'nova') : s0
   if (h.compliments) return d.kind === 'approve' ? applyChoices(s0, h.compliments, h.id) : s0
   if (h.inboxRule) return d.kind === 'approve' ? reduceRules(s0, { type: 'inbox/ruleAdd', rule: h.inboxRule, applyNow: true, origin: h.inboxRule.origin ?? LEARNED }) : s0
   const p = replyOf(h)
@@ -919,7 +919,9 @@ function spamWord(s: State, c: Conversation) {
 }
 
 /** Like, spam, ban, delete: one journal line, one Undo (except delete, said before). Nova uses it too, on Act. */
-export function moderate(s0: State, ids: string[], op: ModOp, by: 'nova' | 'sam'): State {
+export function moderate(s0: State, ids: string[], op: ModOp, by: 'nova' | 'sam', agent: 'nova' | 'vega' = 'nova'): State {
+  // `by: 'nova'` means the agent did it alone; `agent` says which one (Vega hides spam under ads).
+  const who = agent === 'vega' ? 'Vega' : 'Nova'
   let s = s0
   const targets: Conversation[] = []
   for (const id of ids) { const [n, c] = materialize(s, id); s = n; if (c) targets.push(withTeam(c)) }
@@ -936,10 +938,10 @@ export function moderate(s0: State, ids: string[], op: ModOp, by: 'nova' | 'sam'
     switch (op) {
       case 'like': return { liked: true }
       case 'unlike': return { liked: false }
-      case 'spam': return { ...hideFrom(c, by === 'nova' ? 'nova' : 'sam', true), note: `Reported as spam by ${by === 'nova' ? 'Nova' : 'you'}`, reviewed: true, reviewedBy: by === 'nova' ? 'nova' : 'sam' }
-      case 'ban': return { ...hideFrom(c, by === 'nova' ? 'nova' : 'sam'), note: 'Author banned', reviewed: true, reviewedBy: by === 'nova' ? 'nova' : 'sam' }
+      case 'spam': return { ...hideFrom(c, by === 'nova' ? agent : 'sam', true), note: `Reported as spam by ${by === 'nova' ? who : 'you'}`, reviewed: true, reviewedBy: by === 'nova' ? 'nova' : 'sam' }
+      case 'ban': return { ...hideFrom(c, by === 'nova' ? agent : 'sam'), note: 'Author banned', reviewed: true, reviewedBy: by === 'nova' ? 'nova' : 'sam' }
       case 'unban': return c.note === 'Author banned' || c.note === 'Author banned · hidden by Nova' ? unhidden(c) : {}
-      case 'delete': return { ...hideFrom(c, by === 'nova' ? 'nova' : 'sam', c.spam), removed: true, draft: undefined, note: `Deleted by ${by === 'nova' ? 'Nova' : 'you'} · removed from ${NET_NAME[c.network]}`, reviewed: true, reviewedBy: by === 'nova' ? 'nova' : 'sam' }
+      case 'delete': return { ...hideFrom(c, by === 'nova' ? agent : 'sam', c.spam), removed: true, draft: undefined, note: `Deleted by ${by === 'nova' ? who : 'you'} · removed from ${NET_NAME[c.network]}`, reviewed: true, reviewedBy: by === 'nova' ? 'nova' : 'sam' }
     }
   }
   const rules = learn.length ? s.inbox.rules.map(r => (r.id === 'ir-spam' ? { ...r, words: [...r.words, ...learn], on: true } : r)) : s.inbox.rules
@@ -958,7 +960,7 @@ export function moderate(s0: State, ids: string[], op: ModOp, by: 'nova' | 'sam'
   }[op]
   const undoable = op !== 'delete'
   next = pushLog(next, {
-    agent: 'nova', text, status: by === 'nova' ? 'done' : op === 'delete' ? 'done' : 'approved', reason: by === 'nova' ? 'Spam and bots, set to Act' : 'Your call from the Inbox',
+    agent, text, status: by === 'nova' ? 'done' : op === 'delete' ? 'done' : 'approved', reason: by === 'nova' ? (agent === 'vega' ? 'Spam under ads, set to Act' : 'Spam and bots, set to Act') : 'Your call from the Inbox',
     undoMinutes: undoable ? (by === 'nova' ? 30 : 10) : undefined, link: n === 1 ? `/inbox/${picked[0].id}` : '/inbox',
     inboxBefore: undoable ? hit : undefined, inboxRulesBefore: learn.length ? s.inbox.rules : undefined, inboxBannedBefore: op === 'ban' || op === 'unban' ? banned : undefined, restore: undoable && cards.length ? cards : undefined,
   })
@@ -1001,6 +1003,28 @@ export function botWave(s: State): State {
     agent: 'nova', kind: 'approval', urgency: 'today', topic: 'Spam', action: 'nova-spam', confidence: 97, link: '/inbox?view=review',
     title: '3 bot comments under your Storm Jacket reel', context: 'Follower selling, a crypto link and a fake giveaway, in the last 3 minutes.',
     why: 'Spam and bots are set to Draft: I hide them when you say so.', inboxSpam: ids,
+    preview: { type: 'evidence', lines: convs.map(c => `${c.author}: “${c.messages[0].text}”`) },
+  })
+}
+
+const AD_BOTS: [string, Conversation['network'], string][] = [
+  ['@growth.hacks.pro', 'instagram', 'Your ads are underperforming. We fix them for €49, DM now'],
+  ['@free.gear.drop', 'instagram', 'Free Storm Jacket for the first 100, claim at the link 👉'],
+]
+/** Two bot comments under the Trail Week ad. On Act (Hide spam under ads) Vega reports them herself; otherwise one card. */
+export function adBotWave(s: State): State {
+  const t = now(s)
+  const convs: Conversation[] = AD_BOTS.map(([author, network, text], i) => ({
+    id: uid('c'), author, network, type: 'ad', sentiment: 'neutral', at: t - i * MIN, status: 'new', labels: [], unread: true,
+    post: 'Ad · Trail Week reel: 3 days on the GR20', messages: [{ id: uid('m'), from: 'them', text, at: t - i * MIN }],
+  }))
+  const next: State = { ...s, inbox: { ...s.inbox, convs: [...convs, ...s.inbox.convs] } }
+  const ids = convs.map(c => c.id)
+  if (actionOf(s, 'vega', 'vega-moderate')?.autonomy === 'act') return moderate(next, ids, 'spam', 'nova', 'vega')
+  return pushHandoff(next, {
+    agent: 'vega', kind: 'approval', urgency: 'today', topic: 'Spam', action: 'vega-moderate', confidence: 96, link: '/inbox?type=ad',
+    title: '2 bot comments under your Trail Week ad', context: 'An “ads fixer” pitch and a fake giveaway, on paid reach you’re buying.',
+    why: 'Spam under ads is set to Draft: I hide it when you say so.', inboxSpam: ids,
     preview: { type: 'evidence', lines: convs.map(c => `${c.author}: “${c.messages[0].text}”`) },
   })
 }

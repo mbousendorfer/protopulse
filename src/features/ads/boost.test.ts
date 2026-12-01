@@ -79,4 +79,27 @@ describe('Vega ads', () => {
     expect(s.agents.map(a => a.id)).toContain('vega')
     expect(s.agents.find(a => a.id === 'iris')!.actions.some(x => x.id === 'iris-boost')).toBe(false)
   })
+
+  it('a budget move shifts both ads and Undo puts both back', () => {
+    let s = reducer(initialState(), { type: 'core/fire', eventId: 'ev-ad-realloc' })
+    const card = s.handoffs.find(h => h.action === 'vega-realloc')!
+    s = reducer(s, { type: 'core/resolve', id: card.id, decision: { kind: 'option', option: 'Move €10 a day', index: 0 } })
+    expect([ad(s, 'ad-summit').daily, ad(s, 'ad-tiktok').daily]).toEqual([10, 25])
+    s = reducer(s, { type: 'core/undo', id: s.log[0].id })
+    expect([ad(s, 'ad-summit').daily, ad(s, 'ad-tiktok').daily]).toEqual([20, 15])
+  })
+
+  it('spam under an ad: a Vega card on Draft, hidden by Vega on Act', () => {
+    let s = reducer(initialState(), { type: 'core/autonomy', agent: 'vega', action: 'vega-moderate', level: 'draft' })
+    s = reducer(s, { type: 'core/fire', eventId: 'ev-ad-bots' })
+    const card = s.handoffs.find(h => h.action === 'vega-moderate')!
+    expect(card.agent).toBe('vega')
+    s = reducer(s, { type: 'core/resolve', id: card.id, decision: { kind: 'approve' } })
+    expect(s.inbox.convs.filter(c => card.inboxSpam!.includes(c.id)).every(c => c.spam)).toBe(true)
+    let a = reducer(initialState(), { type: 'core/autonomy', agent: 'vega', action: 'vega-moderate', level: 'act' })
+    a = reducer(a, { type: 'core/fire', eventId: 'ev-ad-bots' })
+    expect(a.handoffs.some(h => h.action === 'vega-moderate')).toBe(false)
+    expect(a.log[0].agent).toBe('vega')
+    expect(a.inbox.convs.filter(c => c.type === 'ad' && c.hiddenBy === 'vega').length).toBe(2)
+  })
 })
