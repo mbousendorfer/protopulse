@@ -148,6 +148,14 @@ img { display: block; max-width: 100%; }
 .mark.lg { width: 44px; height: 44px; }
 .mark.xl { width: 96px; height: 96px; }
 .mark.md { width: 28px; height: 28px; }
+/* Mark signature (brandbook §6.5): the core pops, the detail draws, once. ponytail: one shared choreography, not
+   the six per-agent signatures; give each agent its own keyframes if the profile needs more character. */
+@media (prefers-reduced-motion: no-preference) {
+  .mark.sig .mark-core { transform-box: fill-box; transform-origin: center; animation: mark-pop calc(var(--mark) * 0.6) var(--spring) both; }
+  .mark.sig .mark-detail { stroke-dasharray: 1; animation: mark-draw calc(var(--mark) * 0.6) var(--ease) calc(var(--mark) * 0.3) both; }
+}
+@keyframes mark-pop { from { opacity: 0; transform: scale(0.6); } to { opacity: 1; transform: none; } }
+@keyframes mark-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 .mark .state { position: absolute; right: -2px; bottom: -2px; width: 8px; height: 8px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 2px var(--panel); }
 .mark .state.paused { background: var(--caution); }
 .mark .state.off { background: var(--ink-off); }
