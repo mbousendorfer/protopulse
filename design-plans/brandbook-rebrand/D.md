@@ -8,7 +8,8 @@ looping animation, clipped text, page horizontal scroll) plus a source grep.
 | Rule (brandbook) | Proof | Fix |
 |---|---|---|
 | §7 Never sparkles for AI | `insights/StudioPanels.tsx:38` Ask Iris, `strategy/Page.tsx:47` New campaign brief, `strategy/Page.tsx:431` Build the plan, `advocacy/Kits.tsx:53` Ask Sage for one | Object icons: `ArrowUp` (send the ask), `Plus` (new brief), `ClipboardCheck` (the plan), `Megaphone` (a kit) |
-| §4 Averta has no 500 | `strategy/strategy.css:17` `.diff-kind { font: 500 … mono }` | 400, as a mono label |
+| PR 279 (Geist, Matt 01/12): weight 500 is back | foundation mapped 500 → 600 in `insights.css` (`.cite`, `.qa .q`, `.pillar-er b`, `.ov-read`) and `strategy.css` (`.progress-top .stat b .faint`, `.off-target`, `.disclose`, `.st-mix-row b`) | restored to 500 |
+| PR 279: radii through tokens, chips fully rounded | `advocacy.css:8-9` `.adv-chip` 12px, its button 10px | 999px, like `.pill` |
 
 Checked and kept:
 - Charts in `var(--a-iris)` (Insights) and `var(--a-sage)` (Strategy, Advocacy): series each agent signs (§3.6). Plan lines
@@ -21,4 +22,4 @@ Checked and kept:
 - Audit clean on every tab in light, dark and 375: no agent colour on a control, no base colour as text, no loop,
   no clipped text, no page scroll.
 
-Request: `requests/D-mono-weight.md` (shared `font: 500 … var(--mono)` in `base.css`).
+No request needed.
