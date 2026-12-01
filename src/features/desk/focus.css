@@ -1,10 +1,10 @@
 .focus { min-height: 100vh; display: flex; flex-direction: column; background: var(--void); }
 .focus-top { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: var(--s4); height: 56px; padding: 0 var(--s5); border-bottom: 1px solid var(--line); background: var(--deck); }
 /* The Desk's review layout, full screen: queue left, item right, the action bar pinned under the item. */
-.focus-body.review { width: min(1440px, calc(100% - 2 * var(--s5))); margin: var(--s5) auto; height: calc(100dvh - 56px - 2 * var(--s5)); }
+.focus-body.review { grid-template-columns: minmax(320px, 36%) minmax(0, 1fr); width: min(1440px, calc(100% - 2 * var(--s5))); margin: var(--s5) auto; height: calc(100dvh - 56px - 2 * var(--s5)); }
 .focus-summary { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--s3); text-align: center; padding: var(--s8); }
 @media (max-width: 820px) {
-  .focus-body.review { width: auto; margin: 0; height: auto; border-radius: 0; border-width: 0 0 1px; }
+  .focus-body.review { grid-template-columns: minmax(0, 1fr); width: auto; margin: 0; height: auto; border-radius: 0; border-width: 0 0 1px; }
   .focus-top { gap: var(--s2); padding: 0 var(--s3); }
   .focus-top h1, .focus-top .kbd { display: none; }
   /* One card on a phone: the title steps down a size so the decision stays near the top. */
