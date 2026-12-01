@@ -1,7 +1,7 @@
 # Brandbook rebrand: sub-agent prompt (8 lots)
 
 Reprend chaque module de Protopulse avec le brandbook Agorapulse v2 (`mbousendorfer/deskmates`). La fondation est
-déjà sur main (PR « Brand: foundation ») : Averta, couleurs d'agents exactes + jeu sombre, marques géométriques
+déjà sur main (PR « Brand: foundation ») : couleurs d'agents exactes + jeu sombre, marques géométriques
 (`AgentAvatar` / `Mark`), schemes à la place des illustrations, wordmark dans le rail, tokens `--beat`, `--spring`,
 `--mark`, `PROMPT.md` §10 réécrit. Chaque lot touche des fichiers disjoints, ouvre sa PR et la merge.
 À coller dans une nouvelle session Claude Code, en remplaçant `<LOT>` par une lettre du tableau. Routes en
@@ -55,7 +55,7 @@ violation flagrante du brandbook (emoji dans un titre, tiret cadratin, « AI-pow
         seule action orange, le reste secondaire/tertiaire.
      f. Icônes : `Sparkles`, robots, puces, cerveaux, baguettes pour dire IA → interdits. Remplace par une icône
         d'objet lucide (le jeu 24u / trait 2u / bouts ronds reste) ou par la marque de l'agent.
-     g. Typo : graisse 500 (Averta n'en a pas, utilise 600), letter-spacing sur des labels, majuscules,
+     g. Typo : le produit garde Geist et sa densité (divergence assumée, Matt 01/12) ; letter-spacing sur des labels, majuscules,
         hiérarchie par gris plus clair que grey-80. Chiffres en colonnes : `font-variant-numeric: tabular-nums`.
      h. Graphes : série d'un agent = sa base ; sinon `--chart` (data-navy). Jamais le bleu interactif. Métrique
         nommée en texte, séries étiquetées directement.
@@ -65,6 +65,7 @@ violation flagrante du brandbook (emoji dans un titre, tiret cadratin, « AI-pow
    - Écris le diagnostic dans design-plans/brandbook-rebrand/<lot>.md : règle (section du brandbook) | preuve | fix.
 
 2. Implémenter
+   - Densité : ne rajoute ni padding ni gap. Rayons ≥ 8 px en dur → tokens `--r-ctl` / `--r-card` / `--r-sheet`.
    - Diff le plus court qui règle la cause, avec les tokens et primitives existants. Aucune valeur inventée, aucun
      hex en dur (sauf `--pv-*` des aperçus réseaux et données mock), aucun nouveau composant si une primitive existe.
    - Tu ne touches QUE tes modules et ton CSS. Interdits : src/styles/tokens.css, src/styles/base.css,
@@ -78,7 +79,7 @@ violation flagrante du brandbook (emoji dans un titre, tiret cadratin, « AI-pow
    - Repasse chaque onglet de tes modules à 375, 1000 et 1440, clair et sombre : pas d'erreur console, pas de
      scroll horizontal de page, pas d'élément qui dépasse sa carte, pas de texte coupé sans ellipse
      (scrollWidth > clientWidth hors .sr-only), focus visible, contraste AA du texte. Captures « après ».
-   - grep sur tes fichiers : plus de Sparkles, plus de `font-weight: 500`, aucune `var(--a-` dans un style de
+   - grep sur tes fichiers : plus de Sparkles, aucune `var(--a-` dans un style de
      bouton ou de pill de statut.
 
 4. Livrer
@@ -99,6 +100,6 @@ violation flagrante du brandbook (emoji dans un titre, tiret cadratin, « AI-pow
 ## Balayage final (après les 8 lots)
 
 Main à jour. Traite `design-plans/brandbook-rebrand/requests/*.md` (renomme en `-done.md`), tour complet de l'app
-(tous modules, 375 et 1440, clair et sombre), grep global (`Geist`, `fontsource`, `Sparkles`, `font-weight: 500`,
+(tous modules, 375 et 1440, clair et sombre), grep global (`Averta`, `Sparkles`, rayons ≥ 8 px en dur,
 visages dans `src/ui/Avatar.tsx`), checklist `brandbook/PROCESS.md` du repo deskmates. Correctifs en une PR
 « Brand: sweep », mergée.

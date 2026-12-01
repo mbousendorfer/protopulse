@@ -60,7 +60,7 @@
 .vc-overview { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 0.8fr) minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1.2fr); padding: 0; overflow: hidden; }
 .vc-overview > * { padding: var(--s4) var(--s5); min-width: 0; }
 .vc-overview > * + * { border-left: 1px solid var(--line); }
-.vc-ov-say { display: flex; align-items: center; gap: var(--s3); color: var(--ink); font-weight: 600; line-height: 1.45; }
+.vc-ov-say { display: flex; align-items: center; gap: var(--s3); color: var(--ink); font-weight: 500; line-height: 1.45; }
 .vc-ov-stat { display: flex; flex-direction: column; justify-content: center; gap: 6px; color: var(--ink); text-decoration: none; }
 .vc-ov-k { font-size: var(--t-sm); color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .vc-ov-v { display: flex; align-items: center; gap: var(--s3); }
