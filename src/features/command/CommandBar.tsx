@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Command } from 'cmdk'
 import * as Dialog from '@radix-ui/react-dialog'
-import { ArrowLeft, ArrowRight, BookPlus, Bot, Check, ChevronDown, CornerDownLeft, Focus, Keyboard, Pause, PenLine, Play, Target } from 'lucide-react'
+import { ArrowLeft, ArrowRight, BookPlus, Check, ChevronDown, CornerDownLeft, Focus, Keyboard, Pause, PenLine, Play, Search, Target } from 'lucide-react'
 import type { AgentId } from '../../app/types'
 import type { State } from '../../app/state'
 import { groupOf, type Action } from '../../app/reducer'
@@ -72,7 +72,7 @@ export default function CommandBar({ open, onOpenChange }: { open: boolean; onOp
           <Dialog.Title className="sr-only">Command bar</Dialog.Title>
           <Command label="Ask or brief an agent" loop shouldFilter={!run}>
             <div className="cmdk-input">
-              {run ? <Btn size="sm" variant="ghost" icon aria-label="Back to commands" onClick={() => { clear(); setRun(null) }}><ArrowLeft size={14} /></Btn> : <Bot size={16} className="faint" aria-hidden />}
+              {run ? <Btn size="sm" variant="ghost" icon aria-label="Back to commands" onClick={() => { clear(); setRun(null) }}><ArrowLeft size={14} /></Btn> : <Search size={16} className="faint" aria-hidden />}
               <Command.Input value={q} onValueChange={setQ} autoFocus placeholder={run ? 'Ask a follow-up or brief another agent…' : 'Ask or brief an agent…'}
                 onKeyDown={e => { if (run && e.key === 'Enter' && q.trim()) { e.preventDefault(); start(q) } }} />
               <Kbd>Esc</Kbd>
