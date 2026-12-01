@@ -14,7 +14,6 @@ import { Requests } from './AgentDecisions'
 import { autonomyRequests, pausedLabel, ruleProposals, spread, trustOf } from './needs'
 import './agents.css'
 import { registry } from '../../app/agents-registry'
-import { AgentScene } from '../../ui/Illustrations'
 
 /* ---------- Agents: Team · Shared rules · Escalation · Activity ---------- */
 type Section = 'team' | 'rules' | 'escalation' | 'activity'
@@ -56,8 +55,6 @@ export function Team() {
   )
 }
 
-const tone = (id: AgentId) => ({ ['--tone' as string]: `var(--a-${id})`, ['--tone-wash' as string]: `var(--a-${id}-wash)`, ['--tone-ink' as string]: `var(--a-${id}-ink)` })
-
 function AgentCard({ a, asks }: { a: Agent; asks: number }) {
   const nav = useNavigate()
   const preset = presetOf(a)
@@ -66,9 +63,9 @@ function AgentCard({ a, asks }: { a: Agent; asks: number }) {
   const pause = usePauseItems(a)
   const on = a.status === 'on'
   return (
-    <li className={`card agent-card ${on ? '' : 'paused'}`} style={tone(a.id)}>
+    <li className={`card agent-card ${on ? '' : 'paused'}`}>
       <div className="agent-card-head">
-        <Mark agent={a.id} size="lg" state={on ? 'on' : 'paused'} />
+        <Mark agent={a.id} size="md" state={on ? 'on' : 'paused'} />
         <div className="grow">
           <Link to={`/agents/${a.id}`} className="agent-link">{a.name}</Link>
           <span className="team-sub">{a.dept}</span>
@@ -129,7 +126,7 @@ export function AgentProfile() {
   return (
     <div className="page">
       <div className="profile-top">
-      <div className="profile-scene"><AgentScene agent={a.id} /></div>
+      <div className="profile-mark"><Mark agent={a.id} size="xl" /></div>
       <div className="grow">
       <PageHead title={a.name} lede={<>{a.dept} · {a.role}</>}>
         {a.status === 'on' ? <Pill tone="ok" dot>On shift · {a.shift}</Pill> : <Pill tone="caution" dot>{pausedLabel(a)}</Pill>}
@@ -160,7 +157,7 @@ function HowItWorks({ agent: a }: { agent: Agent }) {
   return (
     <div className="stack lg">
       <Requests agent={a.id} />
-      <section className="card pad-lg">
+      <section className="card pad-lg aset">
         <div className="row between items-start">
           <div>
             <h2 className="h2">Autonomy</h2>
@@ -173,7 +170,7 @@ function HowItWorks({ agent: a }: { agent: Agent }) {
         <AutonomyList key={a.id} agent={a} onChange={(x, level) => d({ type: 'core/autonomy', agent: a.id, action: x.id, level })} />
       </section>
       {/* The limits around that autonomy, side by side: what it never crosses, what it always hands over, what it follows. */}
-      <div className="how-grid" style={tone(a.id)}>
+      <div className="how-grid">
         <Guardrails agent={a} />
         <Escalation agent={a} />
         <section className="card">

@@ -4,7 +4,8 @@ import { useStore } from '../../app/store'
 import { actionOf } from '../../app/core'
 import { hhmm } from '../../app/time'
 import type { Post } from '../../data/publishing'
-import { Btn, Mark, Menu, Net, Pill } from '../../ui'
+import { Btn, Menu, Net, Pill } from '../../ui'
+import { AgentAvatar } from '../../ui/Avatar'
 import { SelectAll, SelectBox, type Selection } from '../../ui/Selection'
 import { PostsBulk, useOpenPost } from './Bulk'
 import { UNCATEGORIZED, categoriesOf, categoryFor, draftState } from './drafts'
@@ -69,7 +70,7 @@ export default function DraftsList({ drafts, sel, now }: { drafts: Post[]; sel: 
                         <td className="pub-col-net"><Net n={p.network} size={20} /></td>
                         <td className="pub-table-text">
                           <span className="ellipsis">{p.text}</span>
-                          {would && <span className="cal-post-line atlas"><Mark agent="atlas" />Atlas would file it in {would}</span>}
+                          {would && <span className="cal-post-line atlas"><AgentAvatar agent="atlas" mono size={16} />Atlas would file it in {would}</span>}
                         </td>
                         <td><Pill tone={TONE[st.kind]}>{st.label}</Pill></td>
                         <td className="mono nowrap pub-col-when">{slot(p.at)}</td>

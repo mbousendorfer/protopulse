@@ -7,7 +7,8 @@ import { approverOf } from '../settings/team'
 import { hhmm } from '../../app/time'
 import { groupOf } from '../../app/reducer'
 import { AGENTS, agentName } from '../../data/agents'
-import { Btn, Filters, Mark, Menu, TopicIcon } from '../../ui'
+import { Btn, Filters, Menu, TopicIcon } from '../../ui'
+import { AgentAvatar } from '../../ui/Avatar'
 import { Spark } from '../../ui/charts'
 import Photo from '../../ui/Photo'
 import { SocialAvatar } from '../../ui/SocialAvatar'
@@ -200,7 +201,7 @@ function Row({ e, active, onClick, select }: { e: Entry; active: boolean; onClic
         <TopicIcon agent={e.b.agent} topic={e.b.id === 'rules' ? 'rule' : e.b.id === 'nova' ? 'reply' : 'post'} size={32} />
         <span className="txt">
           <span className="day-title">{e.b.title}</span>
-          <span className="day-meta"><Mark agent={e.b.agent} /><Urgency u={e.b.urgency} /><span className="ellipsis">{e.b.meta}</span></span>
+          <span className="day-meta"><AgentAvatar agent={e.b.agent} size={16} mono title={agentName(e.b.agent)} /><Urgency u={e.b.urgency} /><span className="ellipsis">{e.b.meta}</span></span>
         </span>
         {/* A batch reads as its small cards: the first few people or visuals, stacked. */}
         <span className="day-stack" aria-label={`${e.b.items.length} items`}>
@@ -219,7 +220,7 @@ function Row({ e, active, onClick, select }: { e: Entry; active: boolean; onClic
         <TopicIcon agent={h.agent} kind={h.kind} topic={h.topic} size={32} />
         <span className="txt">
           <span className="day-title">{h.title}</span>
-          <span className="day-meta"><Mark agent={h.agent} />{e.group === 'need' && <Urgency u={h.urgency} />}<span className="ellipsis">{meta}</span></span>
+          <span className="day-meta"><AgentAvatar agent={h.agent} size={16} mono title={agentName(h.agent)} />{e.group === 'need' && <Urgency u={h.urgency} />}<span className="ellipsis">{meta}</span></span>
         </span>
         <Thumb h={h} />
       </button>
@@ -237,7 +238,7 @@ function Thumb({ h, small }: { h: Handoff; small?: boolean }) {
   const p = h.preview
   if (p?.type === 'post' && p.media) return <span className="day-thumb"><Photo name={p.media} /></span>
   if (p?.type === 'reply') return <span className="day-thumb face"><SocialAvatar name={p.author.split(' · ')[0]} network={small ? undefined : p.network} size={small ? 24 : 32} /></span>
-  if (p?.type === 'metric' && !small) return <span className="day-thumb spark"><Spark data={p.series} w={56} h={26} tone={p.down ? 'alert' : 'ink'} color={`var(--a-${h.agent})`} label={p.label} /></span>
+  if (p?.type === 'metric' && !small) return <span className="day-thumb spark"><Spark data={p.series} w={56} h={26} color={`var(--a-${h.agent})`} label={p.label} /></span>
   if (p?.type === 'clip') return <ClipMini id={(p as { clip: string }).clip} />
   return null
 }
@@ -260,11 +261,11 @@ function Tile({ e, active, onClick, select }: { e: Entry; active: boolean; onCli
     <li className={`day-li ${select?.checked ? 'picked' : ''}`}>
       {select && <SelectBox checked={select.checked} visible={select.any} onToggle={select.toggle} label={`Select ${h.title}`} />}
       <button className={`day-tile ${good ? 'good' : ''} ${active ? 'active' : ''} ${h.fresh ? 'fresh' : ''}`} onClick={onClick}>
-        <span className="day-meta"><Mark agent={h.agent} /><b>{agentName(h.agent)}</b><span className="ellipsis">{h.topic}</span></span>
+        <span className="day-meta"><AgentAvatar agent={h.agent} size={16} mono /><b>{agentName(h.agent)}</b><span className="ellipsis">{h.topic}</span></span>
         {(fig || p?.type === 'post') && (
           <span className="tile-fig">
             {fig && <span className="tile-num"><b className="num">{fig}</b>{p?.type === 'metric' && <span className={`delta ${p.down ? 'down' : 'up'}`}>{p.delta}</span>}</span>}
-            {p?.type === 'metric' ? <Spark data={p.series} w={110} h={34} tone={p.down ? 'alert' : 'ink'} color={`var(--a-${h.agent})`} label={p.label} />
+            {p?.type === 'metric' ? <Spark data={p.series} w={110} h={34} color={`var(--a-${h.agent})`} label={p.label} />
               : <Thumb h={h} />}
           </span>
         )}

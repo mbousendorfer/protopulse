@@ -8,9 +8,10 @@ When a house rule and `PROMPT.md` §10 disagree, §10 wins (it is the product's 
 exception is written here.
 
 **Brandbook (2026-12-01).** `PROMPT.md` §10 now follows the deskmates brandbook (`brand/BRAND.md`,
-`brandbook/product.html`): Averta, exact agent base/wash/ink (+ on-dark set), geometric marks on wash tiles,
+`brandbook/product.html`): exact agent base/wash/ink (+ on-dark set), geometric marks on wash tiles,
 schemes instead of illustrations, live-text wordmark. Inside the product ADS still wins; the brand adds who did it.
-Running rebrand: `design-plans/brandbook-rebrand-prompt.md`.
+Product exceptions (Matt, 2026-12-01): Geist instead of Averta and tighter radii (4/6/8/12) to keep the
+information density. Running rebrand: `design-plans/brandbook-rebrand-prompt.md`.
 
 ## Starting measures
 

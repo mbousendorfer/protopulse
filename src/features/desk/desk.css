@@ -1,15 +1,13 @@
 
 /* Shift board */
-.legend i.legend-tick { width: 3px; height: 10px; border-radius: 2px; background: var(--a-nova); }
+.legend i.legend-tick { width: 3px; height: 10px; border-radius: 2px; background: var(--ink-2); }
 
 /* Handoff card */
 @keyframes arrive { from { opacity: 0.2; transform: translateY(-10px); } to { opacity: 1; transform: none; } }
 .handoff-top { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); margin-bottom: var(--s2); }
 .slip { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; color: var(--ink-2); font-size: var(--t-sm); }
 .slip b { color: var(--ink); font-weight: 600; }
-.slip .chain { display: inline-flex; }
-.slip .chain .mark + .mark { margin-left: -7px; }
-.slip .chain .mark svg { border-radius: 50%; box-shadow: 0 0 0 2px var(--panel); }
+.slip .chain { display: inline-flex; gap: var(--s1); }
 .handoff-title { font-size: var(--t-lg); font-weight: 600; line-height: 1.35; }
 .handoff-ctx { color: var(--ink-2); margin-top: 2px; }
 .preview { margin-top: var(--s3); }
@@ -18,7 +16,7 @@
 .agent-tint.draft { box-shadow: inset 0 0 0 1px var(--line); }
 .well.agent-tint { background: var(--sunk); border-color: var(--line); }
 .preview .by.agent-label, .preview .agent-label { color: var(--agent-ink); font-weight: 600; }
-.preview .attach { display: flex; align-items: center; gap: 6px; margin-top: 8px; font-size: var(--t-sm); color: var(--agent-ink, var(--ink-2)); padding: 6px 10px; border-radius: 999px; background: var(--lift-2); width: fit-content; }
+.preview .attach { display: flex; align-items: center; gap: 6px; margin-top: 8px; font-size: var(--t-sm); color: var(--ink-2); padding: 6px 10px; border-radius: 999px; background: var(--lift-2); width: fit-content; }
 .preview.metric { display: flex; align-items: center; justify-content: space-between; gap: var(--s4); }
 .preview.metric b { font-size: var(--t-2xl); font-weight: 600; letter-spacing: -0.02em; }
 .post-prev { display: flex; gap: var(--s3); align-items: flex-start; }
