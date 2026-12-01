@@ -1,7 +1,7 @@
 // Report Studio, the agentic way: ask Iris for a report, then change it section by section.
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ArrowDown, ArrowUp, CalendarClock, Check, ChevronDown, Copy, Download, Link2, MoreHorizontal, Pencil, Plus, Printer, Sparkles, Trash2 } from 'lucide-react'
+import { ArrowDown, ArrowUp, CalendarClock, Check, ChevronDown, Copy, Download, Link2, MoreHorizontal, Pencil, Plus, Printer, Trash2 } from 'lucide-react'
 import { useStore } from '../../app/store'
 import { uid } from '../../app/core'
 import type { Schedule, ScheduleEdit } from './slice'
@@ -35,7 +35,7 @@ export function StudioAsk() {
         'sep', { heading: 'Remove a template' },
         ...tpl.map(x => ({ label: `Remove “${x.name}”`, icon: <Trash2 size={14} />, onSelect: () => d({ type: 'insights/templateDelete', id: x.id }) })),
       ]} />}
-      <Btn type="submit" variant="primary" disabled={!text.trim()}><Sparkles size={14} />Ask Iris</Btn>
+      <Btn type="submit" variant="primary" disabled={!text.trim()}><ArrowUp size={14} />Ask Iris</Btn>
     </form>
   )
 }

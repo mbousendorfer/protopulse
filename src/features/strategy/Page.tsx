@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { ArrowLeft, CalendarPlus, Check, ChevronDown, ChevronRight, ClipboardCheck, Lock, Minus, Pencil, Plus, SlidersHorizontal, Sparkles, Trash2 } from 'lucide-react'
+import { ArrowLeft, CalendarPlus, Check, ChevronDown, ChevronRight, ClipboardCheck, Lock, Minus, Pencil, Plus, SlidersHorizontal, Trash2 } from 'lucide-react'
 import type { AgentId, Network } from '../../app/types'
 import { useNow, useStore } from '../../app/store'
 import { uid } from '../../app/core'
@@ -44,7 +44,7 @@ export default function StrategyPage() {
     <div className="page strategy">
       <PageHead agent="sage" title="Strategy">
         {/* Only on the lists: on the brief it would point to itself, in a campaign it would compete with Approve. */}
-        {(seg === '' || seg === 'pillars') && <Btn variant="primary" onClick={() => nav('/strategy/new')}><Sparkles size={14} />New campaign brief</Btn>}
+        {(seg === '' || seg === 'pillars') && <Btn variant="primary" onClick={() => nav('/strategy/new')}><Plus size={14} />New campaign brief</Btn>}
       </PageHead>
       {seg !== 'new' && <Tabs value={tab} onChange={v => nav(v === 'campaigns' ? '/strategy' : `/strategy/${v}`)} items={[{ value: 'campaigns', label: 'Campaigns' }, { value: 'advocates', label: 'Advocates' }, { value: 'pillars', label: 'Pillars and cadence' }]} />}
       <Routes>
@@ -428,7 +428,7 @@ function NewBrief() {
               </div>
             )}
             <div className="row">
-              <Btn variant="primary" type="submit" disabled={!brief.trim() || (more && !f.networks.length)}><Sparkles size={14} />Build the plan</Btn>
+              <Btn variant="primary" type="submit" disabled={!brief.trim() || (more && !f.networks.length)}><ClipboardCheck size={14} />Build the plan</Btn>
               <span className="faint">{more && !f.networks.length ? 'Pick at least one network.' : 'Sage drafts it. Nothing goes live until you approve.'}</span>
             </div>
             <div className="row tight examples">

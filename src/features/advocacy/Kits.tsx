@@ -1,7 +1,7 @@
 // Advocacy campaigns in Strategy: the row in Needs you, the list under Campaigns, and the campaign page.
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, Megaphone, Send, Sparkles } from 'lucide-react'
+import { ArrowLeft, Megaphone, Send } from 'lucide-react'
 import { useNow, useStore } from '../../app/store'
 import { ago } from '../../app/time'
 import type { Kit } from '../../data/advocacy'
@@ -50,7 +50,7 @@ export function KitList() {
     <section className="stack" aria-labelledby="st-adv">
       <div className="row between wrap">
         <h2 id="st-adv" className="section-title flush">Advocacy campaigns <span className="faint num">{kits.length}</span></h2>
-        <Pop open={ask} onOpenChange={setAsk} trigger={<Btn size="sm" variant="ghost"><Sparkles size={14} />Ask Sage for one</Btn>}>
+        <Pop open={ask} onOpenChange={setAsk} trigger={<Btn size="sm" variant="ghost"><Megaphone size={14} />Ask Sage for one</Btn>}>
           <form className="stack" onSubmit={e => { e.preventDefault(); prepare() }}>
             <label className="stack tight"><span className="t-sm">What should advocates share?</span>
               <textarea className="textarea" rows={3} autoFocus value={about} onChange={e => setAbout(e.target.value)} placeholder="Our free repair programme: 1,200 bags fixed in 2025" /></label>
