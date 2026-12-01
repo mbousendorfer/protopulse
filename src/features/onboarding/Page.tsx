@@ -41,10 +41,7 @@ export default function OnboardingPage() {
   return (
     <div className={`onb at-${step}`}>
       <header className="onb-top">
-        <div className="row tight nowrap">
-          <span className="logo" aria-hidden><svg width="16" height="16" viewBox="0 0 32 32"><path d="M4 17h6l3-8 5 15 3-7h7" stroke="var(--void)" strokeWidth="3" fill="none" strokeLinecap="round" strokeLinejoin="round" /></svg></span>
-          <b>Protopulse</b>
-        </div>
+        <span className="wordmark" aria-label="Agorapulse v2"><span className="wm-agora">agora</span><span className="wm-pulse">pulse</span><span className="v2" aria-hidden>v2</span></span>
         <ol className="onb-stages" aria-label={`Setup, step ${stage + 1} of ${STAGES.length}: ${STAGES[stage].label}`}>
           {STAGES.map((st, i) => (
             <li key={st.label} className={i < stage ? 'done' : i === stage ? 'current' : ''} aria-current={i === stage ? 'step' : undefined}>
