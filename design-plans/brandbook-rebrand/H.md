@@ -7,7 +7,7 @@
 | §5 / one name: the wordmark says Agorapulse | `Account.tsx:83`, `Connect.tsx:70,106,123` say "Protopulse" | "Agorapulse" in user-facing copy |
 | §7 no sparkles for AI | `onboarding/Steps.tsx:85` Sparkles on "Start my team" | Icon removed, label alone |
 | §7 no robots | `command/CommandBar.tsx:75` `Bot` in the command input | lucide `Search` |
-| §4 mono only for timestamps; no weight 500 | `command/command.css` `.route-btn { font: 500 … var(--mono) }` (agent name in mono) | Averta 600 |
+| §4 mono only for timestamps | `command/command.css` `.route-btn { font: 500 … var(--mono) }` (agent name in mono) | Product font, weight 500 (Geist kept, per Matt) |
 | §6.3 mark always with its name | `onboarding/Results.tsx` "What takes longer" rows: mark only | `· Agent` after the item, as on the Team step |
 | §9 stagger 30ms in UI | `onboarding.css` sign-up list 60ms steps | 30ms steps |
 

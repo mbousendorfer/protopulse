@@ -9,6 +9,7 @@ import { Btn, Mark, Net, Thinking, TopicIcon } from '../../ui'
 import { InlineConfirm } from '../../ui/Feedback'
 import { Spark, Bars } from '../../ui/charts'
 import { SocialAvatar } from '../../ui/SocialAvatar'
+import { AgentAvatar } from '../../ui/Avatar'
 import type { Card, Chat, ChatMsg, ChatsAction } from './slice'
 
 type ActKind = Extract<ChatsAction, { type: 'chats/act' }>['action']
@@ -70,7 +71,7 @@ export default function ChatThread({ chat, compact }: { chat: Chat; compact?: bo
       </div>
       <form className="chat-composer" onSubmit={e => { e.preventDefault(); send(text) }}>
         <div className="chat-mentions" aria-label="Mention an agent">
-          {AGENTS.map(a => <button type="button" key={a.id} className={`chat-mention ${next?.agent === a.id ? 'on' : ''}`} onClick={() => mention(a.id)} title={`Mention ${a.name}`}><Mark agent={a.id} />@{a.name}</button>)}
+          {AGENTS.map(a => <button type="button" key={a.id} className={`chat-mention ${next?.agent === a.id ? 'on' : ''}`} onClick={() => mention(a.id)} title={`Mention ${a.name}`}><AgentAvatar agent={a.id} size={16} mono />@{a.name}</button>)}
         </div>
         <div className="row nowrap">
           <label htmlFor={`chat-${chat.id}`} className="sr-only">Message the team</label>
@@ -78,7 +79,7 @@ export default function ChatThread({ chat, compact }: { chat: Chat; compact?: bo
             onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(text) } }} />
           <Btn variant="primary" icon type="submit" aria-label="Send" disabled={!text.trim()}><ArrowUp size={16} /></Btn>
         </div>
-        {next && <span className="faint route-hint"><Mark agent={next.agent} /> {agentName(next.agent)} will answer{next.mentioned ? '' : ' · mention someone else with @'}</span>}
+        {next && <span className="faint route-hint"><AgentAvatar agent={next.agent} size={16} mono /> {agentName(next.agent)} will answer{next.mentioned ? '' : ' · mention someone else with @'}</span>}
       </form>
     </div>
   )
@@ -116,7 +117,7 @@ function CardView({ chat, m, card, agent }: { chat: Chat; m: ChatMsg; card: Card
         <div className="row between items-end">
           <div><div className="faint">{card.label}</div><div className="row tight"><b className="big num">{card.value}</b><span className={`delta ${card.down ? 'down' : 'up'}`}>{card.delta}</span></div></div>
           {card.labels ? <div className="ccard-bars"><Bars data={card.series} labels={card.labels} h={70} label={card.label} color={`var(--a-${agent})`} /></div>
-            : <Spark data={card.series} w={180} h={44} color={card.down ? 'var(--alert)' : `var(--a-${agent})`} label={card.label} />}
+            : <Spark data={card.series} w={180} h={44} color={`var(--a-${agent})`} label={card.label} />}
         </div>
         <p className="faint sources">Sources: {card.sources.join(' · ')}</p>
       </div>

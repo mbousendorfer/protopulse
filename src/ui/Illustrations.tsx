@@ -35,7 +35,7 @@ const Card = ({ x, y, w, h, lines = 3 }: { x: number; y: number; w: number; h: n
 export function BriefScene(_: { hour: number }) {
   return (
     <Scene viewBox="0 0 240 140" label="The team's overnight work, gathered into one brief">
-      <rect width="240" height="140" rx="18" fill={STAGE} />
+      <rect width="240" height="140" rx="8" fill={STAGE} />
       {TEAM.map((a, i) => {
         const y = 18 + i * 21
         return <g key={a}><path d={`M44 ${y} C 100 ${y}, 110 70, 148 70`} stroke={`var(--a-${a})`} strokeWidth="2" fill="none" strokeLinecap="round" /><Tile a={a} x={30} y={y} s={18} /></g>
@@ -49,7 +49,7 @@ export function BriefScene(_: { hour: number }) {
 export function AllClearScene() {
   return (
     <Scene viewBox="0 0 220 130" label="Every agent's work is done; nothing needs you">
-      <rect width="220" height="130" rx="18" fill={STAGE} />
+      <rect width="220" height="130" rx="8" fill={STAGE} />
       {TEAM.map((a, i) => <Tile key={a} a={a} x={35 + i * 30} y={34} s={22} />)}
       <circle cx="110" cy="88" r="22" fill="none" stroke="var(--a-claire)" strokeWidth="2" />
       <path d="M100 88.5l6.5 6.5 13-13.5" stroke="var(--a-claire)" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round" />
@@ -63,7 +63,7 @@ export type EmptyKind = 'search' | 'tray' | 'calendar' | 'quiet'
 export function EmptyScene({ kind = 'quiet' }: { kind?: EmptyKind }) {
   return (
     <Scene viewBox="0 0 160 110" className="empty-scene">
-      <rect width="160" height="110" rx="16" fill={STAGE} />
+      <rect width="160" height="110" rx="8" fill={STAGE} />
       {kind === 'search' && <>
         <Card x={34} y={30} w={72} h={44} />
         <circle cx="112" cy="70" r="12" fill="none" stroke="var(--ink-2)" strokeWidth="2" />
@@ -91,7 +91,7 @@ export function EmptyScene({ kind = 'quiet' }: { kind?: EmptyKind }) {
 export function TrailScene() {
   return (
     <Scene viewBox="0 0 320 220" label="Six agents, each reporting to you" className="trail-scene">
-      <rect width="320" height="220" rx="20" fill={STAGE} />
+      <rect width="320" height="220" rx="12" fill={STAGE} />
       <rect x="136" y="34" width="48" height="26" rx="13" fill="var(--panel)" stroke={LINE} />
       <rect x="148" y="45" width="24" height="4" rx="2" fill="var(--ink-2)" />
       {TEAM.map((a, i) => {
@@ -111,7 +111,7 @@ export function TrailScene() {
 export function AgentScene({ agent }: { agent: AgentId }) {
   return (
     <div className="agent-scene" role="img" aria-label={`${agent[0].toUpperCase()}${agent.slice(1)}`}>
-      <Scene viewBox="0 0 240 160"><rect width="240" height="160" rx="20" fill={`var(--a-${agent}-wash)`} /></Scene>
+      <Scene viewBox="0 0 240 160"><rect width="240" height="160" rx="12" fill={`var(--a-${agent}-wash)`} /></Scene>
       <span className="agent-scene-avatar"><AgentAvatar agent={agent} size={96} /></span>
     </div>
   )
