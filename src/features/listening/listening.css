@@ -1,7 +1,7 @@
 
 
 .event-layout { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: var(--s5); align-items: start; }
-.event-title { font-size: var(--t-2xl); font-weight: 700; line-height: 1.2; }
+.event-title { font-size: var(--t-2xl); font-weight: 600; line-height: 1.2; }
 .proof blockquote { margin: var(--s2) 0; font-size: var(--t-lg); line-height: 1.5; padding-left: 0; }
 .proof-label { font-size: var(--t-sm); }
 .echo-read { display: flex; gap: var(--s3); }
@@ -21,7 +21,7 @@
 .top-posts { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 1px; background: var(--line); }
 .top-posts li { background: var(--panel); padding: var(--s3) var(--s4); display: flex; flex-direction: column; gap: 4px; }
 .top-posts b { font-weight: 600; }
-.tp-title { font-weight: 600; }
+.tp-title { font-weight: 500; }
 .tp-take { display: flex; gap: 8px; color: var(--ink-2); font-size: var(--t-sm); margin-top: 4px; }
 .comp-hero { display: flex; align-items: center; gap: var(--s4); flex-wrap: wrap; }
 .comp-hero .grow { min-width: 0; }
@@ -91,7 +91,7 @@
 .ls-comp-head b { font-weight: 600; font-size: var(--t-lg); }
 .ls-comp-sub { font-size: var(--t-sm); color: var(--ink-2); }
 .ls-comp-move { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px var(--s2); }
-.ls-comp-title { font-weight: 600; }
+.ls-comp-title { font-weight: 500; }
 .ls-comp-nums { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s4); margin-top: auto; padding-top: var(--s3); border-top: 1px solid var(--line); }
 .ls-comp-nums > div { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .ls-comp-nums .ls-mood-key { flex-direction: column; }
@@ -124,7 +124,7 @@
 .ls-overview > * { padding: var(--s4) var(--s5); min-width: 0; }
 .ls-overview > * + * { border-left: 1px solid var(--line); }
 .ls-ov-echo { display: flex; align-items: center; gap: var(--s3); }
-.ls-ov-echo p { font-size: var(--t-md); font-weight: 600; color: var(--ink); line-height: 1.45; }
+.ls-ov-echo p { font-size: var(--t-md); font-weight: 500; color: var(--ink); line-height: 1.45; }
 .ls-ov-stat { display: flex; flex-direction: column; gap: 6px; justify-content: center; }
 .ls-ov-k { font-size: var(--t-sm); color: var(--ink-2); }
 .ls-ov-v { display: flex; align-items: center; gap: var(--s3); }
