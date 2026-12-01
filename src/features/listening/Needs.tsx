@@ -1,38 +1,36 @@
-// Listening › Needs you: one standard list (matrix §14). States are filters, the kind (competitor moves, mentions,
-// creators, trends) is a menu. Creators and trends Echo doesn't push are « Watching »; what was decided is « Done ».
-import { useMemo, useState, type ReactNode } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+// Listening › the shared agent layout (design-plans/agent-page-layout.md): Echo's brief, then Needs you (one DecisionRow
+// per item, decided on the row). Creators and trends Echo doesn't push are « Watching »; what was decided is « Done ».
+import { type ReactNode } from 'react'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Check, ChevronDown, Flame, MessageSquareReply, MoreHorizontal, TrendingUp } from 'lucide-react'
 import { useNow, useStore } from '../../app/store'
 import type { State } from '../../app/state'
-import type { Handoff, Network } from '../../app/types'
+import type { Network } from '../../app/types'
 import { ago } from '../../app/time'
 import { type CompEvent, type Move, type Trend } from '../../data/listening'
 import { NETWORK_LABEL } from '../../data/agents'
-import { Btn, Empty, Filters, Mark, Menu, Pill, Sheet } from '../../ui'
+import { Btn, Delta, Empty, Mark, Menu, Pill, Sheet, type MenuItem } from '../../ui'
+import { Spark } from '../../ui/charts'
+import { AgentBrief, NeedsYou } from '../../ui/AgentPage'
 import { Ask, ObjectBody, Props, Timeline } from '../../ui/ObjectPanel'
 import { CardActs, DecisionRow } from '../../ui/Decisions'
 import { Reopen } from '../../ui/Feedback'
-import { BulkBar, SelectAll, SelectBox, useSelection } from '../../ui/Selection'
 import { SocialAvatar } from '../../ui/SocialAvatar'
 import { gist } from '../../ui/gist'
 import { InfoPop, MoreInfo } from '../../ui/More'
 import { canReply, MENTION_NET } from './slice'
-import { trendsOf, COLLAB_MIN_REACH, strongestEvent, competitorName, competitorOf, creatorsOf, eventState, eventsOf, listeningNeeds, sentimentOf, watchedCount, type Creator } from './model'
-import { Status, plural } from './list'
-import { CompetitorsAside, FeaturedMove, FeaturedUrgent, Overview } from './Overview'
+import { brandWeek, byStrength, echoWeekRead, moodCount, recent, shareOfVoice, sovTrend, WEEK, trendsOf, COLLAB_MIN_REACH, competitorName, competitorOf, creatorsOf, eventState, eventsOf, listeningNeeds, sentimentOf, watchedCount, type Creator } from './model'
+import { plural } from './list'
 
 export const IMPACT_TONE = { High: 'alert', Medium: 'caution', Low: undefined } as const
 
-type Show = 'needs' | 'watching' | 'done'
-const SHOW_LABEL: Record<Show, string> = { needs: 'Needs you', watching: 'Watching', done: 'Done' }
-type Kind = 'urgent' | 'events' | 'mentions' | 'creators' | 'trends'
-const KIND_LABEL: Record<Kind, string> = { urgent: 'Urgent', events: 'Competitor moves', mentions: 'Mentions', creators: 'Creators', trends: 'Trends' }
 /** The verb for a move, on its button. Every move, in full, is in the menu next to it. */
 const VERB: Record<Move['kind'], string> = { counter: 'Hand to Atlas', sage: 'Brief Sage', sales: 'Tell the sales team', nova: 'Hand to Nova', lesson: 'Add to Echo’s lessons', none: 'Nothing to do' }
-/** The queue stays short: the first rows, then « Show more ». */
-const PAGE = 8
 
+/** A row's other answers, behind one ghost « More » (the layout's rule: one primary, the rest in the menu). */
+function More({ label, items }: { label: string; items: MenuItem[] }) {
+  return <Menu align="end" trigger={<Btn size="sm" variant="ghost" aria-label={`More for ${label}`}>More<ChevronDown size={12} /></Btn>} items={items} />
+}
 
 /** Creators and trends Echo watches without asking you, and what was already decided. */
 function watchingOf(s: State) {
@@ -50,107 +48,50 @@ function doneOf(s: State) {
   }
 }
 
-export default function NeedsYou() {
-  const { s, d } = useStore()
-  const [params, setParams] = useSearchParams()
-  const needs = listeningNeeds(s)
-  const watching = watchingOf(s)
-  const done = doneOf(s)
-  const [page, setPage] = useState(PAGE)
-  const kindParam = params.get('kind') as Kind | null
-  const kind: Kind | 'all' = kindParam && kindParam in KIND_LABEL ? kindParam : 'all'
-  const on = (k: Kind) => kind === 'all' || kind === k
-  const size = (o: Partial<Record<Kind, unknown[]>>) => (Object.keys(o) as Kind[]).reduce((n, k) => n + (on(k) ? o[k]!.length : 0), 0)
-  const counts: Record<Show, number> = { needs: size(needs), watching: size(watching), done: size(done) }
-  const shown = (Object.keys(SHOW_LABEL) as Show[]).filter(k => k === 'needs' || counts[k] > 0)
-  const pick = (params.get('show') as Show | null) ?? 'needs'
-  const show = shown.includes(pick) ? pick : 'needs'
-  const set = (p: Record<string, string | null>) => {
-    const next = new URLSearchParams(params)
-    Object.entries(p).forEach(([k, v]) => (v ? next.set(k, v) : next.delete(k)))
-    setParams(next, { replace: true }); setPage(PAGE)
-  }
-
-  // Bulk: the mentions that need a reply, the volume case. Under « Everything » they are one batch row (the Desk's
-  // lot), so the queue stays readable at any volume and the bulk reply never acts on rows you haven't seen.
-  const allMentions = on('mentions') && show === 'needs' ? needs.mentions : []
-  const batched = kind === 'all' && allMentions.length > 1
-  const mentions = batched ? [] : allMentions
-  const ids = useMemo(() => mentions.map(m => m.id), [mentions.map(m => m.id).join()]) // eslint-disable-line react-hooks/exhaustive-deps
-  const sel = useSelection(ids, `${show}-${kind}`)
-  const trends = on('trends') && show === 'needs' ? needs.trends : []
-  // The list head's bulk verb only when the list shows one kind: under « Everything » each row carries its own verb.
-  const bulkTrends = kind === 'trends' && trends.length > 1
-
-  // Set apart: the spike if Echo raised one, else the strongest competitor move. It leaves the queue below.
-  const top = show !== 'needs' ? undefined : on('urgent') && needs.urgent[0] ? needs.urgent[0] : on('events') ? strongestEvent(s) : undefined
-  const dismissTop = (e: CompEvent) => { d({ type: 'core/do', agent: 'echo', do: { type: 'listening/dismiss', event: e.id }, undo: [{ type: 'listening/reopen', kind: 'events', id: e.id }], text: `Dismissed “${e.title}”. Echo keeps watching ${competitorName(s, e.competitor)}.` }) }
-
-  const creator = creatorsOf(s).find(c => c.handle === params.get('c'))
-  const rows: ReactNode[] = show === 'needs' ? [
-    ...(on('urgent') ? needs.urgent.filter(h => h !== top).map(h => <UrgentRow key={h.id} h={h} />) : []),
-    ...(batched ? [<MentionsBatch key="mentions" ms={allMentions} onOpen={() => set({ kind: 'mentions' })} />] : []),
-    ...(on('events') ? needs.events.filter(e => e !== top).map(e => <EventNeedRow key={e.id} e={e} />) : []),
-    ...(on('creators') ? needs.creators.map(c => <CreatorRow key={c.handle} c={c} />) : []),
-    ...trends.map(t => <TrendRow key={t.id} t={t} />),
-    ...mentions.map(m => <MentionRow key={m.id} m={m} check={<SelectBox checked={sel.has(m.id)} visible={sel.count > 0} onToggle={shift => sel.toggle(m.id, shift)} label={`Select ${m.author}’s mention`} />} />),
-  ] : show === 'watching' ? [
-    ...(on('creators') ? watching.creators.map(c => <CreatorRow key={c.handle} c={c} />) : []),
-    ...(on('trends') ? watching.trends.map(t => <TrendRow key={t.id} t={t} />) : []),
-  ] : [
-    ...(on('events') ? done.events.map(e => <EventDoneRow key={e.id} e={e} />) : []),
-    ...(on('creators') ? done.creators.map(c => <CreatorRow key={c.handle} c={c} />) : []),
-    ...(on('trends') ? done.trends.map(t => <TrendRow key={t.id} t={t} />) : []),
-  ]
-  const kinds = (Object.keys(KIND_LABEL) as Kind[]).filter(k => [needs, watching, done].some(o => ((o as Partial<Record<Kind, unknown[]>>)[k]?.length ?? 0) > 0))
-
-  const answerable = mentions.filter(m => canReply(m) && sel.has(m.id)).map(m => m.id)
-  const replyAll = mentions.filter(canReply).map(m => m.id)
-  const bar = <BulkBar count={sel.count} noun={sel.count > 1 ? 'mentions selected' : 'mention selected'} onClear={sel.clear} actions={[
-        ...(answerable.length ? [{ label: `Ask Nova to reply to ${answerable.length}`, icon: <MessageSquareReply size={14} />, primary: true, onRun: () => { d({ type: 'listening/mentions', ids: answerable, op: 'nova' }); sel.clear() } }] : []),
-        { label: 'Mark seen', onRun: () => { const ids = [...sel.selected]; d({ type: 'core/do', agent: 'echo', do: { type: 'listening/seen', ids }, undo: [{ type: 'listening/unseen', ids }], text: `Marked ${ids.length} mention${ids.length > 1 ? 's' : ''} as seen. They stay in Mentions.` }); sel.clear() } },
-      ]} />
-  const head = mentions.length > 0 || bulkTrends ? (
-      <div className="sl-head">
-        {mentions.length > 0 && <SelectAll sel={sel} label="Select every mention to answer" />}
-        <span className="spacer" />
-        {sel.count > 0 ? null : mentions.length > 0
-          ? replyAll.length > 0 && <Btn size="sm" variant="primary" onClick={() => d({ type: 'listening/mentions', ids: replyAll, op: 'nova' })}><MessageSquareReply size={14} />Ask Nova to reply to {replyAll.length}</Btn>
-          : <Btn size="sm" variant="primary" onClick={() => d({ type: 'listening/trends', ids: trends.map(t => t.id) })}>Hand {trends.length} trends to Atlas</Btn>}
-      </div>
-    ) : null
-
+/** The agent's day (shared layout): Echo's sentence, then mentions, sentiment and share of voice, each named. */
+export function EchoBrief() {
+  const { s } = useStore()
+  const week = brandWeek(s)
+  const c = moodCount(s, recent(s, WEEK))
+  const pc = (n: number) => (c.total ? Math.round((n / c.total) * 100) : 0)
+  const sov = shareOfVoice(s)
+  const rank = Object.values(sov).sort((a, b) => b - a).indexOf(sov.fernway)
+  const trend = sovTrend(s).fernway
+  const dSov = trend[trend.length - 1] - trend[0]
   return (
-    <div className="stack lg">
-      <Overview />
-      <div className="ls-landing">
-      <div className="ls-main">
-      {top && (!('moves' in top)
-        ? <FeaturedUrgent h={top as Handoff} />
-        : <FeaturedMove e={top as CompEvent} onDismiss={() => dismissTop(top as CompEvent)} />)}
-      <div className="sl-bar">
-        <Filters label="Show" value={show} onChange={v => { set({ show: v === 'needs' ? null : v }); sel.clear() }}
-          items={shown.map(k => ({ value: k, label: SHOW_LABEL[k], count: counts[k] }))} />
-        {kinds.length > 1 && <div className="sl-menus">
-          <Menu align="end" trigger={<Btn size="sm" variant="ghost">{kind === 'all' ? 'Everything' : KIND_LABEL[kind]}<ChevronDown size={12} /></Btn>}
-            items={[{ label: 'Everything', onSelect: () => set({ kind: null }) }, ...kinds.map(k => ({ label: KIND_LABEL[k], hint: kind === k ? <Check size={14} aria-label="Current" /> : undefined, onSelect: () => set({ kind: k }) }))]} />
-        </div>}
-      </div>
-      {rows.length ? (
-        <section className="card sl-list" aria-label={SHOW_LABEL[show]}>
-          {bar}{head}
-          <ul className="rows">{rows.slice(0, page)}</ul>
-          {rows.length > page && <div className="sl-more"><Btn size="sm" variant="ghost" onClick={() => setPage(p => p + PAGE)}>Show {Math.min(PAGE, rows.length - page)} more of {rows.length - page}<ChevronDown size={14} aria-hidden /></Btn></div>}
-        </section>
-      ) : <>
-        {!top && <Empty title={show === 'needs' ? 'Nothing needs you here' : `Nothing ${SHOW_LABEL[show].toLowerCase()}`} body={show === 'needs' ? `Echo watches ${watchedCount(s)} competitors, your mentions and the trends around you.` : undefined} />}
-      </>}
-      </div>
-      <CompetitorsAside />
-      </div>
-      <CreatorSheet c={creator} onClose={() => set({ c: null })} />
-    </div>
+    <AgentBrief agent="echo" say={echoWeekRead(s)} stats={[
+      { label: 'Mentions, last 7 days', value: week.total.toLocaleString('en-GB'), viz: <Spark data={week.days} w={96} h={28} color="var(--a-echo)" label="Brand mentions per day, last 7 days" /> },
+      { label: 'Sentiment, last 7 days', value: `${pc(c.positive)}%`, unit: 'positive', sub: `${pc(c.negative)}% negative` },
+      { label: 'Share of voice', value: `${sov.fernway}%`, unit: <Delta v={`${dSov > 0 ? '+' : ''}${dSov} pts`} down={dSov < 0} />, sub: `${ORD[rank] ?? `#${rank + 1}`} of ${Object.keys(sov).length} brands · 6 weeks` },
+    ]} />
   )
+}
+const ORD = ['1st', '2nd', '3rd', '4th', '5th', '6th', '7th']
+
+/** Everything waiting on you, one row each, the spike first. Many mentions to answer are one batch row. */
+export function EchoNeeds() {
+  const { s } = useStore()
+  const needs = listeningNeeds(s)
+  const rows: ReactNode[] = [
+    ...needs.urgent.map(h => <UrgentRow key={h.id} h={h} />),
+    ...[...needs.events].sort(byStrength).map(e => <EventNeedRow key={e.id} e={e} />),
+    ...(needs.mentions.length > 1 ? [<MentionsBatch key="mentions" ms={needs.mentions} />] : needs.mentions.map(m => <MentionRow key={m.id} m={m} />)),
+    ...needs.creators.map(c => <CreatorRow key={c.handle} c={c} />),
+    ...needs.trends.map(t => <TrendRow key={t.id} t={t} />),
+  ]
+  return <NeedsYou rows={rows} empty={`Nothing needs you. Echo watches ${watchedCount(s)} competitors, your mentions and the trends around you.`} />
+}
+
+/** Workspace › Watching / Done: what Echo follows without asking, and what was already decided (reopen from here). */
+export function Followed({ show }: { show: 'watching' | 'done' }) {
+  const { s } = useStore()
+  const w = watchingOf(s)
+  const dn = doneOf(s)
+  const rows = show === 'watching'
+    ? [...w.creators.map(c => <CreatorRow key={c.handle} c={c} />), ...w.trends.map(t => <TrendRow key={t.id} t={t} />)]
+    : [...dn.events.map(e => <EventDoneRow key={e.id} e={e} />), ...dn.creators.map(c => <CreatorRow key={c.handle} c={c} />), ...dn.trends.map(t => <TrendRow key={t.id} t={t} />)]
+  if (!rows.length) return <Empty title={show === 'watching' ? 'Echo isn’t watching any creator or trend yet' : 'Nothing decided yet'} />
+  return <section className="card sl-list" aria-label={show === 'watching' ? 'Watching' : 'Done'}><ul className="rows">{rows}</ul></section>
 }
 
 /** One competitor event: Echo's recommended move on the row, every move in the menu next to it. Also on Desk links. */
@@ -167,7 +108,7 @@ export function EventNeedRow({ e }: { e: CompEvent }) {
         <MoreInfo label="Why?" title={`Why Echo raised ${name}’s ${e.type.toLowerCase()}`}><EventWhy e={e} /></MoreInfo></>}
       acts={<>
         {rec >= 0 && <Btn size="sm" title={e.moves[rec].label} onClick={() => pick(rec)}>{VERB[e.moves[rec].kind]}</Btn>}
-        <Menu trigger={<Btn size="sm" variant="ghost">Moves<ChevronDown size={12} /></Btn>} items={[
+        <More label={e.title} items={[
           { heading: 'Echo’s moves' },
           ...e.moves.map((m, i) => ({ label: m.label, icon: m.kind !== 'none' ? <Mark agent={m.agent} /> : undefined, hint: i === rec ? 'Recommended' : undefined, onSelect: () => pick(i) })),
           'sep', { label: 'Dismiss', onSelect: dismiss },
@@ -215,15 +156,17 @@ function UrgentRow({ h }: { h: ReturnType<typeof listeningNeeds>['urgent'][numbe
   return (
     <DecisionRow lead={<span className="sl-lead-icon urgent" aria-hidden><Flame size={14} /></span>}
       title={<Link to={h.link ?? '/listening/mentions'}>{h.title}</Link>}
-      line={<><Status label="Urgent" tone="alert" /><span className="sl-gist">{gist(h.why)}</span>
+      line={<><Pill tone="alert">Urgent</Pill><span className="sl-gist">{gist(h.why)}</span>
         <MoreInfo label="Why?" title="Why Echo stopped here"><p>{h.why}</p>{h.context && <p className="muted">{h.context}</p>}</MoreInfo></>}
       acts={<CardActs h={h} />} />
   )
 }
 
 /** Every mention waiting for a reply, as one row: who, how many, the one bulk verb, and the way in to read them first. */
-function MentionsBatch({ ms, onOpen }: { ms: ReturnType<typeof listeningNeeds>['mentions']; onOpen: () => void }) {
+function MentionsBatch({ ms }: { ms: ReturnType<typeof listeningNeeds>['mentions'] }) {
   const { s, d } = useStore()
+  const nav = useNavigate()
+  const read = () => nav('/listening/mentions')
   const now = useNow()
   const risk = ms.filter(m => m.risk).length
   const negative = ms.filter(m => sentimentOf(s, m) === 'negative').length
@@ -231,32 +174,33 @@ function MentionsBatch({ ms, onOpen }: { ms: ReturnType<typeof listeningNeeds>['
   const answerable = ms.filter(canReply)
   return (
     <DecisionRow lead={<span className="sl-lead-icon" aria-hidden><MessageSquareReply size={14} /></span>}
-      title={answerable.length === ms.length ? `${ms.length} mentions waiting for a reply` : `${ms.length} mentions need you`}
+      title={<Link to="/listening/mentions">{answerable.length === ms.length ? `${ms.length} mentions waiting for a reply` : `${ms.length} mentions need you`}</Link>}
       line={<>{risk > 0 && <Pill tone="alert">{risk} at risk</Pill>}{negative > 0 && <Pill tone="caution">{negative} negative</Pill>}<span className="sl-gist">{who}{ms.length > 3 ? ` and ${ms.length - 3} more` : ''}</span><span>newest {ago(ms[0].at, now)}</span></>}
       acts={<>
-        {answerable.length > 0 && <Btn size="sm" onClick={() => d({ type: 'listening/mentions', ids: answerable.map(m => m.id), op: 'nova' })}><MessageSquareReply size={14} />Ask Nova to reply to {answerable.length}</Btn>}
-        <Btn size="sm" variant="ghost" onClick={onOpen}>Read them</Btn>
+        {answerable.length > 0
+          ? <><Btn size="sm" onClick={() => d({ type: 'listening/mentions', ids: answerable.map(m => m.id), op: 'nova' })}><MessageSquareReply size={14} />Ask Nova to reply to {answerable.length}</Btn>
+            <More label="these mentions" items={[{ label: 'Read them first', onSelect: read }]} /></>
+          : <Btn size="sm" onClick={read}>Read them</Btn>}
       </>} />
   )
 }
 
-function MentionRow({ m, check }: { m: ReturnType<typeof listeningNeeds>['mentions'][number]; check: ReactNode }) {
+function MentionRow({ m }: { m: ReturnType<typeof listeningNeeds>['mentions'][number] }) {
   const { s, d } = useStore()
   const now = useNow()
   const mood = sentimentOf(s, m)
   const seen = () => { d({ type: 'core/do', agent: 'echo', do: { type: 'listening/seen', ids: [m.id] }, undo: [{ type: 'listening/unseen', ids: [m.id] }], text: `Marked ${m.author}’s mention as seen. It stays in Mentions.` }) }
   return (
-    <DecisionRow lead={check}
-      title={<><b>{m.author}</b><span className="sl-quote">“{m.text}”</span></>}
+    <DecisionRow lead={<SocialAvatar name={m.author} network={MENTION_NET[m.network]} org={!m.author.startsWith('@')} size={32} />}
+      title={<><Link to="/listening/mentions">{m.author}</Link><span className="sl-quote">“{m.text}”</span></>}
       line={<>
-        <SocialAvatar name={m.author} network={MENTION_NET[m.network]} org={!m.author.startsWith('@')} size={16} />
         {m.risk ? <Pill tone="alert">At risk</Pill> : mood === 'negative' ? <Pill tone="caution">Negative</Pill> : <Pill>A question</Pill>}
         <span>Reach {m.reach.toLocaleString('en-GB')}</span><span>{ago(m.at, now)}</span>
       </>}
       acts={<>
         {canReply(m) ? <Btn size="sm" onClick={() => d({ type: 'listening/mentions', ids: [m.id], op: 'nova' })} aria-label={`Ask Nova to reply to ${m.author}`}><MessageSquareReply size={14} />Reply</Btn>
           : <Btn size="sm" onClick={seen} title={`Nova can’t answer on ${m.network} from here`}><Check size={14} />Mark seen</Btn>}
-        <Menu trigger={<Btn size="sm" variant="ghost" aria-label={`More for ${m.author}’s mention`}>More<ChevronDown size={12} /></Btn>} items={[
+        <More label={`${m.author}’s mention`} items={[
           ...(canReply(m) ? [{ label: 'Mark seen', onSelect: seen }] : []),
           { label: 'Hand to Atlas', onSelect: () => d({ type: 'listening/mentions', ids: [m.id], op: 'atlas' }) },
           { label: 'Hide', onSelect: () => d({ type: 'listening/mentions', ids: [m.id], op: 'hide' }) },
@@ -273,6 +217,8 @@ function CreatorRow({ c }: { c: Creator }) {
   const st = s.listening.creators[c.handle]
   const open = () => { const p = new URLSearchParams(params); p.set('c', c.handle); setParams(p, { replace: true }) }
   const list = () => { d({ type: 'core/do', agent: 'echo', do: { type: 'listening/creator', handle: c.handle, op: 'list' }, undo: [{ type: 'listening/creator', handle: c.handle, op: 'unlist' }], text: `Shortlisted ${c.handle}.` }) }
+  const unlist = () => d({ type: 'listening/creator', handle: c.handle, op: 'unlist' })
+  const propose = () => d({ type: 'listening/creator', handle: c.handle, op: 'propose' })
   return (
     <DecisionRow lead={<SocialAvatar name={c.handle} network={MENTION_NET[c.network]} size={32} />}
       title={<><button type="button" className="link-title" onClick={open}>{c.handle}</button><span className="sl-quote">{c.name}</span></>}
@@ -282,13 +228,12 @@ function CreatorRow({ c }: { c: Creator }) {
         {c.also.length > 0 && <span className="sl-gist">Also mentions {c.also.map(a => a.competitor).join(', ')}</span>}
         <InfoPop label="Why?">{c.fitWhy}</InfoPop>
       </>}
-      acts={st === 'listed' ? <>
-          {c.fit && <Btn size="sm" onClick={() => d({ type: 'listening/creator', handle: c.handle, op: 'propose' })}>Propose a collab</Btn>}
-          <Btn size="sm" variant="ghost" onClick={() => d({ type: 'listening/creator', handle: c.handle, op: 'unlist' })}>Remove from shortlist</Btn>
-        </> : st ? null : <>
-          {c.fit && <Btn size="sm" onClick={() => d({ type: 'listening/creator', handle: c.handle, op: 'propose' })}>Propose a collab</Btn>}
-          <Btn size="sm" variant={c.fit ? 'ghost' : undefined} onClick={list}>Shortlist</Btn>
-        </>} />
+      acts={st && st !== 'listed' ? null : c.fit ? <>
+          <Btn size="sm" onClick={propose}>Propose a collab</Btn>
+          <More label={c.handle} items={[st === 'listed' ? { label: 'Remove from shortlist', onSelect: unlist } : { label: 'Shortlist', onSelect: list }]} />
+        </> : st === 'listed'
+          ? <More label={c.handle} items={[{ label: 'Remove from shortlist', onSelect: unlist }]} />
+          : <Btn size="sm" onClick={list}>Shortlist</Btn>} />
   )
 }
 
@@ -307,12 +252,12 @@ function TrendRow({ t }: { t: Trend }) {
       </>}
       acts={st === 'handed' ? <Pill><Check size={12} />With Atlas</Pill>
         : st === 'dismissed' ? <Reopen onUndo={() => d({ type: 'listening/reopen', kind: 'trends', id: t.id })} />
-        : <><Btn size="sm" onClick={() => d({ type: 'listening/trend', id: t.id, hand: true })}>Hand to Atlas</Btn><Btn size="sm" variant="ghost" onClick={dismiss}>Dismiss</Btn></>} />
+        : <><Btn size="sm" onClick={() => d({ type: 'listening/trend', id: t.id, hand: true })}>Hand to Atlas</Btn><More label={t.name} items={[{ label: 'Dismiss', onSelect: dismiss }]} /></>} />
   )
 }
 
 /** A creator's panel (matrix §16): audience, sentiment, history, their mentions. Opened by `?c=` (Desk cards link here). */
-function CreatorSheet({ c, onClose }: { c?: Creator; onClose: () => void }) {
+export function CreatorSheet({ c, onClose }: { c?: Creator; onClose: () => void }) {
   const { s, d } = useStore()
   const st = c && s.listening.creators[c.handle]
   if (!c) return null

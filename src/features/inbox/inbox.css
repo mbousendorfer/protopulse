@@ -154,51 +154,21 @@
 .ib-flag { background: var(--caution-tint); color: var(--caution-strong); font-weight: 600; border-radius: 4px; padding: 0 4px; box-shadow: inset 0 -1px 0 var(--caution-edge); }
 .ib-time { font-size: var(--t-xs); }
 
-/* ---------- Landing (matrix §15): the day in one band ---------- */
-.ib-overview { display: grid; grid-template-columns: minmax(0, 1.5fr) repeat(3, minmax(0, 1fr)); padding: 0; margin-bottom: var(--s4); }
-.ib-overview > * { padding: var(--s4) var(--s5); min-width: 0; }
-.ib-overview > * + * { border-left: 1px solid var(--line); }
-.ib-ov-nova { display: flex; align-items: center; gap: var(--s3); }
-.ib-ov-nova p { font-size: var(--t-md); font-weight: 500; color: var(--ink); line-height: 1.45; }
-.ib-ov-nova a { font-weight: 600; }
-.ib-ov-stat { display: flex; flex-direction: column; gap: 6px; justify-content: center; }
-.ib-ov-k { font-size: var(--t-sm); color: var(--ink-2); }
-.ib-ov-v { display: flex; align-items: center; gap: var(--s2) var(--s3); }
-.ib-ov-v .num { font-size: var(--t-xl); font-weight: 600; color: var(--ink); line-height: 1; }
-.ib-ov-v svg { flex: 0 1 96px; }
-.ib-ov-unit { font-size: var(--t-sm); color: var(--ink); }
-.ib-ov-sub { font-size: var(--t-sm); color: var(--ink-2); }
-.ib-ov-sub.late { color: var(--alert-strong); font-weight: 600; }
-.ib-ov-nets { display: flex; flex-wrap: wrap; gap: 2px var(--s3); color: var(--ink); }
-.ib-ov-nets > span { display: inline-flex; align-items: center; gap: 4px; }
-
-/* The conversation to answer first, set apart: their message, why, Nova's reply as it goes out, the decisions. */
-.ib-feature { padding: var(--s5); display: flex; flex-direction: column; gap: var(--s4); margin-bottom: var(--s4); }
-.ib-feature-head { display: flex; align-items: flex-start; gap: var(--s3); }
-.ib-feature-head .grow { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.ib-feature h2 { font-size: var(--t-xl); font-weight: 600; line-height: 1.3; }
-.ib-feature h2 a { color: var(--ink); }
-.ib-feature h2 a:hover { color: var(--action-ink); }
-.ib-feature-head .ib-wait { font-size: var(--t-sm); margin-top: 4px; }
-.ib-feature-thread { display: flex; flex-direction: column; gap: var(--s3); }
 .ib-bubble { padding: 10px 14px; border-radius: var(--r-card) var(--r-card) var(--r-card) 4px; background: var(--sunk); color: var(--ink); line-height: 1.5; }
-.ib-bubble.them { align-self: flex-start; max-width: min(640px, 80%); font-size: var(--t-lg); display: flex; flex-direction: column; gap: 4px; }
 .ib-bubble.nova { background: var(--a-nova-wash); border-radius: var(--r-card) var(--r-card) 4px var(--r-card); }
-.ib-bubble-on { font-size: var(--t-xs); color: var(--ink-2); }
-.ib-feature-why { display: flex; align-items: center; flex-wrap: wrap; gap: 4px var(--s2); color: var(--ink); }
-.ib-reply-card { align-self: flex-end; width: min(560px, 88%); display: flex; flex-direction: column; gap: var(--s2); }
-.ib-reply-by { display: flex; align-items: center; gap: var(--s2); font-size: var(--t-sm); font-weight: 600; color: var(--a-nova-ink); }
 .ib-half { display: inline-flex; align-items: center; gap: 6px; }
-.ib-feature > .decide { margin-top: 0; }
 
-/* ---------- Needs you: grouped by gesture, one conversation per row ---------- */
-.ib-group + .ib-group { border-top: 1px solid var(--line); }
-.ib-group-head { display: flex; align-items: center; gap: var(--s2); padding: var(--s3) var(--s4) var(--s1) var(--s4); font-size: var(--t-md); font-weight: 600; color: var(--ink); }
-.ib-group-head .num { font-weight: 500; color: var(--ink-2); }
-.ib-group-head .btn { margin-left: auto; }
+/* ---------- Needs you rows (shared DecisionRow): the author links to the conversation; why, wait and « Why? » on one line ---------- */
+.ib-dec-title { display: inline-flex; align-items: center; gap: var(--s2); min-width: 0; max-width: 100%; }
+.ib-dec-title a { color: var(--ink); text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ib-dec-title a:hover, .ib-dec-title a:focus-visible { text-decoration: underline; text-underline-offset: 3px; }
+.ib-dec-title .ib-kind { font-weight: 500; flex: none; }
+.ib-dec-line { display: flex; align-items: center; flex-wrap: wrap; gap: 2px var(--s2); color: var(--ink); }
+.ib-dec-why { min-width: 0; }
+.ib-dec-line .ib-wait { font-size: var(--t-sm); }
 .ib-needs { list-style: none; margin: 0; padding: 0; }
 .ib-need { display: grid; grid-template-columns: 28px 40px minmax(0, 1fr) auto; gap: var(--s3); align-items: start; padding: var(--s3) var(--s4) var(--s3) var(--s2); cursor: pointer; border-top: 1px solid var(--line); transition: background-color var(--fast) var(--ease); }
-.ib-group-head + .ib-needs > .ib-need:first-child, .ib-needs:first-child > .ib-need:first-child { border-top: 0; }
+.ib-needs:first-child > .ib-need:first-child { border-top: 0; }
 .ib-need:hover { background: var(--row-hover); }
 .ib-need.current { background: var(--brand-soft); }
 .ib-need.picked { background: var(--signal-wash); }
@@ -278,26 +248,6 @@
   .ib-need-quote { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
   .ib-need-head { flex-wrap: wrap; overflow: visible; }
   .ib-need-head > .ib-need-status { display: none; }
-  .ib-group-head { padding-inline: var(--s4); }
-}
-
-@media (max-width: 1100px) {
-  .ib-overview { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .ib-ov-nova { grid-column: 1 / -1; border-bottom: 1px solid var(--line); }
-  .ib-overview > :nth-child(2) { border-left: 0; }
-}
-/* Phone: Nova's sentence, then the three numbers side by side. */
-@media (max-width: 720px) {
-  .ib-overview > * { padding: var(--s3); }
-  .ib-ov-v svg, .ib-ov-sub:not(.late) { display: none; }
-  .ib-ov-v { flex-wrap: wrap; }
-  .ib-ov-v .num { font-size: var(--t-lg); }
-  .ib-feature { padding: var(--s4); }
-  .ib-feature h2 { font-size: var(--t-lg); }
-  .ib-feature-head { flex-wrap: wrap; }
-  .ib-feature-head .ib-wait { flex-basis: 100%; margin-left: 60px; margin-top: 0; }
-  .ib-bubble.them { max-width: 100%; font-size: var(--t-md); }
-  .ib-reply-card { width: 100%; }
 }
 
 /* A narrow list: view, Filters and sort on the first line, search on its own line under them. */
@@ -309,30 +259,6 @@
 @container (max-width: 420px) {
   .ib-sort-label { display: none; }
 }
-
-/* ---------- Needs you as a pile: one conversation on screen, the next ones peeking behind ---------- */
-.ib-stack-wrap { display: flex; flex-direction: column; gap: var(--s3); max-width: 880px; margin: 0 auto var(--s6); }
-.ib-stack-wrap[hidden] { display: none; }
-.ib-stack-top { display: flex; align-items: center; gap: var(--s3); min-height: 32px; }
-.ib-stack-count { font-weight: 600; color: var(--ink); white-space: nowrap; }
-.ib-stack-bar { width: 160px; height: 4px; border-radius: 2px; background: var(--lift-2); overflow: hidden; }
-.ib-stack-bar i { display: block; height: 100%; background: var(--ink); transform-origin: left; transition: transform var(--slow) var(--ease); }
-/* Every layer in one grid cell: the ghosts take the front card's height. */
-.ib-stack { display: grid; padding-bottom: 24px; }
-.ib-stack > * { grid-area: 1 / 1; }
-.ib-stack-ghost { pointer-events: none; transform-origin: bottom center; }
-.ib-stack-ghost.g1 { transform: translateY(12px) scale(0.96); }
-.ib-stack-ghost.g2 { transform: translateY(24px) scale(0.92); }
-.ib-stack-front { position: relative; transition: transform var(--slow) var(--ease), opacity var(--slow) var(--ease); animation: ib-rise var(--beat) var(--ease); }
-.ib-stack-front.out { transform: translateX(-24px); opacity: 0; }
-.ib-stack-front .ib-feature { margin-bottom: 0; }
-@keyframes ib-rise { from { transform: translateY(12px) scale(0.96); } to { transform: none; } }
-.ib-stack-nav { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s2); }
-.ib-stack-hint { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; }
-@media (prefers-reduced-motion: reduce) {
-  .ib-stack-front, .ib-stack-bar i { transition: none; animation: none; }
-}
-@media (max-width: 640px) { .ib-stack-hint { display: none; } }
 
 /* History tab: one line per thing done to the conversation, oldest first */
 .ib-history { list-style: none; margin: 0; padding: var(--s3) var(--s4); display: flex; flex-direction: column; }

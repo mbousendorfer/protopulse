@@ -3,31 +3,28 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { ArrowUpRight, BookOpen, CalendarDays, ChartLine, Check, ChevronDown, ChevronRight, Copy, Flame, Layers, Lightbulb, MessageCircle, Radar, Recycle, TriangleAlert } from 'lucide-react'
 import type { AgentId, Network } from '../../app/types'
 import { useNow, useStore } from '../../app/store'
-import { DAY, T, ago, hhmm } from '../../app/time'
+import { T, ago, hhmm } from '../../app/time'
 import { NETWORK_LABEL, agentName } from '../../data/agents'
 import { MEDIA } from '../../data/publishing'
 import { BANNED } from '../../data/playbook'
 import type { Idea, IdeaSource } from '../../data/ideas'
 import { Btn, Empty, Filters, Mark, Menu, Net, Pill, Seg, Sheet, Thinking } from '../../ui'
-import { BulkBar, SelectAll, SelectBox, useSelection } from '../../ui/Selection'
+import { useSelection } from '../../ui/Selection'
 import { Reopen } from '../../ui/Feedback'
 import { MoreInfo } from '../../ui/More'
 import Photo from '../../ui/Photo'
-import { mixOf, targetsOf } from '../strategy/slice'
 import { NetworkPreview } from './Previews'
 import { checkPost } from './checks'
 import { ANGLES, diffWords, sentences, freshness, isOpen, mixVariants, variantText, variantsOf, type Angle, type Variant } from './ideasModel'
 import { slotComment } from './slice'
-import { NeedRow, atlasNeeds, gestureOf } from './Needs'
 import DraftsList from './DraftsList'
 import TopicsList from './TopicsList'
 import { topicsOf } from '../listening/model'
 import { METRIC_LABEL } from './perf'
 
 /*
- * Publishing's landing (matrix §15): an overview of the week, Needs you as a short queue (§14, the rail badge), then
- * Atlas's ideas as cards (the strongest one set apart, series as a row of linked posts) or the drafts in the same
- * shape. Opening an idea shows its panel beside the cards.
+ * Publishing's Ideas tab (matrix §15): Atlas's ideas as cards (written ones first, series as a row of linked posts) or the
+ * drafts in the same shape. The brief and Needs you sit above the tabs (Page). Opening an idea shows its panel.
  */
 
 export const DISMISS_REASONS = ['Off-brand', 'Not timely', 'Already covered', 'Wrong pillar']
@@ -77,64 +74,6 @@ function RuleProposal({ i }: { i: Idea }) {
   )
 }
 
-/* ---------- Overview: the week, the pillar mix, Atlas's read ---------- */
-
-const WEEKDAY = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
-
-/** One short band (matrix §15): this week's posts by day, the pillar mix against Sage's target, Atlas's sentence. Never what Needs you already counts. */
-function Overview({ now }: { now: number }) {
-  const { s } = useStore()
-  const today = new Date(now).setHours(0, 0, 0, 0)
-  const monday = today - ((new Date(today).getDay() + 6) % 7) * DAY
-  const week = s.publishing.posts.filter(p => p.at >= monday && p.at < monday + 7 * DAY && p.status !== 'draft')
-  const days = WEEKDAY.map((_, n) => {
-    const inDay = week.filter(p => p.at >= monday + n * DAY && p.at < monday + (n + 1) * DAY)
-    return { out: inDay.filter(p => p.status === 'published').length, planned: inDay.filter(p => p.status !== 'published').length }
-  })
-  const top = Math.max(1, ...days.map(x => x.out + x.planned))
-  const published = days.reduce((n, x) => n + x.out, 0)
-  const planned = days.reduce((n, x) => n + x.planned, 0)
-
-  const mix = mixOf(s, now)
-  const pillars = targetsOf(s).pillars.map(p => ({ ...p, share: mix[p.name] ?? 0 }))
-  const scale = Math.max(...pillars.map(p => Math.max(p.share, p.target))) * 1.15 || 1
-  const behind = [...pillars].sort((a, b) => (b.target - b.share) - (a.target - a.share))[0]
-  const open = s.publishing.ideas.filter(isOpen)
-  const ready = open.filter(i => i.status === 'ready').length
-  const onBehind = behind && behind.target - behind.share >= 3 ? open.filter(i => i.pillar === behind.name).length : 0
-  const say = `${open.length} idea${open.length === 1 ? '' : 's'} this week, ${ready} ready to schedule.`
-    + (behind && behind.target - behind.share >= 3 ? ` ${behind.name} is behind target${onBehind ? `, so ${onBehind} of them ${onBehind === 1 ? 'is' : 'are'} ${behind.name}` : ''}.` : '')
-
-  return (
-    <section className="card pub-overview" aria-label="This week">
-      <p className="pub-ov-say"><Mark agent="atlas" size="md" /><span>{say}</span></p>
-      <div className="pub-ov-week">
-        <p className="pub-ov-nums"><span><b className="num">{published}</b> published</span><span><b className="num">{planned}</b> scheduled</span><span className="faint">this week</span></p>
-        <ol className="pub-ov-days" aria-hidden>
-          {days.map((x, n) => (
-            <li key={n} className={monday + n * DAY === today ? 'today' : ''}>
-              <span className="bar"><i className="planned" style={{ height: `${(x.planned / top) * 100}%` }} /><i className="out" style={{ height: `${(x.out / top) * 100}%` }} /></span>
-              <span className="d">{WEEKDAY[n]}</span>
-            </li>
-          ))}
-        </ol>
-      </div>
-      <div className="pub-ov-mix">
-        <p className="pub-ov-h">Pillar mix <span className="faint">· vs Sage’s target</span></p>
-        <ul>
-          {pillars.map(p => (
-            <li key={p.name}>
-              <span className="name">{p.name}</span>
-              <span className="track" aria-hidden><i style={{ width: `${(p.share / scale) * 100}%` }} /><em style={{ left: `${(p.target / scale) * 100}%` }} /></span>
-              <span className={`num v ${p === behind && p.target - p.share >= 3 ? 'behind' : ''}`}>{p.share}% <span className="faint">of {p.target}%</span></span>
-            </li>
-          ))}
-        </ul>
-      </div>
-    </section>
-  )
-}
-
 /* ---------- Ideas as cards (matrix §15) ---------- */
 
 /** The picture, or a miniature of the caption on the network's side when there is none. */
@@ -148,12 +87,12 @@ function Visual({ media, text }: { media?: string; text: string }) {
 }
 
 /** The number that made Atlas suggest it, with the agent who found it (Iris, Echo). */
-function Proof({ i, big }: { i: Idea; big?: boolean }) {
+function Proof({ i }: { i: Idea }) {
   const x = i.sources[0]
   if (!x) return null
   const e = evidence(x)
   return (
-    <p className={`idea-proof ${big ? 'big' : ''}`}>
+    <p className="idea-proof">
       <Mark agent={x.agent} />
       <span>{e.value && <b className="num">{e.value} </b>}{e.measure}</span>
     </p>
@@ -197,33 +136,6 @@ function IdeaCard({ i, current, now, settled }: { i: Idea; current: boolean; now
       </div>
       <Acts i={i} settled={settled} />
       <RuleProposal i={i} />
-    </article>
-  )
-}
-
-/** The strongest idea, set apart: the one you can schedule as is, in one click. */
-function Featured({ i, current, now, settled }: { i: Idea; current: boolean; now: number; settled: (id: string) => void }) {
-  const nav = useNavigate()
-  const d0 = i.drafts?.[0]
-  const f = freshness(i, now)
-  const when = whenOf(i)
-  const fmt = d0?.format ?? i.format
-  return (
-    <article className={`card hoverable idea-feature ${current ? 'current' : ''}`} aria-label={`Atlas’s pick: ${i.title}`} onClick={e => { if (!isInteractive(e)) nav(`/publishing/ideas/${i.id}`) }}>
-      <div className="idea-visual">
-        <Visual media={d0?.media ?? i.media} text={d0?.text ?? i.copy[i.networks[0]] ?? i.title} />
-        <span className="idea-nets">{i.networks.map(n => <Net key={n} n={n} size={20} />)}</span>
-      </div>
-      <div className="idea-feature-body">
-        <p className="idea-pick"><Mark agent="atlas" /><span>Atlas’s pick</span>{f.soon && <Pill tone="caution">{f.label}</Pill>}</p>
-        <h3><Link to={`/publishing/ideas/${i.id}`}>{i.title}</Link></h3>
-        {/* What gets published, word for word: schedule it as is. */}
-        <blockquote className="idea-caption"><span>{d0?.text ?? i.copy[i.networks[0]]}</span></blockquote>
-        <Proof i={i} big />
-        <p className="idea-meta"><span>{i.pillar} · {i.networks.map(n => NETWORK_LABEL[n]).join(', ')}{fmt ? ` ${fmt.split(' ·')[0].toLowerCase()}` : ''}{when && ` · ${when}`}</span></p>
-        <Acts i={i} settled={settled} big />
-        <RuleProposal i={i} />
-      </div>
     </article>
   )
 }
@@ -272,38 +184,21 @@ function Settled({ i }: { i: Idea }) {
 type Show = 'ideas' | 'drafts' | 'topics'
 /** Written ideas (ready) before new ones; an idea keeps its drafts when you put it away, so it keeps its place. */
 const written = (i: Idea) => (i.drafts?.length ? 0 : 1)
-/** Needs you stays a short queue: the rest one click away. */
-const NEEDS_SHOWN = 3
-
 export default function Ideas({ id }: { id?: string }) {
   const { s, d } = useStore()
   const nav = useNavigate()
   const loc = useLocation()
   const now = useNow(15000)
   const [recent, setRecent] = useState<string[]>([])
-  const [allNeeds, setAllNeeds] = useState(false)
   const ideas = s.publishing.ideas
   const current = id ? ideas.find(i => i.id === id) : undefined
   const settled = (x: string) => setRecent(r => [...r, x])
-
-  // Needs you (matrix §14): what's blocked first, a failed post, then paused ones, then the rest as Atlas raised them.
-  const cards = [...atlasNeeds(s.handoffs)].sort((a, b) => Number(gestureOf(b) === 'fix') - Number(gestureOf(a) === 'fix') || Number(gestureOf(b) === 'paused') - Number(gestureOf(a) === 'paused'))
-  const approvable = useMemo(() => cards.filter(h => gestureOf(h) === 'approve').map(h => h.id), [cards.map(h => h.id).join()]) // eslint-disable-line react-hooks/exhaustive-deps
-  const needSel = useSelection(approvable, 'needs')
-  // One journal line for the lot, undoable 10 min, and its notice in the dock.
-  const approve = (list: string[]) => d({ type: 'core/bulk', ids: list, decision: { kind: 'approve' }, agent: 'atlas', summary: list.length === 1 ? `Approved “${cards.find(h => h.id === list[0])?.title ?? 'the post'}”` : `Approved ${list.length} posts` })
-  const shownNeeds = allNeeds ? cards : cards.slice(0, NEEDS_SHOWN)
 
   // Ideas: ready before new, then by confidence; the ones you just put away stay in place with their Undo.
   const listed = ideas.filter(i => isOpen(i) || recent.includes(i.id))
     .sort((a, b) => written(a) - written(b) || b.confidence - a.confidence)
   const open = listed.filter(isOpen)
-  // Set apart: the strongest idea you can schedule as is. Written first, then one whose moment ends soon, then one Iris
-  // or Echo found in the data (a gap in the calendar is a weaker reason), then confidence.
-  const byData = (i: Idea) => Number(['iris', 'echo'].includes(i.sources[0]?.agent))
-  const soon = (i: Idea) => Number(freshness(i, now).soon)
-  const featured = open.filter(i => i.kind === 'post').sort((a, b) => written(a) - written(b) || soon(b) - soon(a) || byData(b) - byData(a) || b.confidence - a.confidence)[0]
-  const posts = listed.filter(i => i.kind === 'post' && i !== featured)
+  const posts = listed.filter(i => i.kind === 'post')
   const series = listed.filter(i => i.kind === 'series')
   const ready = open.filter(i => i.kind === 'post' && i.status === 'ready').map(i => i.id)
   const drafts = s.publishing.posts.filter(p => p.status === 'draft').sort((a, b) => a.at - b.at)
@@ -319,26 +214,6 @@ export default function Ideas({ id }: { id?: string }) {
   return (
     <div className="ideas-layout">
       <div className="ideas-main">
-        <Overview now={now} />
-
-        <section className="card vq-list pub-needs" aria-labelledby="pub-needs-h">
-          <BulkBar count={needSel.count} noun={needSel.count > 1 ? 'posts selected' : 'post selected'} onClear={needSel.clear} actions={[{ label: `Approve ${needSel.count}`, primary: true, onRun: () => { approve([...needSel.selected]); needSel.clear() } }]} />
-          <div className="vq-list-head">
-            {approvable.length > 0 && <SelectAll sel={needSel} label="Select every post to approve" />}
-            <h2 id="pub-needs-h" className="section-title">Needs you <span className="faint num">{cards.length}</span></h2>
-            <span className="spacer" />
-            {approvable.length > 1 && !current && !needSel.count && <Btn size="sm" variant="primary" onClick={() => approve(approvable)}>Approve {approvable.length}</Btn>}
-          </div>
-          {cards.length ? (
-            <ul className="dq-rows">
-              {shownNeeds.map(h => <NeedRow key={h.id} h={h} check={approvable.includes(h.id) ? <SelectBox checked={needSel.has(h.id)} visible onToggle={sh => needSel.toggle(h.id, sh)} label={`Select: ${h.title}`} /> : undefined} />)}
-            </ul>
-          ) : <p className="pub-needs-empty faint">Nothing needs you here.</p>}
-          {cards.length > NEEDS_SHOWN && (
-            <button className="link-btn pub-needs-more" onClick={() => setAllNeeds(v => !v)}>{allNeeds ? 'Show less' : `Show ${cards.length - NEEDS_SHOWN} more`}<ChevronDown size={14} aria-hidden className={allNeeds ? 'flip' : ''} /></button>
-          )}
-        </section>
-
         <div className="pub-objects-head">
           <Filters label="Show" value={show} onChange={choose} items={[{ value: 'ideas', label: 'Ideas', count: open.length }, ...(drafts.length ? [{ value: 'drafts' as const, label: 'Drafts', count: drafts.length }] : []), { value: 'topics', label: 'Topics', count: topics }]} />
           <span className="spacer" />
@@ -357,7 +232,6 @@ export default function Ideas({ id }: { id?: string }) {
           <>
             {listed.length === 0 ? <Empty title="No ideas" /> : (
               <div className="idea-grid">
-                {featured && <Featured key={featured.id} i={featured} current={featured.id === id} now={now} settled={settled} />}
                 {posts.map(i => (isOpen(i) ? <IdeaCard key={i.id} i={i} current={i.id === id} now={now} settled={settled} /> : <Settled key={i.id} i={i} />))}
                 {series.map(i => (isOpen(i) ? <SeriesCard key={i.id} i={i} current={i.id === id} settled={settled} /> : <Settled key={i.id} i={i} />))}
               </div>

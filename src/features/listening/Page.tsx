@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import ManageCompetitors from './Manage'
-import NeedsYou, { IMPACT_TONE } from './Needs'
+import { CreatorSheet, EchoBrief, EchoNeeds, Followed, IMPACT_TONE } from './Needs'
 import { CompetitorCards, MoodBar } from './Overview'
 import { LineChart } from '../../ui/charts'
 import { Link, Navigate, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
@@ -12,7 +12,7 @@ import { NETWORK_LABEL } from '../../data/agents'
 import { FERNWAY_ROW, LESSONS, TOP_POSTS, type Mention, type Search, type Sentiment } from '../../data/listening'
 import { canReply, MENTION_NET, type MentionOp } from './slice'
 import { RULE_LABEL, ruleText, type TagDef, type TagRule } from './tags'
-import { listeningReport, REPORT_SECTIONS, type ReportSection, conversationTrends, yourSearches, learnCandidate, learnedFor, relearned, eventState, listeningNeedsCount, seenOf, unseenNeeds, benchNetworks, networkRead, networkRows, ourTop, theirTop, inSearch, searchLive, searchMentions, searchRead, moodCount, share, BACKFILL_MS, competitorName, competitorOf, competitorReady, competitorsOf, eventsOf, shareOfVoice, activeSearches, allMentions, searchCap, searchVolume, sentimentOf, sovTrend, competitorMood } from './model'
+import { listeningReport, REPORT_SECTIONS, type ReportSection, conversationTrends, yourSearches, learnCandidate, learnedFor, relearned, eventState, creatorsOf, seenOf, unseenNeeds, benchNetworks, networkRead, networkRows, ourTop, theirTop, inSearch, searchLive, searchMentions, searchRead, moodCount, share, BACKFILL_MS, competitorName, competitorOf, competitorReady, competitorsOf, eventsOf, shareOfVoice, activeSearches, allMentions, searchCap, searchVolume, sentimentOf, sovTrend, competitorMood } from './model'
 import { BulkBar, SelectAll, SelectBox, useSelection } from '../../ui/Selection'
 import { downloadFile, toCSV } from '../insights/alerts'
 import { Btn, Empty, Filters, Mark, Menu, Modal, Net, PageHead, Pill, Seg, Sheet, Switch, Tabs } from '../../ui'
@@ -23,7 +23,7 @@ import { SocialAvatar } from '../../ui/SocialAvatar'
 import { InfoPop } from '../../ui/More'
 import { plural } from './list'
 
-type Tab = 'needs' | 'mentions' | 'competitors'
+type Tab = 'mentions' | 'competitors' | 'watching' | 'done'
 
 /** Old addresses (Desk cards, the journal, other agents) land on their new place: a dead route is a dead button. */
 function Moved({ to }: { to: (p: URLSearchParams, id?: string) => string }) {
@@ -36,31 +36,40 @@ export default function ListeningPage() {
   const loc = useLocation()
   const nav = useNavigate()
   const { s } = useStore()
-  const seg = loc.pathname.split('/')[2] ?? ''
-  // The landing is Needs you (PROMPT §3.9). Creators and trends are kinds of it; searches are a setting of Mentions.
-  const tab: Tab = seg === 'mentions' || seg === 'competitors' ? seg : 'needs'
+  const [params, setParams] = useSearchParams()
+  const [, , seg = '', sub] = loc.pathname.split('/')
+  // Shared layout: brief, Needs you, then the workspace. An object page under a tab (an event, a profile) is the workspace alone.
+  const tab: Tab = seg === 'competitors' || seg === 'watching' || seg === 'done' ? seg : 'mentions'
+  const old = params.get('show')
+  if (!seg && (old === 'watching' || old === 'done')) return <Navigate to={`/listening/${old}`} replace />
+  const creator = creatorsOf(s).find(c => c.handle === params.get('c'))
   return (
     <div className="page listening">
       <PageHead agent="echo" title="Listening" />
-      <Tabs value={tab} onChange={v => nav(v === 'needs' ? '/listening' : `/listening/${v}`)} items={[
-        { value: 'needs', label: 'Needs you', count: listeningNeedsCount(s) },
+      {!sub && <><EchoBrief /><EchoNeeds /></>}
+      <Tabs value={tab} onChange={v => nav(`/listening/${v}`)} items={[
         { value: 'mentions', label: 'Mentions' },
         { value: 'competitors', label: 'Competitors' },
+        { value: 'watching', label: 'Watching' },
+        { value: 'done', label: 'Done' },
       ]} />
       <Routes>
-        <Route index element={<NeedsYou />} />
+        <Route index element={<Mentions />} />
         <Route path="competitors" element={<Benchmark />} />
         <Route path="competitors/benchmark" element={<Moved to={p => `/listening/competitors${p.get('net') ? `?net=${p.get('net')}` : ''}`} />} />
         <Route path="competitors/manage" element={<ManageCompetitors />} />
         <Route path="competitors/profile/:cid" element={<Profile />} />
         <Route path="competitors/:id" element={<EventView />} />
         <Route path="mentions" element={<Mentions />} />
-        <Route path="creators" element={<Moved to={p => `/listening?kind=creators${p.get('c') ? `&c=${encodeURIComponent(p.get('c')!)}` : ''}`} />} />
-        <Route path="trends" element={<Navigate to="/listening?kind=trends" replace />} />
+        <Route path="watching" element={<Followed show="watching" />} />
+        <Route path="done" element={<Followed show="done" />} />
+        <Route path="creators" element={<Moved to={p => `/listening${p.get('c') ? `?c=${encodeURIComponent(p.get('c')!)}` : ''}`} />} />
+        <Route path="trends" element={<Navigate to="/listening" replace />} />
         <Route path="searches" element={<Navigate to="/listening/mentions?searches=manage" replace />} />
         <Route path="searches/:sid" element={<Moved to={(_, sid) => `/listening/mentions?search=${sid}`} />} />
-        <Route path="*" element={<NeedsYou />} />
+        <Route path="*" element={<Mentions />} />
       </Routes>
+      <CreatorSheet c={creator} onClose={() => { const p = new URLSearchParams(params); p.delete('c'); setParams(p, { replace: true }) }} />
     </div>
   )
 }
@@ -72,13 +81,13 @@ function EventView() {
   const now = useNow()
   const nav = useNavigate()
   const e = eventsOf(s).find(x => x.id === id)
-  if (!e) return <Empty title="This event doesn’t exist" action={<Btn onClick={() => nav('/listening?kind=events')}>Competitor moves</Btn>} />
+  if (!e) return <Empty title="This event doesn’t exist" action={<Btn onClick={() => nav('/listening')}>Back to Listening</Btn>} />
   const st = eventState(s, e)
   const c = competitorOf(s, e.competitor) ?? { id: e.competitor, name: competitorName(s, e.competitor), handle: competitorName(s, e.competitor) }
   return (
     <div className="event-layout">
       <div className="stack">
-        <Btn variant="ghost" size="sm" onClick={() => nav('/listening?kind=events')} className="self-start"><ArrowLeft size={14} />Competitor moves</Btn>
+        <Btn variant="ghost" size="sm" onClick={() => nav('/listening')} className="self-start"><ArrowLeft size={14} />Listening</Btn>
         <div className="row tight"><Link to={`/listening/competitors/profile/${c.id}`}><b>{c.name}</b></Link><span className="chip">{e.type}</span><span className="mono faint">{dayLabel(e.at, now)} · {ago(e.at, now)}</span></div>
         <h1 className="event-title">{e.title}</h1>
         <section className="card pad proof">

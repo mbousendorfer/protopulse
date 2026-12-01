@@ -1,6 +1,6 @@
 import { Fragment, useMemo, useState, type DragEvent, type ReactNode } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
-import { ArrowDown, ArrowUp, ChevronDown, ChevronLeft, ChevronRight, CircleAlert, Lightbulb, ListOrdered, Pause, PenLine, Play, Plus, StickyNote, TriangleAlert, UserRound, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, ChevronDown, ChevronLeft, ChevronRight, CircleAlert, Lightbulb, ListOrdered, Pause, PenLine, Play, Plus, Settings, StickyNote, TriangleAlert, UserRound, X } from 'lucide-react'
 import type { Network } from '../../app/types'
 import { useNow, useStore } from '../../app/store'
 import { DAY, T, hhmm } from '../../app/time'
@@ -17,14 +17,14 @@ import Ideas from './Ideas'
 import Queues from './QueuesTab'
 import MediaLibrary from '../library/Library'
 import { isOpen, recommendNetwork } from './ideasModel'
-import { targetsOf, themesOf } from '../strategy/slice'
+import { mixOf, targetsOf, themesOf } from '../strategy/slice'
 import { NOBODY, NO_LABEL, REJECTED, STATUS_LABEL, activeCount, knownLabels, passes, type CalFilters, type Facet } from './labels'
 import { ROSTER, type Assignee } from '../../data/inbox'
 import { QUIET_WORDS, isQuiet, notesOn, startOfDay } from './notes'
 import { dayReading, postsOn } from './day'
 import { ACCOUNTS, accountById, accountLabel } from './accounts'
-import { CountBadge } from '../../ui/Feedback'
-import { atlasNeeds } from './Needs'
+import { NeedRow, atlasNeeds, gestureOf } from './Needs'
+import { AgentBrief, NeedsYou } from '../../ui/AgentPage'
 import { WINDOW_TOPIC } from './window'
 import './publishing.css'
 
@@ -54,21 +54,23 @@ export default function PublishingPage() {
   const query = new URLSearchParams(loc.search)
   const editPost = s.publishing.posts.find(p => p.id === editId)
   const back = from ?? '/publishing/calendar'
-  // The landing tab counts what the rail counts: Atlas's cards in Needs you.
-  const needs = atlasNeeds(s.handoffs).length
   // Drafts was a tab: it is a filter of the landing list now.
   if (rest[0] === 'drafts') return <Navigate to="/publishing?show=drafts" replace />
 
   return (
     <div className="page pub-page">
       <PageHead agent="atlas" title="Publishing" lede="Atlas writes the week’s posts; you approve the plan, not each post.">
-        {s.publishing.hold
-          ? <Btn onClick={() => d({ type: 'publishing/resumeAll' })}><Play size={14} />Resume publishing</Btn>
-          : <Btn onClick={() => d({ type: 'publishing/pauseAll' })}><Pause size={14} />Pause all publishing</Btn>}
+        <Menu align="end" trigger={<Btn variant="ghost"><Settings size={14} />Settings<ChevronDown size={12} /></Btn>} items={[
+          s.publishing.hold
+            ? { label: 'Resume publishing', icon: <Play size={14} />, onSelect: () => d({ type: 'publishing/resumeAll' }) }
+            : { label: 'Pause all publishing', icon: <Pause size={14} />, onSelect: () => d({ type: 'publishing/pauseAll' }) },
+        ]} />
         <Btn variant="primary" onClick={() => nav('/publishing/new', { state: { from: loc.pathname + loc.search } })}><Plus size={14} />New post</Btn>
       </PageHead>
+      <AtlasBrief />
+      <AtlasNeeds />
       <Tabs value={tab} onChange={t => nav(t === 'ideas' ? '/publishing' : `/publishing/${t}`)} items={[
-        { value: 'ideas', label: <>Ideas{needs > 0 && <CountBadge n={needs} needs label={`${needs} need you`} />}</> },
+        { value: 'ideas', label: 'Ideas' },
         { value: 'calendar', label: 'Calendar' },
         { value: 'media', label: 'Media' },
       ]} />
@@ -90,6 +92,48 @@ export default function PublishingPage() {
       )}
     </div>
   )
+}
+
+/* ---------- Brief and Needs you (design-plans/agent-page-layout.md) ---------- */
+
+/** Atlas's week: one sentence that names what to look at first, then published, scheduled and the pillar mix. */
+function AtlasBrief() {
+  const { s } = useStore()
+  const now = useNow(60_000)
+  const today = startOfDay(now)
+  const monday = mondayOf(today)
+  const week = s.publishing.posts.filter(p => p.at >= monday && p.at < monday + 7 * DAY && p.status !== 'draft')
+  const published = week.filter(p => p.status === 'published').length
+  const mix = mixOf(s, now)
+  const pillars = targetsOf(s).pillars.map(p => ({ ...p, share: mix[p.name] ?? 0 }))
+  const off = pillars.filter(p => p.target - p.share >= 3).sort((a, b) => (b.target - b.share) - (a.target - a.share))
+  const first = needsOrder(atlasNeeds(s.handoffs))[0]
+  const open = s.publishing.ideas.filter(isOpen)
+  const ready = open.filter(i => i.status === 'ready').length
+  const say = <>
+    {s.publishing.hold && <>Publishing is paused. </>}
+    {first && <>Start with “{first.title}”. </>}
+    I have {open.length} idea{open.length === 1 ? '' : 's'} this week, {ready} ready to schedule.
+  </>
+  return <AgentBrief agent="atlas" say={say} stats={[
+    { label: 'Published', value: published, unit: 'this week' },
+    { label: 'Scheduled', value: week.length - published, unit: 'this week' },
+    { label: 'Pillar mix', value: `${pillars.length - off.length} of ${pillars.length}`, unit: 'on target', sub: off[0] ? `${off[0].name}: ${off[0].share}% of ${off[0].target}%` : undefined },
+  ]} />
+}
+
+/** What's blocked first: a failed post, then paused ones, then the rest as Atlas raised them. */
+const needsOrder = (cards: ReturnType<typeof atlasNeeds>) => [...cards].sort((a, b) => Number(gestureOf(b) === 'fix') - Number(gestureOf(a) === 'fix') || Number(gestureOf(b) === 'paused') - Number(gestureOf(a) === 'paused'))
+
+/** Needs you (matrix §14): exactly what the rail badge counts, each card decided on its row; the plain approvals in one go. */
+function AtlasNeeds() {
+  const { s, d } = useStore()
+  const cards = needsOrder(atlasNeeds(s.handoffs))
+  const approvable = cards.filter(h => gestureOf(h) === 'approve').map(h => h.id)
+  // One journal line for the lot, undoable 10 min, and its notice in the dock.
+  const approve = () => d({ type: 'core/bulk', ids: approvable, decision: { kind: 'approve' }, agent: 'atlas', summary: `Approved ${approvable.length} posts` })
+  return <NeedsYou rows={cards.map(h => <NeedRow key={h.id} h={h} />)}
+    action={approvable.length > 1 && <Btn size="sm" onClick={approve}>Approve {approvable.length}</Btn>} />
 }
 
 /* ---------- Calendar ---------- */

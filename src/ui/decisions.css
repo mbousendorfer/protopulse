@@ -4,12 +4,17 @@
 .dec-lead { display: grid; place-items: center; }
 .dec-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .dec-title { font-weight: 600; color: var(--ink); }
-.dec-line { font-size: var(--t-sm); color: var(--ink-2); }
+/* The title opens the item: ink, not blue (blue stays for controls), underlined on hover. */
+.dec-title a, .dec-title .dq-name { color: var(--ink); text-decoration: none; }
+.dec-title a:hover, .dec-title a:focus-visible { text-decoration: underline; text-underline-offset: 3px; }
+.dec-line { display: flex; align-items: center; flex-wrap: wrap; gap: 2px var(--s2); font-size: var(--t-sm); color: var(--ink-2); min-width: 0; }
 .dec-acts { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 6px; }
 
 @media (max-width: 720px) {
   .dec-row { grid-template-columns: 32px minmax(0, 1fr); align-items: start; }
   .dec-acts { grid-column: 2; justify-content: flex-start; }
+  /* A sentence-long recommended action wraps instead of pushing past the card. */
+  .dec-acts .btn { white-space: normal; height: auto; min-height: 32px; text-align: left; }
 }
 .dec-answer { display: flex; align-items: center; gap: var(--s2); }
 .dec-answer .input { width: 140px; height: 32px; }

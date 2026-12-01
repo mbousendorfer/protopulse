@@ -74,7 +74,7 @@
 .roi-sold .hbar { grid-template-columns: minmax(0, 1fr) 64px; row-gap: 4px; }
 .roi-sold .hbar > span:first-child { grid-column: 1 / -1; white-space: normal; overflow: visible; color: var(--ink); }
 
-/* Module overview (matrix §15): the agent's read on top, named numbers and one small chart under it. Shared with Strategy. */
+/* Module overview (matrix §15). Insights now uses AgentBrief; Strategy still uses these. */
 .ov { padding: var(--s4) var(--s5); display: flex; flex-direction: column; gap: var(--s4); }
 .ov-read { display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap; color: var(--ink); font-size: var(--t-lg); font-weight: 500; }
 .ov-read .link-btn { margin-left: var(--s2); }
@@ -96,26 +96,9 @@
   .ov-chart { display: none; }
 }
 
-/* Needs you: the anomaly to decide first, beside the rest of the queue. */
+/* Reports landing: closed anomalies (when asked for) above the reports. */
 .reports { gap: var(--s6); }
 .in-sec { gap: var(--s4); }
-.in-needs { display: grid; gap: var(--s4); align-items: start; }
-.in-needs.split { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); }
-@media (max-width: 1100px) { .in-needs.split { grid-template-columns: minmax(0, 1fr); } }
-.in-feature { padding: var(--s5); display: flex; flex-direction: column; gap: var(--s3); }
-.in-feature h3 { font-size: var(--t-xl); font-weight: 600; letter-spacing: -0.01em; }
-.in-feature-fig { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--s5); align-items: end; }
-.in-feature-num { margin: 0; }
-.in-feature-num dt { color: var(--ink-2); }
-.in-feature-num dd { margin: 0; display: flex; align-items: baseline; gap: 8px; }
-.in-feature-num b { font-size: var(--t-3xl); font-weight: 600; letter-spacing: -0.02em; color: var(--ink); }
-.in-feature > .decide { margin-top: var(--s2); }
-.in-feature-why { display: flex; gap: var(--s2); align-items: flex-start; color: var(--ink); }
-.in-row-spark { width: 32px; display: grid; place-items: center; }
-/* Beside the featured anomaly the queue is narrow: the decision goes under its line. */
-.in-needs.split .dec-row { grid-template-columns: 32px minmax(0, 1fr); align-items: start; }
-.in-needs.split .dec-acts { grid-column: 2; justify-content: flex-start; }
-@media (max-width: 640px) { .in-feature { padding: var(--s4); } .in-feature-fig { grid-template-columns: minmax(0, 1fr); gap: var(--s2); } }
 
 /* Reports: cards with their chart; the one to approve goes first and wider. */
 .in-report-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); gap: var(--s4); }
@@ -137,3 +120,4 @@
 .in-databar > .num { min-width: 7ch; text-align: right; }
 .in-databar .track i { display: block; height: 100%; border-radius: 3px; background: color-mix(in srgb, var(--a-iris) 70%, transparent); }
 @media (max-width: 640px) { .in-databar .track { display: none; } }
+
