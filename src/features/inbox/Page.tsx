@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import {
-  Settings2,   ArrowUpDown, Check, CheckCheck, ChevronDown, ListFilter, EyeOff, Eye, Hand, Mail, MessageSquare, Pencil,
+  Settings2, ArrowUpRight, ArrowUpDown, Check, CheckCheck, ChevronDown, ListFilter, EyeOff, Eye, Hand, Mail, MessageSquare,
   Ban, Heart, ListChecks, MessageSquareText, OctagonAlert, Trash2, Paperclip, Plus, Search, Send, ShoppingBag, StickyNote, Tag, Undo2, UserRound, X,
 } from 'lucide-react'
 import type { Network } from '../../app/types'
@@ -14,8 +14,7 @@ import { CountBadge, InlineConfirm } from '../../ui/Feedback'
 import { SocialAvatar } from '../../ui/SocialAvatar'
 import { AgentAvatar } from '../../ui/Avatar'
 import { BulkBar, SelectAll, SelectBox, useSelection } from '../../ui/Selection'
-import { AgentBrief, NeedsYou } from '../../ui/AgentPage'
-import { DecisionRow } from '../../ui/Decisions'
+import { AgentBrief, NeedCard, NeedsStack } from '../../ui/AgentPage'
 import { Spark } from '../../ui/charts'
 import { canModerate, claireOn, deleteWarning, dur, dmId, fanOf, PUBLIC, needsYou, type ModOp, virtualConvs, waitOf, waitSince, waitingOn, type BulkOp } from './slice'
 import { RulesSheet } from './RulesSheet'
@@ -275,10 +274,11 @@ export default function InboxPage() {
             { label: 'New today', value: st.total, viz: <Spark data={st.hours} w={96} h={28} color="var(--chart)" label="New conversations per hour, today" />,
               sub: st.nets.slice(0, 3).map(([n, k]) => `${NETWORK_LABEL[n]} ${k}`).join(' · ') || undefined },
           ]} />
-        <NeedsYou empty="Nothing needs you. Nova is watching your inboxes."
-          action={ready.length > 1 && <Btn size="sm" onClick={() => d({ type: 'inbox/bulk', ids: ready.map(c => c.id), op: 'approve' })}><Send size={14} />Send all {ready.length} ready</Btn>}
-          rows={needs.map(c => <NeedDecision key={c.id} c={c} onOpen={open(c)} />)} />
       </>}
+      {/* Hidden, not unmounted, while a conversation is open: closing it comes back to the same card. */}
+      <NeedsStack hidden={!!current} empty="Nothing needs you. Nova is watching your inboxes."
+        action={ready.length > 1 && <Btn size="sm" onClick={() => d({ type: 'inbox/bulk', ids: ready.map(c => c.id), op: 'approve' })}><Send size={14} />Send all {ready.length} ready</Btn>}
+        items={needs.map(c => ({ key: c.id, card: <NeedConvCard c={c} onOpen={open(c)} /> }))} />
       <RulesSheet open={rulesOpen} onOpenChange={setRules} labels={labels} />
       <SavedSheet open={savedOpen} onOpenChange={setSaved} seed={savedSeed} />
       <LabelsSheet open={labelsOpen} onOpenChange={o => nav({ search: o ? '?labels=1' : '' })} />
@@ -406,43 +406,53 @@ export default function InboxPage() {
 }
 
 /**
- * One conversation of Needs you, decided on the row (agent page layout 01/12): who, on which network; why it waits on Sam
- * and for how long; Nova's recommended move as the one button, the rest in More. The title opens the conversation.
+ * One conversation of Needs you, as a card of the pile (agent page layout, 01/12): the customer's message in full, why
+ * Nova stopped, her reply as it would go out, and the decision in the tray. The name opens the conversation.
  */
-function NeedDecision({ c, onOpen }: { c: Conversation; onOpen: (edit?: boolean) => void }) {
+function NeedConvCard({ c, onOpen }: { c: Conversation; onOpen: (edit?: boolean) => void }) {
   const { s, d } = useStore()
+  const now = useNow(30_000)
   const need = needOf(c)
   const flag = flagsOf(c)[0]
   const drafted = !!c.draft?.length
+  const text = lastText(c)
+  const tr = translate(text)
   // A single send goes through the bulk action so it gets the same Undo strip as Send all.
   const send = () => d({ type: 'inbox/bulk', ids: [c.id], op: 'approve' })
   const takeOver = () => { d({ type: 'inbox/takeover', id: c.id }); onOpen() }
-  const more: MenuItem[] = [
-    { label: 'Open the conversation', icon: <MessageSquare size={14} />, onSelect: () => onOpen() },
-    ...(drafted && need !== 'yours' ? [{ label: 'Edit Nova’s reply', icon: <Pencil size={14} />, onSelect: () => onOpen(true) }] : []),
-    ...(drafted && need !== 'yours' ? [{ label: 'Take over', icon: <Hand size={14} />, onSelect: takeOver }] : []),
-    ...(claireOn(s) ? [{ label: 'Ask Claire', icon: <UserRound size={14} />, onSelect: () => d({ type: 'inbox/claire', id: c.id }) }] : []),
-    { label: 'Hide', icon: <EyeOff size={14} />, onSelect: () => d({ type: 'inbox/hide', id: c.id, hidden: true }) },
-  ]
-  const why = need === 'call' ? reasonOf(c) : need === 'check' && flag ? gist(flag.note, 12) : need === 'yours' ? 'You took over' : `“${gist(lastText(c), 12)}”`
+  const claire = need === 'call' && c.status !== 'claire' && claireOn(s)
   return (
-    <DecisionRow
-      lead={<SocialAvatar name={c.author} network={c.network} size={32} />}
-      title={<span className="ib-dec-title"><Link to={`/inbox/${c.id}`}>{c.author}</Link><Kind t={c.type} /></span>}
-      line={<span className="ib-dec-line">
-        {need === 'call' && <Pill tone="alert">Your call</Pill>}
-        {need === 'check' && <Pill tone="caution">Check a passage</Pill>}
-        <span className="ib-dec-why">{why}</span>
-        <WaitTag c={c} />
-        {need === 'call' && <InfoPop label="Why?">{c.trigger ? <WhyEscalated c={c} fan={fanOf(s, c)} /> : cap(c.note ?? 'A topic Nova never answers herself')}</InfoPop>}
-        {need === 'check' && flag && <InfoPop label="Why?"><p>Nova isn’t sure of <mark className="ib-flag">{flag.text}</mark></p><p>{flag.note}</p></InfoPop>}
-      </span>}
-      acts={<>
-        {need === 'yours' ? <Btn size="sm" onClick={() => onOpen()}><MessageSquare size={14} />Reply</Btn>
-          : drafted ? <Btn size="sm" onClick={send}><Send size={14} />{need === 'call' ? 'Send holding reply' : need === 'check' ? 'Send as is' : 'Send reply'}</Btn>
-          : <Btn size="sm" onClick={takeOver}><Hand size={14} />Take over</Btn>}
-        <Menu align="end" trigger={<Btn size="sm" variant="ghost" aria-label={`More for ${c.author}`}>More<ChevronDown size={12} /></Btn>} items={more} />
-      </>} />
+    <NeedCard
+      lead={<SocialAvatar name={c.author} network={c.network} size={48} />}
+      title={<Link to={`/inbox/${c.id}`}>{c.author}</Link>}
+      meta={<><Kind t={c.type} /><Mood s={c.sentiment} /><span>{NETWORK_LABEL[c.network]}</span><span>{ago(c.at, now)}</span></>}
+      aside={<WaitTag c={c} />}
+      why={need === 'call' ? <><Pill tone="alert">Your call</Pill>{reasonOf(c)}
+          <MoreInfo label="Why?" title="Why Nova escalated">{c.trigger ? <WhyEscalated c={c} fan={fanOf(s, c)} /> : <p>{c.note}</p>}</MoreInfo></>
+        : need === 'check' && flag ? <><Pill tone="caution">Check a passage</Pill>{gist(flag.note, 14)}</>
+        : need === 'yours' ? <Pill>You’re replying</Pill> : undefined}
+      main={need === 'yours' ? <Btn variant="primary" onClick={() => onOpen()}><MessageSquare size={14} />Reply</Btn>
+        : drafted ? <><Btn variant="primary" onClick={send}><Send size={14} />{need === 'call' ? 'Send holding reply' : need === 'check' ? 'Send as is' : 'Send'}</Btn><Btn onClick={() => onOpen(true)}>Edit</Btn></>
+        : <Btn variant="primary" onClick={takeOver}><Hand size={14} />Take over</Btn>}
+      alt={(need !== 'yours' && drafted) || claire ? <>
+        {drafted && <Btn size="sm" onClick={takeOver}><Hand size={14} />Take over</Btn>}
+        {claire && <Btn size="sm" onClick={() => d({ type: 'inbox/claire', id: c.id })}><UserRound size={14} />Ask Claire</Btn>}
+      </> : undefined}
+      open={<Btn size="sm" variant="ghost" onClick={() => onOpen()}><ArrowUpRight size={14} aria-hidden />Open</Btn>}>
+      <div className="ib-bubble them">
+        {c.post && <span className="ib-bubble-on">On {c.post}</span>}
+        <p>{c.trigger ? <Trigger text={text} words={c.trigger} /> : text}</p>
+        {tr && <p className="ib-tr">Translated from {tr.lang}: “{tr.en}”</p>}
+      </div>
+      {drafted && need !== 'yours' && (
+        <div className="ib-reply-card">
+          <p className="ib-reply-by"><Mark agent="nova" />{need === 'call' ? 'Nova’s holding reply' : 'Nova’s reply'}</p>
+          {c.dm && <span className="ib-half"><MessageSquare size={14} aria-hidden />In public</span>}
+          <p className="ib-bubble nova"><FlagText parts={c.draft!} /></p>
+          {c.dm && <><span className="ib-half"><Mail size={14} aria-hidden />Then by DM</span><p className="ib-bubble nova">{c.dm}</p></>}
+        </div>
+      )}
+    </NeedCard>
   )
 }
 
