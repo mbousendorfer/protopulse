@@ -176,22 +176,23 @@ div.sources ul { display: flex; flex-direction: column; gap: 2px; min-width: 0; 
 .review-pane { position: relative; display: flex; flex-direction: column; min-height: 0; overflow-y: auto; padding: var(--s6) var(--s6) 0; background: var(--panel); }
 .review-pane > :last-child:not(.detail.docked) { margin-bottom: var(--s6); }
 .pane-back { display: none; align-self: flex-start; margin: 0 0 var(--s3) -8px; }
-/* The bar follows the content: right under the last option when the item is short, stuck to the bottom when it scrolls. */
-.decide.bar { position: sticky; bottom: 0; z-index: 3; margin: var(--s5) calc(-1 * var(--s6)) 0; padding: var(--s3) var(--s6); border-radius: 0; background: var(--panel); border-top: 1px solid var(--line); }
-.detail .decide .decide-main { display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap; }
+/* The shared decision tray (base.css .decide): on one line when there is room, the decision, a line, then not now and
+   the tools. Sticky at the bottom of the pane when the item scrolls; a ring of panel keeps the content from showing around it. */
+.decide.bar { position: sticky; bottom: var(--s3); z-index: 3; flex-direction: row; flex-wrap: nowrap; align-items: center; gap: var(--s3); padding: var(--s3); box-shadow: 0 0 0 var(--s3) var(--panel); }
+.detail .decide .decide-main { display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap; flex: 0 1 auto; }
+.decide.bar > .decide-main:only-child { flex: 1; }
+.detail.docked { padding-bottom: var(--s5); }
+.decide.bar > .decide-alt { flex: 1; min-width: 0; flex-wrap: nowrap; padding: 0 0 0 var(--s3); border-top: 0; border-left: 1px solid var(--line); }
+/* A narrower pane stacks it, as on the cards: the decision on top, not now and the tools on a line under it. */
+@container (max-width: 820px) {
+  .decide.bar { flex-direction: column; align-items: stretch; }
+  .decide.bar > .decide-alt { flex-wrap: wrap; padding: var(--s3) 0 0; border-left: 0; border-top: 1px solid var(--line); }
+}
 /* Keys are taught where the decision is made: each bar button carries its key in a small chip. */
 .decide.bar .btn .kbd, .review-head .btn .kbd, .focus-top .btn .kbd { display: inline-flex; margin-left: 4px; }
 .decide.bar .btn.primary .kbd { background: color-mix(in srgb, currentColor 18%, transparent); border-color: transparent; color: inherit; }
 .decide-tools { display: flex; gap: var(--s1); margin-left: auto; }
-.detail-head .decide-tools { align-self: flex-start; }
-/* A narrow pane keeps the bar on one line: secondary buttons drop their icon, never their key chip. */
 .review-pane { container-type: inline-size; }
-@container (max-width: 760px) {
-  .decide.bar { padding-inline: var(--s5); }
-  .decide.bar .decide-main { gap: 4px; }
-  .decide.bar .btn { padding-inline: 8px; }
-  .decide.bar .btn:not(.primary) > svg { display: none; }
-}
 .decide-field { display: flex; gap: var(--s2); flex: 1 1 320px; min-width: 0; }
 .decide-field .input { flex: 1; min-width: 0; max-width: 360px; }
 
@@ -229,7 +230,6 @@ div.sources ul { display: flex; flex-direction: column; gap: 2px; min-width: 0; 
   .review-tabs, .review-tabs .filters { position: static; flex-wrap: wrap; overflow: visible; border-radius: inherit; }
   .review-pane { overflow: visible; padding: var(--s4) var(--s4) 0; border-radius: inherit; }
   .pane-back { display: inline-flex; }
-  .decide.bar { margin-left: calc(-1 * var(--s4)); margin-right: calc(-1 * var(--s4)); padding: var(--s3) var(--s4); }
   .review-progress .bar { width: 56px; }
   .decide.bar .btn .kbd, .review-head .btn .kbd, .focus-top .btn .kbd, .focus-top .review-progress .bar { display: none; }
   .review-progress { min-width: 0; font-size: var(--t-sm); }
