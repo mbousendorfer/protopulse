@@ -29,7 +29,8 @@ test('a published post: the usual 10 minutes', () => {
   const p = s0.publishing.posts.find(x => x.status === 'published')!
   let s = reducer(s0, { type: 'strategy/adv/fromPost', postId: p.id })
   s = reducer(s, { type: 'strategy/adv/start', id: kitOfPost(s, p.id)!.id })
-  expect(kitOfPost(s, p.id)!.sendAt).toBe(now(s) + 10 * MIN)
+  // ponytail: now() reads the wall clock, so allow the ms it ticks between the reducer and the assertion
+  expect(Math.abs(kitOfPost(s, p.id)!.sendAt! - (now(s) + 10 * MIN))).toBeLessThan(1000)
 })
 
 test('“Share the Lac Blanc reel with advocates” finds Atlas’s post', () => {
