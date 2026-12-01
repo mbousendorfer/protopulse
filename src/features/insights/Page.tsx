@@ -1,6 +1,6 @@
-import { useMemo, useState, type ReactNode } from 'react'
+import { useMemo, useState } from 'react'
 import { Link, Navigate, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { ArrowLeft, ArrowUpDown, CalendarClock, Check, ChevronDown, Download, Eye, Heart, MessageCircle, MousePointerClick, Pause, Play, RotateCcw, Send, Settings2, Smile, Timer, Trash2, Users } from 'lucide-react'
+import { ArrowLeft, ArrowUpDown, ArrowUpRight, CalendarClock, Check, ChevronDown, Clock, Download, Eye, Heart, MessageCircle, MousePointerClick, Pause, Play, RotateCcw, Send, Settings2, Smile, Timer, Trash2, Users } from 'lucide-react'
 import { BulkBar, SelectAll, SelectBox, useSelection } from '../../ui/Selection'
 import { downloadFile, toCSV } from './alerts'
 import { gist } from '../../ui/gist'
@@ -12,8 +12,10 @@ import {
   type Cited, type Kpi, type NetFilter, type Report,
 } from '../../data/insights'
 import { Btn, Confidence, Empty, Filters, Mark, Menu, Net, PageHead, Pill, Tabs, Tip } from '../../ui'
-import { AgentBrief, NeedsYou } from '../../ui/AgentPage'
-import { CardActs, DecisionRow } from '../../ui/Decisions'
+import { AgentBrief, NeedCard, NeedsStack } from '../../ui/AgentPage'
+import { DecisionRow, useHandoffTray } from '../../ui/Decisions'
+import { PreviewBlock } from '../desk/parts'
+import type { AgentId, Handoff } from '../../app/types'
 import { PERF_POSTS as POSTS, type PostRow } from '../../data/publishing'
 // One post, one sheet: Explore opens the same post sheet as Publishing (UI refactor 30/11).
 import { PostPreview, useOpenPost } from '../publishing/Bulk'
@@ -38,7 +40,6 @@ import { ReportOut, ReportTitle, ScheduleMenu, SaveTemplate, SectionTools, Studi
 import { sectionRecipe } from './studio'
 import { teamRows } from './team'
 import type { Recipe } from '../../data/insights'
-import type { AgentId } from '../../app/types'
 import './insights.css'
 
 type Tab = 'reports' | 'explore' | 'audience' | 'roi'
@@ -128,19 +129,14 @@ function IrisBrief() {
   )
 }
 
-/** Everything Iris waits on Sam for: the open anomalies (most urgent first), then her other Desk cards. */
+/** Everything Iris waits on Sam for, as the shared pile: the open anomalies (most urgent first), then her other Desk cards. */
 function IrisNeeds() {
   const { s } = useStore()
-  const now = useNow()
   const { cards } = insightsNeeds(s)
-  const rows: ReactNode[] = [
-    ...openAnomalies(s).map(a => <AnomalyRow key={a.id} a={a} now={now} />),
-    ...cards.map(h => <DecisionRow key={h.id} lead={<Mark agent="iris" size="md" />}
-      title={h.link ? <Link to={h.link}>{h.title}</Link> : h.title}
-      line={<>{h.context}{h.why && <> · <MoreInfo label="Why?" title={`Why Iris asks: ${h.title}`}><p>{h.why}</p><Confidence v={h.confidence} /></MoreInfo></>}</>}
-      acts={<CardActs h={h} primary={h.topic === 'Weekly report' ? <><Send size={14} />Share with Claire</> : undefined} />} />),
-  ]
-  return <NeedsYou rows={rows} empty="Nothing needs you. Iris checks every network every hour." />
+  return <NeedsStack empty="Nothing needs you. Iris checks every network every hour." items={[
+    ...openAnomalies(s).map(a => ({ key: a.id, card: <AnomalyCard a={a} /> })),
+    ...cards.map(h => ({ key: h.id, card: <DeskNeedCard h={h} /> })),
+  ]} />
 }
 
 function Reports() {
@@ -536,7 +532,7 @@ function PostTr({ p, now, top, onOpen }: { p: PostRow; now: number; top: number;
   )
 }
 
-/** Behind « Why? » on an anomaly row: the full cause, how sure Iris is, when and by which rule it was raised. */
+/** Behind « Why? » on an anomaly card: the full cause, how sure Iris is, when and by which rule it was raised. */
 function AnomalyWhy({ a, now }: { a: Anomaly; now: number }) {
   return (
     <div className="stack">
@@ -549,28 +545,55 @@ function AnomalyWhy({ a, now }: { a: Anomaly; now: number }) {
   )
 }
 
-/** An open anomaly: the network, the finding, Iris's reason; her first action on the row, the rest in More. Its curve is behind « Why? ». */
-function AnomalyRow({ a, now }: { a: Anomaly; now: number }) {
+/**
+ * An open anomaly as a card of the pile: the metric named with its value, change and curve; Iris's cause; her
+ * recommended action in the tray (a paid boost asks first, in place), the others, « not now », and the Desk card.
+ */
+function AnomalyCard({ a }: { a: Anomaly }) {
   const { s, d } = useStore()
+  const now = useNow(30_000)
   const nav = useNavigate()
   const { act, detail } = useAnomalyAct(a)
   const desk = a.handoff && s.handoffs.some(h => h.id === a.handoff)
-  // « Snooze a week » is already in the menu's own pair: not listed twice.
-  const [first, ...others] = a.actions.filter(x => x !== 'Snooze a week')
+  // « Snooze a week » and « No action » are the tray's own Snooze and Mark handled: not listed twice.
+  const [first, ...others] = a.actions.filter(x => x !== 'Snooze a week' && x !== 'No action')
+  const op = (o: 'handle' | 'snooze') => d({ type: 'insights/anomalies', ids: [a.id], op: o })
   return (
-    <DecisionRow lead={<Net n={a.network} size={32} />} title={a.title}
-      line={<>{gist(a.cause)} · {ago(a.detectedAt, now)} · <MoreInfo label="Why?" title={`Why Iris raised “${a.title}”`}><AnomalyWhy a={a} now={now} /></MoreInfo></>}
-      detail={detail}
-      acts={<>
-        {first && <Btn size="sm" onClick={() => act(first)}>{first}</Btn>}
-        <Menu trigger={<Btn size="sm" variant="ghost" aria-label={`More for ${a.title}`}>More<ChevronDown size={12} /></Btn>} items={[
-          ...others.map(x => ({ label: x, onSelect: () => act(x) })),
-          ...(desk ? [{ label: 'Review on Desk', onSelect: () => nav(`/?card=${a.handoff}`) }] : []),
-          ...(others.length || desk ? ['sep' as const] : []),
-          { label: 'Mark handled', onSelect: () => d({ type: 'insights/anomalies', ids: [a.id], op: 'handle' }) },
-          { label: 'Snooze a week', onSelect: () => d({ type: 'insights/anomalies', ids: [a.id], op: 'snooze' }) },
-        ]} />
-      </>} />
+    <NeedCard
+      lead={<Net n={a.network} size={44} />}
+      title={a.title}
+      meta={<><span>{NETWORK_LABEL[a.network]}</span><span>{ago(a.detectedAt, now)}</span><span>{a.confidence}% confident</span></>}
+      why={<span>{gist(a.cause)} <MoreInfo label="Why?" title={`Why Iris raised “${a.title}”`}><AnomalyWhy a={a} now={now} /></MoreInfo></span>}
+      main={detail || (first
+        ? <Btn variant="primary" onClick={() => act(first)}>{first}</Btn>
+        : <Btn variant="primary" onClick={() => op('handle')}><Check size={14} />Mark handled</Btn>)}
+      alt={<>
+        {others.map(x => <Btn key={x} size="sm" onClick={() => act(x)}>{x}</Btn>)}
+        <Btn size="sm" onClick={() => op('snooze')}><Clock size={14} />Snooze a week</Btn>
+        {first && <Btn size="sm" onClick={() => op('handle')}><Check size={14} />Mark handled</Btn>}
+      </>}
+      open={desk && <Btn size="sm" variant="ghost" onClick={() => nav(`/?card=${a.handoff}`)}><ArrowUpRight size={14} aria-hidden />Review on Desk</Btn>}>
+      <div className="in-need-fig">
+        <dl><dt>{a.metric}</dt><dd><b className="num">{a.value}</b><span className={`delta ${a.down ? 'down' : 'up'}`}>{a.delta}</span></dd></dl>
+        <Spark data={a.series} w={640} h={72} color="var(--a-iris)" label={`${a.metric}, ${a.network}`} />
+      </div>
+    </NeedCard>
+  )
+}
+
+/** Iris's other Desk cards (a report to approve, an audience idea): the Desk's preview, her recommended answer first, same `core/resolve`. */
+function DeskNeedCard({ h }: { h: Handoff }) {
+  const now = useNow(30_000)
+  const { main, alt, open } = useHandoffTray(h, { primary: h.topic === 'Weekly report' ? <><Send size={14} />Share with Claire</> : undefined })
+  return (
+    <NeedCard
+      lead={<Mark agent="iris" size="lg" />}
+      title={h.link ? <Link to={h.link}>{h.title}</Link> : h.title}
+      meta={<><span>{h.topic}</span><span>{ago(h.at, now)}</span><span>{h.confidence}% confident</span></>}
+      why={h.why && <span>{gist(h.why)} <MoreInfo label="Why?" title={`Why Iris asks: ${h.title}`}><p>{h.why}</p><Confidence v={h.confidence} /></MoreInfo></span>}
+      main={main} alt={alt} open={open}>
+      {h.preview ? <PreviewBlock h={h} /> : <p>{h.context}</p>}
+    </NeedCard>
   )
 }
 

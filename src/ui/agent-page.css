@@ -1,4 +1,4 @@
-/* The shared agent-page layout: brief, then Needs you. Both run the full .page width, like everything else on the page. */
+/* The shared agent-page layout: the brief, then Needs you as a pile of cards (agent-page-layout.md). */
 
 .agent-brief { display: grid; grid-template-columns: minmax(0, 1.5fr) repeat(var(--brief-cols, 3), minmax(0, 1fr)); padding: 0; margin-bottom: var(--s4); }
 .agent-brief > * { padding: var(--s4) var(--s5); min-width: 0; }
@@ -15,39 +15,66 @@
 .agent-brief-sub { font-size: var(--t-sm); color: var(--ink-2); }
 .agent-brief-sub.late { color: var(--alert-strong); font-weight: 600; }
 
-.agent-needs { padding: 0; margin-bottom: var(--s5); }
-.agent-needs-head { display: flex; align-items: center; gap: var(--s2); min-height: 52px; padding: var(--s2) var(--s4); border-bottom: 1px solid var(--line); }
-.agent-needs-head h2 { font-size: var(--t-md); font-weight: 600; color: var(--ink); }
-.agent-needs-n { font-weight: 600; color: var(--ink); }
-.agent-needs-rows { list-style: none; margin: 0; padding: 0; }
-.agent-needs-rows > li + li { border-top: 1px solid var(--line); }
-/* Rows read as one line on desktop (the gist ellipsed), up to two lines on a phone. Titles open the item: ink, not blue. */
-.agent-needs .dec-title, .agent-needs .dec-line { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.agent-needs .dec-title :is(a, .link-title, .dq-name) { color: var(--ink); font-weight: 600; text-decoration: none; background: none; border: 0; padding: 0; font-size: inherit; }
-.agent-needs .dec-title :is(a, .link-title, .dq-name):hover { text-decoration: underline; text-underline-offset: 3px; }
-.agent-needs .dec-line { flex-wrap: nowrap; gap: 6px var(--s3); }
-.agent-needs .dec-line > * { flex: none; }
-.agent-needs .dec-line > :is(.sl-gist, .dq-src) { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.agent-needs .dec-acts { flex-wrap: nowrap; }
-.agent-needs-empty { padding: var(--s4); color: var(--ink); }
-.agent-needs-more { display: block; padding: var(--s3) var(--s4); border-top: 1px solid var(--line); width: 100%; text-align: left; }
-
 @media (max-width: 1100px) {
   .agent-brief { grid-template-columns: repeat(var(--brief-cols, 3), minmax(0, 1fr)); }
   .agent-brief-say { grid-column: 1 / -1; border-bottom: 1px solid var(--line); }
   .agent-brief > :nth-child(2) { border-left: 0; }
-}
-@media (max-width: 720px) {
-  .agent-needs .dec-title, .agent-needs .dec-line { white-space: normal; }
-  .agent-needs .dec-title { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-  .agent-needs .dec-line { flex-wrap: wrap; row-gap: 2px; }
-  .agent-needs .dec-line > :is(.sl-gist, .dq-src) { flex: 1 1 100%; white-space: normal; }
-  .agent-needs .dec-acts { flex-wrap: wrap; min-width: 0; }
-  .agent-needs .dec-acts .btn { max-width: 100%; }
 }
 @media (max-width: 640px) {
   .agent-brief > * { padding: var(--s3); }
   .agent-brief-viz, .agent-brief-sub:not(.late) { display: none; }
   .agent-brief-v { flex-wrap: wrap; }
   .agent-brief-v .num { font-size: var(--t-lg); }
+}
+
+/* Needs you as a pile: a darker band across the page, the cards centred in it. */
+.needs-band { background: var(--lift-2); border-radius: var(--r-card); padding: var(--s5) var(--s4) var(--s4); margin-bottom: var(--s5); }
+.needs-band[hidden] { display: none; }
+.needs-stack { max-width: 880px; margin: 0 auto; display: flex; flex-direction: column; gap: var(--s3); }
+.needs-stack-top { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s2) var(--s3); min-height: 32px; }
+.needs-stack-top h2 { font-size: var(--t-md); font-weight: 600; color: var(--ink); white-space: nowrap; }
+.needs-stack-count { font-weight: 600; color: var(--ink); white-space: nowrap; }
+.needs-stack-bar { width: 120px; height: 4px; border-radius: 2px; background: var(--panel); overflow: hidden; }
+.needs-stack-bar i { display: block; height: 100%; background: var(--ink); transform-origin: left; transition: transform var(--slow) var(--ease); }
+/* Every layer in one grid cell: the ghosts take the front card's height. */
+.needs-stack-pile { display: grid; padding-bottom: 24px; }
+.needs-stack-pile > * { grid-area: 1 / 1; min-width: 0; }
+.needs-stack-ghost { pointer-events: none; transform-origin: bottom center; }
+.needs-stack-ghost.g1 { transform: translateY(12px) scale(0.96); }
+.needs-stack-ghost.g2 { transform: translateY(24px) scale(0.92); }
+.needs-stack-front { position: relative; transition: transform var(--slow) var(--ease), opacity var(--slow) var(--ease); animation: needs-rise var(--beat) var(--ease); }
+.needs-stack-front.out { transform: translateX(-24px); opacity: 0; }
+@keyframes needs-rise { from { transform: translateY(12px) scale(0.96); } to { transform: none; } }
+.needs-stack-nav { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s2); }
+.needs-stack-hint { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; }
+.needs-stack-empty { padding: var(--s4); border-radius: var(--r-card); background: var(--panel); color: var(--ink); }
+
+/* One thing waiting on you, in full. */
+.need-card { padding: var(--s5); display: flex; flex-direction: column; gap: var(--s4); }
+.need-card-head { display: flex; align-items: flex-start; gap: var(--s3); }
+.need-card-lead { flex: none; display: grid; place-items: center; }
+.need-card-who { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.need-card-who h2 { font-size: var(--t-xl); font-weight: 600; line-height: 1.3; color: var(--ink); }
+.need-card-who h2 a { color: var(--ink); text-decoration: none; }
+.need-card-who h2 a:hover, .need-card-who h2 a:focus-visible { text-decoration: underline; text-underline-offset: 3px; }
+.need-card-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 2px var(--s2); font-size: var(--t-sm); color: var(--ink-2); }
+.need-card-meta > * + *::before { content: '·'; margin-right: var(--s2); color: var(--ink-2); }
+.need-card-aside { flex: none; font-size: var(--t-sm); }
+.need-card-body { display: flex; flex-direction: column; gap: var(--s3); min-width: 0; }
+.need-card-why { display: flex; align-items: center; flex-wrap: wrap; gap: 4px var(--s2); color: var(--ink); }
+.need-card > .decide { margin-top: 0; }
+/* A Desk card that asks for a word: the field and Send on one line. */
+.need-answer { display: flex; align-items: center; gap: var(--s2); max-width: 480px; }
+.need-answer .input { flex: 1; min-width: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  .needs-stack-front, .needs-stack-bar i { transition: none; animation: none; }
+}
+@media (max-width: 640px) {
+  .needs-band { padding: var(--s3) var(--s2); margin-inline: calc(var(--s2) * -1); border-radius: 0; }
+  .need-card { padding: var(--s4); }
+  .need-card-head { flex-wrap: wrap; }
+  .needs-stack-hint { display: none; }
+  /* A sentence-long decision wraps instead of leaving the card. */
+  .need-card .decide .btn { max-width: 100%; white-space: normal; height: auto; min-height: 32px; text-align: left; }
 }

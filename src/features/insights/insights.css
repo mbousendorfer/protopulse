@@ -121,3 +121,11 @@
 .in-databar .track i { display: block; height: 100%; border-radius: 3px; background: color-mix(in srgb, var(--a-iris) 70%, transparent); }
 @media (max-width: 640px) { .in-databar .track { display: none; } }
 
+
+/* Needs you: an anomaly's card shows the metric, named, with its value, change and curve. */
+.in-need-fig { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--s5); align-items: end; }
+.in-need-fig dl { margin: 0; display: flex; flex-direction: column; gap: 2px; }
+.in-need-fig dt { font-size: var(--t-sm); color: var(--ink-2); }
+.in-need-fig dd { margin: 0; display: flex; align-items: baseline; gap: var(--s2); }
+.in-need-fig b { font-size: var(--t-2xl); font-weight: 600; letter-spacing: -0.02em; color: var(--ink); }
+@media (max-width: 640px) { .in-need-fig { grid-template-columns: minmax(0, 1fr); gap: var(--s3); } }

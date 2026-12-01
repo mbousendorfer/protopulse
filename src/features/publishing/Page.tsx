@@ -23,8 +23,8 @@ import { ROSTER, type Assignee } from '../../data/inbox'
 import { QUIET_WORDS, isQuiet, notesOn, startOfDay } from './notes'
 import { dayReading, postsOn } from './day'
 import { ACCOUNTS, accountById, accountLabel } from './accounts'
-import { NeedRow, atlasNeeds, gestureOf } from './Needs'
-import { AgentBrief, NeedsYou } from '../../ui/AgentPage'
+import { NeedPostCard, atlasNeeds, gestureOf } from './Needs'
+import { AgentBrief, NeedsStack } from '../../ui/AgentPage'
 import { WINDOW_TOPIC } from './window'
 import './publishing.css'
 
@@ -125,14 +125,14 @@ function AtlasBrief() {
 /** What's blocked first: a failed post, then paused ones, then the rest as Atlas raised them. */
 const needsOrder = (cards: ReturnType<typeof atlasNeeds>) => [...cards].sort((a, b) => Number(gestureOf(b) === 'fix') - Number(gestureOf(a) === 'fix') || Number(gestureOf(b) === 'paused') - Number(gestureOf(a) === 'paused'))
 
-/** Needs you (matrix §14): exactly what the rail badge counts, each card decided on its row; the plain approvals in one go. */
+/** Needs you as a pile (agent page layout §3): exactly what the rail badge counts, one card at a time; the plain approvals in one go. */
 function AtlasNeeds() {
   const { s, d } = useStore()
   const cards = needsOrder(atlasNeeds(s.handoffs))
   const approvable = cards.filter(h => gestureOf(h) === 'approve').map(h => h.id)
   // One journal line for the lot, undoable 10 min, and its notice in the dock.
   const approve = () => d({ type: 'core/bulk', ids: approvable, decision: { kind: 'approve' }, agent: 'atlas', summary: `Approved ${approvable.length} posts` })
-  return <NeedsYou rows={cards.map(h => <NeedRow key={h.id} h={h} />)}
+  return <NeedsStack empty="Nothing needs you. Atlas is keeping the week on track." items={cards.map(h => ({ key: h.id, card: <NeedPostCard h={h} /> }))}
     action={approvable.length > 1 && <Btn size="sm" onClick={approve}>Approve {approvable.length}</Btn>} />
 }
 

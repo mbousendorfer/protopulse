@@ -1,6 +1,6 @@
 import { useState, type MouseEvent, type ReactNode } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
-import { ChevronDown, Plus, Settings2 } from 'lucide-react'
+import { ArrowUpRight, ChevronDown, Plus, Settings2 } from 'lucide-react'
 import { useNow, useStore } from '../../app/store'
 import type { State } from '../../app/state'
 import { DAY, hhmm } from '../../app/time'
@@ -8,10 +8,9 @@ import { TRANSCRIPT, type Source } from '../../data/video'
 import { Btn, Empty, Filters, Menu, Net, PageHead, Pill, Sheet, Tabs, type MenuItem } from '../../ui'
 import { Spark } from '../../ui/charts'
 import { InfoPop } from '../../ui/More'
-import { AgentBrief, NeedsYou } from '../../ui/AgentPage'
-import { DecisionRow } from '../../ui/Decisions'
+import { AgentBrief, NeedCard, NeedsStack } from '../../ui/AgentPage'
 import { netAverage } from '../insights/metrics'
-import { LANG_LABEL, NETWORK_FIT, captionSlips, type Clip } from './model'
+import { LANG_LABEL, NETWORK_FIT, captionSlips, winnerOf, type Clip } from './model'
 import { ClipThumb, ScoreBadge, SourceThumb, clipScore } from './parts'
 import { flopOf, holdReason, recutOf, unreleased, vetClips, videoNeeds, WEEKLY_QUOTA } from './slice'
 import Sources, { SourceCard, SourceDetail, Watching } from './Sources'
@@ -23,7 +22,7 @@ type Tab = 'clips' | 'sources'
 export const DISMISS_REASONS = ['Off-brand', 'Weak moment', 'Already covered', 'Wrong speaker']
 
 /**
- * Video, on the shared agent layout: Juno's brief, what needs you (one row per clip, video or flop, decided on the row),
+ * Video, on the shared agent layout: Juno's brief, what needs you (a pile of cards, one per clip, video or flop, decided on the card),
  * then Clips (what's being made, on trial, later, sent, published) and Sources (`/video/sources`). What Juno watches and
  * the brand kit are setup: one Settings sheet (`/video/settings`; `/video/brand` redirects there).
  */
@@ -58,7 +57,7 @@ export default function VideoPage() {
   )
 }
 
-/* ---------- Pieces shared by the rows and cards ---------- */
+/* ---------- Pieces shared by the cards ---------- */
 
 const notNowItems = (c: Clip, d: ReturnType<typeof useStore>['d']): MenuItem[] => [
   { label: 'Back tomorrow at 08:00', onSelect: () => d({ type: 'video/snooze', ids: [c.id] }) },
@@ -71,9 +70,6 @@ function NotNow({ c, size }: { c: Clip; size?: 'sm' }) {
   return <Menu align="end" trigger={<Btn size={size} variant="ghost" onClick={e => e.stopPropagation()}>Not now<ChevronDown size={12} /></Btn>} items={notNowItems(c, d)} />
 }
 export { NotNow as ClipNotNow }
-
-const More = ({ of, items }: { of: string; items: MenuItem[] }) =>
-  <Menu align="end" trigger={<Btn size="sm" variant="ghost" aria-label={`More for ${of}`}>More<ChevronDown size={12} /></Btn>} items={items} />
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
 const isInteractive = (e: MouseEvent) => !!(e.target as Element).closest('a, button, input, label, [role="menu"]')
@@ -169,51 +165,92 @@ function Brief() {
   ]} />
 }
 
-/* ---------- Needs you: a row per clip, new video or flop, decided on the row ---------- */
+/* ---------- Needs you: a pile of cards, one per clip, new video or flop, decided on the card ---------- */
+
+/** The clip's best proof: the hook trial it won, else the number that justifies the moment (not its own first line). */
+function proofOf(c: Clip): ReactNode {
+  const won = c.trial?.held ? winnerOf({ hooks: c.trial.hooks, held: c.trial.held }) : undefined
+  if (won !== undefined) return <><b className="num">{Math.max(...c.trial!.held!)}%</b> still watching at 3 s · won its hook trial</>
+  const p = c.evidence.find(e => !e.label.includes(c.hook.slice(0, 24)))
+  return p && !c.stats ? <><b className="num">{p.value}</b> {p.label}</> : undefined
+}
 
 function Needs() {
   const { s, d } = useStore()
-  const nav = useNavigate()
-  const srcOf = (c: Clip) => s.video.sources.find(x => x.id === c.source)!
   const { sources, flops } = videoNeeds(s)
   const { go, rest, nextWeek } = readyQueue(s)
-  const open = (c: Clip) => nav(`/video/clips/${c.id}`)
-  const thumb = (c: Clip) => <span className="vc-lead"><ClipThumb clip={c} source={srcOf(c)} size="sm" /></span>
-  const title = (c: Clip) => <Link to={`/video/clips/${c.id}`}>{c.title}</Link>
-
-  // The hook, unless the title already is the hook: then where the clip comes from.
-  const gist = (c: Clip) => c.hook.startsWith(c.title.replace(/…$/, '')) ? `From ${srcOf(c).title}` : `“${c.hook}”`
-  const clipRow = (c: Clip) => {
-    const held = holdReason(s, c)
-    const who = held ? unreleased(s, c)[0] : undefined
-    const later = nextWeek.has(c.id)
-    const primary = held
-      ? (who ? <Btn size="sm" onClick={() => d({ type: 'video/release', person: who, signed: true })}>Release signed</Btn> : <Btn size="sm" onClick={() => open(c)}>Change the length</Btn>)
-      : later ? <Btn size="sm" onClick={() => open(c)}>Review</Btn>
-      : <Btn size="sm" onClick={() => d({ type: 'video/send', ids: [c.id] })}>Send to Atlas</Btn>
-    const more: MenuItem[] = [...(held || later ? [] : [{ label: 'Review', onSelect: () => open(c) }]), ...notNowItems(c, d)]
-    return <DecisionRow key={c.id} lead={thumb(c)} title={title(c)}
-      line={held ? <><Pill tone="caution">Held</Pill> {held}</>
-        : <>{gist(c)} <span className="nowrap">· <ScoreBadge value={clipScore(c, srcOf(c)).total} /></span>{later && <> · Goes next week <InfoPop label="Why?">Juno sends {WEEKLY_QUOTA} clips per video a week, best first. This one goes next week.</InfoPop></>}</>}
-      acts={<>{primary}<More of={c.title} items={more} /></>} />
-  }
-  const flopRow = (c: Clip) => {
-    const f = flopOf(s, c)!
-    return <DecisionRow key={c.id} lead={thumb(c)} title={title(c)}
-      line={<><Pill tone="caution">Below usual</Pill> {Math.round(f.share * 100)}% of your {NETWORK_FIT[f.net] ?? f.net} average views. Juno recuts it with the product first.</>}
-      acts={<><Btn size="sm" onClick={() => d({ type: 'video/recut', id: c.id })}>Recut</Btn><More of={c.title} items={[{ label: 'Review', onSelect: () => open(c) }]} /></>} />
-  }
-  const sourceRow = (x: Source) => <DecisionRow key={x.id} lead={<span className="vc-lead"><SourceThumb source={x} /></span>}
-    title={<Link to={`/video/sources/${x.id}`}>{x.title}</Link>}
-    line={x.status === 'failed' ? <><Pill tone="alert">Failed</Pill> {x.error}</> : <>New video · {x.channel} · {hhmm(x.at)}</>}
-    acts={x.status === 'failed'
-      ? <><Btn size="sm" onClick={() => d({ type: 'video/retry', id: x.id })}>Retry</Btn><More of={x.title} items={[{ label: 'Upload instead', onSelect: () => nav('/video/sources#add') }]} /></>
-      : <Btn size="sm" onClick={() => d({ type: 'video/start', id: x.id })}>Make clips</Btn>} />
-
-  // Juno's first pick leads, then the one-gesture rows (new videos, flops), then the other clips.
-  const rows = [...go.slice(0, 1).map(clipRow), ...sources.map(sourceRow), ...flops.map(flopRow), ...go.slice(1).map(clipRow), ...rest.map(clipRow)]
-  return <NeedsYou rows={rows} empty="Nothing needs you. New clips land here as Juno cuts them."
+  const clip = (c: Clip) => ({ key: c.id, card: <NeedClip c={c} later={nextWeek.has(c.id)} /> })
+  const flop = (c: Clip) => ({ key: c.id, card: <NeedClip c={c} flop /> })
+  const source = (x: Source) => ({ key: x.id, card: <NeedSource x={x} /> })
+  // Juno's first pick leads, then the one-gesture cards (new videos, flops), then the other clips.
+  const items = [...go.slice(0, 1).map(clip), ...sources.map(source), ...flops.map(flop), ...go.slice(1).map(clip), ...rest.map(clip)]
+  return <NeedsStack items={items} empty="Nothing needs you. New clips land here as Juno cuts them."
     action={go.length > 1 && <Btn size="sm" onClick={() => d({ type: 'video/send', ids: go.map(c => c.id) })}>Send {go.length} to Atlas</Btn>} />
+}
+
+/** One clip of Needs you: the frame beside its hook and proof, why Juno stopped, and the decision in the tray. */
+function NeedClip({ c, later, flop }: { c: Clip; later?: boolean; flop?: boolean }) {
+  const { s, d } = useStore()
+  const nav = useNavigate()
+  const src = s.video.sources.find(x => x.id === c.source)!
+  const open = () => nav(`/video/clips/${c.id}`)
+  const held = flop ? undefined : holdReason(s, c)
+  const who = held ? unreleased(s, c)[0] : undefined
+  const f = flop ? flopOf(s, c) : undefined
+  const todo = held || flop ? [] : leftToCheck(c, src)
+  const proof = proofOf(c)
+  const review = <Btn onClick={open}>Review</Btn>
+  return (
+    <NeedCard
+      title={<Link to={`/video/clips/${c.id}`}>{c.title}</Link>}
+      meta={<>
+        <span className="row tight nowrap">{c.post.networks.map(n => <Net key={n} n={n} size={16} />)}</span>
+        <span>From {src.title}</span>
+        <ScoreBadge value={clipScore(c, src).total} />
+        {todo.length > 0 && <InfoPop label={`${todo.length} to check`}>{todo.join(' · ')}</InfoPop>}
+      </>}
+      why={f ? <><Pill tone="caution">Below usual</Pill>{Math.round(f.share * 100)}% of your {NETWORK_FIT[f.net] ?? f.net} average views. Juno recuts it with the product first.</>
+        : held ? <><Pill tone="caution">Held</Pill>{held}</>
+        : later ? <>Goes next week<InfoPop label="Why?">Juno sends {WEEKLY_QUOTA} clips per video a week, best first. This one goes next week.</InfoPop></>
+        : undefined}
+      main={f ? <><Btn variant="primary" onClick={() => d({ type: 'video/recut', id: c.id })}>Recut</Btn>{review}</>
+        : held ? (who ? <><Btn variant="primary" onClick={() => d({ type: 'video/release', person: who, signed: true })}>Release signed</Btn>{review}</>
+          : <Btn variant="primary" onClick={open}>Change the length</Btn>)
+        : <><Btn variant="primary" onClick={() => d({ type: 'video/send', ids: [c.id] })}>{later ? 'Send now' : 'Send to Atlas'}</Btn>{review}</>}
+      alt={flop ? undefined : <>
+        <Btn size="sm" onClick={() => d({ type: 'video/snooze', ids: [c.id] })}>Back tomorrow</Btn>
+        <Menu align="start" trigger={<Btn size="sm">Dismiss<ChevronDown size={12} /></Btn>} items={[
+          { heading: 'Why?' }, ...DISMISS_REASONS.map(r => ({ label: r, onSelect: () => d({ type: 'video/dismiss', id: c.id, reason: r }) })),
+        ]} />
+      </>}>
+      <div className="vn-clip">
+        <Link to={`/video/clips/${c.id}`} className="vn-frame" tabIndex={-1} aria-hidden><ClipThumb clip={c} source={src} size="fill" /></Link>
+        <div className="vn-text">
+          <p className="vn-hook">“{c.hook}”</p>
+          {proof && <p className="vn-proof">{proof}</p>}
+        </div>
+      </div>
+    </NeedCard>
+  )
+}
+
+/** A new or failed source video: its poster, and Make clips or Retry. */
+function NeedSource({ x }: { x: Source }) {
+  const { d } = useStore()
+  const nav = useNavigate()
+  const failed = x.status === 'failed'
+  return (
+    <NeedCard
+      title={<Link to={`/video/sources/${x.id}`}>{x.title}</Link>}
+      meta={<><span>{failed ? 'Video' : 'New video'}</span><span>{x.channel}</span><span>{hhmm(x.at)}</span></>}
+      why={failed ? <><Pill tone="alert">Failed</Pill>{x.error}</> : undefined}
+      main={failed ? <Btn variant="primary" onClick={() => d({ type: 'video/retry', id: x.id })}>Retry</Btn>
+        : <Btn variant="primary" onClick={() => d({ type: 'video/start', id: x.id })}>Make clips</Btn>}
+      alt={failed ? <Btn size="sm" onClick={() => nav('/video/sources#add')}>Upload instead</Btn> : undefined}
+      open={<Btn size="sm" variant="ghost" onClick={() => nav(`/video/sources/${x.id}`)}><ArrowUpRight size={14} aria-hidden />Open</Btn>}>
+      <Link to={`/video/sources/${x.id}`} className="vn-poster" tabIndex={-1} aria-hidden><SourceThumb source={x} /></Link>
+    </NeedCard>
+  )
 }
 
 /* ---------- Clips: what's past Needs you ---------- */

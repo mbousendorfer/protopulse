@@ -29,6 +29,21 @@
 .sl-lead-icon { width: 32px; height: 32px; border-radius: var(--r-ctl); display: grid; place-items: center; background: var(--lift); color: var(--ink-2); }
 .sl-list > .dec-more { padding-left: var(--s4); }
 
+/* Needs you cards (NeedsStack): the lead icon at card size, a named figure, mentions as written, a trend's examples. */
+.sl-lead-icon.lg { width: 48px; height: 48px; border-radius: var(--r-card); }
+.need-card .btn .mark { width: 16px; height: 16px; }
+.sl-figure { display: flex; align-items: center; flex-wrap: wrap; gap: 4px var(--s4); }
+.sl-figure-k { flex-basis: 100%; font-size: var(--t-sm); color: var(--ink-2); }
+.sl-figure-v { display: inline-flex; align-items: baseline; gap: var(--s2); color: var(--ink); }
+.sl-figure-v b { font-size: var(--t-2xl); font-weight: 600; line-height: 1.1; }
+.sl-said { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--s3); }
+.sl-said li { display: flex; gap: var(--s2); align-items: flex-start; }
+.sl-said li > div { min-width: 0; display: flex; flex-direction: column; gap: 2px; color: var(--ink); }
+.sl-said-who { display: flex; flex-wrap: wrap; gap: 0 var(--s2); font-size: var(--t-sm); color: var(--ink-2); }
+.sl-said-who b { font-weight: 600; color: var(--ink); }
+.sl-proof-metric { font-size: var(--t-sm); color: var(--ink-2); }
+.sl-examples { margin: 0; padding-left: var(--s4); display: flex; flex-direction: column; gap: 2px; color: var(--ink); }
+
 @media (max-width: 720px) {
   .sl-list .dec-title, .sl-list .dec-line { white-space: normal; }
   .sl-list .dec-title { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
