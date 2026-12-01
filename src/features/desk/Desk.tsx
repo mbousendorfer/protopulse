@@ -1,6 +1,6 @@
 import { Fragment, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { Check, ChevronDown, Focus as FocusIcon, Undo2 } from 'lucide-react'
+import { ArrowLeft, Check, ChevronDown, Focus as FocusIcon, Undo2 } from 'lucide-react'
 import type { AgentId, Decision, DoneItem, Handoff } from '../../app/types'
 import { useNow, useStore } from '../../app/store'
 import { approverOf } from '../settings/team'
@@ -8,12 +8,6 @@ import { hhmm } from '../../app/time'
 import { groupOf } from '../../app/reducer'
 import { AGENTS, agentName } from '../../data/agents'
 import { Btn, Filters, Menu, TopicIcon } from '../../ui'
-import { AgentAvatar } from '../../ui/Avatar'
-import { Spark } from '../../ui/charts'
-import Photo from '../../ui/Photo'
-import { SocialAvatar } from '../../ui/SocialAvatar'
-import { gist } from '../../ui/gist'
-import { ClipThumb, useClip } from '../video/parts'
 import Detail from './Detail'
 import BatchDetail, { batchesOf, type Batch } from './Batch'
 import Thread from './Thread'
@@ -30,7 +24,7 @@ import { firstBriefAt } from '../onboarding/day1'
 /** The list's states (matrix §14): one Filters row with counts, the empty ones hidden. */
 type Show = 'need' | 'look' | 'good' | 'claire' | 'later' | 'done'
 const SHOW_LABEL: Record<Show, string> = { need: 'Needs you', look: 'Worth a look', good: 'Good news', claire: 'Waiting on Claire', later: 'Later', done: 'Done' }
-type Entry = { key: string; group: Exclude<Show, 'done'>; h?: Handoff; b?: Batch }
+export type Entry = { key: string; group: Exclude<Show, 'done'>; h?: Handoff; b?: Batch }
 const size = (e: Entry) => (e.b ? e.b.items.length : 1)
 const groupOfCard = (h: Handoff): Entry['group'] => h.lane === 'claire' ? 'claire' : h.lane === 'snoozed' ? 'later' : groupOf(h)
 const RANK = { urgent: 0, today: 1, week: 2 }
@@ -123,24 +117,37 @@ export default function Desk() {
   const nowT = useNow(60000)
   const idx = keys.indexOf(selected ?? '')
   const position = idx >= 0 ? `${idx + 1} of ${keys.length}` : undefined
+  // The session in one line: how much of today's Needs you is handled, and how long the oldest one has waited.
+  const needItems = entries.filter(e => e.group === 'need').flatMap(e => (e.b ? e.b.items : [e.h!]))
+  const oldest = needItems.length ? Math.min(...needItems.map(h => h.at)) : undefined
+  const [brief, setBrief] = useState(false)
+  // Phone: one pane at a time, the list first; opening a row shows the item with a way back.
+  const [open, setOpen] = useState(false)
+  const pickRow = (k: string) => { setSelected(k); setOpen(true) }
 
   return (
     <div className="page today">
-      {s.phase === 'day1' && nowT < firstBriefAt(s.setup.startedAt ?? nowT) ? <Welcome /> : <Brief />}
+      {s.phase === 'day1' && nowT < firstBriefAt(s.setup.startedAt ?? nowT) ? <Welcome /> : brief && <Brief />}
       {s.phase === 'day1' && <Checklist />}
 
-      <div className="day-bar">
-        <Filters label="Your day" value={show} onChange={v => { setShow(v); setLastIndex(0); setSelected(null) }}
-          items={shown.map(k => ({ value: k, label: SHOW_LABEL[k], count: counts[k] }))} />
+      <header className="review-head">
+        <h1>Your day</h1>
+        <Progress done={done.length} total={done.length + counts.need} oldest={oldest} now={nowT} />
         <span className="spacer" />
+        {!(s.phase === 'day1' && nowT < firstBriefAt(s.setup.startedAt ?? nowT)) && (
+          <Btn size="sm" variant="ghost" aria-expanded={brief} onClick={() => setBrief(v => !v)}>Morning brief<ChevronDown size={12} className={brief ? 'flip' : ''} /></Btn>
+        )}
         <Menu align="end" trigger={<Btn size="sm" variant="ghost">{agent === 'all' ? 'All agents' : agentName(agent)}<ChevronDown size={12} /></Btn>}
           items={[{ label: 'All agents', onSelect: () => setAgent('all') }, ...AGENTS.map(a => ({ label: a.name, hint: a.dept, onSelect: () => setAgent(a.id) }))]} />
         <Btn size="sm" variant="ghost" onClick={() => nav('/focus')} disabled={!counts.need} kbd="F"><FocusIcon size={13} />Focus</Btn>
-      </div>
+      </header>
 
-
-      <div className="today-grid">
-        <nav className="day-list card" aria-label={SHOW_LABEL[show]}>
+      <div className="review card" data-open={open}>
+        <nav className="review-list" aria-label={SHOW_LABEL[show]}>
+          <div className="review-tabs">
+            <Filters label="Your day" value={show} onChange={v => { setShow(v); setLastIndex(0); setSelected(null) }}
+              items={shown.map(k => ({ value: k, label: SHOW_LABEL[k], count: counts[k] }))} />
+          </div>
           <BulkBar count={picked.length} noun={picked.length === 1 ? 'item' : 'items'} onClear={sel.clear} actions={[
             { label: approvable.length < picked.length ? `Approve ${approvable.length} of ${picked.length}` : `Approve ${picked.length}`, primary: true, disabled: !approvable.length,
               note: approvable.length < picked.length ? 'decisions and missing info need you one by one' : undefined,
@@ -153,9 +160,10 @@ export default function Desk() {
             {show === 'done'
               ? done.map(x => (
                 <li key={x.id}>
-                  <button className={`day-row done ${selected === `d:${x.id}` ? 'active' : ''}`} onClick={() => setSelected(`d:${x.id}`)}>
+                  <button className={`day-row done ${selected === `d:${x.id}` ? 'active' : ''}`} onClick={() => pickRow(`d:${x.id}`)}>
                     <span className="check" aria-hidden><Check size={12} /></span>
-                    <span className="txt"><span className="ellipsis">{x.title}</span><span className="faint ellipsis">{x.text}</span></span>
+                    <span className="txt"><span className="day-title">{x.title}</span><span className="day-type">{x.text}</span></span>
+                    <span className="day-age num">{hhmm(x.at)}</span>
                   </button>
                 </li>
               ))
@@ -166,23 +174,22 @@ export default function Desk() {
                   const head = show === 'need' && headed && (i === 0 || gestureOf(rows[i - 1]) !== g)
                   return (
                     <Fragment key={e.key}>
-                      {head && <li className="day-group" role="presentation"><span>{GESTURE[g]}</span><span className="faint num">{rows.filter(x => gestureOf(x) === g).reduce((n, x) => n + size(x), 0)}</span></li>}
-                      {(show === 'look' || show === 'good') && e.h
-                        ? <Tile e={e} active={e.key === selected} onClick={() => setSelected(e.key)} select={select} />
-                        : <Row e={e} active={e.key === selected} onClick={() => setSelected(e.key)} select={select} />}
+                      {head && <li className="day-group" role="presentation"><span>{GESTURE[g]}</span><span className="num">{rows.filter(x => gestureOf(x) === g).reduce((n, x) => n + size(x), 0)}</span></li>}
+                      <Row e={e} now={nowT} active={e.key === selected} onClick={() => pickRow(e.key)} select={select} />
                     </Fragment>
                   )
                 })}
           </ul>
-          {!keys.length && <p className="day-empty faint">{agent !== 'all' ? <>Nothing from {agentName(agent)} here. <button className="link-btn" onClick={() => setAgent('all')}>All agents</button></> : 'Nothing needs you.'}</p>}
+          {!keys.length && <p className="day-empty">{agent !== 'all' ? <>Nothing from {agentName(agent)} here. <button className="link-btn" onClick={() => setAgent('all')}>All agents</button></> : 'Nothing needs you.'}</p>}
         </nav>
 
-        <section className="day-pane card" aria-live="polite">
+        <section className="review-pane" aria-live="polite">
+          <Btn size="sm" variant="ghost" className="pane-back" onClick={() => setOpen(false)}><ArrowLeft size={14} />{SHOW_LABEL[show]}</Btn>
           {doneSel ? <DoneView x={doneSel} onNext={idx < keys.length - 1 ? () => move(1) : undefined} />
             : current?.b ? <BatchDetail b={current.b} onBulk={() => setSelected(null)} onDiscuss={setThread} />
-            : current?.h ? <Detail key={current.h.id} h={current.h} position={position} onDiscuss={setThread} onSettled={() => setSelected(null)} />
+            : current?.h ? <Detail key={current.h.id} h={current.h} position={position} docked onDiscuss={setThread} onSkip={idx < keys.length - 1 ? () => move(1) : undefined} onSettled={() => setSelected(null)} />
             : show === 'need' && agent === 'all' ? <AllClear />
-            : <p className="day-empty faint">Nothing to show.</p>}
+            : <p className="day-empty">Nothing to show.</p>}
         </section>
       </div>
 
@@ -191,8 +198,26 @@ export default function Desk() {
   )
 }
 
+/** How long something has waited, short: 28m, 2h, 3d. */
+export const waited = (t: number, now: number) => {
+  const m = Math.max(0, Math.round((now - t) / 60000))
+  return m < 60 ? `${m}m` : m < 1440 ? `${Math.floor(m / 60)}h` : `${Math.floor(m / 1440)}d`
+}
+
+/** The session's header line: a thin bar, « 3 of 21 handled · oldest 2h », the oldest wait in warning ink. */
+export function Progress({ done, total, oldest, now }: { done: number; total: number; oldest?: number; now: number }) {
+  return (
+    <div className="review-progress" aria-live="polite">
+      <span className="bar" aria-hidden><i style={{ transform: `scaleX(${done / Math.max(1, total)})` }} /></span>
+      <span className="num"><b>{done}</b> of {total} handled</span>
+      {oldest !== undefined && <span>· oldest <b className="late num">{waited(oldest, now)}</b></span>}
+    </div>
+  )
+}
+
 type RowSelect = { checked: boolean; any: boolean; toggle: (shift: boolean) => void }
-function Row({ e, active, onClick, select }: { e: Entry; active: boolean; onClick: () => void; select?: RowSelect }) {
+/** A quiet row: the agent's tile, the title on one line, its type under it, its age on the right. Only Urgent is named. */
+export function Row({ e, active, onClick, select, now }: { e: Entry; active: boolean; onClick: () => void; select?: RowSelect; now: number }) {
   const box = select && <SelectBox checked={select.checked} visible={select.any} onToggle={select.toggle} label={`Select ${e.b?.title ?? e.h?.title}`} />
   if (e.b) return (
     <li className={`day-li ${select?.checked ? 'picked' : ''}`}>
@@ -201,18 +226,14 @@ function Row({ e, active, onClick, select }: { e: Entry; active: boolean; onClic
         <TopicIcon agent={e.b.agent} topic={e.b.id === 'rules' ? 'rule' : e.b.id === 'nova' ? 'reply' : 'post'} size={32} />
         <span className="txt">
           <span className="day-title">{e.b.title}</span>
-          <span className="day-meta"><AgentAvatar agent={e.b.agent} size={16} mono title={agentName(e.b.agent)} /><Urgency u={e.b.urgency} /><span className="ellipsis">{e.b.meta}</span></span>
+          <span className="day-type">{e.b.urgency === 'urgent' && <Urgency u="urgent" />}<span className="ellipsis">{e.b.meta}</span></span>
         </span>
-        {/* A batch reads as its small cards: the first few people or visuals, stacked. */}
-        <span className="day-stack" aria-label={`${e.b.items.length} items`}>
-          {e.b.items.slice(0, 3).map(h => <Thumb key={h.id} h={h} small />)}
-          <CountBadge n={e.b.items.length} />
-        </span>
+        <span className="day-end"><CountBadge n={e.b.items.length} /><span className="day-age num">{waited(Math.min(...e.b.items.map(h => h.at)), now)}</span></span>
       </button>
     </li>
   )
   const h = e.h!
-  const meta = e.group === 'later' && h.snoozedUntil ? `Back at ${hhmm(h.snoozedUntil)}` : e.group === 'claire' ? (h.claire?.reply ? 'Claire answered' : 'Claire is looking') : gist(h.context, 10)
+  const type = e.group === 'later' && h.snoozedUntil ? `Back at ${hhmm(h.snoozedUntil)}` : e.group === 'claire' ? (h.claire?.reply ? 'Claire answered' : 'Claire is looking') : `${agentName(h.agent)} · ${h.topic}`
   return (
     <li className={`day-li ${select?.checked ? 'picked' : ''}`}>
       {box}
@@ -220,9 +241,9 @@ function Row({ e, active, onClick, select }: { e: Entry; active: boolean; onClic
         <TopicIcon agent={h.agent} kind={h.kind} topic={h.topic} size={32} />
         <span className="txt">
           <span className="day-title">{h.title}</span>
-          <span className="day-meta"><AgentAvatar agent={h.agent} size={16} mono title={agentName(h.agent)} />{e.group === 'need' && <Urgency u={h.urgency} />}<span className="ellipsis">{meta}</span></span>
+          <span className="day-type">{e.group === 'need' && h.urgency === 'urgent' && <Urgency u="urgent" />}<span className="ellipsis">{type}</span></span>
         </span>
-        <Thumb h={h} />
+        <span className="day-age num">{waited(h.at, now)}</span>
       </button>
     </li>
   )
@@ -231,48 +252,6 @@ function Row({ e, active, onClick, select }: { e: Entry; active: boolean; onClic
 /** Urgent and Today, named; this week stays quiet. */
 export function Urgency({ u }: { u: Handoff['urgency'] }) {
   return u === 'week' ? null : <b className={`day-urg ${u}`}>{u === 'urgent' ? 'Urgent' : 'Today'}</b>
-}
-
-/** The object in miniature: the post's visual, the person who wrote, the metric's curve, the clip's frame. */
-function Thumb({ h, small }: { h: Handoff; small?: boolean }) {
-  const p = h.preview
-  if (p?.type === 'post' && p.media) return <span className="day-thumb"><Photo name={p.media} /></span>
-  if (p?.type === 'reply') return <span className="day-thumb face"><SocialAvatar name={p.author.split(' · ')[0]} network={small ? undefined : p.network} size={small ? 24 : 32} /></span>
-  if (p?.type === 'metric' && !small) return <span className="day-thumb spark"><Spark data={p.series} w={56} h={26} color={`var(--a-${h.agent})`} label={p.label} /></span>
-  if (p?.type === 'clip') return <ClipMini id={(p as { clip: string }).clip} />
-  return null
-}
-
-function ClipMini({ id }: { id: string }) {
-  const found = useClip(id)
-  return found ? <span className="day-thumb clip"><ClipThumb clip={found.clip} source={found.source} size="sm" /></span> : null
-}
-
-/**
- * Worth a look and Good news keep a shape of their own: a small card led by its number or its visual, not a row.
- * A good news without a metric shows the figure its title leads with.
- */
-function Tile({ e, active, onClick, select }: { e: Entry; active: boolean; onClick: () => void; select?: RowSelect }) {
-  const h = e.h!
-  const p = h.preview
-  const good = h.kind === 'news'
-  const fig = p?.type === 'metric' ? p.value : good ? h.title.match(/\d[\d.,]*(?:k|×|%)?/)?.[0] : undefined
-  return (
-    <li className={`day-li ${select?.checked ? 'picked' : ''}`}>
-      {select && <SelectBox checked={select.checked} visible={select.any} onToggle={select.toggle} label={`Select ${h.title}`} />}
-      <button className={`day-tile ${good ? 'good' : ''} ${active ? 'active' : ''} ${h.fresh ? 'fresh' : ''}`} onClick={onClick}>
-        <span className="day-meta"><AgentAvatar agent={h.agent} size={16} mono /><b>{agentName(h.agent)}</b><span className="ellipsis">{h.topic}</span></span>
-        {(fig || p?.type === 'post') && (
-          <span className="tile-fig">
-            {fig && <span className="tile-num"><b className="num">{fig}</b>{p?.type === 'metric' && <span className={`delta ${p.down ? 'down' : 'up'}`}>{p.delta}</span>}</span>}
-            {p?.type === 'metric' ? <Spark data={p.series} w={110} h={34} color={`var(--a-${h.agent})`} label={p.label} />
-              : <Thumb h={h} />}
-          </span>
-        )}
-        <span className="day-title">{h.title}</span>
-      </button>
-    </li>
-  )
 }
 
 function DoneView({ x, onNext }: { x: DoneItem; onNext?: () => void }) {

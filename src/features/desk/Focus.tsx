@@ -1,13 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ArrowLeft, Undo2 } from 'lucide-react'
-import { useStore } from '../../app/store'
+import { useNow, useStore } from '../../app/store'
 import { groupOf } from '../../app/reducer'
-import { Btn, Kbd, TopicIcon } from '../../ui'
-import { AgentAvatar } from '../../ui/Avatar'
-import { agentName } from '../../data/agents'
+import { Btn } from '../../ui'
 import Detail from './Detail'
-import { AllClear, Urgency } from './Desk'
+import { AllClear, Progress, Row } from './Desk'
 import { byPriority, useHandoffActions } from './parts'
 import './desk.css'
 import './today.css'
@@ -53,39 +51,33 @@ export default function Focus() {
     return () => window.removeEventListener('keydown', onKey)
   })
 
+  const now = useNow(60000)
+  const oldest = queue.length ? Math.min(...queue.map(x => x.at)) : undefined
+  const next = queue[idx + 1]?.id
+
   return (
     <div className="focus">
       <header className="focus-top">
         <Btn variant="ghost" onClick={() => nav('/')} kbd="Esc"><ArrowLeft size={14} />Desk</Btn>
-        <div className="focus-progress" aria-live="polite">
-          <span className="num">{h ? `${Math.min(handled + 1, total.current)} of ${total.current}` : `${handled} done`}</span>
-          <span className="bar" aria-hidden><i style={{ transform: `scaleX(${handled / Math.max(1, total.current)})` }} /></span>
-        </div>
+        <h1>Focus</h1>
+        <Progress done={handled} total={total.current} oldest={oldest} now={now} />
+        <span className="spacer" />
         <Btn variant="ghost" onClick={undo} disabled={handled <= 0} kbd="Z"><Undo2 size={14} />Undo</Btn>
       </header>
 
       {!h ? (
         <div className="focus-summary"><AllClear action={<Btn variant="primary" onClick={() => nav('/')}>Back to the Desk</Btn>} /></div>
       ) : (
-        <div className="focus-body">
-          <ol className="focus-queue" aria-label="Queue">
-            {queue.map((x, i) => (
-              <li key={x.id}>
-                <button aria-current={x.id === h.id} onClick={() => setCurrentId(x.id)}>
-                  <TopicIcon agent={x.agent} kind={x.kind} topic={x.topic} size={28} />
-                  <span className="txt">
-                    <span className="ellipsis">{x.title}</span>
-                    <span className="day-meta"><AgentAvatar agent={x.agent} size={16} mono /><Urgency u={x.urgency} /><span className="ellipsis">{agentName(x.agent)}</span></span>
-                  </span>
-                  <span className="mono faint">{i + 1}</span>
-                </button>
-              </li>
-            ))}
-          </ol>
-          <div className="focus-card card">
-            <Detail key={h.id} h={h} big onSettled={() => setCurrentId(queue[idx + 1]?.id ?? queue[idx - 1]?.id)} />
-            <div className="focus-nav faint"><Kbd>J</Kbd><Kbd>K</Kbd> next / previous · <Kbd>Z</Kbd> undo · <Kbd>Esc</Kbd> back to Desk</div>
-          </div>
+        <div className="review card focus-body" data-open="true">
+          <nav className="review-list" aria-label="Queue">
+            <ul className="day-rows">
+              {queue.map(x => <Row key={x.id} e={{ key: x.id, group: 'need', h: x }} now={now} active={x.id === h.id} onClick={() => setCurrentId(x.id)} />)}
+            </ul>
+          </nav>
+          <section className="review-pane">
+            <Detail key={h.id} h={h} big docked position={`${idx + 1} of ${queue.length}`} onSkip={next ? () => setCurrentId(next) : undefined}
+              onSettled={() => setCurrentId(queue[idx + 1]?.id ?? queue[idx - 1]?.id)} />
+          </section>
         </div>
       )}
     </div>
