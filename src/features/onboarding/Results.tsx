@@ -153,7 +153,7 @@ function Later() {
         {rows.map(r => (
           <li key={r.what}>
             <Mark agent={r.agent} />
-            <div className="grow"><b>{r.what}</b><p className={r.ready ? '' : 'muted'}>{r.ready ? <><Check size={14} aria-hidden className="ok" /> {r.when}</> : <><Clock size={14} aria-hidden /> {r.when}</>}</p></div>
+            <div className="grow"><b>{r.what}</b> <span className="muted">· {agentName(r.agent)}</span><p className={r.ready ? '' : 'muted'}>{r.ready ? <><Check size={14} aria-hidden className="ok" /> {r.when}</> : <><Clock size={14} aria-hidden /> {r.when}</>}</p></div>
             {r.to && <Btn size="sm" onClick={() => nav(r.to!)}>{r.ready ? 'Open' : 'Look'}</Btn>}
           </li>
         ))}

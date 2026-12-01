@@ -61,7 +61,7 @@ export function Signup({ onDone }: { onDone: () => void }) {
   return (
     <div className="onb-signup-grid">
       <section className="onb-step">
-        <Head title="Welcome aboard 👋" lede="Try us for free. No credit card needed." />
+        <Head title="Welcome aboard" lede="Try us for free. No credit card needed." />
         <div className="onb-auth">
           <div className="onb-sso">
             <Btn onClick={() => setChooser('google')} disabled={busy}><GoogleG />Sign up with Google</Btn>
@@ -80,7 +80,7 @@ export function Signup({ onDone }: { onDone: () => void }) {
             </Field>
             <Btn type="submit" variant="primary" disabled={busy}>{busy ? 'Creating your account…' : 'Sign up'}</Btn>
           </form>
-          <p className="onb-fine">By clicking on “Sign up”, you agree to Protopulse’s Terms of Service and acknowledge its Privacy Policy.</p>
+          <p className="onb-fine">By clicking on “Sign up”, you agree to Agorapulse’s Terms of Service and acknowledge its Privacy Policy.</p>
         </div>
       </section>
 
