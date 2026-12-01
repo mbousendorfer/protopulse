@@ -17,3 +17,7 @@ Set aside:
 - `Rocket` / `Scissors` icons in chat cards are object icons (launch, shorten), not AI glyphs.
 
 No requests written.
+
+## Follow-up: Geist and density (Matt, 01/12)
+
+The product keeps Geist and its density. The six `font-weight: 500` → 600 changes from foundation commit 45907c5 in this lot's CSS are reverted (row titles, mention chips, Focus progress, band "for" counts, "or" label). No literal radius ≥ 8px exists in desk/today/focus/chats CSS; nothing to tokenise. No spacing changed.
