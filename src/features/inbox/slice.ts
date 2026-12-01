@@ -685,7 +685,7 @@ export function proposeRule(s: State, label: string, ids: string[]): State {
     context: `You labelled ${convs.length} conversations “${label}” by hand.`,
     why: `Same label added by hand ${convs.length} times. With a rule I’d do it as messages arrive.`,
     inboxRule: rule,
-    preview: { type: 'evidence', lines: convs.map(c => `${c.author}: “${c.messages.find(m => m.from === 'them')?.text ?? ''}”`) },
+    preview: { type: 'evidence', title: `Labelled “${label}” by hand`, items: convs.map(c => ({ kind: 'conv', id: c.id, note: label })) },
   })
 }
 
@@ -705,7 +705,7 @@ export function scamDm(s: State): State {
     context: `${SCAM.author} sent a fake “account suspended” DM with a link.`,
     why: 'Scam DMs with links: a link plus “verify” or “suspended” is phishing. With this rule I hide them as they arrive; you still see them under Hidden.',
     inboxRule: SCAM_RULE,
-    preview: { type: 'evidence', lines: [`${SCAM.author}: “${SCAM.text}”`] },
+    preview: { type: 'evidence', title: 'The DM', items: [{ kind: 'conv', id }] },
   })
 }
 
@@ -836,7 +836,7 @@ export function warnLate(s: State, t: number, items: { c: Conversation; w: Wait 
     title: late ? `${them} ${n === 1 ? 'is' : 'are'} past ${n === 1 ? 'its' : 'their'} response target` : `${them} miss${n === 1 ? 'es' : ''} ${n === 1 ? 'its' : 'their'} response target at ${when}`,
     context: 'They wait on you or Claire. Nova can’t answer them on her own.',
     why: `Targets: messages ${dur(s.inbox.targets.dm * MIN)}, comments ${dur(s.inbox.targets.comment * MIN)}, reviews ${dur(s.inbox.targets.review * MIN)}.`,
-    preview: { type: 'evidence', lines: items.map(x => `${x.c.author} · waiting ${dur(x.w.waited)} · ${dur(x.w.target)} target`) },
+    preview: { type: 'evidence', title: n === 1 ? 'The conversation' : `The ${n} conversations`, items: items.map(x => ({ kind: 'conv', id: x.c.id })) },
     cta: { label: 'Open them', to: '/inbox?sort=waiting' }, sla: items.map(x => x.c.id),
   })
 }
@@ -1001,7 +1001,7 @@ export function botWave(s: State): State {
     agent: 'nova', kind: 'approval', urgency: 'today', topic: 'Spam', action: 'nova-spam', confidence: 97, link: '/inbox?view=review',
     title: '3 bot comments under your Storm Jacket reel', context: 'Follower selling, a crypto link and a fake giveaway, in the last 3 minutes.',
     why: 'Spam and bots are set to Draft: I hide them when you say so.', inboxSpam: ids,
-    preview: { type: 'evidence', lines: convs.map(c => `${c.author}: “${c.messages[0].text}”`) },
+    preview: { type: 'evidence', title: `The ${convs.length} comments`, items: convs.map(c => ({ kind: 'conv', id: c.id, note: 'Hide' })) },
   })
 }
 
@@ -1068,7 +1068,7 @@ export function complimentWave(s: State): State {
     agent: 'nova', kind: 'approval', urgency: 'week', topic: 'Compliments', action: 'nova-compliments', confidence: 93, link: '/inbox?view=review',
     title: `${ids.length} compliments under your Storm Jacket reel: like ${liked}, answer ${ids.length - liked}`, context: 'In the last 8 minutes on Instagram.',
     why: 'Compliments are set to Draft: I like or answer them when you say so. I answer what has a question or a story.', compliments: ids,
-    preview: { type: 'evidence', lines: convs.map((c, i) => `${c.author}: “${c.messages[0].text}” → ${plan[i].did === 'like' ? 'like' : 'answer'} (${plan[i].why})`) },
+    preview: { type: 'evidence', title: `The ${ids.length} compliments`, items: convs.map((c, i) => ({ kind: 'conv', id: c.id, note: `${plan[i].did === 'like' ? 'Like' : 'Answer'} · ${plan[i].why}` })) },
   })
 }
 

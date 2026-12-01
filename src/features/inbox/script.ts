@@ -132,7 +132,11 @@ export const SCRIPT: ScriptEvent[] = ([
     handoff: { agent: 'nova', kind: 'promotion', urgency: 'today', topic: 'Autonomy',
       title: 'Nova wants to send exchanges on her own', context: 'You approved 19 of her last 22 exchanges without changes.',
       why: 'Above 85% for 4 weeks, no exchange undone.', confidence: 88, promote: { action: 'nova-exchange', from: 'draft', to: 'act' },
-      preview: { type: 'evidence', lines: ['19 approved unchanged · 2 edited (shipping speed) · 1 rejected (out of stock)', 'Average exchange value: €96, limit stays at €150', 'No exchange undone in 30 days'] } },
+      preview: { type: 'evidence', title: 'Her last 22 exchanges', items: [
+        { kind: 'split', label: 'What you did with her drafts', parts: [{ label: 'Approved unchanged', value: 19, tone: 'ok' }, { label: 'Edited (shipping speed)', value: 2, tone: 'caution' }, { label: 'Rejected (out of stock)', value: 1, tone: 'alert' }] },
+        { kind: 'stats', tiles: [{ label: 'Average exchange', value: '€96', sub: 'limit €150' }, { label: 'Undone in 30 days', value: '0' }] },
+        { kind: 'note', text: 'The limit stays at €150 per exchange' },
+      ] } },
   },
   {
     id: 'ev-google', order: 150, label: 'Nova · 1-star Google review',
@@ -149,7 +153,11 @@ export const SCRIPT: ScriptEvent[] = ([
     handoff: { agent: 'nova', kind: 'promotion', urgency: 'today', topic: 'Autonomy',
       title: 'Nova will go back to drafting shipping refunds', context: 'You undid 2 of her shipping refunds in the last 24 hours.',
       why: 'Two undos on the same action in a day.', confidence: 90, promote: { action: 'nova-refund', from: 'act', to: 'draft' },
-      preview: { type: 'evidence', lines: ['Undone: €12.50 to Hugo Lambert (order already refunded by support)', 'Undone: €9.90 to Inès Moreau (paid shipping was waived)', 'Nova will check support’s refund log before proposing'] } },
+      preview: { type: 'evidence', title: 'The 2 refunds you undid', items: [
+        { kind: 'person', name: 'Hugo Lambert', value: '€12.50', note: 'Order already refunded by support' },
+        { kind: 'person', name: 'Inès Moreau', value: '€9.90', note: 'Paid shipping was waived' },
+        { kind: 'note', text: 'Nova will check support’s refund log before proposing' },
+      ] } },
   },
   {
     id: 'ev-rule-emoji', order: 190, history: true, label: 'Nova · rule proposal (emojis on LinkedIn)', always: true,

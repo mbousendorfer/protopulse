@@ -25,18 +25,16 @@
 .req-head { display: flex; align-items: center; gap: var(--s3); }
 .req-head h2 { font-size: var(--t-xl); font-weight: 600; letter-spacing: -0.01em; }
 .req-head p { color: var(--ink); margin-top: 2px; }
-.req-proof { list-style: none; margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s2) var(--s5); }
-.req-proof li { display: flex; gap: var(--s2); align-items: flex-start; color: var(--ink); font-size: var(--t-sm); }
-.req-proof svg { color: var(--ok); flex: none; margin-top: 3px; }
+.req-proof { padding: var(--s4); border: 1px solid var(--line); border-radius: var(--r-card); }
+.req-proof > .ev-list { margin-top: 0; }
 .req-feature > .req-acts { margin-top: 0; }
 @media (max-width: 720px) {
   .req-feature, .agent-card { padding: var(--s4); }
   .req-head { align-items: flex-start; }
   .req-head h2 { font-size: var(--t-lg); }
-  .req-proof { grid-template-columns: minmax(0, 1fr); }
 }
 
-.dec-proof { margin-top: var(--s2); padding-left: var(--s4); list-style: disc; font-size: var(--t-sm); color: var(--ink); display: flex; flex-direction: column; gap: 2px; }
+.dec-proof { margin-top: var(--s2); }
 /* Profile */
 .ov-now { margin-top: 2px; font-size: var(--t-sm); color: var(--ink); }
 .h2 { font-size: var(--t-lg); font-weight: 600; margin-bottom: 4px; }

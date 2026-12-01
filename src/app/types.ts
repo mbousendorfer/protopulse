@@ -59,10 +59,24 @@ export interface PreviewTypes {
   reply: { network: Network; author: string; text: string; draft: Flagged[]; attachments?: string[] }
   post: { network: Network; slot: string; text: Flagged[]; media?: string }
   metric: { label: string; value: string; delta: string; down?: boolean; series: number[] }
-  plan: { title: string; lines: string[] }
-  evidence: { lines: string[] }
+  /** `items`: ideas with their network, shown as rows above the `lines`. */
+  plan: { title: string; lines: string[]; items?: PlanItem[] }
+  /** Proof as typed items, so each one renders as the object it is (a conversation, named numbers, a split…). */
+  evidence: { title?: string; items: EvidenceItem[] }
   text: { label: string; body: string }
 }
+export type PlanItem = { network: Network; title: string; media?: string }
+export type EvidenceItem =
+  /** A conversation of the Inbox, looked up by id; `note` is what the agent will do with it. */
+  | { kind: 'conv'; id: string; note?: string }
+  /** Named numbers. */
+  | { kind: 'stats'; tiles: { label: string; value: string; sub?: string }[] }
+  /** One total split into parts (approved / edited / rejected…). */
+  | { kind: 'split'; label: string; parts: { label: string; value: number; tone?: 'ok' | 'caution' | 'alert' }[] }
+  /** Someone and an amount, with the reason (an undone refund…). */
+  | { kind: 'person'; name: string; network?: Network; value: string; note: string }
+  /** A limit or a commitment that stays true. */
+  | { kind: 'note'; text: string }
 export type Preview = { [K in keyof PreviewTypes]: { type: K } & PreviewTypes[K] }[keyof PreviewTypes]
 export type PreviewOf<K extends Preview['type']> = Extract<Preview, { type: K }>
 

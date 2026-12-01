@@ -72,11 +72,10 @@ export const HANDOFFS: Handoff[] = [
     context: 'You approved 46 of her last 50 complaint replies without changes.',
     why: 'Her approval rate on complaints has been above 90% for 3 weeks.',
     confidence: 92, at: T(7, 5), promote: { action: 'nova-complaint', from: 'draft', to: 'act' },
-    preview: { type: 'evidence', lines: [
-      '46 approved unchanged · 3 edited (tone) · 1 rejected (wrong order number)',
-      'Median time you spent reviewing: 11 seconds',
-      'No complaint reply undone in 30 days',
-      'Limits stay on: exchanges up to €150, refunds up to €15, injuries always escalate',
+    preview: { type: 'evidence', title: 'Her last 50 complaint replies', items: [
+      { kind: 'split', label: 'What you did with her drafts', parts: [{ label: 'Approved unchanged', value: 46, tone: 'ok' }, { label: 'Edited (tone)', value: 3, tone: 'caution' }, { label: 'Rejected (wrong order number)', value: 1, tone: 'alert' }] },
+      { kind: 'stats', tiles: [{ label: 'Your median review', value: '11 s' }, { label: 'Undone in 30 days', value: '0' }] },
+      { kind: 'note', text: 'Limits stay on: exchanges up to €150, refunds up to €15, injuries always escalate' },
     ] },
   },
   {

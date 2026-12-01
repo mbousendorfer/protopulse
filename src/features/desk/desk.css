@@ -47,3 +47,27 @@
 /* The card thread is a compact chat (chats.css) under the card it discusses. */
 .thread { gap: var(--s4); min-height: 100%; }
 
+
+/* Evidence and plan items: each proof as the object it is, one hairline between items. */
+.ev-list { display: flex; flex-direction: column; margin-top: var(--s2); }
+.ev-list > li { padding: var(--s3) 0; }
+.ev-list > li + li { border-top: 1px solid var(--line); }
+.ev-list > li:first-child { padding-top: 0; }
+.ev-list > li:last-child { padding-bottom: 0; }
+.ev-conv { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--s3); align-items: center; }
+.ev-main { min-width: 0; }
+.ev-head { display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap; font-size: var(--t-sm); color: var(--ink-2); }
+.ev-head b, .ev-who { font-size: var(--t-md); font-weight: 600; color: var(--ink); }
+.ev-who { text-decoration: none; }
+.ev-who:hover { color: var(--action-ink); text-decoration: underline; }
+.ev-quote { color: var(--ink); margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ev-side { justify-self: end; text-align: right; }
+.ev-side .ib-wait { font-size: var(--t-sm); }
+.ev-note { font-size: var(--t-sm); font-weight: 600; color: var(--ink); white-space: nowrap; }
+.ev-label { font-size: var(--t-sm); color: var(--ink-2); margin-bottom: var(--s2); }
+.ev-fact { display: flex; gap: var(--s2); align-items: flex-start; color: var(--ink); }
+.ev-fact svg { flex: none; margin-top: 2px; color: var(--ink-2); }
+.ev-idea { display: flex; align-items: center; gap: var(--s3); }
+.ev-idea-title { flex: 1; min-width: 0; color: var(--ink); }
+.ev-thumb { flex: none; width: 40px; height: 40px; border-radius: var(--r-sm); overflow: hidden; }
+@container (max-width: 560px) { .ev-conv { grid-template-columns: auto minmax(0, 1fr); } .ev-side { grid-column: 2; justify-self: start; } .ev-quote { white-space: normal; } }

@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { Check } from 'lucide-react'
 import type { AgentId, Decision, Handoff } from '../../app/types'
 import { useStore } from '../../app/store'
 import { pronoun } from '../../app/reducer'
@@ -7,6 +6,7 @@ import { agentName } from '../../data/agents'
 import { Btn, Mark } from '../../ui'
 import { DecisionRow } from '../../ui/Decisions'
 import { autonomyRequests } from './needs'
+import { EvidenceList } from '../desk/Evidence'
 
 type Decide = (h: Handoff, d: Decision, text: string) => void
 
@@ -39,7 +39,7 @@ export function Requests({ agent }: { agent?: AgentId }) {
 
 function FeaturedRequest({ h, decide }: { h: Handoff; decide: Decide }) {
   const name = agentName(h.agent)
-  const lines = h.preview?.type === 'evidence' ? h.preview.lines : []
+  const proof = h.preview?.type === 'evidence' ? h.preview.items : []
   return (
     <section className="card req-feature" aria-labelledby={`req-${h.id}`}>
       <div className="req-head">
@@ -49,7 +49,7 @@ function FeaturedRequest({ h, decide }: { h: Handoff; decide: Decide }) {
           <p>{h.context}</p>
         </div>
       </div>
-      {lines.length > 0 && <ul className="req-proof" aria-label="The proof">{lines.map(l => <li key={l}><Check size={14} aria-hidden />{l}</li>)}</ul>}
+      {proof.length > 0 && <div className="req-proof" aria-label="The proof"><EvidenceList items={proof} /></div>}
       <section className="decide req-acts" aria-label="Your decision">
         <div className="decide-main">
           <Btn variant="primary" onClick={() => decide(h, { kind: 'approve' }, `${name} now does it on ${pronoun(h.agent)} own.`)}>Allow</Btn>
@@ -65,11 +65,11 @@ function RequestRow({ h, decide }: { h: Handoff; decide: Decide }) {
   const [proof, setProof] = useState(false)
   const up = h.promote!.to === 'act'
   const name = agentName(h.agent)
-  const lines = h.preview?.type === 'evidence' ? h.preview.lines : []
+  const items = h.preview?.type === 'evidence' ? h.preview.items : []
   return (
     <DecisionRow lead={<Mark agent={h.agent} size="md" />} title={h.title}
-      line={<>{h.context}{lines.length > 0 && <> <button type="button" className="link-btn" aria-expanded={proof} onClick={() => setProof(!proof)}>{proof ? 'Hide the proof' : 'See the proof'}</button></>}</>}
-      detail={proof && <ul className="dec-proof">{lines.map(l => <li key={l}>{l}</li>)}</ul>}
+      line={<>{h.context}{items.length > 0 && <> <button type="button" className="link-btn" aria-expanded={proof} onClick={() => setProof(!proof)}>{proof ? 'Hide the proof' : 'See the proof'}</button></>}</>}
+      detail={proof && <div className="dec-proof"><EvidenceList items={items} /></div>}
       acts={up ? <>
         <Btn size="sm" variant="ghost" onClick={() => decide(h, { kind: 'reject', reason: 'Not yet' }, `Not yet. ${name} keeps drafting and will ask again.`)}>Not yet</Btn>
         <Btn size="sm" variant="ghost" title="Goes back to Draft after 7 days, with a report" onClick={() => decide(h, { kind: 'trial' }, `${name} tries it for a week, then goes back to Draft with a report.`)}>Try for a week</Btn>

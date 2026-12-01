@@ -212,7 +212,6 @@ div.sources ul { display: flex; flex-direction: column; gap: 2px; min-width: 0; 
 .object-body > :first-child { margin-top: 0; }
 .object-body > .well { padding: 0; border: 0; background: none; border-radius: 0; }
 .object-body > .well + .strong { margin-top: var(--s3); }
-.detail .options { margin-top: var(--s4); }
 /* Sources as one row of chips under the object. */
 .detail div.sources { align-items: flex-start; }
 .detail div.sources > .faint { padding-top: 2px; }

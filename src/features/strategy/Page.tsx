@@ -12,6 +12,7 @@ import { accountLastWeek, dayLabels, labelStats, labelWords, lastWeekOf, launchB
 import { Btn, Empty, Mark, Menu, Modal, Net, PageHead, Pill, Tabs, Thinking } from '../../ui'
 import { Reopen } from '../../ui/Feedback'
 import { DecisionRow, useHandoffTray } from '../../ui/Decisions'
+import { PreviewBlock } from '../desk/parts'
 import { AgentBrief, NeedCard, NeedsStack, type BriefStat } from '../../ui/AgentPage'
 import { gist } from '../../ui/gist'
 import { LineChart } from '../../ui/charts'
@@ -223,7 +224,6 @@ const Arrow = () => <ArrowRight size={12} className="st-arrow" aria-label="to" /
 function DeskNeed({ h }: { h: Handoff }) {
   const now = useNow()
   const { main, alt, open } = useHandoffTray(h, { primary: <><Check size={14} />Approve</> })
-  const lines = h.preview?.type === 'plan' || h.preview?.type === 'evidence' ? h.preview.lines : undefined
   return (
     <NeedCard lead={<Mark agent="sage" size="lg" />}
       title={<Link to={h.link ?? `/?card=${h.id}`}>{h.title}</Link>}
@@ -232,7 +232,7 @@ function DeskNeed({ h }: { h: Handoff }) {
       why={h.why}
       main={main} alt={alt} open={open}>
       <p>{h.context}</p>
-      {lines && <div className="well"><b>{h.preview!.type === 'plan' ? h.preview!.title : 'Evidence'}</b><ul className="bullets">{lines.map(l => <li key={l}>{l}</li>)}</ul></div>}
+      {(h.preview?.type === 'plan' || h.preview?.type === 'evidence') && <PreviewBlock h={h} />}
     </NeedCard>
   )
 }

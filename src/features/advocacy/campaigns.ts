@@ -101,13 +101,12 @@ export function addKit(s: State, k: Kit, o: { asked?: boolean } = {}): State {
     title: `Advocacy campaign ready: ${k.name}`, context: `To ${listNames(next, k)}: ${a.to.length} advocates. ${k.copies.length} suggested copies.`,
     why: suggest ? 'Advocacy campaigns are set to Suggest: you start them from Strategy.' : 'Advocacy campaigns are set to Draft. Emails go out 10 minutes after you approve.',
     confidence: 78, link: `/strategy/advocacy/${k.id}`, rules: ['Never offer payment to a creator'],
-    preview: { type: 'plan', title: k.name, lines: [`Shares ${k.url.split('?')[0]}`, ...k.copies.map(c => `${NET[c.network]}: ${c.text}`), audienceLine(a)] },
+    preview: { type: 'plan', title: k.name, items: k.copies.map(c => ({ network: c.network, title: c.text })), lines: [`Shares ${k.url.split('?')[0]}`, audienceLine(a)] },
     ...(suggest ? { cta: { label: 'Review the campaign', to: `/strategy/advocacy/${k.id}` } } : {}),
     adv: { kit: k.id },
   })
   return next
 }
-const NET: Record<Share, string> = { linkedin: 'LinkedIn', facebook: 'Facebook', x: 'X' }
 export const listNames = (s: State, k: Pick<Kit, 'lists'>) => s.strategy.lists.filter(l => k.lists.includes(l.id)).map(l => l.name).join(' and ') || 'no list'
 export function audienceLine(a: ReturnType<typeof audienceOf>) {
   const out = [a.busy.length && `${a.busy.length} already contacted this week`, a.pending.length && `${a.pending.length} with a pending invitation`].filter(Boolean)
