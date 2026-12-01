@@ -1,7 +1,7 @@
-import { useState, type CSSProperties } from 'react'
+import { useState } from 'react'
 import {
-  Banknote, CalendarDays, ChartLine, ChevronDown, Clock, FileText, Flame, FolderInput, Gauge, LayoutGrid, Lock, Mail, Megaphone,
-  MessageCircle, MessageCircleWarning, Radar, Recycle, Repeat, Rocket, ShieldX, Sparkles, Star, Tag, Users, type LucideIcon,
+  Banknote, CalendarDays, ChartLine, ChevronDown, ClipboardList, Clock, FileText, Flame, FolderInput, Gauge, LayoutGrid, Lock, Mail, Megaphone,
+  MessageCircle, MessageCircleWarning, Radar, Recycle, Repeat, Rocket, ShieldX, Star, Tag, Users, type LucideIcon,
 } from 'lucide-react'
 import type { Agent, AgentAction, Autonomy, Risk } from '../../app/types'
 import { useNow } from '../../app/store'
@@ -25,7 +25,6 @@ export const PRESET_SAYS: Record<Preset | 'custom', string> = {
   custom: 'Custom: you set each action yourself.',
 }
 
-const tone = (a: Agent) => ({ '--tone': `var(--a-${a.id})`, '--tone-wash': `var(--a-${a.id}-wash)`, '--tone-ink': `var(--a-${a.id}-ink)` }) as CSSProperties
 const fmt = (n: number) => n.toLocaleString('en-GB')
 
 /** Before → after of a preset, for the Undo bar. */
@@ -50,7 +49,7 @@ const ICONS: [RegExp, LucideIcon][] = [
   [/boost/i, Rocket], [/file mentions/i, FolderInput], [/sales/i, Mail], [/cadence/i, Gauge], [/reallocate/i, Users],
   [/pillar/i, LayoutGrid], [/question|answer/i, MessageCircle],
 ]
-const iconFor = (label: string) => ICONS.find(([re]) => re.test(label))?.[1] ?? Sparkles
+const iconFor = (label: string) => ICONS.find(([re]) => re.test(label))?.[1] ?? ClipboardList
 
 const LEVEL_OPTIONS = AUTONOMY.map(l => ({ value: l, label: AUTONOMY_LABEL[l] }))
 const RISKS: Risk[] = ['safe', 'risky', 'destructive']
@@ -63,7 +62,7 @@ export function AutonomyList({ agent, levelOf = x => x.autonomy, onChange }: { a
   const locked = agent.actions.filter(x => x.locked)
   const groups = RISKS.map(r => [r, agent.actions.filter(x => !x.locked && x.risk === r)] as const).filter(([, xs]) => xs.length)
   return (
-    <div className={`alist ${onChange ? '' : 'compact'}`} style={tone(agent)}>
+    <div className={`alist ${onChange ? '' : 'compact'}`}>
       {groups.map(([risk, xs]) => (
         <section key={risk} className="alist-group">
           <h3>{RISK_LABEL[risk]} <span className="n">{xs.length}</span></h3>
@@ -109,7 +108,7 @@ export function AutonomyList({ agent, levelOf = x => x.autonomy, onChange }: { a
       ))}
       {locked.length > 0 && (
         <section className="alist-group">
-          <h3><Lock size={14} aria-hidden />Always you <span className="n">{locked.length}</span></h3>
+          <h3>Always you <span className="n">{locked.length}</span></h3>
           <ul>
             {locked.map(x => {
               const Icon = iconFor(x.label)
@@ -118,6 +117,7 @@ export function AutonomyList({ agent, levelOf = x => x.autonomy, onChange }: { a
                   <div className="arow-head">
                     <span className="topic-icon arow-icon off" aria-hidden><Icon size={16} /></span>
                     <span className="arow-title">{x.label}<span className="arow-sub">{x.lockReason}</span></span>
+                    <span className="alock"><Lock size={16} aria-hidden />Always you</span>
                   </div>
                 </li>
               )
