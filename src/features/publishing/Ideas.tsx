@@ -101,14 +101,19 @@ function Proof({ i }: { i: Idea }) {
 
 const whenOf = (i: Idea) => (i.drafts?.[0] ? slot(i.drafts[0].at) : undefined)
 
-function Acts({ i, settled }: { i: Idea; settled: (id: string) => void }) {
+/** The decision, in the card's tray: the main action and Edit, then « Not this one » apart on the right. */
+function Acts({ i, settled, big }: { i: Idea; settled: (id: string) => void; big?: boolean }) {
   const nav = useNavigate()
+  const size = big ? undefined : 'sm'
   return (
-    <div className="idea-acts">
-      <Primary i={i} size="sm" />
-      <Btn size="sm" variant="ghost" onClick={() => nav(`/publishing/ideas/${i.id}`)}>Edit</Btn>
-      <NotNow i={i} size="sm" onDone={() => settled(i.id)} />
-    </div>
+    <section className={`decide idea-acts ${big ? '' : 'compact'}`} aria-label="Your decision">
+      <div className="decide-main">
+        <Primary i={i} size={size} />
+        <Btn size={size} onClick={() => nav(`/publishing/ideas/${i.id}`)}>Edit</Btn>
+        <span className="spacer" />
+        <NotNow i={i} size={size} onDone={() => settled(i.id)} />
+      </div>
+    </section>
   )
 }
 
@@ -147,7 +152,6 @@ function SeriesCard({ i, current, settled }: { i: Idea; current: boolean; settle
           <h3 className="idea-angle"><Link to={`/publishing/ideas/${i.id}`} aria-current={current || undefined}>{i.title}</Link></h3>
           <p className="idea-meta"><span>Series · {steps.length} posts · {i.pillar}</span></p>
         </div>
-        <Acts i={i} settled={settled} />
       </div>
       <Proof i={i} />
       <ol className="idea-steps-row">
@@ -158,6 +162,7 @@ function SeriesCard({ i, current, settled }: { i: Idea; current: boolean; settle
           </li>
         ))}
       </ol>
+      <Acts i={i} settled={settled} />
     </article>
   )
 }
@@ -461,7 +466,7 @@ function IdeaPanel({ i, onClose }: { i: Idea; onClose: () => void }) {
           )}
           <RuleProposal i={i} />
           {/* One line at rest so the post stays in view: the ready-made changes sit in a menu (UI refactor 30/11). */}
-          <form className="idea-ask" onSubmit={e => { e.preventDefault(); send() }}>
+          <form className="ask-tray idea-ask" onSubmit={e => { e.preventDefault(); send() }}>
             <Mark agent="atlas" />
             <label htmlFor="idea-ask" className="sr-only">Tell Atlas what to change</label>
             <input id="idea-ask" className="input" value={ask} onChange={e => setAsk(e.target.value)} placeholder="Ask Atlas for changes: “make it about repair, post it Saturday”" disabled={!!busy} />

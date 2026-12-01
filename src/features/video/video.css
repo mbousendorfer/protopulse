@@ -81,7 +81,7 @@
 .vc-hook a:hover { text-decoration: underline; text-underline-offset: 3px; }
 .vc-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 4px var(--s2); font-size: var(--t-xs); color: var(--ink-2); min-width: 0; }
 .vc-meta > .ellipsis { min-width: 0; flex: 0 1 auto; }
-.vc-acts { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; padding: var(--s2) var(--s2) var(--s3); }
+.vc-card > .vc-acts { margin: auto var(--s2) var(--s2); }
 .vc-views b { font-weight: 600; color: var(--ink); }
 
 /* Sources: 16:9 cards */

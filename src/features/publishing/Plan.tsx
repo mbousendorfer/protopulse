@@ -54,7 +54,7 @@ export default function PlanReview() {
   // The decision on the set (PROMPT §3.6) sits at the top, next to the week it decides.
   const decide = asking ? (
     thinking ? <Thinking label="Atlas is reworking the plan" /> : (
-      <form className="plan-ask" onSubmit={e => { e.preventDefault(); request() }}>
+      <form className="ask-tray plan-ask" onSubmit={e => { e.preventDefault(); request() }}>
         <label htmlFor="plan-note" className="sr-only">What should Atlas change?</label>
         <input id="plan-note" className="input" autoFocus placeholder="Shorter TikTok hooks, and swap the recycled posts I unchecked" value={note} onChange={e => setNote(e.target.value)} />
         <Btn type="submit" variant="primary" disabled={!note.trim()}>Send to Atlas</Btn>

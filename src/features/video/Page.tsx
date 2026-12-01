@@ -114,7 +114,7 @@ function ClipCard({ c, src, now, status, acts }: { c: Clip; src: Source; now: nu
         </p>
         {status}
       </div>
-      <div className="vc-acts">{acts}</div>
+      <section className="decide compact vc-acts" aria-label="Your decision"><div className="decide-main">{acts}</div></section>
     </li>
   )
 }

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { ArrowLeft, CalendarPlus, Check, ChevronDown, ChevronRight, ClipboardCheck, Lock, Megaphone, Minus, Pencil, Plus, Send, SlidersHorizontal, Trash2 } from 'lucide-react'
+import { ArrowLeft, ArrowRight, CalendarPlus, Check, ChevronDown, ChevronRight, ClipboardCheck, Lock, Megaphone, Minus, Pencil, Plus, Send, SlidersHorizontal, Trash2 } from 'lucide-react'
 import type { AgentId, Handoff, Network } from '../../app/types'
 import { useNow, useStore } from '../../app/store'
 import { uid } from '../../app/core'
@@ -470,9 +470,13 @@ function NewBrief() {
                   {i === 0 && qa && (
                     <form className="sage-ask" onSubmit={e => { e.preventDefault(); if (typedValue) reply(typedValue) }}>
                       <p className="row tight"><Mark agent="sage" /><b>{qa.q}</b></p>
-                      <div className="row tight">
-                        {qa.choices.map((c, n) => <Btn key={c.label} size="sm" variant={n === 0 ? 'primary' : undefined} autoFocus={n === 0} onClick={() => reply(c.value)}>{c.label}</Btn>)}
-                      </div>
+                      <ol className="options">
+                        {qa.choices.map((c, n) => (
+                          <li key={c.label}><button type="button" className={`choice ${n === 0 ? 'rec' : ''}`} autoFocus={n === 0} onClick={() => reply(c.value)}>
+                            <span className="kbd">{n + 1}</span><span className="choice-label">{c.label}</span><ArrowRight size={16} className="go" aria-hidden />
+                          </button></li>
+                        ))}
+                      </ol>
                       <div className="row tight nowrap">
                         <label htmlFor="sage-answer" className="sr-only">Your answer</label>
                         {ask!.gap === 'launch'

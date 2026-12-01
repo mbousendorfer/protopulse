@@ -25,11 +25,6 @@
 .detail.big .detail-title { font-size: var(--t-3xl); }
 .detail .preview { font-size: var(--t-lg); }
 .detail .preview .by { font-size: var(--t-sm); }
-/* The decision block: one well, the decision on top, "not now" and the tools on one line under it. */
-.decide { margin-top: var(--s5); padding: var(--s4); border-radius: var(--r-card); background: var(--sunk); display: flex; flex-direction: column; gap: var(--s3); }
-.decide-alt { display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap; padding-top: var(--s3); border-top: 1px solid var(--line); }
-.decide-or { color: var(--ink-2); font-size: var(--t-sm); font-weight: 500; margin-right: 2px; }
-.decide-alt .count-badge { margin-left: 2px; }
 .detail-stamp { position: absolute; top: 0; right: 0; z-index: 2; display: flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: var(--r-ctl); border: 1px solid var(--ok); background: var(--panel); color: var(--ok); font: 600 var(--t-sm) var(--mono); transform: rotate(-2deg); animation: float-in var(--base) var(--ease); }
 div.sources { display: flex; align-items: baseline; gap: var(--s2); margin-top: var(--s3); font-size: var(--t-sm); }
 div.sources ul { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
