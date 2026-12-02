@@ -9,7 +9,7 @@ import { AGENTS, NETWORK_LABEL } from '../../data/agents'
 import { GOAL_UNITS, MOMENT_LEAD, PRODUCT_NAMES, readBrief, readGoal, readLaunch, type BriefGap, type BriefInput, type Adjustment, type Campaign, type CampaignStatus, type GoalUnit, type Moment, type Pillar, type Proposal } from '../../data/strategy'
 import { PUBLISH_NETWORKS } from '../../data/publishing'
 import { accountLastWeek, dayLabels, labelStats, labelWords, lastWeekOf, launchBlock, mixOf, pillarCheck, pillarStatus, slotOf, strategyNeeds, targetsOf } from './slice'
-import { Btn, Empty, Mark, Menu, Modal, Net, PageHead, Pill, Tabs, Thinking } from '../../ui'
+import { Btn, Empty, Mark, Menu, Modal, Net, PageHead, Pill, Suggests, Tabs, Thinking } from '../../ui'
 import { Reopen } from '../../ui/Feedback'
 import { DecisionRow, useHandoffTray } from '../../ui/Decisions'
 import { PreviewBlock } from '../desk/parts'
@@ -243,7 +243,7 @@ function PlanNeed({ c }: { c: Campaign }) {
   const now = useNow()
   const block = launchBlock(s, c)
   return (
-    <NeedCard lead={<Lead><ClipboardCheck size={20} /></Lead>}
+    <NeedCard agent="sage" lead={<Lead><ClipboardCheck size={20} /></Lead>}
       title={<Link to={`/strategy/campaigns/${c.id}`}>{c.name}</Link>}
       meta={<><span>Plan to review</span>{c.version > 1 && <span>Version {c.version}</span>}<span>{fmtRange(c.start, c.end)}</span></>}
       aside={<span>{startsOrEnds(c, now)}</span>}
@@ -268,7 +268,7 @@ function KitNeed({ k }: { k: Kit }) {
   const a = audienceOf(s, k)
   const left = a.busy.length + a.pending.length
   return (
-    <NeedCard lead={<Lead><Megaphone size={20} /></Lead>}
+    <NeedCard agent="sage" lead={<Lead><Megaphone size={20} /></Lead>}
       title={<Link to={`/strategy/advocacy/${k.id}`}>{k.name}</Link>}
       meta={<><span>Advocacy campaign</span><span>{k.topic}</span><span>{fmtRange(k.start, k.end)}</span></>}
       aside={<span>{startsOrEnds(k, now)}</span>}
@@ -300,7 +300,7 @@ function AdjustNeed({ c, a }: { c: Campaign; a: Adjustment }) {
   })
   if (a.goal) rows.push(['Goal', <span className="st-change"><span className="num">{fmtGoal(c, c.goal.target)}</span><Arrow /><b className="num">{fmtGoal(c, a.goal)}</b> {unitOf(c)}</span>])
   return (
-    <NeedCard lead={<Lead><SlidersHorizontal size={20} /></Lead>}
+    <NeedCard agent="sage" lead={<Lead><SlidersHorizontal size={20} /></Lead>}
       title={<Link to={`/strategy/campaigns/${c.id}`}>{move.replace(/\.$/, '')}</Link>}
       meta={<><span>{c.name}</span><span>Live adjustment</span></>}
       aside={<span>Day {dayOf(c, now)} of {days}</span>}
@@ -319,7 +319,7 @@ function MomentNeed({ m }: { m: Moment }) {
   const now = useNow()
   const inDays = Math.max(0, Math.ceil((m.start - now) / DAY))
   return (
-    <NeedCard lead={<Lead><CalendarPlus size={20} /></Lead>}
+    <NeedCard agent="sage" lead={<Lead><CalendarPlus size={20} /></Lead>}
       title={m.name}
       meta={<><span>Calendar moment</span><span>{m.source}</span></>}
       aside={<span>{inDays ? `In ${inDays} day${inDays === 1 ? '' : 's'}` : 'Today'}</span>}
@@ -352,7 +352,7 @@ function ProposalNeed({ p }: { p: Proposal }) {
     }),
   ]
   return (
-    <NeedCard lead={<Lead><SlidersHorizontal size={20} /></Lead>}
+    <NeedCard agent="sage" lead={<Lead><SlidersHorizontal size={20} /></Lead>}
       title={<Link to="/strategy/pillars">{p.text}</Link>}
       meta={<><span>Pillars and cadence</span><span>Proposal</span></>}
       why={p.why}
@@ -612,7 +612,7 @@ function CampaignView() {
         </div>
         {c.status === 'review' && (
           <div className="row">
-            <Btn variant="primary" disabled={!!block} aria-describedby={block ? 'launch-block' : undefined} onClick={() => d({ type: 'strategy/approve', id: c.id })}><Check size={14} />Approve campaign</Btn>
+            <Suggests agent="sage"><Btn variant="primary" disabled={!!block} aria-describedby={block ? 'launch-block' : undefined} onClick={() => d({ type: 'strategy/approve', id: c.id })}><Check size={14} />Approve campaign</Btn></Suggests>
             <Btn onClick={() => setChanges(o => !o)}>Request changes</Btn>
             <Btn variant="ghost" onClick={() => setDiscard(true)}><Trash2 size={14} />Discard</Btn>
           </div>
@@ -665,7 +665,7 @@ function CampaignView() {
                     <p>{a.text}</p>
                     {a.status === 'proposed' ? (
                       <div className="row nowrap">
-                        <Btn size="sm" onClick={() => d({ type: 'strategy/adjust', id: c.id, adj: a.id, accept: true })}>Apply</Btn>
+                        <div className="suggests-acts"><Btn size="sm" onClick={() => d({ type: 'strategy/adjust', id: c.id, adj: a.id, accept: true })}>Apply</Btn></div>
                         <Btn size="sm" variant="ghost" onClick={() => d({ type: 'strategy/adjust', id: c.id, adj: a.id, accept: false })}>Decline</Btn>
                       </div>
                     ) : a.status === 'accepted' ? <Pill tone="ok">Applied</Pill> : <Reopen label="Declined" onUndo={() => d({ type: 'strategy/reopen', id: c.id, adj: a.id })} />}

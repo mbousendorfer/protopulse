@@ -5,7 +5,7 @@ import type { AgentId } from '../../app/types'
 import { useNow, useStore } from '../../app/store'
 import { hhmm } from '../../app/time'
 import { AGENTS, agentName } from '../../data/agents'
-import { Btn, Mark, Net, Thinking, TopicIcon } from '../../ui'
+import { Btn, Mark, Net, Suggests, Thinking, TopicIcon } from '../../ui'
 import { InlineConfirm } from '../../ui/Feedback'
 import { Spark, Bars } from '../../ui/charts'
 import { SocialAvatar } from '../../ui/SocialAvatar'
@@ -129,7 +129,7 @@ function CardView({ chat, m, card, agent }: { chat: Chat; m: ChatMsg; card: Card
         {card.status === 'scheduled' ? <span className="pill ok"><CalendarCheck size={12} />Scheduled for {card.slot}</span>
           : card.status === 'discarded' ? <span className="pill">Discarded</span> : (
           <div className="row ccard-acts">
-            <Btn size="sm" variant="primary" onClick={() => { act('schedule', edit ?? undefined); setEdit(null) }}><CalendarCheck size={14} />Schedule</Btn>
+            <Suggests agent={agent}><Btn size="sm" variant="primary" onClick={() => { act('schedule', edit ?? undefined); setEdit(null) }}><CalendarCheck size={14} />Schedule</Btn></Suggests>
             {edit === null ? <Btn size="sm" onClick={() => setEdit(card.text)}>Edit</Btn> : <Btn size="sm" variant="ghost" onClick={() => setEdit(null)}>Cancel edit</Btn>}
             <Btn size="sm" variant="ghost" onClick={() => act('shorter')}><Scissors size={14} />Shorter</Btn>
             <Btn size="sm" variant="ghost" onClick={() => act('discard')}><X size={14} />Discard</Btn>
@@ -144,7 +144,7 @@ function CardView({ chat, m, card, agent }: { chat: Chat; m: ChatMsg; card: Card
         {edit !== null ? <textarea className="textarea" rows={3} value={edit} onChange={e => setEdit(e.target.value)} aria-label="Edit the reply" autoFocus /> : <p className="ctext">{card.text}</p>}
         {card.status === 'sent' ? <span className="pill ok"><Check size={12} />Sent</span> : (
           <div className="row ccard-acts">
-            <Btn size="sm" variant="primary" onClick={() => { act('send', edit ?? undefined); setEdit(null) }}><Send size={14} />Send</Btn>
+            <Suggests agent={agent}><Btn size="sm" variant="primary" onClick={() => { act('send', edit ?? undefined); setEdit(null) }}><Send size={14} />Send</Btn></Suggests>
             {edit === null ? <Btn size="sm" onClick={() => setEdit(card.text)}>Edit</Btn> : <Btn size="sm" variant="ghost" onClick={() => setEdit(null)}>Cancel edit</Btn>}
             {card.convo && <Btn size="sm" variant="ghost" onClick={() => nav(`/inbox/${card.convo}`)}>Open in Inbox</Btn>}
           </div>
@@ -156,7 +156,7 @@ function CardView({ chat, m, card, agent }: { chat: Chat; m: ChatMsg; card: Card
         <div className="row tight"><TopicIcon agent={card.agent} topic="rule" size={24} /><b>“{card.text}”</b></div>
         {card.status === 'added' ? <span className="pill ok"><Check size={12} />In the Playbook</span> : card.status === 'dismissed' ? <span className="pill">Only for this time</span> : (
           <div className="row ccard-acts">
-            <Btn size="sm" variant="primary" onClick={() => act('addRule')}><BookPlus size={14} />Add to Playbook</Btn>
+            <Suggests agent={card.agent}><Btn size="sm" variant="primary" onClick={() => act('addRule')}><BookPlus size={14} />Add to Playbook</Btn></Suggests>
             <Btn size="sm" variant="ghost" onClick={() => act('dismissRule')}>Just this time</Btn>
           </div>
         )}
@@ -166,7 +166,7 @@ function CardView({ chat, m, card, agent }: { chat: Chat; m: ChatMsg; card: Card
       <div className="ccard">
         <p className="ctext">“{card.text}”</p>
         {card.status === 'started' ? <span className="pill ok"><Check size={12} />Sage is on it</span> : (
-          <div className="row ccard-acts"><Btn size="sm" variant="primary" onClick={() => { act('startBrief'); nav(`/strategy/new?brief=${encodeURIComponent(card.text)}&auto=1`) }}><Rocket size={14} />Build the campaign plan</Btn></div>
+          <div className="row ccard-acts"><Suggests agent={agent}><Btn size="sm" variant="primary" onClick={() => { act('startBrief'); nav(`/strategy/new?brief=${encodeURIComponent(card.text)}&auto=1`) }}><Rocket size={14} />Build the campaign plan</Btn></Suggests></div>
         )}
       </div>
     )
@@ -188,7 +188,7 @@ function CardView({ chat, m, card, agent }: { chat: Chat; m: ChatMsg; card: Card
           confirmBoost ? (
           // Paid spend never goes out on one click.
           <InlineConfirm confirm="Confirm boost" onCancel={() => setConfirmBoost(false)} onConfirm={() => { act('boost'); setConfirmBoost(false) }}>€{card.amount} of paid ad spend over 3 days, billed to Fernway’s ad account.</InlineConfirm>
-        ) : <div className="row ccard-acts"><Btn size="sm" variant="primary" onClick={() => setConfirmBoost(true)}>Boost €{card.amount}</Btn><Btn size="sm" variant="ghost" onClick={() => act('decline')}>Not this one</Btn></div>
+        ) : <div className="row ccard-acts"><Suggests agent={agent}><Btn size="sm" variant="primary" onClick={() => setConfirmBoost(true)}>Boost €{card.amount}</Btn></Suggests><Btn size="sm" variant="ghost" onClick={() => act('decline')}>Not this one</Btn></div>
         )}
       </div>
     )

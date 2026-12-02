@@ -5,7 +5,7 @@ import { ArrowLeft, Megaphone, Send } from 'lucide-react'
 import { useNow, useStore } from '../../app/store'
 import { ago } from '../../app/time'
 import type { Kit } from '../../data/advocacy'
-import { Btn, Empty, Filters, Mark, Menu, Modal, Net, Pill, Pop, Tabs } from '../../ui'
+import { Btn, Empty, Filters, Mark, Menu, Modal, Net, Pill, Pop, Suggests, Tabs } from '../../ui'
 import { Metrics } from '../../ui/ObjectPanel'
 import { SelectAll, SelectBox, BulkBar, useSelection } from '../../ui/Selection'
 import { SocialAvatar } from '../../ui/SocialAvatar'
@@ -27,7 +27,7 @@ export function KitRow({ k }: { k: Kit }) {
       title={<><Link to={`/strategy/advocacy/${k.id}`}>{k.name}</Link><span className="sl-quote">Advocacy campaign</span></>}
       line={<span className="sl-gist">To {listNames(s, k)} · {audienceLine(a)} · {k.copies.length} copies</span>}
       acts={<>
-        <Btn size="sm" disabled={!a.to.length} onClick={() => d({ type: 'strategy/adv/start', id: k.id })}><Send size={14} />Approve and send</Btn>
+        <Btn size="sm" className="suggested" title="Suggested by Sage" disabled={!a.to.length} onClick={() => d({ type: 'strategy/adv/start', id: k.id })}><Mark agent="sage" />Approve and send</Btn>
         <Link to={`/strategy/advocacy/${k.id}`} className="btn sm ghost">Open</Link>
       </>} />
   )
@@ -101,7 +101,7 @@ export function KitView() {
           <p className="muted">{k.topic} · {date(k.start)} – {date(k.end)}{linked && <> · part of <Link to={`/strategy/campaigns/${linked.id}`}>{linked.name}</Link></>}</p>
         </div>
         {k.status === 'draft' && <span className="row tight">
-          <Btn variant="primary" disabled={!a.to.length} onClick={() => d({ type: 'strategy/adv/start', id: k.id })}><Send size={14} />Approve and send</Btn>
+          <Suggests agent="sage"><Btn variant="primary" disabled={!a.to.length} onClick={() => d({ type: 'strategy/adv/start', id: k.id })}><Send size={14} />Approve and send</Btn></Suggests>
           <Menu trigger={<Btn variant="ghost">More ▾</Btn>} items={[{ label: <span className="danger-ink">Refuse</span>, onSelect: () => setDel(true) }]} />
         </span>}
       </div>

@@ -39,7 +39,7 @@ export default function AudienceTab() {
               <p>{t.finding}. I’d brief Atlas: “{t.brief}”.</p>
               {state === 'briefed' ? <span className="row tight muted"><Check size={14} className="ok" />Atlas has the brief. His first draft is on your Desk.</span>
                 : card ? <Link to={`/?card=${card.id}`} className="btn sm self-start">Review on Desk</Link>
-                : <Btn size="sm" className="self-start" onClick={() => d({ type: 'insights/audienceBrief', network: t.network, via: 'You asked from Insights › Audience' })}><Send size={14} />Brief Atlas{state === 'dismissed' ? ' anyway' : ''}</Btn>}
+                : <div className="suggests-acts"><Btn size="sm" onClick={() => d({ type: 'insights/audienceBrief', network: t.network, via: 'You asked from Insights › Audience' })}><Send size={14} />Brief Atlas{state === 'dismissed' ? ' anyway' : ''}</Btn></div>}
             </div></div>
           </section>
         )

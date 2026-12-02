@@ -54,7 +54,7 @@ export default function Roi() {
             <div className="anomaly-cause"><Mark agent="iris" /><div className="stack gap-2">
               <p>{best.fact}. Sage can plan the next boosts with it.</p>
               {told ? <span className="row tight muted"><Check size={14} className="ok" />Sage has it as a Playbook fact.</span>
-                : <Btn size="sm" className="self-start" onClick={() => d({ type: 'insights/tellSage', via: 'You asked from Insights › ROI' })}><BookPlus size={14} />Tell Sage</Btn>}
+                : <div className="suggests-acts"><Btn size="sm" onClick={() => d({ type: 'insights/tellSage', via: 'You asked from Insights › ROI' })}><BookPlus size={14} />Tell Sage</Btn></div>}
             </div></div>
           )}
         </section>

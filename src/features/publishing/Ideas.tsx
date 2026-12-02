@@ -8,7 +8,7 @@ import { NETWORK_LABEL, agentName } from '../../data/agents'
 import { MEDIA } from '../../data/publishing'
 import { BANNED } from '../../data/playbook'
 import type { Idea, IdeaSource } from '../../data/ideas'
-import { Btn, Empty, Filters, Mark, Menu, Net, Pill, Seg, Sheet, Thinking } from '../../ui'
+import { Btn, Empty, Filters, Mark, Menu, Net, Pill, Seg, Sheet, Suggests, Thinking } from '../../ui'
 import { useSelection } from '../../ui/Selection'
 import { Reopen } from '../../ui/Feedback'
 import { Why } from '../../ui/More'
@@ -68,7 +68,7 @@ function RuleProposal({ i }: { i: Idea }) {
     <div className="idea-rule" role="status" onClick={e => e.stopPropagation()}>
       <Mark agent="atlas" />
       <p>{what} Make it a rule? “{i.proposal.text}”</p>
-      <Btn size="sm" onClick={() => d({ type: 'publishing/ideaRule', id: i.id, accept: true })}>Add to Playbook</Btn>
+      <div className="suggests-acts"><Btn size="sm" onClick={() => d({ type: 'publishing/ideaRule', id: i.id, accept: true })}>Add to Playbook</Btn></div>
       <Btn size="sm" variant="ghost" onClick={() => d({ type: 'publishing/ideaRule', id: i.id, accept: false })}>No</Btn>
     </div>
   )
@@ -101,14 +101,14 @@ function Proof({ i }: { i: Idea }) {
 
 const whenOf = (i: Idea) => (i.drafts?.[0] ? slot(i.drafts[0].at) : undefined)
 
-/** The decision, in the card's tray: the main action and Edit, then « Not this one » apart on the right. */
+/** The decision, in the card's tray: Atlas's suggested action under its name, then Edit and « Not this one » on the line below. */
 function Acts({ i, settled, big }: { i: Idea; settled: (id: string) => void; big?: boolean }) {
   const nav = useNavigate()
   const size = big ? undefined : 'sm'
   return (
     <section className={`decide idea-acts ${big ? '' : 'compact'}`} aria-label="Your decision">
-      <div className="decide-main">
-        <Primary i={i} size={size} />
+      <div className="decide-main"><Suggests agent="atlas"><Primary i={i} size={size} /></Suggests></div>
+      <div className="decide-alt">
         <Btn size={size} onClick={() => nav(`/publishing/ideas/${i.id}`)}>Edit</Btn>
         <span className="spacer" />
         <NotNow i={i} size={size} onDone={() => settled(i.id)} />

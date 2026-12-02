@@ -3,7 +3,7 @@ import type { AgentId, Decision, Handoff } from '../../app/types'
 import { useStore } from '../../app/store'
 import { pronoun } from '../../app/reducer'
 import { agentName } from '../../data/agents'
-import { Btn, Mark } from '../../ui'
+import { Btn, Mark, Suggests } from '../../ui'
 import { DecisionRow } from '../../ui/Decisions'
 import { autonomyRequests } from './needs'
 import { EvidenceList } from '../desk/Evidence'
@@ -52,8 +52,12 @@ function FeaturedRequest({ h, decide }: { h: Handoff; decide: Decide }) {
       {proof.length > 0 && <div className="req-proof" aria-label="The proof"><EvidenceList items={proof} /></div>}
       <section className="decide req-acts" aria-label="Your decision">
         <div className="decide-main">
-          <Btn variant="primary" onClick={() => decide(h, { kind: 'approve' }, `${name} now does it on ${pronoun(h.agent)} own.`)}>Allow</Btn>
-          <Btn title="Goes back to Draft after 7 days, with a report" onClick={() => decide(h, { kind: 'trial' }, `${name} tries it for a week, then goes back to Draft with a report.`)}>Try for a week</Btn>
+          <Suggests agent={h.agent} label={`${name} asks`}>
+            <Btn variant="primary" onClick={() => decide(h, { kind: 'approve' }, `${name} now does it on ${pronoun(h.agent)} own.`)}>Allow</Btn>
+            <Btn title="Goes back to Draft after 7 days, with a report" onClick={() => decide(h, { kind: 'trial' }, `${name} tries it for a week, then goes back to Draft with a report.`)}>Try for a week</Btn>
+          </Suggests>
+        </div>
+        <div className="decide-alt">
           <Btn variant="ghost" onClick={() => decide(h, { kind: 'reject', reason: 'Not yet' }, `Not yet. ${name} keeps drafting and will ask again.`)}>Not yet</Btn>
         </div>
       </section>

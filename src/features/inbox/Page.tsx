@@ -9,7 +9,7 @@ import { useNow, useStore } from '../../app/store'
 import { ago, DAY, hhmm, left } from '../../app/time'
 import { NETWORK_LABEL } from '../../data/agents'
 import { assignNoteOf, CONTACTS, hiddenOf, isSpam, ROSTER, TEAMMATES, withTeam, type HiddenBy, type Assignee, type ConvStatus, type ConvType, type Conversation, type Sentiment } from '../../data/inbox'
-import { Btn, Empty, Filters as StateFilters, FlagText, Mark, Menu, Net, PageHead, Pill, Pop, Switch, Tabs, type MenuItem } from '../../ui'
+import { Btn, Empty, Filters as StateFilters, FlagText, Mark, Menu, Net, PageHead, Pill, Pop, Suggests, Switch, Tabs, type MenuItem } from '../../ui'
 import { CountBadge, InlineConfirm } from '../../ui/Feedback'
 import { SocialAvatar } from '../../ui/SocialAvatar'
 import { AgentAvatar } from '../../ui/Avatar'
@@ -431,10 +431,12 @@ function NeedConvCard({ c, onOpen }: { c: Conversation; onOpen: (edit?: boolean)
           <Why agent="nova" title="Why Nova escalated">{c.trigger ? <WhyEscalated c={c} fan={fanOf(s, c)} /> : <p>{c.note}</p>}</Why></>
         : need === 'check' && flag ? <><Pill tone="caution">Check a passage</Pill>{gist(flag.note, 14)}</>
         : need === 'yours' ? <Pill>You’re replying</Pill> : undefined}
+      agent={need !== 'yours' && drafted ? 'nova' : undefined}
       main={need === 'yours' ? <Btn variant="primary" onClick={() => onOpen()}><MessageSquare size={14} />Reply</Btn>
-        : drafted ? <><Btn variant="primary" onClick={send}><Send size={14} />{need === 'call' ? 'Send holding reply' : need === 'check' ? 'Send as is' : 'Send'}</Btn><Btn onClick={() => onOpen(true)}>Edit</Btn></>
+        : drafted ? <Btn variant="primary" onClick={send}><Send size={14} />{need === 'call' ? 'Send holding reply' : need === 'check' ? 'Send as is' : 'Send'}</Btn>
         : <Btn variant="primary" onClick={takeOver}><Hand size={14} />Take over</Btn>}
       alt={(need !== 'yours' && drafted) || claire ? <>
+        {drafted && <Btn size="sm" onClick={() => onOpen(true)}>Edit</Btn>}
         {drafted && <Btn size="sm" onClick={takeOver}><Hand size={14} />Take over</Btn>}
         {claire && <Btn size="sm" onClick={() => d({ type: 'inbox/claire', id: c.id })}><UserRound size={14} />Ask Claire</Btn>}
       </> : undefined}
@@ -644,7 +646,7 @@ function ConversationPanel({ c, labels, onClose, onSaveReply, onPost }: { c: Con
       {(c.suggested ?? []).map(id => s.inbox.rules.find(r => r.id === id && r.on)).filter(r => !!r).map(r => (
         <div key={r.id} className="ib-suggest" role="status">
           <AgentAvatar agent="nova" mono size={16} /><span className="grow"><b>Nova suggests: {thenText(r.then)}</b><span className="faint"> · rule: {whenText(r)}</span></span>
-          <Btn size="xs" onClick={() => d({ type: 'inbox/ruleApply', id: c.id, rule: r.id })}>Apply</Btn>
+          <div className="suggests-acts"><Btn size="xs" onClick={() => d({ type: 'inbox/ruleApply', id: c.id, rule: r.id })}>Apply</Btn></div>
           <Btn size="xs" variant="ghost" onClick={() => d({ type: 'inbox/ruleDismiss', id: c.id, rule: r.id })}>Dismiss</Btn>
         </div>
       ))}
@@ -736,7 +738,7 @@ function ConversationPanel({ c, labels, onClose, onSaveReply, onPost }: { c: Con
                   </>
                 ) : (
                   <>
-                    <Btn variant="primary" onClick={() => one({ op: 'approve' })}><Send size={14} />{c.status === 'escalated' ? 'Send holding reply' : 'Send'}</Btn>
+                    <Suggests agent="nova"><Btn variant="primary" onClick={() => one({ op: 'approve' })}><Send size={14} />{c.status === 'escalated' ? 'Send holding reply' : 'Send'}</Btn></Suggests>
                     <Btn onClick={() => { setText(draftPlain); setDmText(c.dm ?? ''); setEditing(true) }}>Edit</Btn>
                   </>
                 )}

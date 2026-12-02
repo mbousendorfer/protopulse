@@ -6,7 +6,7 @@ import type { AgentId } from '../../app/types'
 import { groupOf } from '../../app/reducer'
 import { hhmm } from '../../app/time'
 import { agentName } from '../../data/agents'
-import { Btn, Mark, Net, Thinking } from '../../ui'
+import { Btn, Mark, Net, Suggests, Thinking } from '../../ui'
 import { ConnectModal } from './Connect'
 import { Foot, Head, useElapsed } from './parts'
 import { DAY1_IDS, QUESTIONS, firstBriefAt } from './day1'
@@ -111,7 +111,7 @@ function NovaResult() {
       <p className="onb-sources">From your Playbook facts · {qs.map(q => q.fact.split(':')[0]).join(', ')}</p>
       {open.length > 0 ? (
         <div className="row">
-          <Btn variant="primary" onClick={() => d({ type: 'core/bulk', ids: open.map(q => q.id), decision: { kind: 'approve' }, summary: SENT(open.length), agent: 'nova' })}><Send size={14} />Send {open.length} {open.length > 1 ? 'replies' : 'reply'}</Btn>
+          <Suggests agent="nova"><Btn variant="primary" onClick={() => d({ type: 'core/bulk', ids: open.map(q => q.id), decision: { kind: 'approve' }, summary: SENT(open.length), agent: 'nova' })}><Send size={14} />Send {open.length} {open.length > 1 ? 'replies' : 'reply'}</Btn></Suggests>
           <Btn onClick={() => nav(`/?card=${open[0].id}`)}>Edit on my Desk</Btn>
         </div>
       ) : sent && sent.undoUntil && sent.undoUntil > now ? (

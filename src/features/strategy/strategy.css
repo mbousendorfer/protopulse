@@ -9,6 +9,8 @@
 .sage-thinking li.done svg { color: var(--ok); }
 
 .campaign-head { display: flex; justify-content: space-between; gap: var(--s4); align-items: flex-end; flex-wrap: wrap; }
+/* Sage’s plan: Approve under « Sage suggests », the standing actions aligned on its button. */
+.campaign-head > .row:has(> .suggests) { align-items: flex-end; }
 .campaign-head h1 { font-size: var(--t-2xl); font-weight: 600; letter-spacing: -0.02em; margin-top: 6px; }
 .brief-quote { margin-top: 4px; max-width: 72ch; }
 .side-label { font-weight: 600; }
