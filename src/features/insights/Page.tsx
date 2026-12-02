@@ -564,11 +564,11 @@ function AnomalyCard({ a }: { a: Anomaly }) {
       title={a.title}
       meta={<><span>{NETWORK_LABEL[a.network]}</span><span>{ago(a.detectedAt, now)}</span><span>{a.confidence}% confident</span></>}
       why={<span>{gist(a.cause)} <Why agent="iris" title={`Why Iris raised “${a.title}”`}><AnomalyWhy a={a} now={now} /></Why></span>}
+      agent={!detail && first ? 'iris' : undefined}
       main={detail || (first
-        ? <Btn variant="primary" onClick={() => act(first)}>{first}</Btn>
+        ? <><Btn variant="primary" onClick={() => act(first)}>{first}</Btn>{others.map(x => <Btn key={x} size="sm" onClick={() => act(x)}>{x}</Btn>)}</>
         : <Btn variant="primary" onClick={() => op('handle')}><Check size={14} />Mark handled</Btn>)}
       alt={<>
-        {others.map(x => <Btn key={x} size="sm" onClick={() => act(x)}>{x}</Btn>)}
         <Btn size="sm" onClick={() => op('snooze')}><Clock size={14} />Snooze a week</Btn>
         {first && <Btn size="sm" onClick={() => op('handle')}><Check size={14} />Mark handled</Btn>}
       </>}

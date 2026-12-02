@@ -4,7 +4,7 @@ import type { AgentId } from '../app/types'
 import { ago } from '../app/time'
 import { agentName } from '../data/agents'
 import { useNow } from '../app/store'
-import { Btn, Mark } from './index'
+import { Btn, Mark, Suggests } from './index'
 import { SocialAvatar } from './SocialAvatar'
 
 /*
@@ -30,7 +30,10 @@ export function Ask({ agents = [], title, children, actions }: { agents?: By[]; 
       <div className="obj-ask-main">
         <h3 id="obj-ask-h">{title}</h3>
         {children}
-        {actions && <div className="obj-ask-acts">{actions}</div>}
+        {/* An agent's ask: its answers are its suggestions, under its name. */}
+        {actions && (agents[0] && agents[0] !== 'you' && agents[0] !== 'claire'
+          ? <div className="obj-ask-acts"><Suggests agent={agents[0]}>{actions}</Suggests></div>
+          : <div className="obj-ask-acts">{actions}</div>)}
       </div>
     </section>
   )

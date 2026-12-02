@@ -138,12 +138,12 @@ export default function MediaLibrary() {
       </div>
       {check.length > 0 && (
         <p className="media-check t-sm"><Mark agent="juno" />Juno {checkWhat} of {check.length} new photo{check.length === 1 ? '' : 's'}. They wait for your check.
-          {checking ? <Btn size="sm" onClick={() => { d({ type: 'library/keep', ids: check.map(m => m.id) }); setChecking(false) }}>Keep all {check.length}</Btn> : <Btn size="sm" variant="ghost" onClick={() => setChecking(true)}>Show them</Btn>}
+          {checking ? <span className="suggests-acts"><Btn size="sm" onClick={() => { d({ type: 'library/keep', ids: check.map(m => m.id) }); setChecking(false) }}>Keep all {check.length}</Btn></span> : <Btn size="sm" variant="ghost" onClick={() => setChecking(true)}>Show them</Btn>}
         </p>
       )}
       {unusedLevel === 'draft' && worth.length > 0 && (
         <p className="media-check t-sm"><Mark agent="juno" />Juno picked {worth.length === 1 ? 'an unused photo' : `${worth.length} unused photos`} worth a post: {worth.map(x => `“${x.media.title}” (${x.pillar})`).join(', ')}.
-          <Btn size="sm" onClick={() => d({ type: 'library/toAtlas', ids: worth.map(x => x.media.id), by: 'you' })}>Send to Atlas</Btn>
+          <span className="suggests-acts"><Btn size="sm" onClick={() => d({ type: 'library/toAtlas', ids: worth.map(x => x.media.id), by: 'you' })}>Send to Atlas</Btn></span>
         </p>
       )}
       {unusedLevel === 'suggest' && unusedCount > 0 && usage !== 'unused' && (

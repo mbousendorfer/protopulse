@@ -98,7 +98,8 @@ export interface Handoff {
   chain?: AgentId[]
   rules?: string[]
   preview?: Preview
-  options?: { label: string; recommended?: boolean }[]
+  /** `self`: the way out where Sam takes it (« I’ll handle it myself »): a standing action, not one of the agent's suggestions. */
+  options?: { label: string; recommended?: boolean; self?: boolean }[]
   field?: { label: string; placeholder: string }
   link?: string
   /** promotion requests target an action and a level */

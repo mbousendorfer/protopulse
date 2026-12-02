@@ -13,7 +13,7 @@ import { intentDef } from '../../app/agents-registry'
 import type { BarAnswer } from '../../app/agent-module'
 import { AGENTS, agentName } from '../../data/agents'
 import { EXAMPLES, ownerOf, parse, type Intent } from '../../data/command'
-import { Btn, Kbd, Mark, Menu, Thinking } from '../../ui'
+import { Btn, Kbd, Mark, Menu, Suggests, Thinking } from '../../ui'
 import { SocialAvatar } from '../../ui/SocialAvatar'
 import './command.css'
 
@@ -139,7 +139,7 @@ function AnswerView({ run, agentName: name, onReroute }: { run: Run; agentName: 
           <p>{words.slice(0, run.words).join(' ')}{run.phase === 'streaming' && <span className="caret" aria-hidden />}</p>
           {run.phase === 'done' && run.answer.visual && <div className="cmdk-visual">{run.answer.visual}</div>}
           {run.phase === 'done' && run.answer.sources && <p className="cmdk-sources faint">Sources: {run.answer.sources.join(' · ')}</p>}
-          {run.phase === 'done' && run.answer.ctas && <Ctas key={run.answer.text} ctas={run.answer.ctas} />}
+          {run.phase === 'done' && run.answer.ctas && <Ctas key={run.answer.text} agent={run.agent} ctas={run.answer.ctas} />}
         </div>
       )}
     </div>
@@ -215,13 +215,13 @@ function answerFor(i: Intent, s: State, d: (a: Action) => void, go: (to: string)
 
 
 /** Answer buttons run once: after a click the button says it's done, so a second click can't add a duplicate card. */
-function Ctas({ ctas }: { ctas: NonNullable<Answer['ctas']> }) {
+function Ctas({ agent, ctas }: { agent: AgentId; ctas: NonNullable<Answer['ctas']> }) {
   const [used, setUsed] = useState<string[]>([])
   return (
-    <div className="row">
+    <Suggests agent={agent}>
       {ctas.map(c => used.includes(c.label)
         ? <Btn key={c.label} size="sm" disabled><Check size={14} />Done</Btn>
         : <Btn key={c.label} size="sm" variant={c.primary ? 'primary' : 'secondary'} onClick={() => { c.run(); setUsed(u => [...u, c.label]) }}>{c.icon}{c.label}</Btn>)}
-    </div>
+    </Suggests>
   )
 }

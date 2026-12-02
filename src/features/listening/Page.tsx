@@ -15,7 +15,7 @@ import { RULE_LABEL, ruleText, type TagDef, type TagRule } from './tags'
 import { listeningReport, REPORT_SECTIONS, type ReportSection, conversationTrends, yourSearches, learnCandidate, learnedFor, relearned, eventState, creatorsOf, seenOf, unseenNeeds, benchNetworks, networkRead, networkRows, ourTop, theirTop, inSearch, searchLive, searchMentions, searchRead, moodCount, share, BACKFILL_MS, competitorName, competitorOf, competitorReady, competitorsOf, eventsOf, shareOfVoice, activeSearches, allMentions, searchCap, searchVolume, sentimentOf, sovTrend, competitorMood } from './model'
 import { BulkBar, SelectAll, SelectBox, useSelection } from '../../ui/Selection'
 import { downloadFile, toCSV } from '../insights/alerts'
-import { Btn, Empty, Filters, Mark, Menu, Modal, Net, PageHead, Pill, Seg, Sheet, Switch, Tabs } from '../../ui'
+import { Btn, Empty, Filters, Mark, Menu, Modal, Net, PageHead, Pill, Seg, Sheet, Suggests, Switch, Tabs } from '../../ui'
 import { Ask, ObjectBody, Props } from '../../ui/ObjectPanel'
 import { Reopen } from '../../ui/Feedback'
 import './listening.css'
@@ -114,7 +114,7 @@ function EventView() {
             </div>
           </div>
         ) : (
-          <ol className="move-list">
+          <Suggests agent="echo"><ol className="move-list">
             {e.moves.map((m, i) => (
               <li key={m.label}>
                 <button className={`choice ${i === 0 && m.kind !== 'none' ? 'rec' : ''}`} onClick={() => d({ type: 'listening/move', event: e.id, index: i })}>
@@ -125,7 +125,7 @@ function EventView() {
                 </button>
               </li>
             ))}
-          </ol>
+          </ol></Suggests>
         )}
         <p className="faint t-xs">Anything that answers a competitor in public stays locked to Suggest: you publish it yourself.</p>
       </aside>
@@ -194,7 +194,7 @@ function Benchmark() {
                 </div>
                 {st === 'tested' ? <Pill>Test on your Desk</Pill> : st === 'dismissed' ? <Reopen onUndo={() => d({ type: 'listening/reopen', kind: 'lessons', id: l.id })} /> : (
                   <div className="row nowrap">
-                    <Btn size="sm" variant="primary" onClick={() => d({ type: 'listening/lesson', id: l.id, test: true })}>Test it</Btn>
+                    <Btn size="sm" variant="primary" className="suggested" title="Suggested by Echo" onClick={() => d({ type: 'listening/lesson', id: l.id, test: true })}><Mark agent="echo" />Test it</Btn>
                     <Btn size="sm" variant="ghost" onClick={() => d({ type: 'listening/lesson', id: l.id, test: false })}>Dismiss</Btn>
                   </div>
                 )}
@@ -664,7 +664,7 @@ function NetworkBench({ n }: { n: Network }) {
         <Mark agent="echo" />
         <div className="stack">
           <div><div className="section-title mb-1">Echo’s read · {NETWORK_LABEL[n]}</div><p>{read.text}</p></div>
-          {read.them && read.them.er > (rows.find(r => r.us)?.er ?? 0) && <Btn size="sm" className="self-start" onClick={() => d({ type: 'listening/testFormat', network: n, competitor: read.them!.id })}>Atlas tests their format</Btn>}
+          {read.them && read.them.er > (rows.find(r => r.us)?.er ?? 0) && <div className="suggests-acts"><Btn size="sm" onClick={() => d({ type: 'listening/testFormat', network: n, competitor: read.them!.id })}>Atlas tests their format</Btn></div>}
         </div>
       </section>
       <section className="card">

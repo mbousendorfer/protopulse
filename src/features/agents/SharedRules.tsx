@@ -159,7 +159,7 @@ function RuleList({ items, kinds }: { items: PlaybookRule[]; kinds?: boolean }) 
               </div>
               <div className="pb-actions">
                 <Btn size="sm" variant="ghost" onClick={() => decide(h, false)}>Dismiss</Btn>
-                <Btn size="sm" onClick={() => decide(h, true)}>Add to Playbook</Btn>
+                <Btn size="sm" className="suggested" title={`Suggested by ${agentName(h.agent)}`} onClick={() => decide(h, true)}><Mark agent={h.agent} />Add to Playbook</Btn>
               </div>
             </li>
           ))}

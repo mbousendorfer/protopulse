@@ -296,3 +296,4 @@
 .ib-author-btn:hover { text-decoration: underline; text-decoration-color: var(--line-loud); text-underline-offset: 3px; }
 .ib-author-btn:focus-visible { outline: 2px solid var(--focus, var(--signal-edge)); outline-offset: 2px; }
 .ib-person { display: flex; align-items: flex-start; gap: var(--s2); font-size: var(--t-sm); line-height: 1.5; }
+.ib-draft .row:has(> .suggests) { align-items: flex-end; }

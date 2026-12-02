@@ -148,11 +148,11 @@ function EventCard({ e }: { e: CompEvent }) {
       meta={<><span>{e.type}</span><span>{name} on {NETWORK_LABEL[e.proof.network]}</span><span>{ago(e.at, now)}</span></>}
       aside={<Pill tone={IMPACT_TONE[e.impact]}>{e.impact} impact</Pill>}
       why={<>{gist(e.impactWhy)}<Why agent="echo" title={`Why Echo raised ${name}’s ${e.type.toLowerCase()}`}><EventWhy e={e} /></Why></>}
-      main={rec ? <Btn variant="primary" onClick={() => pick(rec.i)}><Mark agent={rec.m.agent} />{rec.m.label}</Btn> : <Btn variant="primary" onClick={dismiss}>Dismiss</Btn>}
-      alt={<>
-        {moves.slice(1).map(({ m, i }) => <Btn key={m.label} size="sm" onClick={() => pick(i)}><Mark agent={m.agent} />{m.label}</Btn>)}
-        {rec && <Btn size="sm" onClick={dismiss}>Dismiss</Btn>}
-      </>}
+      agent={rec ? 'echo' : undefined}
+      main={rec ? <><Btn variant="primary" onClick={() => pick(rec.i)}><Mark agent={rec.m.agent} />{rec.m.label}</Btn>
+        {moves.slice(1).map(({ m, i }) => <Btn key={m.label} size="sm" onClick={() => pick(i)}><Mark agent={m.agent} />{m.label}</Btn>)}</>
+        : <Btn variant="primary" onClick={dismiss}>Dismiss</Btn>}
+      alt={rec && <Btn size="sm" onClick={dismiss}>Dismiss</Btn>}
       open={<OpenAt to={`/listening/competitors/${e.id}`} />}>
       <blockquote className="ls-quote">{e.proof.text}</blockquote>
       <p className="sl-proof-metric">{e.proof.metric}</p>
@@ -178,6 +178,7 @@ function MentionsCard({ ms }: { ms: Mention[] }) {
       aside={risk > 0 ? <Pill tone="alert">{risk} at risk</Pill> : negative > 0 ? <Pill tone="caution">{negative} negative</Pill> : undefined}
       why={<>{answerable.length === ms.length ? 'Nobody has answered them yet.' : `Nova can answer ${answerable.length} of them from here; ${ms.length - answerable.length} are on networks she can’t reply on.`}
         <Why agent="echo" title="Why these need you">{risk > 0 && <p>{plural(risk, 'mention')} could spread: Echo marks them at risk.</p>}<p>{negative} negative, {ms.length - negative} questions or neutral. Nova drafts each reply; you approve it before it goes out.</p></Why></>}
+      agent={answerable.length > 0 ? 'echo' : undefined}
       main={answerable.length > 0
         ? <Btn variant="primary" onClick={() => d({ type: 'listening/mentions', ids: answerable.map(m => m.id), op: 'nova' })}><MessageSquareReply size={14} />Ask Nova to reply to {answerable.length}</Btn>
         : <Btn variant="primary" onClick={() => nav('/listening/mentions')}>Read them</Btn>}
@@ -201,6 +202,7 @@ function MentionCard({ m }: { m: Mention }) {
       meta={<><span>Mention</span><span>{m.network}</span><span>Reach {m.reach.toLocaleString('en-GB')}</span><span>{ago(m.at, now)}</span></>}
       aside={m.risk ? <Pill tone="alert">At risk</Pill> : mood === 'negative' ? <Pill tone="caution">Negative</Pill> : <Pill>A question</Pill>}
       why={m.risk ? 'It could spread, and nobody has answered yet.' : 'Nobody has answered yet.'}
+      agent={canReply(m) ? 'echo' : undefined}
       main={canReply(m)
         ? <Btn variant="primary" onClick={() => d({ type: 'listening/mentions', ids: [m.id], op: 'nova' })}><MessageSquareReply size={14} />Ask Nova to reply</Btn>
         : <Btn variant="primary" onClick={seen} title={`Nova can’t answer on ${m.network} from here`}><Check size={14} />Mark seen</Btn>}
@@ -227,6 +229,7 @@ function CreatorCard({ c }: { c: Creator }) {
       title={<Link to={at}>{c.handle}</Link>}
       meta={<><span>Creator</span><span>{c.name} on {c.network}</span>{post && <span>{ago(post.at, now)}</span>}</>}
       why={<>{c.fitWhy}<Why agent="echo" title="Why Echo picked them">Positive about Fernway, not paid by a brand, and reaching {COLLAB_MIN_REACH.toLocaleString('en-GB')} people or more.{c.also.length > 0 && ` Also mentions ${c.also.map(a => a.competitor).join(', ')}.`}</Why></>}
+      agent="echo"
       main={<Btn variant="primary" onClick={() => d({ type: 'listening/creator', handle: c.handle, op: 'propose' })}><MessageSquareReply size={14} />Propose a collab</Btn>}
       alt={<Btn size="sm" onClick={() => { d({ type: 'core/do', agent: 'echo', do: { type: 'listening/creator', handle: c.handle, op: 'list' }, undo: [{ type: 'listening/creator', handle: c.handle, op: 'unlist' }], text: `Shortlisted ${c.handle}.` }) }}>Shortlist</Btn>}
       open={<OpenAt to={at} />}>
@@ -251,6 +254,7 @@ function TrendCard({ t }: { t: Trend }) {
       meta={<><span>Trend</span><span>{t.networks}</span>{t.search && <span>From “{s.listening.searches.find(x => x.id === t.search)?.name}”</span>}</>}
       aside={<Pill>{t.fit} fit</Pill>}
       why={t.fitWhy}
+      agent="echo"
       main={<Btn variant="primary" onClick={() => d({ type: 'listening/trend', id: t.id, hand: true })}><Mark agent="atlas" />Hand to Atlas</Btn>}
       alt={<Btn size="sm" onClick={dismiss}>Dismiss</Btn>}
       open={at && <OpenAt to={at} />}>

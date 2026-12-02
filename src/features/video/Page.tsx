@@ -199,7 +199,7 @@ function NeedClip({ c, later, flop }: { c: Clip; later?: boolean; flop?: boolean
   const f = flop ? flopOf(s, c) : undefined
   const todo = held || flop ? [] : leftToCheck(c, src)
   const proof = proofOf(c)
-  const review = <Btn onClick={open}>Review</Btn>
+  const review = <Btn size="sm" onClick={open}>Review</Btn>
   return (
     <NeedCard
       title={<Link to={`/video/clips/${c.id}`}>{c.title}</Link>}
@@ -213,11 +213,14 @@ function NeedClip({ c, later, flop }: { c: Clip; later?: boolean; flop?: boolean
         : held ? <><Pill tone="caution">Held</Pill>{held}</>
         : later ? <>Goes next week<Why agent="juno" title="Why next week">Juno sends {WEEKLY_QUOTA} clips per video a week, best first. This one goes next week.</Why></>
         : undefined}
-      main={f ? <><Btn variant="primary" onClick={() => d({ type: 'video/recut', id: c.id })}>Recut</Btn>{review}</>
-        : held ? (who ? <><Btn variant="primary" onClick={() => d({ type: 'video/release', person: who, signed: true })}>Release signed</Btn>{review}</>
+      agent="juno"
+      main={f ? <Btn variant="primary" onClick={() => d({ type: 'video/recut', id: c.id })}>Recut</Btn>
+        : held ? (who ? <Btn variant="primary" onClick={() => d({ type: 'video/release', person: who, signed: true })}>Release signed</Btn>
           : <Btn variant="primary" onClick={open}>Change the length</Btn>)
-        : <><Btn variant="primary" onClick={() => d({ type: 'video/send', ids: [c.id] })}>{later ? 'Send now' : 'Send to Atlas'}</Btn>{review}</>}
-      alt={flop ? undefined : <>
+        : <Btn variant="primary" onClick={() => d({ type: 'video/send', ids: [c.id] })}>{later ? 'Send now' : 'Send to Atlas'}</Btn>}
+      // Review is always there: it stays out of Juno's suggestions.
+      alt={flop ? (f || who ? review : undefined) : <>
+        {(f || who || !held) && review}
         <Btn size="sm" onClick={() => d({ type: 'video/snooze', ids: [c.id] })}>Back tomorrow</Btn>
         <Menu align="start" trigger={<Btn size="sm">Dismiss<ChevronDown size={12} /></Btn>} items={[
           { heading: 'Why?' }, ...DISMISS_REASONS.map(r => ({ label: r, onSelect: () => d({ type: 'video/dismiss', id: c.id, reason: r }) })),
@@ -244,6 +247,7 @@ function NeedSource({ x }: { x: Source }) {
       title={<Link to={`/video/sources/${x.id}`}>{x.title}</Link>}
       meta={<><span>{failed ? 'Video' : 'New video'}</span><span>{x.channel}</span><span>{hhmm(x.at)}</span></>}
       why={failed ? <><Pill tone="alert">Failed</Pill>{x.error}</> : undefined}
+      agent="juno"
       main={failed ? <Btn variant="primary" onClick={() => d({ type: 'video/retry', id: x.id })}>Retry</Btn>
         : <Btn variant="primary" onClick={() => d({ type: 'video/start', id: x.id })}>Make clips</Btn>}
       alt={failed ? <Btn size="sm" onClick={() => nav('/video/sources#add')}>Upload instead</Btn> : undefined}

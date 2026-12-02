@@ -327,7 +327,7 @@ export default function Composer({ open, onClose, post, initial }: { open: boole
                 : <ProfilePicker value={accounts} onChange={setAccounts} />}
             {suggestRepair && (
               <p className="cmp-atlas-says"><Mark agent="atlas" /><span>{ROUTE_REASON}</span>
-                <Btn size="xs" onClick={() => { setAccounts(a => a.map(x => (x === 'instagram' ? 'ig-repair' : x))); setScope('ig-repair') }}>Use Fernway Repair</Btn></p>
+                <span className="suggests-acts"><Btn size="xs" onClick={() => { setAccounts(a => a.map(x => (x === 'instagram' ? 'ig-repair' : x))); setScope('ig-repair') }}>Use Fernway Repair</Btn></span></p>
             )}
           </section>
 
@@ -366,6 +366,7 @@ export default function Composer({ open, onClose, post, initial }: { open: boole
             {undo && <Reopen label={undo.label} onUndo={restore} />}
             {ideas && !busy && (
               <div className="cmp-ideas" role="group" aria-label="Atlas’s variants">
+                <p className="suggests-head"><Mark agent="atlas" />Atlas suggests</p>
                 {ideas.length ? ideas.map(v => (
                   <button key={v.label} type="button" className="choice" onClick={() => { setUndo(snapshot(`Using “${v.label}”`)); setText(v.text); setIdeas(null) }}>
                     <span className="cmp-idea"><b>{v.label}</b><span>{v.text}</span>{v.applied.length > 0 && <span className="muted t-xs">Playbook: {v.applied.join(' · ')}</span>}</span>
@@ -504,7 +505,7 @@ export default function Composer({ open, onClose, post, initial }: { open: boole
                   ))}
                 </div>
                 <p className="cmp-atlas-says"><Mark agent="atlas" /><span>{sentences(comment)[0]}{sentences(comment).length > 1 && <> <Why agent="atlas" title="Atlas’s note"><p>{sentences(comment).slice(1).join(' ')}</p></Why></>}</span>
-                  {!comment.startsWith('Good slot') && bestAt > now && <Btn size="xs" onClick={() => setAt(bestAt)}>Use {best.time}</Btn>}</p>
+                  {!comment.startsWith('Good slot') && bestAt > now && <span className="suggests-acts"><Btn size="xs" onClick={() => setAt(bestAt)}>Use {best.time}</Btn></span>}</p>
                 {at < now && <p className="cmp-hint bad"><AlertTriangle size={14} aria-hidden />That time has passed. Pick one ahead.</p>}
               </>
             )}

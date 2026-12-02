@@ -42,6 +42,21 @@ export function Mark({ agent, size, state, signature }: { agent: AgentId | 'clai
   )
 }
 
+/**
+ * What an agent suggests, told apart from the actions that are always there: the agent's mark and « Nova suggests » on one
+ * line, its suggested actions under it (the recommended one as the primary). Standing actions (Edit, Reject, Snooze,
+ * Ask Claire, Take over, Skip, Open, Discuss) never go in here. `label` swaps the verb (« Nova asks »).
+ */
+export function Suggests({ agent, label, children }: { agent: AgentId; label?: ReactNode; children: ReactNode }) {
+  const head = label ?? `${agentName(agent)} suggests`
+  return (
+    <div className="suggests" role="group" aria-label={typeof head === 'string' ? head : `${agentName(agent)} suggests`}>
+      <p className="suggests-head"><Mark agent={agent} />{head}</p>
+      <div className="suggests-acts">{children}</div>
+    </div>
+  )
+}
+
 /** A network, shown as its own icon (name in the tooltip and for screen readers). */
 export const Net = ({ n, size = 18 }: { n: Network; size?: number }) => (
   <span className="net" role="img" title={NETWORK_LABEL[n]} aria-label={NETWORK_LABEL[n]} style={{ width: size, height: size, borderRadius: ROUND[n] ?? '50%' }}>

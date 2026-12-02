@@ -11,7 +11,7 @@ import { BROLL, MUSIC, PEOPLE, TRANSCRIPT, speakerName, type Source } from '../.
 import { campaignFor, canTrial, flopOf, holdReason, noRelease, recutFromDrop, recutOf, unreleased } from './slice'
 import { LineChart } from '../../ui/charts'
 import { BANNED } from '../../data/playbook'
-import { Btn, Empty, Mark, Net, Pill, Seg, Switch, Tabs, Thinking } from '../../ui'
+import { Btn, Empty, Mark, Net, Pill, Seg, Suggests, Switch, Tabs, Thinking } from '../../ui'
 import { InfoPop, Why } from '../../ui/More'
 import { checkPost } from '../publishing/checks'
 import { diffWords, type DiffPart } from '../publishing/ideasModel'
@@ -205,7 +205,7 @@ function TranscriptPanel({ clip, pb, sel, setSel, selected, onCut, edit }: {
         <div className="ed-flag" role="status">
           <Mark agent="juno" />
           <span className="grow">Juno flags {slipIdx.length === 1 ? 'a caption' : `${slipIdx.length} captions`}: {[...new Set(slipIdx.map(i => slipLabel(clip.heard![i], slips[i])))].join(', ')}, as the Playbook spells it.</span>
-          <Btn size="xs" onClick={() => edit({ fixes: { ...clip.fixes, ...slips } })}>Fix {slipIdx.length === 1 ? 'it' : 'them'}</Btn>
+          <div className="suggests-acts"><Btn size="xs" onClick={() => edit({ fixes: { ...clip.fixes, ...slips } })}>Fix {slipIdx.length === 1 ? 'it' : 'them'}</Btn></div>
         </div>
       )}
       {selected.length > 0 && (
@@ -288,7 +288,7 @@ function ResultsTab({ clip, pb }: { clip: Clip; pb: Playback }) {
           <div className="row">
             <Btn size="sm" variant="ghost" onClick={() => pb.seek(Math.max(0, h.drop!.at - 1))}><Play size={14} />Play from {mm(Math.max(0, h.drop.at - 1))}</Btn>
             {recut ? <Link className="link-btn t-sm" to={`/video/clips/${recut.id}`}>{recut.status === 'ready' ? 'New cut to review' : 'New cut sent'}</Link>
-              : can ? <Btn size="sm" onClick={() => d({ type: 'video/recutFrom', id: clip.id })}>Recut from {mm(h.drop.at)}</Btn>
+              : can ? <div className="suggests-acts"><Btn size="sm" onClick={() => d({ type: 'video/recutFrom', id: clip.id })}>Recut from {mm(h.drop.at)}</Btn></div>
               : <span className="t-sm">Not enough video after it for a 15 s clip.</span>}
           </div>
         </section>
@@ -414,7 +414,7 @@ export function FramingNote({ clip, edit, kit }: { clip: Clip; edit: (p: Partial
         <Btn size="xs" variant="ghost" onClick={() => edit({ framing: undefined, frame: 'fit', focus: undefined, versions: undefined, brand: { ...clip.brand, logo: false, progress: false, intro: false, outro: false, music: undefined } })}>Undo framing</Btn>
       </> : <>
         <span className="grow">Juno suggests auto-tracking the speaker, a version per network, and the brand kit: logo, progress bar, end card, music.</span>
-        <Btn size="xs" onClick={() => edit({ framing: undefined, frame: 'track', brand: { ...kit }, versions: buildVersions(clip) })}>Apply</Btn>
+        <div className="suggests-acts"><Btn size="xs" onClick={() => edit({ framing: undefined, frame: 'track', brand: { ...kit }, versions: buildVersions(clip) })}>Apply</Btn></div>
       </>}
     </div>
   )
@@ -629,12 +629,12 @@ function TrialField({ clip, edit }: { clip: Clip; edit: (p: Partial<Clip>) => vo
       ) : t?.held ? (
         <>
           <ul className="ed-list">{pair.map((h, i) => <li key={h}><span>“{h}”{i === w && <b> · won</b>}</span><span className="num t-sm">{t.held![i]}% still watching at 3 s</span></li>)}</ul>
-          {clip.hook !== pair[w] && (clip.status === 'ready' || clip.status === 'snoozed') && <Btn size="sm" className="self-start" onClick={() => edit({ hook: pair[w] })}>Use the winning hook</Btn>}
+          {clip.hook !== pair[w] && (clip.status === 'ready' || clip.status === 'snoozed') && <Suggests agent="juno"><Btn size="sm" onClick={() => edit({ hook: pair[w] })}>Use the winning hook</Btn></Suggests>}
         </>
       ) : (
         <>
           <p className="t-sm"><Mark agent="juno" /> Juno would test “{pair[0]}” against “{pair[1]}”{hasNumber(pair[0]) !== hasNumber(pair[1]) && s.video.trials.length ? <> <Why agent="juno" label="Why these two?" title="Why these two hooks">One opens on a number, the other doesn’t: a hook with a number won {wins} of your {s.video.trials.length} trials so far.</Why></> : ''}</p>
-          {ok === true ? <Btn size="sm" className="self-start" onClick={() => d({ type: 'video/trial', id: clip.id })}>Trial 2 hooks first</Btn> : <p className="muted t-sm">Can’t trial it now: {ok.charAt(0).toLowerCase()}{ok.slice(1)}.</p>}
+          {ok === true ? <div className="suggests-acts"><Btn size="sm" onClick={() => d({ type: 'video/trial', id: clip.id })}>Trial 2 hooks first</Btn></div> : <p className="muted t-sm">Can’t trial it now: {ok.charAt(0).toLowerCase()}{ok.slice(1)}.</p>}
         </>
       )}
       {/* The setting is named; what it means is a popover (matrix §13). */}

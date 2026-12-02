@@ -7,7 +7,7 @@ import { DAY } from '../../app/time'
 import { NETWORK_LABEL } from '../../data/agents'
 import type { PlanItem } from '../../data/publishing'
 import { targetsOf } from '../strategy/slice'
-import { Btn, Empty, Mark, Modal, Net, Pill, Thinking } from '../../ui'
+import { Btn, Empty, Mark, Modal, Net, Pill, Suggests, Thinking } from '../../ui'
 import { MoreInfo } from '../../ui/More'
 import { HBars } from '../../ui/charts'
 import Photo from '../../ui/Photo'
@@ -65,7 +65,7 @@ export default function PlanReview() {
     <div className="plan-decide">
       <Btn variant="ghost" className="danger" onClick={() => setConfirmReject(true)}>Reject</Btn>
       <Btn onClick={() => setAsking(true)}>Request changes</Btn>
-      <Btn variant="primary" disabled={!included.length} onClick={() => d({ type: 'publishing/planApprove' })}>Approve plan ({included.length} of {plan.items.length})</Btn>
+      <Suggests agent="atlas"><Btn variant="primary" disabled={!included.length} onClick={() => d({ type: 'publishing/planApprove' })}>Approve plan ({included.length} of {plan.items.length})</Btn></Suggests>
     </div>
   )
 

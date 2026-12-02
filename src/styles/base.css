@@ -516,6 +516,13 @@ button.menu-item { width: 100%; border: 0; background: none; text-align: left; }
 .decide.on-sunk { background: var(--panel); border: 1px solid var(--line); }
 .decide.compact { margin-top: var(--s3); padding: var(--s3); gap: var(--s2); }
 .decide.compact .decide-alt { padding-top: var(--s2); }
+/* An agent's suggestions: its mark and « Nova suggests », the suggested actions under it. Standing actions stay outside. */
+.suggests { display: flex; flex-direction: column; gap: var(--s2); min-width: 0; }
+.suggests-head { display: inline-flex; align-items: center; gap: var(--s2); margin: 0; font-size: var(--t-sm); font-weight: 600; color: var(--ink); }
+.suggests-acts { display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap; min-width: 0; }
+.decide-main:has(> .suggests) { display: block; }
+/* On a list row there is no room for the head: the agent's mark sits inside its suggested button. */
+.btn.suggested .mark { width: 16px; height: 16px; margin-left: -4px; }
 .decide-main { display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap; }
 .decide-main:has(> .options, > .row, > form) { display: block; }
 
