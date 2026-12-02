@@ -115,7 +115,7 @@ export const SCRIPT: ScriptEvent[] = ([
     handoff: { agent: 'nova', kind: 'decision', urgency: 'urgent', topic: 'Safety', action: 'nova-sensitive',
       title: 'A customer says the stove clip broke during a climb', context: 'Facebook comment from Pierre Vasseur. Mentions a fall, no injury stated.',
       why: 'Safety topics are locked: always a person.', confidence: 94, link: '/inbox/c-pierre', ref: 'c-pierre',
-      options: [{ label: 'Nova sends the safety holding reply and I call him', recommended: true }, { label: 'Forward to Claire and the product team' }, { label: 'I’ll reply myself' }] },
+      options: [{ label: 'Nova sends the safety holding reply and I call him', recommended: true }, { label: 'Forward to Claire and the product team' }, { label: 'I’ll reply myself', self: true }] },
   },
   {
     id: 'ev-german', order: 110, label: 'Nova · German warranty question',

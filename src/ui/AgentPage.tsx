@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ArrowLeft } from 'lucide-react'
 import type { AgentId } from '../app/types'
-import { Btn, Kbd, Mark } from './index'
+import { Btn, Kbd, Mark, Suggests } from './index'
 import './agent-page.css'
 
 /*
@@ -41,12 +41,13 @@ export function AgentBrief({ agent, say, stats }: { agent: AgentId; say: ReactNo
 
 /**
  * One thing waiting on you, in full: who / what (head), the thing itself (children: the message, the post, the clip, the
- * chart), why the agent stopped (why), and the decision in the tray: `main` = the recommended decision (one primary),
- * `alt` = the other ways out (Take over, Ask Claire, Snooze…) under a line, `open` = where to see it in full (right).
+ * chart), why the agent stopped (why), and the decision in the tray: `main` = what the agent suggests (the recommended
+ * one as the primary, under « Nova suggests » when `agent` is given), `alt` = the standing ways out (Edit, Take over,
+ * Ask Claire, Snooze…) under a line, `open` = where to see it in full (right).
  */
-export function NeedCard({ lead, title, meta, aside, why, children, main, alt, open }: {
+export function NeedCard({ lead, title, meta, aside, why, children, main, alt, open, agent }: {
   lead?: ReactNode; title: ReactNode; meta?: ReactNode; aside?: ReactNode; why?: ReactNode; children?: ReactNode
-  main: ReactNode; alt?: ReactNode; open?: ReactNode
+  main: ReactNode; alt?: ReactNode; open?: ReactNode; agent?: AgentId
 }) {
   return (
     <article className="card need-card">
@@ -61,7 +62,7 @@ export function NeedCard({ lead, title, meta, aside, why, children, main, alt, o
       {children && <div className="need-card-body">{children}</div>}
       {why && <p className="need-card-why">{why}</p>}
       <section className="decide" aria-label="Your decision">
-        <div className="decide-main">{main}</div>
+        <div className="decide-main">{agent ? <Suggests agent={agent}>{main}</Suggests> : main}</div>
         {(alt || open) && <div className="decide-alt">{alt && <span className="decide-or">Or</span>}{alt}<span className="spacer" />{open}</div>}
       </section>
     </article>

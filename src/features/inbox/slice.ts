@@ -524,8 +524,8 @@ export function escalate(s: State, h: Omit<Handoff, 'id' | 'at'>, hit: Escalatio
       why: `${rule}: ${said}. Nova sent the holding reply (in public “we’ve sent you a DM”, the rest in private). The answer is yours.`,
       confidence: h.confidence, rules: [hit.label], sources, link: h.link,
       options: hit.to === 'claire'
-        ? [{ label: 'Forward to Claire', recommended: true }, { label: 'I’ll answer in the DM' }]
-        : [{ label: 'I’ll answer in the DM', recommended: true }, { label: 'Forward to Claire' }],
+        ? [{ label: 'Forward to Claire', recommended: true }, { label: 'I’ll answer in the DM', self: true }]
+        : [{ label: 'I’ll answer in the DM', recommended: true, self: true }, { label: 'Forward to Claire' }],
     })
     const card = next.handoffs[0].id
     next = pushLog(next, { agent: 'nova', text: `Sent ${p.author} a holding reply (public line, then a DM) · rule: ${hit.label}`, status: 'done', undoMinutes: 10, reason: 'Holding replies on escalations, set to Act', link: `/inbox/${dmId(`c-${card}`)}` })

@@ -29,7 +29,7 @@ export const HANDOFFS: Handoff[] = [
     context: 'LinkedIn DM from Marc Delorme, Outdoor Weekly. His deadline is today at 17:00.',
     why: 'Press and safety topics are locked: Nova never answers them herself.',
     confidence: 96, at: T(7, 12), link: '/inbox/c-marc',
-    options: [{ label: 'Forward to Claire with a holding reply', recommended: true }, { label: 'Send the holding reply only' }, { label: 'I’ll handle it myself' }],
+    options: [{ label: 'Forward to Claire with a holding reply', recommended: true }, { label: 'Send the holding reply only' }, { label: 'I’ll handle it myself', self: true }],
     preview: {
       type: 'reply', network: 'linkedin', author: 'Marc Delorme · Outdoor Weekly',
       text: 'Hi, I’m writing a piece on PFAS in rainwear. Can you confirm whether the 2023 Storm Jacket uses a PFC-free DWR? Deadline today 5pm.',
@@ -118,7 +118,7 @@ export const HANDOFFS: Handoff[] = [
     context: 'No photo in the library shows a repair for this post about the repair programme.',
     why: 'Atlas never uses stock photos (Playbook rule).',
     confidence: 90, at: T(6, 31), link: '/publishing/media',
-    options: [{ label: 'Use the workshop photo from October', recommended: true }, { label: 'I’ll upload one' }, { label: 'Move the post to next week' }],
+    options: [{ label: 'Use the workshop photo from October', recommended: true }, { label: 'I’ll upload one', self: true }, { label: 'Move the post to next week' }],
   },
   {
     id: 'h-cadence', agent: 'sage', kind: 'approval', urgency: 'week', topic: 'Cadence', action: 'sage-cadence', chain: ['iris', 'sage'],

@@ -6,7 +6,7 @@ import { useNow, useStore } from '../../app/store'
 import { approverOf } from '../settings/team'
 import { ago, hhmm } from '../../app/time'
 import { agentName } from '../../data/agents'
-import { Btn, Mark, Thinking } from '../../ui'
+import { Btn, Mark, Suggests, Thinking } from '../../ui'
 import { ClaireNote, PreviewBlock, REJECT_REASONS, SNOOZE, Sources, UrgencyPill, WhyLine, WontGuess, draftText, editable, objectLabel, slipVerb, useHandoffActions } from './parts'
 import { useDecisionKeys, type Mode, type Outcome } from './keys'
 
@@ -92,7 +92,7 @@ export default function Detail({ h, position, keys = true, onSettled, onDiscuss,
       {/* Facts that go out in public stay under the draft; other sources are behind « Why? ». */}
       {publicFacts && <Sources h={h} />}
       <WontGuess h={h} />
-      {/* The tray, as on every card: the decision (primary, Edit, Reject — or the options, the recommended one first), a line, then not now (Snooze, Ask Claire, Skip); Open and Discuss on the right. */}
+      {/* The tray, as on every card: what the agent suggests (the recommended one first), a line, then what is always there (Edit, Reject, Snooze, Ask Claire, Skip); Open and Discuss on the right. */}
       <section className={`decide ${docked ? 'bar' : ''}`} aria-label="Your decision">
         {waiting ? (
           <div className="decide-main">
@@ -122,28 +122,36 @@ export default function Detail({ h, position, keys = true, onSettled, onDiscuss,
             {h.kind === 'news' ? <>
               <Btn variant="primary" kbd="A" onClick={() => finish('approved', h.cta?.label ?? 'Done', () => { act.approve(h); if (h.cta?.to) nav(h.cta.to) })}>{h.cta?.label ?? 'Got it'}</Btn>
               <Btn kbd="R" onClick={() => finish('rejected', 'Noted', () => act.reject(h, 'Noted'))}>Noted</Btn>
-            </> : h.kind === 'promotion' ? <>
-              <Btn variant="primary" onClick={() => finish('approved', h.promote?.to === 'act' ? 'Allowed' : `Moved to ${h.promote?.to === 'draft' ? 'Draft' : 'Suggest'}`, () => act.approve(h))} kbd="A">{h.promote?.to === 'act' ? 'Allow' : `Move to ${h.promote?.to === 'draft' ? 'Draft' : 'Suggest'}`}</Btn>
-              {h.promote?.to === 'act' && <Btn onClick={() => finish('approved', 'Trial for a week', () => act.trial(h))} kbd="T">Try for a week</Btn>}
-              <Btn onClick={() => finish('rejected', 'Not yet', () => act.reject(h, 'Not yet'))} kbd="N">{h.promote?.to === 'act' ? 'Not yet' : 'Keep on Act'}</Btn>
-            </> : h.options ? <>
-              {/* The recommended option is the primary and says what it does; the others follow, each on its number. */}
-              <Btn variant="primary" onClick={() => finish('decided', h.options![rec].label, () => act.option(h, rec))} kbd="A" title={h.options[rec].recommended ? `Recommended by ${agentName(h.agent)}` : undefined}>{h.options[rec].label}</Btn>
-              {h.options.map((o, i) => i === rec ? null : <Btn key={o.label} onClick={() => finish('decided', o.label, () => act.option(h, i))} kbd={`${i + 1}`}>{o.label}</Btn>)}
             </> : h.field ? (
               <form className="decide-field" onSubmit={e => { e.preventDefault(); if (answer.trim()) finish('decided', 'Answered', () => act.answer(h, answer.trim())) }}>
                 <label className="sr-only" htmlFor={`ans-${h.id}`}>{h.field.label}</label>
                 <input id={`ans-${h.id}`} className="input" placeholder={h.field.placeholder} value={answer} onChange={e => setAnswer(e.target.value)} />
                 <Btn variant="primary" type="submit" disabled={!answer.trim()} kbd="↵">Send to {agentName(h.agent)}</Btn>
               </form>
-            ) : <>
-              <Btn variant="primary" onClick={() => finish('approved', h.proposal ? 'Rule added' : 'Approved', () => act.approve(h))} kbd="A">{h.proposal ? 'Add to Playbook' : h.preview?.type === 'reply' ? 'Approve and send' : h.preview?.type === 'post' ? 'Approve and schedule' : 'Approve'}</Btn>
+            ) : (
+              // What the agent suggests, under its name; what is always there (Edit, Reject, Snooze…) goes on the line below.
+              <Suggests agent={h.agent} label={h.kind === 'promotion' ? `${agentName(h.agent)} asks` : undefined}>
+                {h.kind === 'promotion' ? <>
+                  <Btn variant="primary" onClick={() => finish('approved', h.promote?.to === 'act' ? 'Allowed' : `Moved to ${h.promote?.to === 'draft' ? 'Draft' : 'Suggest'}`, () => act.approve(h))} kbd="A">{h.promote?.to === 'act' ? 'Allow' : `Move to ${h.promote?.to === 'draft' ? 'Draft' : 'Suggest'}`}</Btn>
+                  {h.promote?.to === 'act' && <Btn onClick={() => finish('approved', 'Trial for a week', () => act.trial(h))} kbd="T">Try for a week</Btn>}
+                </> : h.options ? <>
+                  {/* The recommended option is the primary and says what it does; the others follow, each on its number. */}
+                  <Btn variant="primary" onClick={() => finish('decided', h.options![rec].label, () => act.option(h, rec))} kbd="A" title={h.options[rec].recommended ? `Recommended by ${agentName(h.agent)}` : undefined}>{h.options[rec].label}</Btn>
+                  {h.options.map((o, i) => i === rec || o.self ? null : <Btn key={o.label} onClick={() => finish('decided', o.label, () => act.option(h, i))} kbd={`${i + 1}`}>{o.label}</Btn>)}
+                </> : (
+                  <Btn variant="primary" onClick={() => finish('approved', h.proposal ? 'Rule added' : 'Approved', () => act.approve(h))} kbd="A">{h.proposal ? 'Add to Playbook' : h.preview?.type === 'reply' ? 'Approve and send' : h.preview?.type === 'post' ? 'Approve and schedule' : 'Approve'}</Btn>
+                )}
+              </Suggests>
+            )}
+          </div>
+          <div className="decide-alt">
+            {h.kind === 'promotion' && <Btn onClick={() => finish('rejected', 'Not yet', () => act.reject(h, 'Not yet'))} kbd="N">{h.promote?.to === 'act' ? 'Not yet' : 'Keep on Act'}</Btn>}
+            {h.options?.map((o, i) => i === rec || !o.self ? null : <Btn key={o.label} onClick={() => finish('decided', o.label, () => act.option(h, i))} kbd={`${i + 1}`}>{o.label}</Btn>)}
+            {h.kind !== 'news' && h.kind !== 'promotion' && !h.options && !h.field && <>
               {/* Edit stays in its place, muted, when there is no draft to edit. */}
               <Btn onClick={startEdit} kbd="E" disabled={!editable(h)} title={editable(h) ? undefined : 'Nothing to edit on this card'}>Edit</Btn>
               <Btn onClick={() => setMode('reject')} kbd="R">Reject</Btn>
             </>}
-          </div>
-          <div className="decide-alt">
             {deferrable && <>
               <Btn onClick={() => setMode('snooze')} kbd="S"><Clock size={14} aria-hidden />Snooze</Btn>
               {claire && <Btn onClick={() => finish('claire', 'Asked Claire', () => act.claire(h))} kbd="C" title="If Claire approves, it goes out"><UserRound size={14} aria-hidden />Ask Claire</Btn>}
