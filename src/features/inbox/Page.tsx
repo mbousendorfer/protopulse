@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import {
+import { MapPin,
   Settings2, ArrowUpRight, ArrowUpDown, Check, CheckCheck, ChevronDown, ListFilter, EyeOff, Eye, Hand, Mail, MessageSquare,
   Ban, Heart, ListChecks, MessageSquareText, OctagonAlert, Trash2, Paperclip, Plus, Search, Send, ShoppingBag, StickyNote, Tag, Undo2, UserRound, X,
 } from 'lucide-react'
@@ -862,48 +862,69 @@ function HistoryTab({ c, lines }: { c: Conversation; lines: HistoryLine[] }) {
 
 /** Agorapulse's « User view »: Nova's line on who they are, then everything they sent, on every network. */
 function PersonItems({ c, items }: { c: Conversation; items: Conversation[] }) {
-  const { s } = useStore()
+  const others = items.filter(o => o.id !== c.id)
   const now = useNow(30000)
   return (
-    <>
-      <p className="ib-person"><Mark agent="nova" /><span>{personOf(s, c)}</span></p>
-      <div>
-        <div className="section-title">Everything from them <span className="faint num">· {items.length}</span></div>
-        <ul className="rows">{items.map(o => (
+    <section>
+      <div className="section-title">Other conversations {!!others.length && <span className="faint num">· {others.length}</span>}</div>
+      {others.length ? (
+        <ul className="rows">{others.map(o => (
           <li className="py-6" key={o.id}>
-            {o.id === c.id ? <div className="row nowrap tight"><Net n={o.network} /><Kind t={o.type} /><span className="ellipsis grow">{lastText(o)}</span><span className="faint">This one</span></div>
-              : <Link to={`/inbox/${o.id}`} className="row nowrap tight"><Net n={o.network} /><Kind t={o.type} /><span className="ellipsis grow">{lastText(o)}</span><span className="faint">{ago(o.at, now)}</span></Link>}
+            <Link to={`/inbox/${o.id}`} className="row nowrap tight"><Net n={o.network} /><Kind t={o.type} /><span className="ellipsis grow">{lastText(o)}</span><span className="faint">{ago(o.at, now)}</span></Link>
           </li>
         ))}</ul>
+      ) : <p className="muted t-sm">First time they write to Fernway.</p>}
+    </section>
+  )
+}
+
+/** Who they are at a glance: face, name, tags, then every handle and where they live. */
+function ContactHead({ name, network, handles, location, tags }: { name: string; network?: Network; handles: { network: Network; handle: string }[]; location?: string; tags: string[] }) {
+  return (
+    <header className="ib-contact-head">
+      <SocialAvatar name={name} network={network} size={48} />
+      <div className="grow">
+        <div className="row tight"><h3>{name}</h3>{tags.map(t => <Pill key={t} tone={t === 'At risk' ? 'caution' : undefined}>{t}</Pill>)}</div>
+        <ul className="ib-handles">
+          {handles.map(h => <li key={h.handle + h.network}><Net n={h.network} />{h.handle}</li>)}
+          {location && <li><MapPin size={14} aria-hidden />{location}</li>}
+        </ul>
       </div>
-    </>
+    </header>
   )
 }
 
 function ContactTab({ c, items }: { c: Conversation; items: Conversation[] }) {
+  const { s } = useStore()
   const contact = CONTACTS.find(k => k.id === c.contact)
+  const nova = <p className="ib-person"><Mark agent="nova" /><span>{personOf(s, c)}</span></p>
   if (!contact) return (
     <div className="ib-panel-body ib-contact">
-      <div className="row nowrap"><SocialAvatar name={c.author} network={c.network} size={40} /><div><h3>{c.author}</h3><div className="faint">{NETWORK_LABEL[c.network]}</div></div></div>
+      <ContactHead name={c.author} network={c.network} handles={[]} tags={[]} />
+      {nova}
       <PersonItems c={c} items={items} />
-      <p className="faint t-sm">No customer record: Nova matches profiles by handle and order email, and nothing matched this person yet.</p>
+      <p className="muted t-sm">No customer record: Nova matches profiles by handle and order email, and nothing matched this person yet.</p>
     </div>
   )
+  const spent = contact.orders.reduce((a, o) => a + o.total, 0)
   return (
     <div className="ib-panel-body ib-contact">
-      <div className="row nowrap"><SocialAvatar name={contact.name} network={contact.handles[0]?.network} size={40} /><div><h3>{contact.name}</h3><div className="faint">{contact.location}</div></div></div>
-      <ul className="ib-handles">{contact.handles.map(h => <li key={h.handle + h.network}><Net n={h.network} />{h.handle}</li>)}</ul>
-      <PersonItems c={c} items={items} />
+      <ContactHead name={contact.name} network={contact.handles[0]?.network} handles={contact.handles} location={contact.location} tags={contact.tags} />
+      {nova}
+      {/* Only the numbers that say something: no €0 and 0 orders for someone who never bought. */}
       <dl className="ib-facts">
         {contact.followers && <div><dt>Followers</dt><dd className="num">{contact.followers}</dd></div>}
-        <div><dt>Customer since</dt><dd>{contact.since ?? 'Not a customer'}</dd></div>
-        <div><dt>Lifetime value</dt><dd className="num">€{contact.orders.reduce((a, o) => a + o.total, 0)}</dd></div>
-        <div><dt>Orders</dt><dd className="num">{contact.orders.length}</dd></div>
+        {contact.orders.length ? <>
+          <div><dt>Spent</dt><dd className="num">€{spent}</dd></div>
+          <div><dt>Orders</dt><dd className="num">{contact.orders.length}</dd></div>
+        </> : <div><dt>Orders</dt><dd>None yet</dd></div>}
+        {contact.since && <div><dt>Customer since</dt><dd>{contact.since}</dd></div>}
       </dl>
-      {!!contact.tags.length && <div className="row tight">{contact.tags.map(t => <Pill key={t} tone={t === 'At risk' ? 'caution' : undefined}>{t}</Pill>)}</div>}
-      <div>
-        <div className="section-title">Orders <span className="faint">· Shopify</span></div>
-        {contact.orders.length ? (
+      {contact.notes && <section><div className="section-title">About</div><p>{contact.notes}</p></section>}
+      <PersonItems c={c} items={items} />
+      {!!contact.orders.length && (
+        <section>
+          <div className="section-title">Orders <span className="faint">· Shopify</span></div>
           <ul className="ib-orders">
             {contact.orders.map(o => (
               <li key={o.id}>
@@ -912,9 +933,8 @@ function ContactTab({ c, items }: { c: Conversation; items: Conversation[] }) {
               </li>
             ))}
           </ul>
-        ) : <p className="faint">No orders yet.</p>}
-      </div>
-      {contact.notes && <div><div className="section-title">About</div><p className="muted">{contact.notes}</p></div>}
+        </section>
+      )}
     </div>
   )
 }

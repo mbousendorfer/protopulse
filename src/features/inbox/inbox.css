@@ -56,12 +56,17 @@
 
 .ib-contact { gap: var(--s4); }
 .ib-contact h3 { font-size: var(--t-lg); font-weight: 600; }
-.ib-handles { display: flex; flex-direction: column; gap: 6px; font-size: var(--t-md); color: var(--ink-2); }
-.ib-handles li { display: flex; align-items: center; gap: 8px; }
-.ib-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s2) var(--s3); margin: 0; }
-.ib-facts div { display: flex; flex-direction: column-reverse; }
-.ib-facts dt { font-size: var(--t-xs); color: var(--ink-3); }
-.ib-facts dd { margin: 0; font-weight: 500; }
+/* Header: face, name and tags, then handles and city on one wrapping line. */
+.ib-contact-head { display: flex; align-items: flex-start; gap: var(--s3); }
+.ib-contact-head .row { flex-wrap: wrap; }
+.ib-handles { display: flex; flex-wrap: wrap; gap: 4px var(--s3); margin-top: 4px; font-size: var(--t-sm); color: var(--ink-2); }
+.ib-handles li { display: flex; align-items: center; gap: 6px; min-width: 0; }
+/* Key numbers as one strip: value on top, named underneath, split by hairlines. */
+.ib-facts { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); margin: 0; border: 1px solid var(--line); border-radius: var(--r-ctl); }
+.ib-facts div { display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: 2px; padding: var(--s2) var(--s3); min-width: 0; }
+.ib-facts div + div { border-left: 1px solid var(--line); }
+.ib-facts dt { font-size: var(--t-xs); color: var(--ink-2); }
+.ib-facts dd { margin: 0; font-size: var(--t-md); font-weight: 600; }
 .ib-orders { display: flex; flex-direction: column; gap: 8px; }
 .ib-orders li { padding: 8px 10px; border-radius: var(--r-ctl); background: var(--sunk); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 4px; }
 .ib-contact .section-title { margin-bottom: var(--s2); }
