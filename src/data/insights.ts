@@ -293,7 +293,7 @@ export const GA4: Record<Exclude<Network, 'google' | 'trustpilot'>, { land: numb
   facebook: { land: 0.85, cr: 0.032, aov: 88 }, youtube: { land: 0.8, cr: 0.014, aov: 95 }, x: { land: 0.7, cr: 0.006, aov: 80 },
 }
 
-/** Campaign results in GA4 (UTM campaign = Sage's campaign id). `spend`: boost spend before this month (this month's is in Iris's boosts). */
+/** Campaign results in GA4 (UTM campaign = Sage's campaign id). `spend`: boost spend before this month (this month's is in Vega's boosts). */
 export const GA4_CAMPAIGNS: Record<string, { sessions: number; conversions: number; revenue: number; goal: string; spend: number }> = {
   'trail-week': { sessions: 1840, conversions: 61, revenue: 5600, goal: 'orders', spend: 0 },
   'repair-friday': { sessions: 2410, conversions: 1180, revenue: 4900, goal: 'repair requests', spend: 500 },

@@ -34,7 +34,7 @@ const tracked = (s: State) => s.publishing.posts.flatMap(p => {
 
 /**
  * Sage's campaigns with their GA4 results, plus what Atlas's tracked links in the campaign (utm_campaign) brought,
- * and their boost spend (this month's from Iris's boosts): revenue per boost euro.
+ * and their boost spend (this month's from Vega's boosts): revenue per boost euro.
  */
 export function roiCampaigns(s: State) {
   const live = tracked(s)
@@ -44,7 +44,7 @@ export function roiCampaigns(s: State) {
     const sessions = g.sessions + mine.reduce((t, x) => t + x.sessions, 0)
     const conversions = g.conversions + mine.reduce((t, x) => t + x.conversions, 0)
     const revenue = g.revenue + mine.reduce((t, x) => t + x.revenue, 0)
-    const spend = g.spend + s.insights.boosts.filter(b => b.post.toLowerCase().includes(c.name.toLowerCase())).reduce((t, b) => t + b.budget, 0)
+    const spend = g.spend + s.ads.boosts.filter(b => b.post.toLowerCase().includes(c.name.toLowerCase())).reduce((t, b) => t + b.budget, 0)
     return { id: c.id, name: c.name, ...g, sessions, conversions, revenue, spend, perEuro: spend ? revenue / spend : undefined }
   }).sort((a, b) => b.revenue - a.revenue)
 }

@@ -21,6 +21,7 @@ const FOR_YOU: Record<AgentId, (c: Ctx) => { text: string; needs?: boolean }> = 
   echo: c => !c.nets ? { text: 'Watches your competitors once a profile is connected.', needs: true }
     : { text: c.watched.length ? `Backfills ${andList(c.watched).replace(/\.$/, '')}: first topics in about 2 hours.` : 'Watches mentions of your brand; add competitors any time.' },
   sage: () => ({ text: 'Proposes your editorial pillars and a posting cadence.' }),
+  vega: () => ({ text: 'Proposes boosts and watches your ad spend once an ad account is connected. Never spends without you.', needs: true }),
   juno: c => ({ text: c.youtube ? 'Cuts each new YouTube video into captioned clips for you to review.' : 'Cuts your YouTube videos into clips once YouTube is connected.' }),
 }
 

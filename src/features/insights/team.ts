@@ -10,7 +10,7 @@ import { postPerf } from './metrics'
 
 export type TeamRow = { who: Assignee | AgentId; name: string; agent: boolean; posts: number; reach: number; replies: number; alone: number; decisions: number }
 
-const AGENT_NAME: Record<AgentId, string> = { nova: 'Nova', atlas: 'Atlas', iris: 'Iris', echo: 'Echo', sage: 'Sage', juno: 'Juno' }
+const AGENT_NAME: Record<AgentId, string> = { nova: 'Nova', atlas: 'Atlas', iris: 'Iris', echo: 'Echo', sage: 'Sage', juno: 'Juno', vega: 'Vega' }
 
 /**
  * One row per person or agent with something to show over the last `days` days, on the report's networks:

@@ -76,7 +76,7 @@ export type Conversation = {
 }
 
 /** Hiding keeps what it was, so unhiding puts it back (already hidden: keep the first one). */
-export type HiddenBy = 'nova' | 'rule' | 'sam'
+export type HiddenBy = 'nova' | 'vega' | 'rule' | 'sam'
 export const hideFrom = (c: Pick<Conversation, 'status' | 'prevStatus'>, by: HiddenBy, spam?: boolean): Pick<Conversation, 'status' | 'prevStatus' | 'hiddenBy' | 'spam'> =>
   ({ status: 'hidden', prevStatus: c.status === 'hidden' ? c.prevStatus : c.status, hiddenBy: by, spam: spam || undefined })
 /** Who hid it; states saved before hiddenBy existed say it in their note. */

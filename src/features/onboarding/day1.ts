@@ -159,7 +159,7 @@ export function buildDay1(base: State, setup: Setup, t: number): State {
   const brief = setup.pb.brief ?? (setup.site ? buildBrief({ ...setup.pb, website: setup.site, noWebsite: false, voiceSource: 'website' }, setup.org, setup.connected) : undefined)
 
   // Autonomy from the chosen preset; track records start empty.
-  const NOW_DAY1: Record<AgentId, string> = { nova: nets.length ? 'Watching your Inbox' : 'Needs an account', atlas: 'Writing from your Playbook', iris: nets.length ? 'Importing your history' : 'Writing tomorrow’s first brief', echo: nets.length ? 'Backfilling your competitors' : 'Needs an account', sage: 'Reading your Playbook', juno: nets.includes('youtube') ? 'Watching your YouTube channel' : 'Waiting for YouTube' }
+  const NOW_DAY1: Record<AgentId, string> = { nova: nets.length ? 'Watching your Inbox' : 'Needs an account', atlas: 'Writing from your Playbook', iris: nets.length ? 'Importing your history' : 'Writing tomorrow’s first brief', echo: nets.length ? 'Backfilling your competitors' : 'Needs an account', sage: 'Reading your Playbook', juno: nets.includes('youtube') ? 'Watching your YouTube channel' : 'Waiting for YouTube', vega: 'Waiting for an ad account' }
   const agents = base.agents.map(a => ({
     ...a, now: NOW_DAY1[a.id],
     record: { handled: 0, escalated: 0, approvedUnchanged: 0, undone: 0, series: Array(30).fill(0) },

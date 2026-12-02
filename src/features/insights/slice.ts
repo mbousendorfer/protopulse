@@ -10,18 +10,15 @@ import { audienceTips } from './audience'
 import { benchmarkRead, benchmarkRows } from './benchmark'
 import type { Alert } from './alerts'
 import { NETWORK_LABEL } from '../../data/agents'
+import { recordBoost } from '../ads/slice'
 import { bestTime, change, fmt, formats, kpi, tiktokViews } from './metrics'
 
 export type AnomalyState = { open: boolean; resolution?: string; at?: number }
 /** A report shared with Claire; `reply` is what she said once she read it. */
 export type Share = { at: number; reply?: string }
-/** A paid boost Sam decided. `card`: the Desk card it was decided on, so undoing that decision gives the money back. */
-export type Boost = { id: string; post: string; budget: number; days: number; at: number; card?: string }
 
 declare module '../../app/types' {
   interface LogEntry {
-    /** The boost this journal line set up: undoing the line cancels it. */
-    boost?: string
     /** A report Iris wrote or edited on request: undoing the line puts back `before` (or removes the report). */
     report?: { id: string; before?: Report }
     /** A report Iris sent on her own: undoing the line takes it back from Claire. */
@@ -43,7 +40,6 @@ export type FollowUp = { id: string; report: string; q: string; a: string; at: n
 export type InsightsState = {
   shared: Record<string, Share>
   anomalies: Record<string, AnomalyState>
-  boosts: Boost[]
   followUps: FollowUp[]
   /** Iris's alert rules. */
   alerts: Alert[]
@@ -86,10 +82,6 @@ export const initialInsights = (): InsightsState => ({
   alerts: structuredClone(ALERTS),
   shared: { w46: { at: Date.UTC(2025, 10, 17, 9, 12) }, w45: { at: Date.UTC(2025, 10, 10, 9, 3) } },
   anomalies: {},
-  boosts: [
-    { id: 'b-teaser', post: 'Trail Week teaser', budget: 280, days: 4, at: T(10, 0, -7) },
-    { id: 'b-bottle', post: 'Summit Bottle: one year later', budget: 300, days: 5, at: T(9, 30, -19) },
-  ],
   followUps: [],
   raised: [],
   spikes: [],
@@ -186,38 +178,7 @@ export function shareWithClaire(s: State, r: Report, why: string): State {
 }
 
 
-/** The monthly boost cap is Iris's guardrail, as Sam wrote it: its last euro amount (“€580 of €1,500 used” → 1,500). */
-export function boostBudget(s: State) {
-  const g = s.agents.find(a => a.id === 'iris')?.guardrails.find(x => x.id === 'g2')
-  const amounts = g?.value.match(/€\s?[\d,]+/g)
-  const cap = amounts ? +amounts[amounts.length - 1].replace(/[€,\s]/g, '') : undefined
-  const month = new Date(now(s)).getMonth()
-  const used = s.insights.boosts.filter(b => new Date(b.at).getMonth() === month).reduce((t, b) => t + b.budget, 0)
-  return { cap, used, left: cap === undefined ? Infinity : cap - used }
-}
-
-/** The guardrail line shows what is really spent. */
-function syncBudget(s: State): State {
-  const { cap, used } = boostBudget(s)
-  if (cap === undefined) return s
-  const value = `€${used.toLocaleString('en-GB')} of €${cap.toLocaleString('en-GB')} used`
-  return { ...s, agents: s.agents.map(a => (a.id !== 'iris' ? a : { ...a, guardrails: a.guardrails.map(g => (g.id === 'g2' ? { ...g, value } : g)) })) }
-}
-
-/**
- * Set up a boost if the monthly cap allows it. Every boost goes through here: Desk, Insights and Chat.
- * Refused: the state is unchanged and `refused` says why, in Sam's words.
- */
-export function recordBoost(s: State, b: Omit<Boost, 'id' | 'at'>): { s: State; id?: string; refused?: string } {
-  const { cap, used, left } = boostBudget(s)
-  if (b.budget > left) return { s, refused: `€${b.budget} would take this month to €${(used + b.budget).toLocaleString('en-GB')}, over the €${cap!.toLocaleString('en-GB')} cap in Iris’s guardrails.` }
-  const id = uid('b')
-  return { s: syncBudget(patch(s, { boosts: [...s.insights.boosts, { ...b, id, at: now(s) }] })), id }
-}
-
-const dropBoosts = (s: State, keep: (b: Boost) => boolean) => syncBudget(patch(s, { boosts: s.insights.boosts.filter(keep) }))
-
-function setAnomaly(s: State, id: string, resolution: string): State {
+export function setAnomaly(s: State, id: string, resolution: string): State {
   return patch(s, { anomalies: { ...s.insights.anomalies, [id]: { open: false, resolution, at: now(s) } } })
 }
 
@@ -297,7 +258,7 @@ export function reduceInsights(s: State, a: InsightsAction): State {
     }
     case 'insights/anomaly': {
       const r = actOnAnomaly(s, a.id, a.action)
-      if (r.refused) return pushLog(s, { agent: 'iris', text: `${a.title}: ${r.resolution}`, status: 'rejected', reason: 'Iris’s boost cap', link: '/agents/iris?tab=guardrails' })
+      if (r.refused) return pushLog(s, { agent: 'iris', text: `${a.title}: ${r.resolution}`, status: 'rejected', reason: 'Vega’s boost cap', link: '/agents/vega?tab=guardrails' })
       return pushLog(r.s, { agent: 'iris', text: `${a.title}: ${a.action}`, status: 'approved', reason: 'Your call from Insights', undoMinutes: r.boost ? 30 : undefined, boost: r.boost })
     }
     case 'insights/reopen':
@@ -443,14 +404,6 @@ export function briefAudience(s: State, network: Network): State {
 const anomalyOf = (s: State, h: Handoff) => (h.agent === 'iris' ? anomalyList(s).find(a => a.id === h.ref || a.handoff === h.id) : undefined)
 
 export function onResolveInsights(s: State, h: Handoff, d: Decision): State {
-  if (h.id === 'h-boost' && d.kind === 'option') {
-    if (d.index === 2) return setAnomaly(s, 'an-storm', 'No boost. Organic only.')
-    const budget = d.index === 0 ? 150 : 300, days = d.index === 0 ? 5 : 7
-    const r = recordBoost(s, { post: 'Storm Jacket carousel', budget, days, card: h.id })
-    // Over the cap: the card comes back with the reason, and nothing is spent.
-    if (r.refused) return pushHandoff(s, { ...h, why: `Not boosted: ${r.refused} Raise the cap or pick a smaller boost.`, urgency: 'today' })
-    return setAnomaly(r.s, 'an-storm', `Boosted €${budget} for ${days} days`)
-  }
   if (h.agent === 'iris' && h.topic === 'Brief' && h.ref) {
     const reports = d.kind === 'reject' ? s.insights.reports.filter(r => r.id !== h.ref) : s.insights.reports.map(r => (r.id === h.ref ? { ...r, draft: false } : r))
     return patch(s, { reports })
@@ -515,8 +468,8 @@ export function onUndoInsights(s: State, entry: LogEntry): State {
     if (!before) return patch(s, { reports: s.insights.reports.filter(x => x.id !== id) })
     return patch(s, { reports: s.insights.reports.some(x => x.id === id) ? s.insights.reports.map(x => (x.id === id ? before : x)) : [before, ...s.insights.reports] })
   }
-  const cards = new Set((entry.restore ?? []).map(h => h.id))
-  let next = entry.boost || cards.size ? dropBoosts(s, b => b.id !== entry.boost && !(b.card && cards.has(b.card))) : s
+  // Vega gives the money back (ads/slice onUndoAds); Iris reopens the anomaly.
+  let next = s
   if (entry.boost) {
     const an = anomalyList(next).find(a => a.resolution?.startsWith('Boosted') && next.insights.anomalies[a.id] && entry.text.startsWith(a.title))
     if (an) { const { [an.id]: _gone, ...anomalies } = next.insights.anomalies; next = patch(next, { anomalies }) }

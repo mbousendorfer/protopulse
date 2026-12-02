@@ -11,6 +11,7 @@ import { BriefScene } from '../../ui/Illustrations'
 import { AGENTS } from '../../data/agents'
 import { change, fmt, kpi } from '../insights/metrics'
 import { shareOfVoice, sovTrend, visibleMentions } from '../listening/model'
+import { boostBudget, wasting } from '../ads/slice'
 
 type S = ReturnType<typeof useStore>['s']
 
@@ -21,6 +22,7 @@ const AGENT_LINE: Record<AgentId, (s: S) => string> = {
   iris: s => { const n = s.handoffs.filter(h => h.agent === 'iris' && h.kind === 'alert' && !h.lane).length; return `${n || 'No'} ${n === 1 ? 'anomaly' : 'anomalies'}${s.phase === 'day1' ? '' : ' · weekly report written'}` },
   echo: s => { const n = s.handoffs.filter(h => h.topic === 'Competitor' && !h.lane).length; const m = visibleMentions(s).filter(x => x.at > s.brief.since).length; return `${n || 'No'} competitor ${n === 1 ? 'move' : 'moves'}${s.phase === 'day1' ? '' : ` · ${m} new mention${m === 1 ? '' : 's'}`}` },
   sage: s => (s.phase === 'day1' ? 'Pillars and cadence proposed' : 'Trail Week is at 128% of its trajectory'),
+  vega: s => { const n = wasting(s).length; return s.phase === 'day1' ? 'Waiting for an ad account' : `€${boostBudget(s).left.toLocaleString('en-GB')} of boost budget left${n ? ` · ${n} ad over the cost cap` : ''}` },
   juno: s => (s.phase === 'day1' ? 'Watching your YouTube channel for the next video' : s.handoffs.some(h => h.agent === 'juno' && !h.lane) ? 'New clips are ready for you' : 'No new video since yesterday'),
 }
 

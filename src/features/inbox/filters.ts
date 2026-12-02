@@ -16,7 +16,7 @@ export type Filters = {
   /** Agorapulse's « Approval workflow » filter: waiting on Claire's OK. */
   approval?: boolean
 }
-export const HIDDEN_BY: Record<HiddenBy, string> = { nova: 'Nova', rule: 'an Inbox rule', sam: 'you' }
+export const HIDDEN_BY: Record<HiddenBy, string> = { nova: 'Nova', vega: 'Vega', rule: 'an Inbox rule', sam: 'you' }
 
 /** The post a comment hangs under, without the per-comment details ("Reel · “The Ridge on the GR20”"). */
 export const postKey = (c: Pick<Conversation, 'post'>) => c.post?.match(/^[^“]*“[^”]+”/)?.[0] ?? c.post

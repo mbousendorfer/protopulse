@@ -6,7 +6,7 @@ import './illustrations.css'
 // Schemes (brandbook deskmates §8): abstract diagrams of what the team does, on a flat stage.
 // No landscapes, no characters, no faces. An agent colour only says who drew a line.
 
-const TEAM: AgentId[] = ['nova', 'atlas', 'iris', 'echo', 'sage', 'juno']
+const TEAM: AgentId[] = ['nova', 'atlas', 'iris', 'echo', 'sage', 'juno', 'vega']
 const STAGE = 'var(--void)'
 const SKEL = 'var(--lift-2)'
 const LINE = 'var(--line)'
@@ -87,15 +87,15 @@ export function EmptyScene({ kind = 'quiet' }: { kind?: EmptyKind }) {
   )
 }
 
-/** Sign-up: the six agents in department order, each reporting to you. */
+/** Sign-up: the seven agents in department order, each reporting to you. */
 export function TrailScene() {
   return (
-    <Scene viewBox="0 0 320 220" label="Six agents, each reporting to you" className="trail-scene">
+    <Scene viewBox="0 0 320 220" label="Seven agents, each reporting to you" className="trail-scene">
       <rect width="320" height="220" rx="12" fill={STAGE} />
       <rect x="136" y="34" width="48" height="26" rx="13" fill="var(--panel)" stroke={LINE} />
       <rect x="148" y="45" width="24" height="4" rx="2" fill="var(--ink-2)" />
       {TEAM.map((a, i) => {
-        const x = 50 + i * 44
+        const x = 28 + i * 44
         return (
           <g key={a} className="trail-stop" style={{ animationDelay: `${120 + i * 30}ms` }}>
             <path d={`M160 60 C 160 100, ${x} 100, ${x} 136`} stroke={`var(--a-${a})`} strokeWidth="2" fill="none" strokeLinecap="round" />

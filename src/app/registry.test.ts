@@ -30,7 +30,7 @@ describe('agent registry', () => {
   })
 
   it('every agent has a module, and event ids are unique', () => {
-    expect(registry().map(m => m.id)).toEqual(['nova', 'atlas', 'iris', 'echo', 'sage', 'juno', 'workspace'])
+    expect(registry().map(m => m.id)).toEqual(['nova', 'atlas', 'iris', 'echo', 'sage', 'juno', 'vega', 'workspace'])
     const ids = scriptEvents().map(e => e.id)
     expect(new Set(ids).size).toBe(ids.length)
   })
@@ -38,7 +38,7 @@ describe('agent registry', () => {
   it('calls every onResolve when a card is settled, and every onUndo when it is undone', () => {
     const resolves = spyOn('onResolve')
     const undos = spyOn('onUndo')
-    expect(resolves.length).toBe(7)
+    expect(resolves.length).toBe(8)
     let s = reducer(initialState(), { type: 'core/resolve', id: 'h-plan', decision: { kind: 'approve' } })
     for (const r of resolves) expect(r.spy, r.id).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ id: 'h-plan' }), { kind: 'approve' })
     const line = s.log.find(l => l.restore?.some(h => h.id === 'h-plan'))!

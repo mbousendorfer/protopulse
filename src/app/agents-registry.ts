@@ -9,13 +9,14 @@ import insights from '../features/insights/agent'
 import listening from '../features/listening/agent'
 import strategy from '../features/strategy/agent'
 import video from '../features/video/agent'
+import ads from '../features/ads/agent'
 import workspace from '../features/settings/agent'
 
 /**
  * Read at call time, never stored at load time: agent modules import UI that imports the store, which imports this
  * file, so it can still be loading when they run. Order matters where hooks chain (onResolve, tick): the app's agent order.
  */
-export const registry = (): AgentModule[] => [inbox, publishing, insights, listening, strategy, video, workspace]
+export const registry = (): AgentModule[] => [inbox, publishing, insights, listening, strategy, video, ads, workspace]
 
 export const intentDefs = () => registry().flatMap(m => m.intents ?? [])
 export const intentDef = (kind: string) => intentDefs().find(x => x.kind === kind)

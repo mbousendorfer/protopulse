@@ -22,7 +22,7 @@ const CORE_OWNER: Partial<Record<Intent['kind'], AgentId>> = { pause: 'sage', re
 /** The agent whose job an intent is. */
 export const ownerOf = (kind: Intent['kind']): AgentId => CORE_OWNER[kind] ?? intentDef(kind)?.owner ?? 'iris'
 
-const NAMES: AgentId[] = ['nova', 'atlas', 'iris', 'echo', 'sage', 'juno']
+const NAMES: AgentId[] = ['nova', 'atlas', 'iris', 'echo', 'sage', 'juno', 'vega']
 const NETS: [RegExp, Network][] = [[/linkedin/, 'linkedin'], [/tiktok/, 'tiktok'], [/instagram|insta\b|\big\b|reel|carousel/, 'instagram'], [/facebook|\bfb\b/, 'facebook'], [/youtube|short\b/, 'youtube'], [/\bx\b|twitter|tweet/, 'x']]
 
 /** The network a query names, if any. */
@@ -31,11 +31,11 @@ export const net = (t: string): Network | undefined => NETS.find(([re]) => re.te
 /** The core's own parsers, mixed with the agents' by order. */
 const CORE: Pick<IntentDef, 'order' | 'parse'>[] = [
   { order: 10, parse: t => {
-    if (!/^(pause|stop)\s+(nova|atlas|iris|echo|sage|juno)/.test(t)) return
+    if (!/^(pause|stop)\s+(nova|atlas|iris|echo|sage|juno|vega)/.test(t)) return
     const m = t.match(/^(?:pause|stop)\s+(\w+)(?:\s+(?:until|till)\s+(.+))?/)!
     return { kind: 'pause', agent: m[1] as AgentId, until: m[2] }
   } },
-  { order: 20, parse: t => /^(resume|restart|unpause|wake)\s+(nova|atlas|iris|echo|sage|juno)/.test(t) ? { kind: 'resume', agent: t.split(/\s+/)[1] as AgentId } : undefined },
+  { order: 20, parse: t => /^(resume|restart|unpause|wake)\s+(nova|atlas|iris|echo|sage|juno|vega)/.test(t) ? { kind: 'resume', agent: t.split(/\s+/)[1] as AgentId } : undefined },
   { order: 30, parse: (t, { forced, named }) => {
     const never = t.match(/^(?:please\s+)?(never|don['’]?t|do not|stop|no more)\s+(.+)/)
     if (!never) return
@@ -44,14 +44,14 @@ const CORE: Pick<IntentDef, 'order' | 'parse'>[] = [
   } },
   { order: 70, parse: t => /what needs me|needs me|on my desk|what('?s| is) waiting/.test(t) ? { kind: 'needs' } : undefined },
   { order: 80, parse: t => {
-    if (!/(did|has)\s+(nova|atlas|iris|echo|sage|juno)\s+(do|done)|overnight|while i was/.test(t)) return
-    return { kind: 'overnight', agent: (t.match(/\b(nova|atlas|iris|echo|sage|juno)\b/)?.[1] ?? 'nova') as AgentId }
+    if (!/(did|has)\s+(nova|atlas|iris|echo|sage|juno|vega)\s+(do|done)|overnight|while i was/.test(t)) return
+    return { kind: 'overnight', agent: (t.match(/\b(nova|atlas|iris|echo|sage|juno|vega)\b/)?.[1] ?? 'nova') as AgentId }
   } },
 ]
 
 export function parse(raw: string): { intent: Intent; forced?: AgentId } {
   let t = raw.toLowerCase().trim().replace(/[?!.]+$/, '')
-  const lead = t.match(/^(nova|atlas|iris|echo|sage|juno)\b[,:]?\s*/)
+  const lead = t.match(/^(nova|atlas|iris|echo|sage|juno|vega)\b[,:]?\s*/)
   const forced = lead ? (lead[1] as AgentId) : undefined
   if (lead) t = t.slice(lead[0].length)
   const named = NAMES.find(n => new RegExp(`\\b${n}\\b`).test(t))
