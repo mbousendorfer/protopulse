@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { MapPin,
-  Settings2, ArrowUpRight, ArrowUpDown, Check, CheckCheck, ChevronDown, ListFilter, EyeOff, Eye, Hand, Mail, MessageSquare,
+  Settings2, ArrowUpRight, ArrowUpDown, CheckCheck, ChevronDown, ListFilter, EyeOff, Eye, Hand, Mail, MessageSquare,
   Ban, Heart, ListChecks, MessageSquareText, OctagonAlert, Trash2, Paperclip, Plus, Search, Send, ShoppingBag, StickyNote, Tag, Undo2, UserRound, X,
 } from 'lucide-react'
 import type { Network } from '../../app/types'
@@ -313,7 +313,7 @@ export default function InboxPage() {
               </div>
             </Pop>
             <Menu align="end" trigger={<Btn size="sm" variant="ghost" aria-label={`Sort: ${SORTS.find(x => x.id === sort)!.label}`}><ArrowUpDown size={14} /><span className="ib-sort-label">{SORTS.find(x => x.id === sort)!.label}</span></Btn>}
-              items={SORTS.map(x => ({ label: x.label, hint: sort === x.id ? <Check size={14} aria-label="Current" /> : undefined, onSelect: () => setSort(x.id) }))} />
+              items={SORTS.map(x => ({ label: x.label, checked: sort === x.id, onSelect: () => setSort(x.id) }))} />
             {view === 'review' && list.length > 0 && !sel.count && <Btn size="sm" onClick={() => d({ type: 'inbox/bulk', ids, op: 'reviewed', value: true })}><CheckCheck size={14} />Review all {list.length}</Btn>}
           </div>
           {/* What narrows the list, said once, each one removable; then keep it as a view. */}
@@ -626,14 +626,14 @@ function ConversationPanel({ c, labels, onClose, onSaveReply, onPost }: { c: Con
         {/* Sentiment, like and moderation: one menu (the sentiment is already in the header). */}
         <Menu align="start" trigger={<Btn size="sm" variant="ghost">More<ChevronDown size={12} /></Btn>} items={[
           { heading: 'Sentiment' },
-          ...(Object.keys(SENT) as Sentiment[]).map(x => ({ label: <Mood s={x} />, hint: c.sentiment === x ? <Check size={14} aria-label="Current" /> : undefined, onSelect: () => one({ op: 'sentiment', value: x }) })),
+          ...(Object.keys(SENT) as Sentiment[]).map(x => ({ label: <Mood s={x} />, checked: c.sentiment === x, onSelect: () => one({ op: 'sentiment', value: x }) })),
           'sep',
           { label: c.liked ? 'Unlike' : 'Like', icon: <Heart size={14} fill={c.liked ? 'currentColor' : 'none'} />, onSelect: () => modOne(c.liked ? 'unlike' : 'like') },
-          ...(c.type !== 'dm' && c.type !== 'review' ? [{ label: 'Reply in private', hint: 'Nova drafts the DM', icon: <Mail size={14} />, onSelect: () => { d({ type: 'inbox/private', id: c.id }); nav(`/inbox/${c.id}-dm`) } }] : []),
+          ...(c.type !== 'dm' && c.type !== 'review' ? [{ label: 'Reply in private', desc: 'Nova drafts the DM', icon: <Mail size={14} />, onSelect: () => { d({ type: 'inbox/private', id: c.id }); nav(`/inbox/${c.id}-dm`) } }] : []),
           ...(canModerate(c) ? [
-            { label: 'Report as spam', hint: 'Hides it, Nova learns', icon: <OctagonAlert size={14} />, onSelect: () => modOne('spam') },
-            { label: banned ? `Unban ${c.author}` : `Ban ${c.author}`, hint: banned ? undefined : 'Hides all, now and later', icon: <Ban size={14} />, onSelect: () => modOne(banned ? 'unban' : 'ban') },
-            ...(!c.removed ? [{ label: 'Delete…', hint: 'Can’t be undone', icon: <Trash2 size={14} />, onSelect: () => setDeleting(true) }] : []),
+            { label: 'Report as spam', desc: 'Hides it, Nova learns', danger: true, icon: <OctagonAlert size={14} />, onSelect: () => modOne('spam') },
+            { label: banned ? `Unban ${c.author}` : `Ban ${c.author}`, desc: banned ? undefined : 'Hides all, now and later', danger: !banned, icon: <Ban size={14} />, onSelect: () => modOne(banned ? 'unban' : 'ban') },
+            ...(!c.removed ? [{ label: 'Delete…', desc: 'Can’t be undone', danger: true, icon: <Trash2 size={14} />, onSelect: () => setDeleting(true) }] : []),
           ] : [{ label: 'Reviews can’t be hidden, reported or deleted', disabled: true, onSelect: () => {} }]),
         ]} />
         {(c.labels ?? []).map(l => (
@@ -743,7 +743,7 @@ function ConversationPanel({ c, labels, onClose, onSaveReply, onPost }: { c: Con
                   </>
                 )}
                 <Menu align="start" trigger={<Btn variant="ghost">More<ChevronDown size={12} /></Btn>} items={[
-                  { label: 'Take over', hint: 'Nova stays out', icon: <Hand size={14} />, onSelect: () => d({ type: 'inbox/takeover', id: c.id }) },
+                  { label: 'Take over', desc: 'Nova stays out', icon: <Hand size={14} />, onSelect: () => d({ type: 'inbox/takeover', id: c.id }) },
                   ...(claireOn(s) ? [{ label: 'Ask Claire', icon: <UserRound size={14} />, onSelect: () => d({ type: 'inbox/claire', id: c.id }) }] : []),
                   { label: 'Hide', icon: <EyeOff size={14} />, onSelect: () => d({ type: 'inbox/hide', id: c.id, hidden: true }) },
                 ]} />

@@ -3,7 +3,7 @@ import * as DM from '@radix-ui/react-dropdown-menu'
 import * as Dialog from '@radix-ui/react-dialog'
 import * as Tooltip from '@radix-ui/react-tooltip'
 import * as Popover from '@radix-ui/react-popover'
-import { BookOpen, CalendarDays, ChartLine, ChevronDown, ChevronUp, CircleHelp, Flame, Image as ImageIcon, Megaphone, MessageCircle, Radar, ShieldCheck, Lightbulb, Star, Target, TrendingUp, TriangleAlert, X } from 'lucide-react'
+import { BookOpen, CalendarDays, ChartLine, Check, ChevronDown, ChevronUp, CircleHelp, Flame, Image as ImageIcon, Megaphone, MessageCircle, Radar, ShieldCheck, Lightbulb, Star, Target, TrendingUp, TriangleAlert, X } from 'lucide-react'
 import { AgentAvatar } from './Avatar'
 import { Glyph, ROUND } from './SocialAvatar'
 import { EmptyScene, type EmptyKind } from './Illustrations'
@@ -180,16 +180,20 @@ export function Tip({ label, children, side = 'top' }: { label: ReactNode; child
 export const fromDock = new WeakSet<Event>()
 const keepForDock = (e: CustomEvent<{ originalEvent: Event }>) => { if (fromDock.has(e.detail.originalEvent)) e.preventDefault() }
 
-export type MenuItem = { label: ReactNode; onSelect: () => void; hint?: ReactNode; icon?: ReactNode; disabled?: boolean } | 'sep' | { heading: string }
+/** `hint`: a short value on the right (count, date). `desc`: one line of context under the label. `checked`: the current choice. `danger`: a sensitive action (red). */
+export type MenuItem = { label: ReactNode; onSelect: () => void; hint?: ReactNode; desc?: ReactNode; icon?: ReactNode; disabled?: boolean; danger?: boolean; checked?: boolean } | 'sep' | { heading: string }
 export function Menu({ trigger, items, align = 'end' }: { trigger: ReactNode; items: MenuItem[]; align?: 'start' | 'end' | 'center' }) {
   return (
     <DM.Root>
       <DM.Trigger asChild>{trigger}</DM.Trigger>
       <DM.Portal>
-        <DM.Content className="menu" align={align} sideOffset={6}>
+        <DM.Content className="menu" align={align} sideOffset={4} collisionPadding={8}>
           {items.map((it, i) => it === 'sep' ? <DM.Separator key={i} className="menu-sep" />
             : 'heading' in it ? <DM.Label key={i} className="menu-label">{it.heading}</DM.Label>
-            : <DM.Item key={i} className="menu-item" disabled={it.disabled} onSelect={it.onSelect}>{it.icon}{it.label}{it.hint && <span className="hint">{it.hint}</span>}</DM.Item>)}
+            : <DM.Item key={i} className={`menu-item${it.danger ? ' danger' : ''}${it.checked ? ' on' : ''}`} disabled={it.disabled} onSelect={it.onSelect}>
+              {it.icon}{it.desc ? <span className="menu-text">{it.label}<span className="desc">{it.desc}</span></span> : it.label}
+              {it.hint && <span className="hint">{it.hint}</span>}{it.checked && <Check size={14} className="menu-check" aria-label="Current" />}
+            </DM.Item>)}
         </DM.Content>
       </DM.Portal>
     </DM.Root>

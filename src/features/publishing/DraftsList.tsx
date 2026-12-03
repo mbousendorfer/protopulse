@@ -55,7 +55,7 @@ export default function DraftsList({ drafts, sel, now }: { drafts: Post[]; sel: 
                         </button>
                         {g.name !== UNCATEGORIZED && <Menu align="start" trigger={<Btn size="xs" variant="ghost" icon aria-label={`${g.name}: more actions`}><MoreHorizontal size={14} /></Btn>} items={[
                           { label: 'Rename', icon: <Pencil size={14} />, onSelect: () => { setName(g.name); setEditing(g.name) } },
-                          { label: 'Delete category', icon: <Trash2 size={14} />, onSelect: () => d({ type: 'publishing/category', op: 'delete', name: g.name }) },
+                          { label: 'Delete category', danger: true, icon: <Trash2 size={14} />, onSelect: () => d({ type: 'publishing/category', op: 'delete', name: g.name }) },
                         ]} />}
                       </>}
                     </span>
