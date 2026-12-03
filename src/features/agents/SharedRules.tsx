@@ -202,7 +202,7 @@ function RuleRow({ r, kinds, t, showPaused, onDelete }: { r: PlaybookRule; kinds
         <Menu align="end" trigger={<Btn size="sm" variant="ghost" icon aria-label={`More for “${r.text}”`}><MoreHorizontal size={16} /></Btn>} items={[
           // The menu hands the focus back to its trigger as it closes: the field takes it right after.
           { label: 'Edit', onSelect: () => { setDraft(r.text); setEditing(true); setTimeout(() => document.getElementById(`pb-edit-${r.id}`)?.focus(), 50) } },
-          { label: 'Delete', onSelect: onDelete },
+          { label: 'Delete', danger: true, onSelect: onDelete },
         ]} />
       </div>
     </li>

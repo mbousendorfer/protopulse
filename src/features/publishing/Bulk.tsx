@@ -232,11 +232,11 @@ export function PostPreview() {
   const more: MenuItem[] = p ? [
     ...(p.status !== 'published' ? [{ label: 'Reschedule', icon: <CalendarClock size={14} />, onSelect: () => setDialog({ kind: 'reschedule', ids: [p.id] }) }] : []),
     ...(['scheduled', 'draft', 'needs'].includes(p.status) ? [cantPublishNow(s, p)
-      ? { label: 'Publish now', icon: <Zap size={14} />, hint: `Not yet: ${cantPublishNow(s, p)}`, disabled: true, onSelect: () => {} }
+      ? { label: 'Publish now', icon: <Zap size={14} />, desc: `Not yet: ${cantPublishNow(s, p)}`, disabled: true, onSelect: () => {} }
       : { label: 'Publish now', icon: <Zap size={14} />, onSelect: () => d({ type: 'publishing/publishNow', ids: [p.id] }) }] : []),
     { label: 'Duplicate', icon: <Copy size={14} />, onSelect: () => setDialog({ kind: 'duplicate', ids: [p.id] }) },
     'sep',
-    { label: 'Delete', icon: <Trash2 size={14} />, onSelect: () => setDialog({ kind: 'delete', ids: [p.id] }) },
+    { label: 'Delete', danger: true, icon: <Trash2 size={14} />, onSelect: () => setDialog({ kind: 'delete', ids: [p.id] }) },
   ] : []
 
   return (

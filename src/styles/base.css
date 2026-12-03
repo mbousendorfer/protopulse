@@ -257,6 +257,10 @@ a.card:hover, .card.hoverable:hover { border-color: var(--signal); }
   animation: float-in var(--base) var(--ease);
 }
 .pop { padding: var(--s3); min-width: 260px; }
+/* Action dropdown (ADS): white surface, full-bleed rows, blue wash on hover. */
+.menu { min-width: 180px; max-width: 340px; padding: var(--s2) 0; background: var(--panel); border-radius: var(--r-sm); }
+.menu[data-state='closed'], .pop[data-state='closed'] { animation: float-out var(--fast) var(--ease) forwards; }
+@keyframes float-out { to { opacity: 0; transform: scale(0.96); } }
 /* « Why? »: one rich popover everywhere — who says it, then the reasoning. */
 .why-pop { width: min(360px, calc(100vw - 32px)); max-height: min(70vh, 480px); overflow: auto; padding: var(--s4); border-radius: var(--r-sheet); border: 1px solid var(--line); }
 .why-pop-who { display: flex; align-items: center; gap: 10px; padding-bottom: var(--s3); margin-bottom: var(--s3); border-bottom: 1px solid var(--line); }
@@ -278,13 +282,32 @@ a.card:hover, .card.hoverable:hover { border-color: var(--signal); }
 .why-sources ul { margin: 0; padding: 0; list-style: none; }
 .why-sources li { display: inline; }
 .why-sources li + li::before { content: ' · '; }
-.menu-item { display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 8px; border-radius: var(--r-sm); font-size: var(--t-md); color: var(--ink); cursor: pointer; outline: none; user-select: none; }
-.menu-item[data-highlighted], button.menu-item:hover { background: var(--lift-2); }
+.menu-item { display: flex; align-items: center; gap: var(--s2); min-height: 36px; padding: 0 var(--s4); font-size: var(--t-md); line-height: 18px; color: var(--ink); cursor: pointer; outline: none; user-select: none; transition: background-color var(--fast) var(--ease); }
+.menu-item > svg { flex: none; color: var(--ink-2); transition: color var(--fast) var(--ease); }
+.menu-item[data-highlighted], button.menu-item:hover { background: var(--signal-wash); }
+.menu-item[data-highlighted] > svg, button.menu-item:hover > svg { color: var(--action-ink); }
 button.menu-item { width: 100%; border: 0; background: none; text-align: left; }
 .menu-item[data-disabled] { color: var(--ink-off); cursor: default; }
-.menu-item .hint { margin-left: auto; color: var(--ink-3); font-size: var(--t-sm); }
-.menu-label { padding: 6px 8px 4px; font-size: var(--t-sm); color: var(--ink-3); }
-.menu-sep { height: 1px; background: var(--line); margin: 4px; }
+.menu-item[data-disabled] > svg { color: var(--ink-off); }
+.menu-item .hint { margin-left: auto; padding-left: var(--s4); color: var(--ink-2); font-size: var(--t-sm); white-space: nowrap; }
+/* Two-line row: the action, then one line of context under it. */
+.menu-item:has(.desc) { align-items: flex-start; padding-block: var(--s2); }
+.menu-item:has(.desc) > svg { margin-top: 2px; }
+.menu-text { display: flex; flex-direction: column; min-width: 0; }
+.menu-text .desc { font-size: var(--t-xs); font-weight: 400; color: var(--ink-2); }
+/* Current choice: blue label, tick on the right. */
+.menu-item.on { color: var(--action-ink); font-weight: 600; }
+.menu-item .menu-check { margin-left: auto; color: var(--action-ink); }
+/* Sensitive action: red row, red wash. The label still says it, colour is never the only cue. */
+.menu-item.danger, .menu-item.danger > svg { color: var(--alert-strong); }
+.menu-item.danger[data-highlighted] { background: var(--alert-tint); }
+/* Keyboard focus on a full-bleed row: ring inside the row, not across the menu edge. */
+.menu-item:focus-visible { border-radius: 0; box-shadow: inset 0 0 0 2px var(--signal); }
+.menu-label { padding: var(--s1) var(--s4); font-size: var(--t-xs); font-weight: 600; color: var(--ink-2); }
+.menu-sep { height: 1px; background: var(--line); margin: var(--s2) 0; }
+/* The trigger's chevron turns while its menu is open. */
+[aria-haspopup] > .lucide-chevron-down { transition: transform var(--base) var(--ease); }
+[aria-haspopup][data-state='open'] > .lucide-chevron-down { transform: rotate(180deg); }
 .tip { z-index: 70; max-width: 280px; padding: 6px 8px; border-radius: var(--r-sm); background: var(--lift-2); box-shadow: var(--float); font-size: var(--t-sm); color: var(--ink); animation: float-in var(--fast) var(--ease); }
 @keyframes float-in { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: none; } }
 

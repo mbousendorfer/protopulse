@@ -367,13 +367,13 @@ function Mentions() {
         <div className="sl-menus">
           <Menu align="end" trigger={<Btn size="sm" variant="ghost">{search?.name ?? 'All searches'}<ChevronDown size={12} /></Btn>} items={[
             { label: 'All searches', onSelect: () => setAll({ search: undefined, topic: undefined }) },
-            ...s.listening.searches.filter(x => !x.paused).map(x => ({ label: x.name, hint: search?.id === x.id ? <Check size={14} aria-label="Current" /> : undefined, onSelect: () => setAll({ search: x.id, topic: undefined }) })),
+            ...s.listening.searches.filter(x => !x.paused).map(x => ({ label: x.name, checked: search?.id === x.id, onSelect: () => setAll({ search: x.id, topic: undefined }) })),
             'sep', { label: 'Manage searches…', onSelect: () => setParam('searches', 'manage') },
           ]} />
           <Menu align="end" trigger={<Btn size="sm" variant="ghost">{narrowLabel}<ChevronDown size={12} /></Btn>} items={[
             { label: 'Every product and tag', onSelect: () => { setProduct('all'); setTag('all') } },
-            ...(products.length ? [{ heading: 'Product' } as const, ...products.map(p => ({ label: p, hint: product === p ? <Check size={14} aria-label="Current" /> : undefined, onSelect: () => { setProduct(p); setTag('all') } }))] : []),
-            { heading: 'Tag' }, ...TAGS.map(t => ({ label: t, hint: tag === t ? <Check size={14} aria-label="Current" /> : undefined, onSelect: () => { setTag(t); setProduct('all') } })),
+            ...(products.length ? [{ heading: 'Product' } as const, ...products.map(p => ({ label: p, checked: product === p, onSelect: () => { setProduct(p); setTag('all') } }))] : []),
+            { heading: 'Tag' }, ...TAGS.map(t => ({ label: t, checked: tag === t, onSelect: () => { setTag(t); setProduct('all') } })),
             'sep', { label: 'Manage tags…', onSelect: () => setManaging(true) },
           ]} />
         </div>

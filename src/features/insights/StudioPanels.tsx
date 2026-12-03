@@ -89,7 +89,7 @@ export function ReportTitle({ r }: { r: Report }) {
         'sep', { heading: 'Duplicate for one network' },
         ...others.map(n => ({ label: NETWORK_LABEL[n], icon: <Net n={n} />, onSelect: () => manage({ op: 'copy', networks: [n] }) })),
         'sep',
-        { label: 'Delete', icon: <Trash2 size={14} />, onSelect: () => manage({ op: 'delete' }) },
+        { label: 'Delete', danger: true, icon: <Trash2 size={14} />, onSelect: () => manage({ op: 'delete' }) },
       ]} />
     </div>
   )

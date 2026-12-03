@@ -180,7 +180,10 @@ classes, same thing) → one `.select-btn`. Native `window.prompt` for "New labe
 
 ## 9. Menus, popovers, sheets, modals
 
-All on Radix primitives (`Menu`, `Pop`, `Sheet`, `Modal`): consistent. Sheet footers: Cancel + action on the right
+All on Radix primitives (`Menu`, `Pop`, `Sheet`, `Modal`): consistent. `Menu` is the ADS action dropdown (prompt:
+`dropdown-redesign-prompt.md`): white surface, full-bleed rows, blue wash on hover; a row can carry `desc` (one line of
+context under the label), `hint` (short value on the right), `checked` (current choice) or `danger` (red: Delete, Report,
+Ban). No flyout / sub-menu. Sheet footers: Cancel + action on the right
 everywhere except media preview (`publishing/Page.tsx:319`, "Close" secondary + primary — fine) and Manage competitors
 (note on the left, actions right — fine, the note is information). Chats drawer footer has one ghost action: fine.
 
