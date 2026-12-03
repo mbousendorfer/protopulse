@@ -259,7 +259,12 @@ a.card:hover, .card.hoverable:hover { border-color: var(--signal); }
 .pop { padding: var(--s3); min-width: 260px; }
 /* « Why? »: one rich popover everywhere — who says it, then the reasoning. */
 .why-pop { width: min(360px, calc(100vw - 32px)); max-height: min(70vh, 480px); overflow: auto; padding: var(--s4); border-radius: var(--r-sheet); border: 1px solid var(--line); }
-.why-pop-head { display: flex; align-items: flex-start; gap: var(--s2); margin-bottom: var(--s2); color: var(--ink); }
+.why-pop-who { display: flex; align-items: center; gap: 10px; padding-bottom: var(--s3); margin-bottom: var(--s3); border-bottom: 1px solid var(--line); }
+.why-pop-who svg { flex: none; display: block; }
+.why-pop-who div { display: flex; flex-direction: column; line-height: 1.25; }
+.why-pop-who b { font-size: var(--t-md); font-weight: 600; color: var(--ink); }
+.why-pop-who span { font-size: var(--t-sm); }
+.why-pop-title { font-size: var(--t-md); font-weight: 600; color: var(--ink); }
 .why-pop-body { display: flex; flex-direction: column; gap: var(--s2); color: var(--ink); }
 .why-pop-body > p { margin: 0; }
 .why-facts { display: grid; grid-template-columns: max-content 1fr; gap: 6px var(--s3); margin: 0; padding-top: var(--s2); border-top: 1px solid var(--line); }
@@ -268,8 +273,11 @@ a.card:hover, .card.hoverable:hover { border-color: var(--signal); }
 .why-facts dd { margin: 0; display: flex; align-items: center; gap: 6px; min-width: 0; color: var(--ink); }
 .why-rules { display: flex; align-items: flex-start; gap: 6px; color: var(--ink-2); }
 .why-rules svg { flex: none; margin-top: 2px; }
-.why-sources { display: flex; flex-wrap: wrap; gap: 6px; margin: var(--s3) 0 0; padding: 0; list-style: none; }
-.why-source { padding: 2px 8px; border-radius: var(--r-sm); background: var(--lift-2); font-size: var(--t-sm); color: var(--ink-2); }
+.why-sources { display: flex; align-items: flex-start; gap: 6px; margin-top: var(--s3); padding-top: var(--s3); border-top: 1px solid var(--line); font-size: var(--t-sm); color: var(--ink-2); }
+.why-sources svg { flex: none; margin-top: 2px; }
+.why-sources ul { margin: 0; padding: 0; list-style: none; }
+.why-sources li { display: inline; }
+.why-sources li + li::before { content: ' · '; }
 .menu-item { display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 8px; border-radius: var(--r-sm); font-size: var(--t-md); color: var(--ink); cursor: pointer; outline: none; user-select: none; }
 .menu-item[data-highlighted], button.menu-item:hover { background: var(--lift-2); }
 button.menu-item { width: 100%; border: 0; background: none; text-align: left; }

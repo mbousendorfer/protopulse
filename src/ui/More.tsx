@@ -1,6 +1,8 @@
 import { useRef, useState, type ReactNode } from 'react'
-import { BookOpen } from 'lucide-react'
-import { Confidence, Mark, Pop, Sheet } from './index'
+import { BookOpen, Link2 } from 'lucide-react'
+import { Confidence, Pop, Sheet } from './index'
+import { AgentAvatar } from './Avatar'
+import { AGENTS, agentName } from '../data/agents'
 import type { AgentId } from '../app/types'
 
 /**
@@ -39,14 +41,19 @@ export function Why({ agent, title = 'Why?', label = 'Why?', children, facts, ru
 }) {
   return (
     <Pop align={align} className="why-pop" trigger={<button type="button" className="link-btn t-sm" onClick={e => e.stopPropagation()}>{label}</button>}>
-      <div className="why-pop-head">{agent && <Mark agent={agent} />}<b>{title}</b></div>
+      {/* Brandbook: the agent says who (32px wash tile, name, department in its ink), never a band; the rest is ADS. */}
+      {agent && <div className="why-pop-who">
+        <AgentAvatar agent={agent} size={32} />
+        <div><b>{agentName(agent)}</b><span style={{ color: `var(--a-${agent}-ink)` }}>{agent === 'claire' ? 'Head of Brand' : AGENTS.find(a => a.id === agent)?.dept}</span></div>
+      </div>}
       <div className="why-pop-body t-sm">
+        <b className="why-pop-title">{title}</b>
         {children}
         {!!facts?.length && <dl className="why-facts">{facts.map((f, i) => <div key={i}><dt>{f.label}</dt><dd>{f.value}</dd></div>)}</dl>}
         {!!confidence && <Confidence v={confidence} />}
         {!!rules?.length && <div className="why-rules"><BookOpen size={14} aria-hidden /><span>Playbook: {rules.map(r => `“${r}”`).join(' · ')}</span></div>}
       </div>
-      {!!sources?.length && <ul className="why-sources" aria-label="Sources">{sources.map(x => <li key={x.label} className="why-source">{x.from ? `${x.from} · ` : ''}{x.label}</li>)}</ul>}
+      {!!sources?.length && <div className="why-sources"><Link2 size={14} aria-hidden /><ul aria-label="Sources">{sources.map(x => <li key={x.label}>{x.from ? `${x.from}: ` : ''}{x.label}</li>)}</ul></div>}
     </Pop>
   )
 }
