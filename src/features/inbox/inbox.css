@@ -2,30 +2,136 @@
 .ib-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s4); align-items: start; }
 .ib-layout.has-current { grid-template-columns: minmax(0, 1fr) minmax(480px, 620px); }
 
+/* ---------- One filter bar (matrix §3): search and the states on the left, Views · Filters · Sort on the right ---------- */
+.ib-bar { margin-bottom: var(--s3); }
+.ib-bar-main { display: flex; align-items: center; gap: var(--s2) var(--s3); flex-wrap: wrap; min-width: 0; }
+.ib-bar-side { display: flex; align-items: center; gap: var(--s2); margin-left: auto; }
+.ib-bar .search-field { width: 240px; }
+.ib-views { max-width: 220px; }
+.ib-filter-pop { display: flex; flex-direction: column; gap: 6px; width: 260px; }
+.ib-flip { transform: rotate(180deg); }
+/* What is on, as chips under the bar; then Clear and Save as view. */
+.ib-active { display: flex; flex-wrap: wrap; align-items: center; gap: 6px var(--s2); margin: calc(-1 * var(--s1)) 0 var(--s3); }
+.ib-active .filter { max-width: 320px; animation: settle var(--slow) var(--ease); }
+.ib-chip-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-/* The list: dense, full width, selectable */
+/* ---------- The list: dense, full width, selectable ---------- */
 .ib-list { min-width: 0; container-type: inline-size; padding-bottom: var(--s2); }
-.ib-list-head { display: flex; align-items: center; gap: var(--s2); padding: var(--s2) var(--s3) var(--s2) var(--s2); border-bottom: 1px solid var(--line); }
-.ib-search { flex: 1; display: flex; align-items: center; gap: 8px; color: var(--ink-3); min-width: 0; }
-.ib-search .input { border: 0; background: transparent; padding: 0; height: 32px; }
-.ib-search .input:focus { box-shadow: none; }
-.ib-label { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px; border-radius: var(--r-sm); font-size: var(--t-xs); font-weight: 600; background: var(--lift-2); color: var(--ink); white-space: nowrap; }
-.ib-label button { display: inline-grid; place-items: center; width: 16px; height: 16px; border: 0; border-radius: var(--r-sm); background: none; color: inherit; padding: 0; }
-.ib-label button:hover { background: var(--lift-2); }
+.ib-list-head { display: flex; align-items: center; gap: var(--s3); min-height: 48px; padding: var(--s2) var(--s4) var(--s2) var(--s2); border-bottom: 1px solid var(--line); }
+.ib-confirm { padding: var(--s3) var(--s4); border-bottom: 1px solid var(--line); }
+.ib-rows { list-style: none; margin: 0; padding: 0; }
+.ib-day { padding: var(--s3) var(--s4) 0; border-top: 1px solid var(--line); }
+.ib-rows > .ib-day:first-child { border-top: 0; }
+.ib-day .section-head { margin: 0; min-height: 0; }
+.ib-day .section-title { font-size: var(--t-sm); }
+/* One row for every state (matrix §4). Fixed trailing columns: status and time fall at the same x on every row. */
+.ib-row {
+  display: grid; grid-template-columns: 28px 40px minmax(0, 1fr) 168px 96px;
+  gap: var(--s3); align-items: start; padding: var(--s3) var(--s3) var(--s3) var(--s2); border-top: 1px solid var(--line); cursor: pointer; transition: background-color var(--fast) var(--ease);
+}
+.ib-day + .ib-row { border-top: 0; }
+.ib-row:hover { background: var(--row-hover); }
+.ib-row.current { background: var(--brand-soft); }
+.ib-row.picked { background: var(--signal-wash); }
+.ib-who { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.ib-who > .ib-meta-line { flex-wrap: nowrap; overflow: hidden; white-space: nowrap; }
+.ib-need-who { font-weight: 600; color: var(--ink); text-decoration: none; font-size: var(--t-md); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 260px; flex: none; }
+.ib-need-who:hover, .ib-need-who:focus-visible { text-decoration: underline; text-underline-offset: 3px; }
+.ib-unread .ib-need-who { font-weight: 700; }
+.ib-need-quote { color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ib-reviewed .ib-need-quote, .ib-hidden .ib-need-quote { color: var(--ink-2); }
+.ib-cell-status { display: flex; align-items: center; gap: 2px 4px; flex-wrap: wrap; min-width: 0; }
+.ib-cell-status .ib-wait { flex-basis: 100%; line-height: 16px; }
+.ib-cell-time { text-align: right; font-size: var(--t-xs); color: var(--ink-2); }
+.ib-check { color: var(--ink-2); display: inline-grid; }
+/* One strong colour per row, the status's: a negative mood stays neutral once the conversation is settled. */
+.ib-row.ib-settled .ib-mood.negative { color: inherit; }
+/* Nova's reply: a quiet quote line, not a filled bubble that outshouts the customer. */
+.ib-row .ib-said { background: none; padding: 0; gap: 6px; color: var(--ink-2); border-radius: 0; }
+/* Time and assignee, swapped for the row's quick actions on hover or keyboard focus, in place. */
+.ib-cell-end { display: grid; justify-items: end; }
+.ib-cell-end > * { grid-area: 1 / 1; }
+.ib-end-info { display: flex; flex-direction: row-reverse; align-items: center; gap: 8px; height: 24px; margin-top: -2px; }
+.ib-row-acts { display: flex; gap: 4px; margin-top: -5px; opacity: 0; pointer-events: none; }
+.ib-row:hover .ib-row-acts, .ib-row:focus-within .ib-row-acts { opacity: 1; pointer-events: auto; }
+.ib-row:hover .has-acts .ib-end-info, .ib-row:focus-within .has-acts .ib-end-info { visibility: hidden; }
+@container (max-width: 980px) {
+  .ib-row { grid-template-columns: 28px 40px minmax(0, 1fr) 148px 96px; }
+}
+@container (max-width: 560px) {
+  .ib-row { grid-template-columns: 28px 40px minmax(0, 1fr) 44px; row-gap: 4px; }
+  /* No hover on a phone: the moves are in the conversation. */
+  .ib-row-acts { display: none; }
+  .ib-row:hover .has-acts .ib-end-info, .ib-row:focus-within .has-acts .ib-end-info { visibility: visible; }
+  /* The status stays: on a phone it goes under the message instead of leaving the row. */
+  .ib-cell-status { grid-column: 3 / -1; grid-row: 2; }
+  .ib-cell-status .ib-wait { flex-basis: auto; }
+}
+/* A phone: the search takes its own line; Filters keeps its icon (its name is in the popover). */
+@media (max-width: 480px) {
+  .ib-sort-label { display: none; }
+  .ib-bar .search-field { width: 100%; }
+  .ib-bar-side { margin-left: 0; }
+}
 
-/* Docked conversation panel */
-.ib-panel { position: sticky; top: calc(var(--topbar) + var(--s4)); height: calc(100vh - var(--topbar) - var(--s8)); display: flex; flex-direction: column; min-width: 0; overflow: hidden; animation: sheet-in var(--slow) var(--ease); }
-.ib-panel-head { display: flex; align-items: center; gap: var(--s3); padding: var(--s3) var(--s4); }
-.ib-panel-title { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
-.ib-panel-title h2 { font-size: var(--t-lg); font-weight: 600; }
-.ib-panel-tools { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; padding: 0 var(--s4) var(--s2); }
-.ib-panel .tabs { margin: 0; padding: 0 var(--s3); }
+/* ---------- Shared pieces of a conversation: who · type · mood, the message, the reply ---------- */
+.ib-meta-line { display: flex; align-items: center; flex-wrap: wrap; gap: 2px var(--s2); font-size: var(--t-sm); color: var(--ink-2); min-width: 0; }
+.ib-meta-line > * + *::before { content: '·'; margin-right: var(--s2); color: var(--ink-2); }
+.ib-kind, .ib-mood { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.ib-mood.negative { color: var(--alert-strong); }
+.ib-mood.positive { color: var(--ok-strong); }
+.ib-said { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; padding: 4px 12px 4px 8px; border-radius: 999px; background: var(--lift); color: var(--ink); font-size: var(--t-sm); align-self: flex-start; }
+.ib-said-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ib-time { font-size: var(--t-xs); }
+.ib-tr { margin: 4px 0 0; font-size: var(--t-sm); color: var(--ink-2); }
+/* Escalations: the words that triggered it, and a reply in two halves (public line, then the DM). */
+.ib-trigger { background: var(--alert-wash); box-shadow: inset 0 -1px 0 var(--alert); color: inherit; border-radius: 2px; }
+.ib-half { display: inline-flex; align-items: center; gap: 6px; font-size: var(--t-sm); font-weight: 600; color: var(--ink); }
+/* « Nova's reply »: who wrote what follows, in her ink (one class for the pile card and the panel). */
+.ib-by { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s2); font-size: var(--t-sm); font-weight: 600; color: var(--a-nova-ink); }
+
+/* Response time (.ib-wait is also used by the Desk's evidence) */
+.ib-wait { font-size: var(--t-xs); color: var(--ink-2); white-space: nowrap; }
+.ib-wait.over { color: var(--alert-strong); font-weight: 600; }
+.ib-over { margin-left: auto; font-size: var(--t-xs); color: var(--alert-strong); font-weight: 600; white-space: nowrap; }
+
+/* ---------- Needs you: the pile's card ---------- */
+.ib-bubble { padding: 10px 14px; border-radius: var(--r-card) var(--r-card) var(--r-card) 4px; background: var(--sunk); color: var(--ink); line-height: 1.5; }
+.ib-bubble.them { align-self: flex-start; max-width: min(640px, 80%); font-size: var(--t-lg); display: flex; flex-direction: column; gap: 4px; }
+.ib-bubble.nova { background: var(--a-nova-wash); border-radius: var(--r-card) var(--r-card) 4px var(--r-card); }
+.ib-bubble-on { font-size: var(--t-xs); color: var(--ink-2); }
+.ib-reply-card { align-self: flex-end; width: min(560px, 88%); display: flex; flex-direction: column; gap: var(--s2); }
+@media (max-width: 640px) { .ib-bubble.them { max-width: 100%; font-size: var(--t-md); } .ib-reply-card { width: 100%; } }
+
+/* ---------- The conversation, docked next to the list (object-panel pieces, matrix §16) ---------- */
+.ib-panel { position: sticky; top: calc(var(--topbar) + var(--s4)); height: calc(100vh - var(--topbar) - var(--s8)); display: flex; flex-direction: column; min-width: 0; overflow: hidden; padding: 0; container: ib-panel / inline-size; animation: sheet-in var(--slow) var(--ease); }
+.ib-panel-head { flex: none; }
+.ib-panel-head .sheet-title h2 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ib-panel-head .sheet-meta { margin: 0; }
+/* The panel is narrower than a sheet: the title takes its own line under the tools before it gets cramped. */
+@container ib-panel (max-width: 520px) {
+  .ib-panel-head { flex-wrap: wrap; row-gap: var(--s2); }
+  .ib-panel-head .sheet-tools { margin-left: auto; }
+  .ib-panel-head .sheet-title { order: 3; flex-basis: 100%; }
+}
+.ib-on { color: var(--ok-strong); }
 .ib-panel-body { flex: 1; overflow-y: auto; display: flex; flex-direction: column; }
-.ib-contact { padding: var(--s4); display: flex; flex-direction: column; }
-.ib-meta { font-size: var(--t-xs); }
+.ib-panel-sec { padding: var(--s4) var(--s4) 0; }
+.ib-panel .tabs { margin: var(--s4) 0 0; padding: 0 var(--s3); flex: none; }
+.ib-tab-body { padding: var(--s4); display: flex; flex-direction: column; gap: var(--s5); }
+.ib-tab-body > .obj-sec + .obj-sec { border-top: 1px solid var(--line); padding-top: var(--s5); }
+.ib-assign-note { display: flex; align-items: flex-start; gap: var(--s2); font-size: var(--t-sm); line-height: 1.45; }
+.ib-assign-note .grow { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.ib-draft-text { font-size: var(--t-md); line-height: 1.55; }
+.ib-attach { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.ib-attach li { display: flex; align-items: center; gap: var(--s2); font-size: var(--t-sm); min-height: 32px; border-top: 1px solid var(--line); }
+.ib-attach li:first-child { border-top: 0; }
+.ib-attach-name { color: var(--ink); }
+.ib-attach li.removed .ib-attach-name { text-decoration: line-through; color: var(--ink-2); }
 
 .ib-thread { padding: var(--s4); display: flex; flex-direction: column; gap: var(--s3); }
 .ib-post { font-size: var(--t-sm); color: var(--ink-2); }
+.ib-post .link-btn { font-weight: 500; text-align: left; }
 .ib-stars { color: var(--caution); letter-spacing: 2px; }
 .ib-stars span { color: var(--ink-off); }
 /* The thread is a messenger: theirs on the left, ours on the right (Nova's in her colour), name and mono time above. */
@@ -35,59 +141,42 @@
 .ib-msg.nova .bubble, .ib-msg.you .bubble { border-radius: var(--r-card) var(--r-card) 4px var(--r-card); }
 .ib-msg.nova .bubble { background: var(--a-nova-wash); }
 .ib-msg.you .bubble { background: var(--lift-2); }
-.ib-msg .meta { display: flex; gap: var(--s3); justify-content: space-between; width: 100%; font-size: var(--t-xs); color: var(--ink-2); }
-.ib-msg .meta b { font-weight: 600; color: var(--ink); }
+.ib-msg .ib-msg-head { display: flex; gap: var(--s3); justify-content: space-between; width: 100%; font-size: var(--t-xs); color: var(--ink-2); }
+.ib-msg .ib-msg-head b { font-weight: 600; color: var(--ink); }
 .ib-msg p { line-height: 1.5; }
-.ib-msg.undone p { text-decoration: line-through; color: var(--ink-3); }
+.ib-msg.undone p { text-decoration: line-through; color: var(--ink-2); }
+/* « Save as reply »: a standing action of a sent message, on hover or focus; always there on touch. */
+.ib-msg-act { opacity: 0; transition: opacity var(--fast) var(--ease); }
+.ib-msg:hover .ib-msg-act, .ib-msg:focus-within .ib-msg-act { opacity: 1; }
+@media (hover: none) { .ib-msg-act { opacity: 1; } }
 .ib-note { font-size: var(--t-sm); text-align: center; }
-.ib-claire { display: flex; gap: 10px; padding: 10px 12px; border-radius: var(--r-ctl); background: var(--caution-wash); }
-.ib-claire b { font-size: var(--t-sm); }
-/* Nova's draft: a reply card in her colour, each half an outgoing bubble as it will be sent. */
-.ib-draft { margin: 0 var(--s4) var(--s4); padding: var(--s4); border-radius: var(--r-card); background: var(--panel); border: 1px solid var(--line); display: flex; flex-direction: column; gap: var(--s2); }
-.ib-draft-by { font-size: var(--t-sm); font-weight: 600; color: var(--a-nova-ink); }
-.ib-draft-text { font-size: var(--t-md); line-height: 1.55; }
-.ib-draft > .row:last-child { margin-top: var(--s2); }
-.ib-attach { display: flex; flex-direction: column; gap: 6px; }
-.ib-attach li { display: flex; align-items: center; gap: 8px; font-size: var(--t-sm); padding: 6px 10px; border-radius: var(--r-ctl); background: var(--panel); border: 1px solid var(--line); }
-.ib-attach li > span:first-of-type { color: var(--ink); }
-.ib-attach li .link-btn { margin-left: auto; display: inline-grid; place-items: center; }
-.ib-attach li.removed span { text-decoration: line-through; color: var(--ink-3); }
-.ib-reply { display: flex; flex-direction: column; gap: var(--s2); padding: var(--s3) var(--s4) var(--s4); border-top: 1px solid var(--line); }
-
-.ib-contact { gap: var(--s4); }
-.ib-contact h3 { font-size: var(--t-lg); font-weight: 600; }
-/* Header: face, name and tags, then handles and city on one wrapping line. */
-.ib-contact-head { display: flex; align-items: flex-start; gap: var(--s3); }
-.ib-contact-head .row { flex-wrap: wrap; }
-.ib-handles { display: flex; flex-wrap: wrap; gap: 4px var(--s3); margin-top: 4px; font-size: var(--t-sm); color: var(--ink-2); }
-.ib-handles li { display: flex; align-items: center; gap: 6px; min-width: 0; }
-/* Key numbers as one strip: value on top, named underneath, split by hairlines. */
-.ib-facts { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); margin: 0; border: 1px solid var(--line); border-radius: var(--r-ctl); }
-.ib-facts div { display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: 2px; padding: var(--s2) var(--s3); min-width: 0; }
-.ib-facts div + div { border-left: 1px solid var(--line); }
-.ib-facts dt { font-size: var(--t-xs); color: var(--ink-2); }
-.ib-facts dd { margin: 0; font-size: var(--t-md); font-weight: 600; }
-.ib-orders { display: flex; flex-direction: column; gap: 8px; }
-.ib-orders li { padding: 8px 10px; border-radius: var(--r-ctl); background: var(--sunk); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 4px; }
-.ib-contact .section-title { margin-bottom: var(--s2); }
-
-
-/* Reply or note */
-.ib-mode { display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 10px; border-radius: 999px; border: 0; background: none; color: var(--ink-3); font-size: var(--t-sm); font-weight: 500; }
-.ib-mode:hover { color: var(--ink); background: var(--lift); }
-.ib-mode.on { background: var(--lift-2); color: var(--ink); }
-.ib-reply { margin-top: auto; position: sticky; bottom: 0; background: var(--panel); }
-.ib-reply.ib-noting .textarea { background: var(--caution-tint); border-color: var(--caution-edge); }
 .ib-note-msg { align-self: stretch; max-width: 100%; }
 .ib-note-msg .bubble { background: var(--caution-tint); border: 1px dashed var(--caution-edge); width: 100%; }
-.ib-note-msg .meta b { display: inline-flex; align-items: center; gap: 4px; color: var(--caution-strong); }
+.ib-note-msg .ib-msg-head b { display: inline-flex; align-items: center; gap: 4px; color: var(--caution-strong); }
+.ib-claire { display: flex; gap: 10px; padding: 10px 12px; border-radius: var(--r-ctl); background: var(--caution-wash); }
+.ib-claire b { font-size: var(--t-sm); }
+.ib-held { display: flex; flex-direction: column; gap: var(--s2); padding-top: var(--s3); border-top: 1px solid var(--line); }
 
-/* Filters sit on the list they narrow: one button, then a chip per filter that is on. */
-.ib-filter-pop { display: flex; flex-direction: column; gap: 6px; width: 240px; }
-.ib-filter-pop .select-btn { width: 100%; }
-.ib-active { display: flex; flex-wrap: wrap; align-items: center; gap: 6px var(--s3); padding: var(--s2) var(--s3); border-bottom: 1px solid var(--line); }
-.ib-active .filter { gap: 4px; }
-.ib-active .row { flex: 1; min-width: 0; }
+/* Reply or note */
+.ib-reply { display: flex; flex-direction: column; gap: var(--s2); padding: var(--s3) var(--s4) var(--s4); border-top: 1px solid var(--line); margin-top: auto; position: sticky; bottom: 0; background: var(--panel); animation: settle var(--slow) var(--ease); }
+.ib-reply .seg { align-self: flex-start; }
+.ib-reply.ib-noting .textarea { background: var(--caution-tint); border-color: var(--caution-edge); }
+.ib-reply-folded { flex-direction: row; padding: var(--s2) var(--s4); animation: none; }
+
+/* History: the object panel's Activity feed, with each line's Undo */
+.ib-tab-body .obj-feed time { font-size: var(--t-xs); }
+.ib-undone .ib-line { text-decoration: line-through; text-decoration-color: var(--ink-2); }
+
+/* Contact */
+.ib-contact-who { display: flex; flex-direction: column; gap: var(--s2); }
+.ib-handles { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px var(--s3); font-size: var(--t-sm); color: var(--ink-2); }
+.ib-handles li { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.ib-person { display: flex; align-items: flex-start; gap: var(--s2); font-size: var(--t-sm); line-height: 1.5; }
+.ib-others li, .ib-orders li { padding: 6px 0; }
+.ib-others a { color: var(--ink); text-decoration: none; }
+.ib-others a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.ib-orders li { display: flex; flex-direction: column; gap: 4px; }
+.ib-label-form .input { width: 160px; }
 
 /* A conversation open on a laptop: the list keeps a readable width. */
 @media (max-width: 1500px) { .ib-layout.has-current { grid-template-columns: minmax(0, 1fr) minmax(440px, 560px); } }
@@ -100,19 +189,12 @@
   .ib-msg { max-width: 100%; }
 }
 
-/* Selection toolbar replaces the list header while rows are selected */
-
-/* The states (matrix §14) and the Views menu, above the list */
-.ib-bar { display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap; margin-bottom: var(--s3); }
-.ib-bar > .filters { margin: 0; }
-.ib-bar > .btn { margin-left: auto; max-width: 260px; }
-
-/* Nova's Inbox rules (sheet) */
+/* ---------- Settings sheets: Rules, Saved replies, Labels ---------- */
 .ib-rules { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: var(--r-card); }
 .ib-rules > li + li { border-top: 1px solid var(--line); }
 .ib-rule { display: flex; align-items: center; gap: var(--s2); padding: var(--s3) var(--s4); }
 .ib-rule p { margin: 0; }
-.ib-rule.off p { color: var(--ink-3); }
+.ib-rule.off p { color: var(--ink-2); }
 /* The add / edit form: on top of the list in its own frame, or in place of a row. Cancel then the action, on the right. */
 .ib-rule-form { padding: var(--s4); border: 1px solid var(--line); border-radius: var(--r-card); }
 .ib-rules > .ib-rule-form { border: 0; border-radius: 0; }
@@ -120,179 +202,5 @@
 .ib-form-foot { justify-content: flex-end; }
 .ib-sec-lede { margin-bottom: var(--s3); }
 .ib-rule-wait { padding: var(--s3) var(--s4); border: 1px solid var(--line); border-radius: var(--r-card); }
-.ib-suggest { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s2); padding: var(--s2) var(--s4); border-bottom: 1px solid var(--line); }
-
-/* Response time */
-.ib-wait { font-size: var(--t-xs); color: var(--ink-2); white-space: nowrap; }
-.ib-wait.over { color: var(--alert-strong); font-weight: 600; }
-.ib-cell-status { flex-wrap: wrap; row-gap: 2px; }
-.ib-cell-status .ib-wait { flex-basis: 100%; line-height: 16px; }
-.ib-targets { display: grid; grid-template-columns: max-content auto; gap: var(--s2) var(--s4); align-items: center; }
+.ib-targets { display: grid; grid-template-columns: max-content auto; gap: var(--s2) var(--s4); align-items: center; justify-items: start; }
 .ib-target-row { display: contents; }
-.ib-over { margin-left: auto; font-size: var(--t-xs); color: var(--alert-strong); font-weight: 600; white-space: nowrap; }
-
-
-/* One post's comments */
-.ib-post-head { display: flex; align-items: flex-start; gap: var(--s3); padding: var(--s3) var(--s4); border-bottom: 1px solid var(--line); }
-.ib-post-head p { margin: 0; }
-.ib-post .link-btn { font-weight: 500; text-align: left; }
-.ib-post-head .grow { min-width: 0; }
-.ib-tr { margin: 4px 0 0; font-size: var(--t-sm); color: var(--ink-2); }
-.ib-reply-folded { flex-direction: row; padding: var(--s2) var(--s4); }
-
-/* A filter just applied, a note field just opened: each settles in where it appears (under 250 ms, reduced-motion safe). */
-.ib-active .filter, .ib-reply:not(.ib-reply-folded) { animation: settle var(--slow) var(--ease); }
-
-/* Escalations: the words that triggered it, why, and a reply in two halves (public line, then the DM). */
-.ib-trigger { background: var(--alert-wash); box-shadow: inset 0 -1px 0 var(--alert); color: inherit; border-radius: 2px; }
-.ib-half { font-size: var(--t-sm); font-weight: 600; color: var(--ink); }
-.ib-why { display: grid; grid-template-columns: max-content 1fr; gap: 4px var(--s3); font-size: var(--t-sm); }
-.ib-why li { display: contents; }
-.ib-why b { font-weight: 600; color: var(--ink); }
-
-/* ---------- Shared pieces of a conversation: who · type · mood, the message, the reply ---------- */
-.ib-meta-line { display: flex; align-items: center; flex-wrap: wrap; gap: 2px var(--s2); font-size: var(--t-sm); color: var(--ink-2); min-width: 0; }
-.ib-meta-line > * + *::before { content: '·'; margin-right: var(--s2); color: var(--ink-2); }
-.ib-meta-line > .pill::before, .ib-meta-line > .ib-need-status::before, .ib-contact-line > .pill::before { content: none; }
-.ib-kind, .ib-mood { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
-.ib-mood.negative { color: var(--alert-strong); }
-.ib-mood.positive { color: var(--ok-strong); }
-.ib-said { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; padding: 4px 12px 4px 8px; border-radius: 999px; background: var(--lift); color: var(--ink); font-size: var(--t-sm); align-self: flex-start; }
-.ib-said-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ib-said b { font-weight: 600; color: var(--ink); }
-.ib-flag { background: var(--caution-tint); color: var(--caution-strong); font-weight: 600; border-radius: 4px; padding: 0 4px; box-shadow: inset 0 -1px 0 var(--caution-edge); }
-.ib-time { font-size: var(--t-xs); }
-
-.ib-bubble { padding: 10px 14px; border-radius: var(--r-card) var(--r-card) var(--r-card) 4px; background: var(--sunk); color: var(--ink); line-height: 1.5; }
-.ib-bubble.them { align-self: flex-start; max-width: min(640px, 80%); font-size: var(--t-lg); display: flex; flex-direction: column; gap: 4px; }
-.ib-bubble-on { font-size: var(--t-xs); color: var(--ink-2); }
-.ib-reply-card { align-self: flex-end; width: min(560px, 88%); display: flex; flex-direction: column; gap: var(--s2); }
-.ib-reply-by { display: flex; align-items: center; gap: var(--s2); font-size: var(--t-sm); font-weight: 600; color: var(--a-nova-ink); }
-@media (max-width: 640px) { .ib-bubble.them { max-width: 100%; font-size: var(--t-md); } .ib-reply-card { width: 100%; } }
-.ib-bubble.nova { background: var(--a-nova-wash); border-radius: var(--r-card) var(--r-card) 4px var(--r-card); }
-.ib-half { display: inline-flex; align-items: center; gap: 6px; }
-
-/* ---------- Needs you rows (shared DecisionRow): the author links to the conversation; why, wait and « Why? » on one line ---------- */
-.ib-dec-title { display: inline-flex; align-items: center; gap: var(--s2); min-width: 0; max-width: 100%; }
-.ib-dec-title a { color: var(--ink); text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ib-dec-title a:hover, .ib-dec-title a:focus-visible { text-decoration: underline; text-underline-offset: 3px; }
-.ib-dec-title .ib-kind { font-weight: 500; flex: none; }
-.ib-dec-line { display: flex; align-items: center; flex-wrap: wrap; gap: 2px var(--s2); color: var(--ink); }
-.ib-dec-why { min-width: 0; }
-.ib-dec-line .ib-wait { font-size: var(--t-sm); }
-.ib-needs { list-style: none; margin: 0; padding: 0; }
-.ib-need { display: grid; grid-template-columns: 28px 40px minmax(0, 1fr) auto; gap: var(--s3); align-items: start; padding: var(--s3) var(--s4) var(--s3) var(--s2); cursor: pointer; border-top: 1px solid var(--line); transition: background-color var(--fast) var(--ease); }
-.ib-needs:first-child > .ib-need:first-child { border-top: 0; }
-.ib-need:hover { background: var(--row-hover); }
-.ib-need.current { background: var(--brand-soft); }
-.ib-need.picked { background: var(--signal-wash); }
-.ib-need-main { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.ib-need-head { flex-wrap: nowrap; overflow: hidden; }
-.ib-need-head > * { flex: none; }
-.ib-need-head > .ib-need-status { flex: 0 1 auto; min-width: 0; display: inline-flex; align-items: center; gap: 6px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--ink); }
-.ib-need-who { font-weight: 600; color: var(--ink); text-decoration: none; font-size: var(--t-md); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 260px; }
-.ib-need-who:hover, .ib-need-who:focus-visible { text-decoration: underline; text-underline-offset: 3px; }
-.ib-unread .ib-need-who { font-weight: 700; }
-.ib-need-quote { color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ib-need-acts { display: flex; flex-direction: column; align-items: flex-end; gap: var(--s2); flex: none; }
-.ib-need-btns { display: flex; align-items: center; gap: 4px; }
-/* With a conversation open, the list is narrow: keep who and what, the panel carries the decision */
-.ib-layout.has-current .ib-need-btns { display: none; }
-.ib-layout.has-current .ib-need-head > .ib-need-status, .ib-layout.has-current .ib-need-head > .ib-kind { display: none; }
-
-/* ---------- Other states: the same anatomy, plus status, labels, assignee and time; cut by day ---------- */
-.ib-rows { list-style: none; margin: 0; padding: 0; }
-.ib-day { padding: var(--s3) var(--s4) var(--s1); border-top: 1px solid var(--line); }
-.ib-rows > .ib-day:first-child { border-top: 0; }
-.ib-day h3 { font-size: var(--t-sm); font-weight: 600; color: var(--ink); }
-/* Fixed trailing columns: status and time fall at the same x on every row. */
-.ib-row {
-  display: grid; grid-template-columns: 28px 40px minmax(0, 1fr) 168px 96px;
-  gap: var(--s3); align-items: start; padding: var(--s3) var(--s3) var(--s3) var(--s2); border-top: 1px solid var(--line); cursor: pointer; transition: background-color var(--fast) var(--ease);
-}
-.ib-day + .ib-row { border-top: 0; }
-.ib-row:hover { background: var(--row-hover); }
-.ib-row.current { background: var(--brand-soft); }
-.ib-row.picked { background: var(--signal-wash); }
-.ib-who { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.ib-who > .ib-meta-line { flex-wrap: nowrap; overflow: hidden; white-space: nowrap; }
-.ib-reviewed .ib-need-quote { color: var(--ink-2); }
-.ib-cell-status { display: flex; align-items: center; gap: 2px 4px; flex-wrap: wrap; min-width: 0; }
-.ib-cell-time { text-align: right; font-size: var(--t-xs); color: var(--ink-2); padding-top: 2px; }
-.ib-check { color: var(--ink-2); display: inline-grid; }
-/* One strong colour per row, the status's: the mood stays neutral unless it is negative and still waiting. */
-.ib-row .ib-mood.positive, .ib-row.ib-settled .ib-mood.negative { color: inherit; }
-.ib-hidden .ib-need-quote { color: var(--ink-2); }
-/* Labels are context: outlined, neutral, at the end of the meta line instead of a column that is empty most of the time. */
-.ib-meta-line > .ib-row-labels::before { content: none; }
-.ib-row .ib-need-who { flex: none; }
-.ib-row-labels { display: inline-flex; gap: 4px; margin-left: var(--s1); min-width: 0; overflow: hidden; }
-.ib-row .ib-label { height: 20px; background: none; border: 1px solid var(--line); color: var(--ink-2); font-weight: 500; }
-/* Nova's reply: a quiet quote line, not a filled bubble that outshouts the customer. */
-.ib-row .ib-said { background: none; padding: 0; gap: 6px; color: var(--ink-2); border-radius: 0; }
-/* Time and assignee, swapped for the row's quick actions on hover or keyboard focus, in place. */
-.ib-cell-end { display: grid; justify-items: end; }
-.ib-cell-end > * { grid-area: 1 / 1; }
-.ib-end-info { display: flex; flex-direction: row-reverse; align-items: center; gap: 8px; height: 24px; margin-top: -2px; }
-.ib-end-info .ib-cell-time { padding-top: 0; }
-.ib-row-acts { display: flex; gap: 4px; margin-top: -5px; opacity: 0; pointer-events: none; }
-.ib-row:hover .ib-row-acts, .ib-row:focus-within .ib-row-acts { opacity: 1; pointer-events: auto; }
-.ib-row:hover .has-acts .ib-end-info, .ib-row:focus-within .has-acts .ib-end-info { visibility: hidden; }
-@container (max-width: 980px) {
-  .ib-row { grid-template-columns: 28px 40px minmax(0, 1fr) 148px 96px; }
-}
-@container (max-width: 560px) {
-  .ib-row { grid-template-columns: 28px 40px minmax(0, 1fr) 44px; row-gap: 4px; }
-  /* The name on its own line, the context on the next, without a stray separator. */
-  .ib-row .ib-need-who { flex-basis: 100%; }
-  .ib-row .ib-need-who + *::before { content: none; }
-  /* No hover on a phone: the moves are in the conversation. */
-  .ib-row-acts { display: none; }
-  .ib-row:hover .has-acts .ib-end-info, .ib-row:focus-within .has-acts .ib-end-info { visibility: visible; }
-  /* The status stays: on a phone it goes under the message instead of leaving the row. */
-  .ib-cell-status { grid-column: 3 / -1; grid-row: 2; }
-  .ib-cell-status .ib-wait { flex-basis: auto; }
-  .ib-who > .ib-meta-line { flex-wrap: wrap; }
-}
-
-/* A narrow list (phone): the decision drops under the text. */
-@container (max-width: 640px) {
-  .ib-need { grid-template-columns: 28px 40px minmax(0, 1fr); column-gap: 10px; }
-  .ib-need-acts { grid-column: 3; flex-direction: row-reverse; justify-content: flex-end; align-items: center; flex-wrap: wrap; }
-  .ib-need-quote { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-  .ib-need-head { flex-wrap: wrap; overflow: visible; }
-  .ib-need-head > .ib-need-status { display: none; }
-}
-
-/* A narrow list: view, Filters and sort on the first line, search on its own line under them. */
-@container (max-width: 560px) {
-  .ib-list-head { flex-wrap: wrap; row-gap: 4px; }
-  .ib-list-head .ib-search { order: 9; flex-basis: 100%; padding-left: 4px; }
-}
-/* A phone: Filters and sort keep their icons (their names are in the menus). */
-@container (max-width: 420px) {
-  .ib-sort-label { display: none; }
-}
-
-/* History tab: one line per thing done to the conversation, oldest first */
-.ib-history { list-style: none; margin: 0; padding: var(--s3) var(--s4); display: flex; flex-direction: column; }
-.ib-history li { display: flex; align-items: flex-start; gap: var(--s3); padding: var(--s2) 0; border-bottom: 1px solid var(--line); font-size: var(--t-sm); line-height: 1.45; }
-.ib-history li:last-child { border-bottom: 0; }
-.ib-history li > .mono { flex: 0 0 40px; padding-top: 2px; font-size: var(--t-xs); }
-.ib-history li b { font-weight: 600; }
-.ib-history li.undone .grow { text-decoration: line-through; text-decoration-color: var(--ink-3); }
-.ib-history-rule { display: inline-grid; place-items: center; flex: 0 0 24px; height: 24px; border-radius: 50%; background: var(--sunk); color: var(--ink-2); }
-.ib-history-empty { padding: 0 var(--s4) var(--s4); }
-
-/* Assign with a note: Nova's handoff note to the teammate, under the tools */
-.ib-assign-note { display: flex; align-items: flex-start; gap: var(--s2); margin: 0 var(--s4) var(--s2); padding: var(--s2) var(--s3); border: 1px solid var(--line); border-radius: var(--r-ctl); font-size: var(--t-sm); line-height: 1.45; }
-.ib-assign-note .grow { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.ib-assign-note b { font-weight: 600; }
-
-
-/* User view: the author's name opens everything they sent; Nova's line on who they are */
-.ib-author-btn { all: unset; cursor: pointer; border-radius: var(--r-sm); }
-.ib-author-btn:hover { text-decoration: underline; text-decoration-color: var(--line-loud); text-underline-offset: 3px; }
-.ib-author-btn:focus-visible { outline: 2px solid var(--focus, var(--signal-edge)); outline-offset: 2px; }
-.ib-person { display: flex; align-items: flex-start; gap: var(--s2); font-size: var(--t-sm); line-height: 1.5; }
-.ib-draft .row:has(> .suggests) { align-items: flex-end; }
