@@ -4,7 +4,8 @@ import { Check, MoreHorizontal, RefreshCw } from 'lucide-react'
 import { useNow, useStore } from '../../app/store'
 import { useTheme, type Theme } from '../../app/theme'
 import { ago } from '../../app/time'
-import { Btn, Menu, Modal, Net, PageHead, Pill, Seg, Switch, Tabs, Thinking } from '../../ui'
+import { Btn, BtnLink, Menu, Meta, Net, PageHead, Pill, SectionHead, Seg, Switch, Tabs, Thinking } from '../../ui'
+import { SocialAvatar } from '../../ui/SocialAvatar'
 import { NetIcon, ShopifyMark } from '../onboarding/parts'
 import { accountsOf, removalImpact, type Account } from './accounts'
 import { invitationsOf } from './team'
@@ -41,11 +42,10 @@ function Accounts() {
   const list = accountsOf(s)
   // The OAuth round trip is the only local state: what it changes lands in the store.
   const [busy, setBusy] = useState<string | null>(null)
-  const [removing, setRemoving] = useState<Account | null>(null)
+  // One removal pattern (matrix §7): the menu says what stops, the dock says it happened and offers Undo for 10 minutes.
   const remove = (a: Account) => {
     const agent = a.id === 'shop' || a.id === 'tp' || a.net === 'google' ? 'nova' : 'atlas'
-    d({ type: 'core/do', do: { type: 'admin/remove', id: a.id }, undo: [{ type: 'admin/remove', id: a.id, undo: true }], agent, text: `You removed ${a.name} ${a.handle}`, link: '/settings' })
-    setRemoving(null)
+    d({ type: 'core/do', do: { type: 'admin/remove', id: a.id }, undo: [{ type: 'admin/remove', id: a.id, undo: true }], agent, text: `You removed ${a.name} ${a.handle}. ${removalImpact(a)}`, link: '/settings' })
   }
   const reconnect = (a: Account) => {
     setBusy(a.id)
@@ -63,26 +63,24 @@ function Accounts() {
         <li key={a.id} className="set-acc">
           {a.net ? <NetIcon id={a.net} size={20} /> : a.id === 'shop' ? <ShopifyMark /> : <Net n="trustpilot" size={20} />}
           <div className="grow">
-            <div className="row tight"><b>{a.name}</b><span className="faint">{a.handle}</span></div>
-            <div className="faint t-xs">
-              {a.off ? 'Not connected yet' : [a.followers, a.note, busy === a.id ? null : `Synced ${ago(a.syncedAt, now)}`].filter(Boolean).join(' · ')}
-            </div>
+            <div className="row tight"><b>{a.name}</b><span className="muted">{a.handle}</span></div>
+            {a.off ? <Meta items={['Not connected yet']} /> : <Meta items={[a.followers, a.note, busy !== a.id && `Synced ${ago(a.syncedAt, now)}`]} />}
           </div>
           {busy === a.id ? <Thinking label={a.off ? 'Connecting…' : 'Reconnecting…'} /> : a.off ? <Btn size="sm" onClick={() => reconnect(a)}>Connect</Btn> : (
             <>
               {a.state === 'expiring' && <Pill tone="caution" dot>Expires soon</Pill>}
               {a.state === 'error' && <Pill tone="alert" dot>{s.phase === 'day1' ? 'Permissions missing' : 'Disconnected'}</Pill>}
-              <Btn size="sm" variant={a.state === 'ok' ? 'ghost' : undefined} onClick={() => reconnect(a)}><RefreshCw size={14} />{a.state === 'ok' ? 'Resync' : 'Reconnect'}</Btn>
-              <Menu trigger={<Btn size="sm" variant="ghost" icon aria-label={`More for ${a.name} ${a.handle}`}><MoreHorizontal size={16} /></Btn>} items={[{ label: 'Remove', onSelect: () => setRemoving(a) }]} />
+              {/* Only what needs you shows at rest: Reconnect on a broken or expiring profile; Resync waits in the menu. */}
+              {a.state !== 'ok' && <Btn size="sm" onClick={() => reconnect(a)}><RefreshCw size={14} />Reconnect</Btn>}
+              <Menu trigger={<Btn size="sm" variant="ghost" icon aria-label={`More for ${a.name} ${a.handle}`}><MoreHorizontal size={16} /></Btn>} items={[
+                ...(a.state === 'ok' ? [{ label: 'Resync now', icon: <RefreshCw size={14} />, onSelect: () => reconnect(a) }] : []),
+                { label: 'Remove', danger: true, desc: removalImpact(a), onSelect: () => remove(a) },
+              ]} />
             </>
           )}
         </li>
       ))}
     </ul>
-      <Modal open={!!removing} onOpenChange={o => !o && setRemoving(null)} title={removing ? `Remove ${removing.name} ${removing.handle}?` : ''}
-        footer={<><span className="spacer" /><Btn variant="ghost" onClick={() => setRemoving(null)}>Cancel</Btn><Btn variant="danger" onClick={() => removing && remove(removing)}>Remove</Btn></>}>
-        {removing && <p>{removalImpact(removing)} You can undo it for 10 minutes, then connect it again here.</p>}
-      </Modal>
     </>
   )
 }
@@ -92,14 +90,19 @@ function Invitations() {
   const { s, d } = useStore()
   const list = invitationsOf(s)
   if (!list.length) return null
-  const cancel = (email: string) => d({ type: 'setup/patch', patch: email === s.setup.validator ? { validator: undefined } : { invites: s.setup.invites.filter(x => x !== email) } })
+  // Cancelling goes through the dock too: Undo sends the invitation back.
+  const cancel = (email: string) => d({ type: 'core/do', agent: 'nova',
+    do: { type: 'setup/patch', patch: email === s.setup.validator ? { validator: undefined } : { invites: s.setup.invites.filter(x => x !== email) } },
+    undo: [{ type: 'setup/patch', patch: email === s.setup.validator ? { validator: s.setup.validator } : { invites: s.setup.invites } }],
+    text: `Cancelled the invitation to ${email}`, link: '/settings' })
   return (
-    <section className="card">
-      <div className="card-head"><h2>Invitations</h2><span className="faint">Sent when you signed up.</span></div>
-      <ul className="rows">
+    <section aria-labelledby="set-inv">
+      <SectionHead id="set-inv" title="Invitations" count={list.length} action={<BtnLink to="/agents/escalation" size="sm" variant="ghost">What goes to Claire</BtnLink>} />
+      <p className="set-sub">Sent when you signed up. They stay here until the person joins.</p>
+      <ul className="card rows">
         {list.map(i => (
           <li key={i.email} className="set-row">
-            <div><b>{i.email}</b><div className="faint t-xs">{i.as}</div></div>
+            <div><b>{i.email}</b><Meta items={[i.as]} /></div>
             <div className="row tight nowrap">
               <Pill tone={i.status === 'Joined' ? 'ok' : undefined}>{i.status}</Pill>
               {i.status === 'Pending' && <Btn size="sm" variant="ghost" onClick={() => cancel(i.email)}>Cancel invitation</Btn>}
@@ -115,7 +118,7 @@ function Notifications() {
   const { s, d } = useStore()
   return (
     <section className="card">
-      <div className="card-head"><h2>In-app notifications</h2><span className="faint">What reaches the bell in the top bar. Everything stays in Activity.</span></div>
+      <div className="card-head"><h2>In-app notifications</h2><span className="muted t-sm">What reaches the bell in the top bar. Everything stays in Activity.</span></div>
       <ul className="rows">
         {BELL_KINDS.map(n => (
           <li key={n.kind} className="set-row">
@@ -132,9 +135,9 @@ function Appearance() {
   const [theme, setTheme] = useTheme()
   return (
     <section className="card">
-      <div className="card-head"><h2>Appearance</h2><span className="faint">Saved on this device.</span></div>
+      <div className="card-head"><h2>Theme</h2><span className="muted t-sm">Saved on this device. Also the sun / moon in the top bar.</span></div>
       <div className="set-row">
-        <span>Theme</span>
+        <span>Light or dark</span>
         <Seg<Theme> name="theme" label="Theme" value={theme} onChange={setTheme} options={[{ value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }]} />
       </div>
     </section>
@@ -148,10 +151,9 @@ function Profile() {
   const [saved, setSaved] = useState(false)
   const [name, setName] = useState(me.name)
   const [role, setRole] = useState(me.role)
-  const initials = me.name.split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase()
   return (
     <form className="card pad stack set-profile" onSubmit={e => { e.preventDefault(); d({ type: 'admin/me', patch: { name: name.trim() || me.name, role: role.trim() } }); setSaved(true) }} onChange={() => setSaved(false)}>
-      <div className="row nowrap"><span className="avatar lg">{initials}</span><div><b>{me.name}</b><div className="faint">{s.phase === 'day1' && s.setup.email ? s.setup.email : 'sam@fernway.co'}</div></div></div>
+      <div className="row nowrap"><SocialAvatar name={me.name} size={48} /><div><b>{me.name}</b><div className="muted">{s.phase === 'day1' && s.setup.email ? s.setup.email : 'sam@fernway.co'}</div></div></div>
       <div className="grid-2">
         <div className="field"><label htmlFor="p-name">Name</label><input id="p-name" className="input" value={name} onChange={e => setName(e.target.value)} /></div>
         <div className="field"><label htmlFor="p-role">Role</label><input id="p-role" className="input" value={role} onChange={e => setRole(e.target.value)} /></div>
@@ -161,7 +163,7 @@ function Profile() {
         <Seg<TimeZone> name="tz" label="Time zone" value={me.tz} onChange={tz => d({ type: 'admin/me', patch: { tz } })} options={[{ value: 'cet', label: 'Paris (CET)' }, { value: 'utc', label: 'London (UTC)' }, { value: 'est', label: 'New York (EST)' }]} />
         <span className="hint">Your morning brief arrives at 07:00 in this time zone.</span>
       </div>
-      <div className="row"><Btn type="submit" variant="primary">Save</Btn>{saved && <span className="faint" role="status"><Check size={14} aria-hidden /> Saved</span>}</div>
+      <div className="row"><Btn type="submit" variant="primary">Save</Btn>{saved && <span className="muted" role="status"><Check size={14} aria-hidden /> Saved</span>}</div>
     </form>
   )
 }
