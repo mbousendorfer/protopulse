@@ -113,8 +113,12 @@
 .ib-rule { display: flex; align-items: center; gap: var(--s2); padding: var(--s3) var(--s4); }
 .ib-rule p { margin: 0; }
 .ib-rule.off p { color: var(--ink-3); }
-.ib-rule-form { padding: var(--s4); }
-.ib-rules + .ib-rule-form { border: 1px solid var(--line); border-radius: var(--r-card); }
+/* The add / edit form: on top of the list in its own frame, or in place of a row. Cancel then the action, on the right. */
+.ib-rule-form { padding: var(--s4); border: 1px solid var(--line); border-radius: var(--r-card); }
+.ib-rules > .ib-rule-form { border: 0; border-radius: 0; }
+.ib-rules > li + .ib-rule-form { border-top: 1px solid var(--line); }
+.ib-form-foot { justify-content: flex-end; }
+.ib-sec-lede { margin-bottom: var(--s3); }
 .ib-rule-wait { padding: var(--s3) var(--s4); border: 1px solid var(--line); border-radius: var(--r-card); }
 .ib-suggest { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s2); padding: var(--s2) var(--s4); border-bottom: 1px solid var(--line); }
 
@@ -285,11 +289,6 @@
 .ib-assign-note .grow { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .ib-assign-note b { font-weight: 600; }
 
-/* Rule templates: Agorapulse's starting points, with what each would catch today */
-.ib-templates { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: var(--s2); }
-.ib-template { width: 100%; display: flex; align-items: center; gap: var(--s2); padding: var(--s2) var(--s3); border: 1px solid var(--line); border-radius: var(--r-ctl); background: transparent; color: var(--ink); font-size: var(--t-sm); text-align: left; }
-.ib-template:hover, .ib-template[aria-pressed='true'] { border-color: var(--signal-edge); }
-.ib-template .grow { font-weight: 600; }
 
 /* User view: the author's name opens everything they sent; Nova's line on who they are */
 .ib-author-btn { all: unset; cursor: pointer; border-radius: var(--r-sm); }

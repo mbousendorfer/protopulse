@@ -1,18 +1,20 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ChevronDown, Pencil, Plus, Trash2 } from 'lucide-react'
+import { Pencil, Plus, Trash2 } from 'lucide-react'
 import type { Network } from '../../app/types'
 import { useNow, useStore } from '../../app/store'
 import { actionOf } from '../../app/core'
 import { AUTONOMY_LABEL, NETWORK_LABEL } from '../../data/agents'
 import { ROSTER, withTeam, type Assignee, type ConvType, type Sentiment } from '../../data/inbox'
-import { Btn, Menu, Net, Seg, Sheet, Switch } from '../../ui'
+import { Btn, Field, Meta, Net, RadioCards, SectionHead, Seg, Select, Sheet, Switch, Toggles } from '../../ui'
 import { claireOn, dur, suggestedCount } from './slice'
 import { MIN } from '../../app/time'
 import { caughtToday, COND, matches, TEMPLATES, thenText, whenText, type Cond, type InboxRule, type RuleDraft, type RuleOp } from './rules'
 
 const TYPES: Record<ConvType, string> = { comment: 'Comments', dm: 'Messages', mention: 'Mentions', review: 'Reviews', ad: 'Ad comments' }
 const TARGET_STEPS = [30, 60, 120, 240, 480, 1440]
+/** The « New label… » entry of the label picker. */
+const NEW = '\u0000new'
 const OPS: { op: RuleOp['op']; label: string }[] = [{ op: 'label', label: 'Label' }, { op: 'assign', label: 'Assign' }, { op: 'hide', label: 'Hide' }, { op: 'review', label: 'Mark reviewed' }, { op: 'sentiment', label: 'Set sentiment' }]
 
 /** Nova's Inbox rules: what she does on her own as messages arrive, how often, and the switch to stop it. */
@@ -38,35 +40,41 @@ export function RulesSheet({ open, onOpenChange, labels }: { open: boolean; onOp
             <Btn size="sm" onClick={() => d({ type: 'inbox/ruleApplyAll' })}>Apply {waiting > 1 ? `all ${waiting}` : 'it'}</Btn>
           </div>
         )}
-        <ul className="ib-rules" aria-label="Rules">
-          {rules.map((r, i) => editing === r.id
-            ? <li key={r.id}><RuleForm rule={r} labels={labels} onDone={() => setEditing(null)} /></li>
-            : (
-              <li key={r.id} className={`ib-rule ${r.on ? '' : 'off'}`}>
-                <div className="grow">
-                  <p><span className="faint">When a message </span>{whenText(r)}</p>
-                  <p><b>{thenText(r.then)}</b><span className="faint"> · used {r.uses} {r.uses === 1 ? 'time' : 'times'} · {r.origin}</span></p>
-                </div>
-                <Switch checked={r.on} onChange={() => d({ type: 'inbox/ruleToggle', id: r.id })} label={r.on ? 'On' : 'Off'} hideLabel />
-                <Btn size="xs" variant="ghost" onClick={() => setEditing(r.id)} aria-label={`Edit the rule ${thenText(r.then)}`}><Pencil size={12} />Edit</Btn>
-                <Btn size="xs" variant="ghost" icon onClick={() => d({ type: 'core/do', agent: 'nova', do: { type: 'inbox/ruleDelete', id: r.id }, undo: [{ type: 'inbox/ruleRestore', rule: r, index: i }], text: `Deleted the rule “${thenText(r.then)}”`, link: '/inbox?rules=1' })} aria-label={`Delete the rule ${thenText(r.then)}`}><Trash2 size={12} /></Btn>
-              </li>
-            ))}
-        </ul>
-        {editing === 'new' ? <>
-          <Templates onPick={setSeed} picked={seed?.id} />
-          <RuleForm key={seed?.id ?? 'blank'} seed={seed?.rule} labels={labels} onDone={() => { setEditing(null); setSeed(undefined) }} />
-        </>
-          : <Btn size="sm" className="self-start" onClick={() => setEditing('new')}><Plus size={14} />Add a rule</Btn>}
-        <section className="stack" aria-label="Response targets">
-          <h3>Response targets</h3>
-          <p className="muted">Nova warns you 15 minutes before a target is missed.</p>
+        {/* One add pattern for the settings sheets (matrix §9): « Add » in the section head, the form on top of the list. */}
+        <section aria-label="Rules">
+          <SectionHead as="h3" title="Rules" count={rules.length} action={editing !== 'new' && <Btn size="sm" onClick={() => setEditing('new')}><Plus size={14} />Add a rule</Btn>} />
+          <div className="stack">
+            {editing === 'new' && <div className="ib-rule-form stack">
+              <div className="field"><span className="label">Start from a template</span><Templates onPick={setSeed} picked={seed?.id} /></div>
+              <RuleForm key={seed?.id ?? 'blank'} seed={seed?.rule} labels={labels} onDone={() => { setEditing(null); setSeed(undefined) }} />
+            </div>}
+            <ul className="ib-rules" aria-label="Rules">
+              {rules.map((r, i) => editing === r.id
+                ? <li key={r.id} className="ib-rule-form"><RuleForm rule={r} labels={labels} onDone={() => setEditing(null)} /></li>
+                : (
+                  <li key={r.id} className={`ib-rule ${r.on ? '' : 'off'}`}>
+                    <div className="grow">
+                      <p><span className="muted">When a message </span>{whenText(r)}</p>
+                      <p><b>{thenText(r.then)}</b></p>
+                      <Meta items={[`Used ${r.uses} ${r.uses === 1 ? 'time' : 'times'}`, r.origin]} />
+                    </div>
+                    <Switch checked={r.on} onChange={() => d({ type: 'inbox/ruleToggle', id: r.id })} label={r.on ? 'On' : 'Off'} hideLabel />
+                    <Btn size="xs" variant="ghost" onClick={() => setEditing(r.id)} aria-label={`Edit the rule ${thenText(r.then)}`}><Pencil size={12} />Edit</Btn>
+                    <Btn size="xs" variant="ghost" icon title="Delete" onClick={() => d({ type: 'core/do', agent: 'nova', do: { type: 'inbox/ruleDelete', id: r.id }, undo: [{ type: 'inbox/ruleRestore', rule: r, index: i }], text: `Deleted the rule “${thenText(r.then)}”`, link: '/inbox?rules=1' })} aria-label={`Delete the rule ${thenText(r.then)}`}><Trash2 size={12} /></Btn>
+                  </li>
+                ))}
+            </ul>
+          </div>
+        </section>
+        <section aria-label="Response targets">
+          <SectionHead as="h3" title="Response targets" />
+          <p className="muted ib-sec-lede">Nova warns you 15 minutes before a target is missed.</p>
           <div className="ib-targets">
             {(Object.keys(TYPES) as ConvType[]).map(t => (
               <div key={t} className="ib-target-row">
                 <span>{TYPES[t]}</span>
-                <Menu align="start" trigger={<Btn size="sm" variant="ghost" className="self-start">{dur(s.inbox.targets[t] * MIN)}<ChevronDown size={12} /></Btn>}
-                  items={TARGET_STEPS.map(m => ({ label: dur(m * MIN), onSelect: () => d({ type: 'inbox/target', kind: t, minutes: m }) }))} />
+                <Select label={`Response target for ${TYPES[t].toLowerCase()}`} value={String(s.inbox.targets[t])} onChange={m => d({ type: 'inbox/target', kind: t, minutes: +m })}
+                  options={TARGET_STEPS.map(m => ({ value: String(m), label: dur(m * MIN) }))} />
               </div>
             ))}
           </div>
@@ -82,22 +90,9 @@ function Templates({ onPick, picked }: { onPick: (t: (typeof TEMPLATES)[number])
   const now = useNow()
   const convs = s.inbox.convs.map(withTeam)
   return (
-    <section className="stack tight" aria-label="Start from a template">
-      <p className="t-sm">Start from</p>
-      <ul className="ib-templates">
-        {TEMPLATES.map(t => {
-          const n = caughtToday(convs, t.rule, now)
-          return (
-            <li key={t.id}>
-              <button type="button" className="ib-template" aria-pressed={picked === t.id} onClick={() => onPick(t)}>
-                <span className="grow">{t.name}</span>
-                <span className="faint num">{n ? `catches ${n} today` : 'nothing today'}</span>
-              </button>
-            </li>
-          )
-        })}
-      </ul>
-    </section>
+    <RadioCards name="ib-template" label="Start from a template" value={picked ?? null} layout="grid"
+      onChange={id => onPick(TEMPLATES.find(t => t.id === id)!)}
+      options={TEMPLATES.map(t => { const n = caughtToday(convs, t.rule, now); return { value: t.id, label: t.name, desc: n ? `Catches ${n} today` : 'Nothing today' } })} />
   )
 }
 
@@ -114,6 +109,7 @@ function RuleForm({ rule, seed, labels, onDone }: { rule?: InboxRule; seed?: Rul
   const [when, setWhen] = useState<Cond[]>(from?.when ?? [])
   const [now, setNow] = useState(true)
   const [fresh, setFresh] = useState(false)
+  const formId = useId()
   const list = words.split(',').map(w => w.trim()).filter(Boolean)
   const then: RuleOp = op === 'label' ? { op, value: label.trim() } : op === 'assign' ? { op, value: who } : op === 'sentiment' ? { op, value: mood } : { op }
   const draft = { words: list, network, type, then, when: when.length ? when : undefined }
@@ -125,39 +121,37 @@ function RuleForm({ rule, seed, labels, onDone }: { rule?: InboxRule; seed?: Rul
     onDone()
   }
   return (
-    <form className="ib-rule-form stack" onSubmit={e => { e.preventDefault(); save() }} aria-label={rule ? 'Edit the rule' : 'New rule'}>
-      <label className="stack">
-        <span className="t-sm">When a message says any of</span>
-        <input className="input" autoFocus value={words} onChange={e => setWords(e.target.value)} placeholder={when.length ? 'Optional: verify, suspended' : 'refund, money back'} />
-      </label>
-      <div className="row tight" role="group" aria-label="And the message">
-        <span className="t-sm">{list.length ? 'and it' : 'or when it'}</span>
-        {(Object.keys(COND) as Cond[]).map(k => (
-          <button key={k} type="button" className="filter" aria-pressed={when.includes(k)} onClick={() => setWhen(w => (w.includes(k) ? w.filter(x => x !== k) : [...w, k]))}>{COND[k]}</button>
-        ))}
+    <form className="stack" onSubmit={e => { e.preventDefault(); save() }} aria-label={rule ? 'Edit the rule' : 'New rule'}>
+      <Field id={`${formId}-words`} label="When a message says any of">
+        <input id={`${formId}-words`} className="input" autoFocus value={words} onChange={e => setWords(e.target.value)} placeholder={when.length ? 'Optional: verify, suspended' : 'refund, money back'} />
+      </Field>
+      <div className="field">
+        <span className="label">{list.length ? 'And it' : 'Or when it'}</span>
+        <Toggles label="And the message" values={when} onChange={setWhen} items={(Object.keys(COND) as Cond[]).map(k => ({ value: k, label: COND[k] }))} />
       </div>
       <div className="row">
-        <Menu align="start" trigger={<Btn size="sm" variant="ghost">{network ? <><Net n={network} />{NETWORK_LABEL[network]}</> : 'On any network'}<ChevronDown size={12} /></Btn>}
-          items={[{ label: 'Any network', onSelect: () => setNetwork(undefined) }, ...(Object.keys(NETWORK_LABEL) as Network[]).map(n => ({ label: NETWORK_LABEL[n], icon: <Net n={n} />, onSelect: () => setNetwork(n) }))]} />
-        <Menu align="start" trigger={<Btn size="sm" variant="ghost">{type ? TYPES[type] : 'Any type'}<ChevronDown size={12} /></Btn>}
-          items={[{ label: 'Any type', onSelect: () => setType(undefined) }, ...(Object.keys(TYPES) as ConvType[]).map(t => ({ label: TYPES[t], onSelect: () => setType(t) }))]} />
+        <Select label="Network" value={network ?? 'any'} onChange={n => setNetwork(n === 'any' ? undefined : n)}
+          options={[{ value: 'any', label: 'On any network' }, ...(Object.keys(NETWORK_LABEL) as Network[]).map(n => ({ value: n, label: <span className="row tight nowrap"><Net n={n} size={16} />{NETWORK_LABEL[n]}</span> }))]} />
+        <Select label="Type" value={type ?? 'any'} onChange={t => setType(t === 'any' ? undefined : t)}
+          options={[{ value: 'any', label: 'Any type' }, ...(Object.keys(TYPES) as ConvType[]).map(t => ({ value: t, label: TYPES[t] }))]} />
       </div>
-      <div className="row">
-        <span className="t-sm">Nova should</span>
-        <Menu align="start" trigger={<Btn size="sm" variant="ghost">{OPS.find(o => o.op === op)!.label}<ChevronDown size={12} /></Btn>}
-          items={OPS.map(o => ({ label: o.label, onSelect: () => setOp(o.op) }))} />
-        {op === 'label' && (fresh
-          ? <input className="input w-180" autoFocus value={label} onChange={e => setLabel(e.target.value)} placeholder="New label" aria-label="New label" />
-          : <Menu align="start" trigger={<Btn size="sm" variant="ghost">{label || 'Pick a label'}<ChevronDown size={12} /></Btn>}
-              items={[...labels.map(l => ({ label: l, onSelect: () => setLabel(l) })), 'sep', { label: 'New label…', icon: <Plus size={14} />, onSelect: () => { setFresh(true); setLabel('') } }]} />)}
-        {op === 'assign' && <Menu align="start" trigger={<Btn size="sm" variant="ghost">{ROSTER[who].name}<ChevronDown size={12} /></Btn>}
-          items={(Object.keys(ROSTER) as Assignee[]).filter(k => k !== 'claire' || claireOn(s)).map(k => ({ label: ROSTER[k].name, hint: ROSTER[k].role, onSelect: () => setWho(k) }))} />}
-        {op === 'sentiment' && <Seg name="ib-rule-mood" size="sm" label="Sentiment" value={mood} onChange={setMood} options={[{ value: 'positive', label: 'Positive' }, { value: 'neutral', label: 'Neutral' }, { value: 'negative', label: 'Negative' }]} />}
+      <div className="field">
+        <span className="label">Nova should</span>
+        <div className="row">
+          <Select label="Action" value={op} onChange={setOp} options={OPS.map(o => ({ value: o.op, label: o.label }))} />
+          {op === 'label' && (fresh
+            ? <input className="input w-180" autoFocus value={label} onChange={e => setLabel(e.target.value)} placeholder="New label" aria-label="New label" />
+            : <Select label="Label" placeholder="Pick a label" value={label || null} onChange={l => { if (l === NEW) { setFresh(true); setLabel('') } else setLabel(l) }}
+                options={[...labels.map(l => ({ value: l, label: l })), { value: NEW, label: <span className="row tight nowrap"><Plus size={14} />New label…</span> }]} />)}
+          {op === 'assign' && <Select label="Assign to" value={who} onChange={setWho}
+            options={(Object.keys(ROSTER) as Assignee[]).filter(k => k !== 'claire' || claireOn(s)).map(k => ({ value: k, label: ROSTER[k].name, hint: ROSTER[k].role }))} />}
+          {op === 'sentiment' && <Seg name="ib-rule-mood" size="sm" label="Sentiment" value={mood} onChange={setMood} options={[{ value: 'positive', label: 'Positive' }, { value: 'neutral', label: 'Neutral' }, { value: 'negative', label: 'Negative' }]} />}
+        </div>
       </div>
       {!rule && fits > 0 && <Switch checked={now} onChange={setNow} label={`Also apply it to the ${fits} conversation${fits > 1 ? 's' : ''} that match now`} />}
-      <div className="row">
-        <Btn size="sm" variant="primary" type="submit" disabled={!ok}>{rule ? 'Save' : 'Add the rule'}</Btn>
+      <div className="row ib-form-foot">
         <Btn size="sm" variant="ghost" onClick={onDone}>Cancel</Btn>
+        <Btn size="sm" variant="primary" type="submit" disabled={!ok}>{rule ? 'Save' : 'Add the rule'}</Btn>
       </div>
     </form>
   )
