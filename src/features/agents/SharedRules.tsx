@@ -154,7 +154,7 @@ function RuleList({ items, kinds, agent, q, adding, setAdding }: { items: Playbo
           <ul className="card rows">
             {proposals.map(h => (
               <DecisionRow key={h.id} lead={<Mark agent={h.agent} size="md" />} title={h.proposal!.text}
-                line={<Meta items={[appliesTo(h.proposal!.agents, TEAM, agentName), `Proposed by ${agentName(h.agent)}`, <Why key="why" agent={h.agent} title={`Why ${agentName(h.agent)} proposes it`}>{h.context}</Why>]} />}
+                detail={<Meta items={[appliesTo(h.proposal!.agents, TEAM, agentName), `Proposed by ${agentName(h.agent)}`, <Why key="why" agent={h.agent} title={`Why ${agentName(h.agent)} proposes it`}>{h.context}</Why>]} />}
                 acts={<>
                   <Btn size="sm" className="suggested" title={`Suggested by ${agentName(h.agent)}`} onClick={() => decide(h, true)}><Mark agent={h.agent} />Add to Playbook</Btn>
                   <Btn size="sm" variant="ghost" onClick={() => decide(h, false)}>Dismiss</Btn>
@@ -315,7 +315,7 @@ function VoicePanel() {
           <ul className="rows" aria-label="What the website says that the Playbook doesn't">
             {open.map(f => (
               <DecisionRow key={f.text} lead={<Mark agent="sage" size="md" />} title={f.text}
-                line={<Meta items={[f.kind === 'fact' ? 'Fact' : f.kind === 'do' ? 'Do' : 'Don’t', `Found on ${f.page}`]} />}
+                detail={<Meta items={[f.kind === 'fact' ? 'Fact' : f.kind === 'do' ? 'Do' : 'Don’t', `Found on ${f.page}`]} />}
                 acts={<>
                   <Btn size="sm" className="suggested" title="Suggested by Sage" onClick={() => d({ type: 'playbook/found', text: f.text, add: true })}><Mark agent="sage" />Add to Playbook</Btn>
                   <Btn size="sm" variant="ghost" onClick={() => d({ type: 'playbook/found', text: f.text, add: false })}>Dismiss</Btn>

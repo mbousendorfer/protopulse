@@ -179,14 +179,14 @@ export function TeamOrg({ onBack, onDone }: { onBack: () => void; onDone: () => 
           <div id="onb-teamSize" tabIndex={-1}><Seg name="onb-team-size" label="How many people are handling social media in your company?" value={a.teamSize ?? ('' as never)} onChange={v => put({ teamSize: v })} options={TEAM_SIZES.map(t => ({ value: t.value, label: t.label }))} /></div>
         </Field>
         <Field id="onb-tool" label="Is your company already using a Social Media Management tool?" error={errors.tool}>
-          <Select id="onb-tool" block label="Social Media Management tool" placeholder="Select an answer" value={a.tool} options={TOOLS} onChange={v => put({ tool: v })} invalid={!!errors.tool} />
+          <Select id="onb-tool" label="Social Media Management tool" placeholder="Select an answer" value={a.tool} options={TOOLS} onChange={v => put({ tool: v })} invalid={!!errors.tool} />
         </Field>
         <Field id="onb-heard" label="Where did you first hear about us?" error={errors.heard}>
-          <Select id="onb-heard" block label="Where you heard about us" placeholder="Select an answer" value={a.heard} options={HEARD} onChange={v => put({ heard: v, heardNetwork: null, heardText: '' })} invalid={!!errors.heard} />
+          <Select id="onb-heard" label="Where you heard about us" placeholder="Select an answer" value={a.heard} options={HEARD} onChange={v => put({ heard: v, heardNetwork: null, heardText: '' })} invalid={!!errors.heard} />
         </Field>
         {follow?.kind === 'network' && (
           <Field id="onb-heardNetwork" label={follow.label} error={errors.heardNetwork}>
-            <Select id="onb-heardNetwork" block label={follow.label} placeholder="Select an answer" value={a.heardNetwork} options={HEARD_NETWORKS.map(n => ({ value: n, label: n }))} onChange={v => put({ heardNetwork: v })} invalid={!!errors.heardNetwork} />
+            <Select id="onb-heardNetwork" label={follow.label} placeholder="Select an answer" value={a.heardNetwork} options={HEARD_NETWORKS.map(n => ({ value: n, label: n }))} onChange={v => put({ heardNetwork: v })} invalid={!!errors.heardNetwork} />
           </Field>
         )}
         {follow?.kind === 'text' && (

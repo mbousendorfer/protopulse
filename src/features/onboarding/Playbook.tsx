@@ -143,8 +143,8 @@ function VoiceSourceStep() {
     <section className="onb-step onb-narrow">
       <Head title="How should we learn your voice?" lede={pb.noWebsite ? 'Now we need a sample of how you write.' : 'Your own posts give the closest match.'} />
       <RadioCards name="onb-voice" label="How should we learn your voice?" layout="list" value={source} onChange={setSource} options={options} />
-      {!connected.length && <p className="muted t-sm">Your own posts are the closest match. <button type="button" className="link-btn" onClick={() => setConnecting(true)}>Connect a profile</button></p>}
       {extra && <div className="onb-source-more">{extra}</div>}
+      {!connected.length && <p className="muted t-sm">Your own posts are the closest match. <button type="button" className="link-btn" onClick={() => setConnecting(true)}>Connect a profile</button></p>}
       <Foot onBack={() => d({ type: 'setup/pb', patch: { sub: pb.noWebsite ? 'interview' : 'source' } })}>
         <Btn variant="primary" disabled={!ready} onClick={go}>Build my Playbook</Btn>
       </Foot>

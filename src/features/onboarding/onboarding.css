@@ -189,3 +189,5 @@
 .onb-uses dt { font-weight: 600; color: var(--ink); }
 .onb-uses dd { margin: 0 0 var(--s2); color: var(--ink-2); }
 .onb-uses dd:last-child { margin-bottom: 0; }
+/* Answers fill the form column (Select `block` collides with a global `.block` rule from publishing.css). */
+.onb .field > .select-btn { width: 100%; }
