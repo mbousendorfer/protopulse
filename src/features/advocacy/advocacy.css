@@ -1,52 +1,38 @@
-/* Strategy › Advocates. Built on .table, .rows, .card and the overview band. */
+/* Strategy › Advocates and the advocacy kits. Built on .table, .rows, .card, SectionHead, Meta, Meter. */
+.adv-meta { margin-top: calc(-1 * var(--s2)); }
+.adv-bar { margin-bottom: 0; }
 .adv-table tbody tr { cursor: pointer; }
 .adv-table tr.adv-picked td { background: var(--signal-wash); }
-.adv-who { display: inline-flex; align-items: center; gap: 10px; min-width: 0; }
+.adv-who { display: inline-flex; align-items: center; gap: var(--s2); min-width: 0; }
 .adv-who > span:last-child { display: flex; flex-direction: column; min-width: 0; }
+.adv-name { background: none; border: 0; padding: 0; font: inherit; font-weight: 600; color: var(--ink); text-align: left; cursor: pointer; }
+.adv-name:hover { text-decoration: underline; text-underline-offset: 3px; }
+.adv-name:focus-visible { outline: none; box-shadow: var(--focus); border-radius: var(--r-sm); }
 .adv-col-lists { max-width: 220px; }
-.adv-chips { display: inline-flex; flex-wrap: wrap; gap: 6px; }
-.adv-chip { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 4px 0 10px; border-radius: 999px; background: var(--lift-2); font-size: var(--t-sm); }
-.adv-chip button { border: 0; background: none; width: 20px; height: 20px; border-radius: 999px; color: inherit; cursor: pointer; }
-.adv-chip button:hover { background: var(--row-hover); }
 .adv-lists { display: grid; grid-template-columns: 280px 1fr; gap: var(--s4); align-items: start; }
-.adv-list-btn { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; padding: 12px var(--s4); border: 0; background: none; text-align: left; color: inherit; cursor: pointer; }
+.adv-list-btn { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; padding: var(--s3) var(--s4); border: 0; background: none; text-align: left; color: inherit; cursor: pointer; }
 .adv-list-btn:hover { background: var(--row-hover); }
-.adv-list-btn.current { background: var(--brand-soft); }
-.adv-members > li { padding: 10px 0; gap: var(--s3); }
-.adv-board > li { display: grid; grid-template-columns: 32px minmax(0, 1fr) repeat(3, 110px); align-items: center; gap: var(--s3); padding: 12px var(--s4); }
-.adv-rank { font-weight: 600; text-align: center; }
-.adv-board-n { display: flex; flex-direction: column; align-items: flex-end; }
+.adv-list-btn.current { background: var(--signal-wash); }
+.adv-list-btn:focus-visible { outline: 2px solid var(--signal); outline-offset: -2px; }
+.adv-list-foot { padding: var(--s2) var(--s4); border-top: 1px solid var(--line); }
+.adv-rank { font-weight: 600; }
+.adv-part { display: flex; align-items: center; gap: var(--s2); min-width: 120px; }
+.adv-part .meter { flex: 1; }
+.adv-part b { width: 4ch; text-align: right; font-weight: 500; color: var(--ink); }
+.adv-results .metrics + .meter { margin-top: calc(-1 * var(--s1)); }
 @media (max-width: 900px) {
   .adv-col-lists, .adv-col-lang, .adv-col-last, .adv-col-n { display: none; }
   .adv-lists { grid-template-columns: 1fr; }
-  .adv-board > li { grid-template-columns: 24px minmax(0, 1fr) 90px; }
-  .adv-board-n:nth-child(n + 4) { display: none; }
 }
-.kit-row { display: flex; align-items: center; gap: var(--s3); padding: 12px var(--s4); color: inherit; text-decoration: none; }
+.kit-row { display: flex; align-items: center; gap: var(--s3); padding: var(--s3) var(--s4); color: inherit; text-decoration: none; }
 .kit-row:hover { background: var(--row-hover); }
 .kit-main { display: flex; flex-direction: column; flex: 1; min-width: 0; }
-.kit-nums { display: flex; gap: var(--s4); white-space: nowrap; }
+.kit-nums { flex-wrap: nowrap; white-space: nowrap; }
+.kit-why { display: flex; align-items: flex-start; gap: var(--s2); margin-top: var(--s2); color: var(--ink-2); max-width: 72ch; }
 .kit-copy { align-items: flex-start; }
 .kit-copy-text { flex: 1; }
-@media (max-width: 600px) { .kit-row { flex-wrap: wrap; } }
-.kit-funnel > li { display: flex; flex-direction: column; gap: 6px; }
-.kit-bar { display: block; height: 8px; border-radius: 4px; background: var(--lift-2); overflow: hidden; }
-.kit-bar i { display: block; height: 100%; background: var(--a-sage); }
-/* Advocate sheet: email field fills its row; results read as one scorecard (participation first, then reach). */
+@media (max-width: 600px) { .kit-row { flex-wrap: wrap; } .kit-nums { flex-wrap: wrap; } }
+.kit-funnel > li { display: flex; flex-direction: column; gap: var(--s1); }
+/* Advocate sheet: the email field fills its row. */
 .adv-email { flex: 1; max-width: 320px; }
 .adv-email .input { flex: 1; min-width: 0; }
-.adv-chip button { display: inline-grid; place-items: center; }
-.adv-score { display: flex; flex-direction: column; gap: var(--s4); padding: var(--s5); border: 1px solid var(--line); border-radius: var(--r-card); }
-.adv-score-head { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--s4); }
-.adv-score-main, .adv-score-rank { display: flex; flex-direction: column; gap: 2px; color: var(--ink-2); }
-.adv-score-main b { font-size: var(--t-3xl); font-weight: 600; line-height: 1.1; color: var(--ink); }
-.adv-score-rank { align-items: flex-end; text-align: right; }
-.adv-score-rank b { font-size: var(--t-xl); font-weight: 600; color: var(--ink); }
-.adv-score .kit-bar { height: 6px; }
-.adv-score .obj-metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; padding-top: var(--s4); border-top: 1px solid var(--line); }
-.adv-score .obj-metrics > div + div { padding-left: var(--s4); border-left: 1px solid var(--line); }
-@media (max-width: 600px) {
-  .adv-score { padding: var(--s4); }
-  .adv-score .obj-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: var(--s4); }
-  .adv-score .obj-metrics > div:nth-child(odd) { padding-left: 0; border-left: 0; }
-}

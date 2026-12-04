@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Link, Navigate, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { ArrowLeft, ArrowUpDown, ArrowUpRight, CalendarClock, Check, ChevronDown, Clock, Download, Eye, Heart, MessageCircle, MousePointerClick, Pause, Play, RotateCcw, Send, Settings2, Smile, Timer, Trash2, Users } from 'lucide-react'
+import { ArrowDown, ArrowUp, ArrowUpRight, CalendarClock, Check, ChevronDown, Clock, Download, Pause, Play, RotateCcw, Send, Settings2 } from 'lucide-react'
 import { BulkBar, SelectAll, SelectBox, useSelection } from '../../ui/Selection'
 import { downloadFile, toCSV } from './alerts'
 import { gist } from '../../ui/gist'
@@ -11,7 +11,7 @@ import {
   DAILY_REACH, HEAT_COLS, HEAT_ROWS, NETWORKS_SOCIAL, NET_SHARE, PILLAR_PERF, TIKTOK_VIEWS, dayLabels,
   type Cited, type Kpi, type NetFilter, type Report,
 } from '../../data/insights'
-import { Btn, Confidence, Empty, Filters, Mark, Menu, Net, PageHead, Pill, Tabs, Tip } from '../../ui'
+import { Btn, BtnLink, Confidence, Delta, Empty, Filters, Mark, Meta, Meter, Metrics, Net, PageHead, Pill, Pop, SectionHead, Select, Sheet, Tabs, Tip, TopicIcon, type MetricItem } from '../../ui'
 import { AgentBrief, NeedCard, NeedsStack } from '../../ui/AgentPage'
 import { DecisionRow, useHandoffTray } from '../../ui/Decisions'
 import { PreviewBlock } from '../desk/parts'
@@ -22,7 +22,7 @@ import { PostPreview, useOpenPost } from '../publishing/Bulk'
 import { actionOf } from '../../app/core'
 import { nextRun } from './reports'
 import type { Schedule } from './slice'
-import { Why } from '../../ui/More'
+import { InfoPop, Why } from '../../ui/More'
 import { HBars, Heatmap, LineChart, Spark } from '../../ui/charts'
 import { bestTime, calendarRange, heat, rangeKpis, reachSeries, type Range } from './metrics'
 import { anomalyList, boostBudget } from './slice'
@@ -35,7 +35,7 @@ import type { State } from '../../app/state'
 import Roi, { DataBar } from './RoiTab'
 import { benchmarkRows } from './benchmark'
 import AudienceTab from './AudienceTab'
-import { ReportOut, ReportTitle, ScheduleMenu, SaveTemplate, SectionTools, StudioAsk, StudioEdit } from './StudioPanels'
+import { ReportActions, ScheduleMenu, SectionTools, StudioAsk, StudioEdit } from './StudioPanels'
 import { sectionRecipe } from './studio'
 import { teamRows } from './team'
 import type { Recipe } from '../../data/insights'
@@ -48,18 +48,17 @@ export default function InsightsPage() {
   const nav = useNavigate()
   const seg = loc.pathname.split('/')[2] ?? ''
   const tab: Tab = seg === 'explore' ? 'explore' : seg === 'roi' ? 'roi' : seg === 'audience' ? 'audience' : 'reports'
-  // An opened report is the item's own view: the brief and the queue stay on the landing tabs.
-  const opened = seg === 'reports' && !!loc.pathname.split('/')[3]
+  // An opened report is an object page (matrix §2): its own header, no module tabs, no brief or queue.
+  if (seg === 'reports' && loc.pathname.split('/')[3]) return (
+    <div className="page insights"><Routes><Route path="reports/:id" element={<ReportView />} /></Routes></div>
+  )
 
   return (
     <div className="page insights">
       <PageHead agent="iris" title="Insights">
-        <Menu align="end" trigger={<Btn variant="ghost"><Settings2 size={14} />Settings<ChevronDown size={12} /></Btn>} items={[
-          { label: 'Alert rules', onSelect: () => nav('/agents/iris?tab=alerts') },
-          { label: 'Closed anomalies', onSelect: () => nav('/insights?show=closed') },
-        ]} />
+        <BtnLink variant="ghost" to="/agents/iris?tab=alerts"><Settings2 size={14} />Alert rules</BtnLink>
       </PageHead>
-      {!opened && <><IrisBrief /><IrisNeeds /></>}
+      <IrisBrief /><IrisNeeds />
       <Tabs value={tab} onChange={v => nav(v === 'reports' ? '/insights' : `/insights/${v}`)} items={[
         { value: 'reports', label: 'Reports' },
         { value: 'explore', label: 'Explore' },
@@ -69,13 +68,13 @@ export default function InsightsPage() {
       <Routes>
         <Route index element={<Reports />} />
         <Route path="reports" element={<Reports />} />
-        <Route path="reports/:id" element={<ReportView />} />
         <Route path="explore" element={<Explore />} />
         <Route path="audience" element={<AudienceTab />} />
         <Route path="roi" element={<Roi />} />
         <Route path="anomalies" element={<Navigate to="/insights?show=closed" replace />} />
         <Route path="*" element={<Reports />} />
       </Routes>
+      <ClosedAnomalies />
     </div>
   )
 }
@@ -128,71 +127,79 @@ function IrisBrief() {
   )
 }
 
-/** Everything Iris waits on Sam for, as the shared pile: the open anomalies (most urgent first), then her other Desk cards. */
+/** Everything Iris waits on Sam for, as the shared pile: the open anomalies (most urgent first), then her other Desk cards. The handled ones are one link away. */
 function IrisNeeds() {
   const { s } = useStore()
   const { cards } = insightsNeeds(s)
-  return <NeedsStack empty="Nothing needs you. Iris checks every network every hour." items={[
+  const closed = anomalyList(s).filter(a => !a.open).length
+  const link = closed > 0 && <BtnLink variant="ghost" size="sm" to="?show=closed">Closed anomalies <span className="num">{closed}</span></BtnLink>
+  return <NeedsStack action={link} empty={<>Nothing needs you. Iris checks every network every hour. {link}</>} items={[
     ...openAnomalies(s).map(a => ({ key: a.id, card: <AnomalyCard a={a} /> })),
     ...cards.map(h => ({ key: h.id, card: <DeskNeedCard h={h} /> })),
   ]} />
 }
 
+/** The handled anomalies (?show=closed), in a sheet over the landing: select several to reopen them at once. */
+function ClosedAnomalies() {
+  const { s, d } = useStore()
+  const now = useNow()
+  const loc = useLocation()
+  const nav = useNavigate()
+  const [params] = useSearchParams()
+  const closed = anomalyList(s).filter(a => !a.open)
+  const ids = useMemo(() => closed.map(a => a.id), [closed.map(a => a.id).join()]) // eslint-disable-line react-hooks/exhaustive-deps
+  const sel = useSelection(ids, 'closed')
+  const open = params.get('show') === 'closed' && closed.length > 0
+  return (
+    <Sheet open={open} onOpenChange={o => { if (!o) { sel.clear(); nav(loc.pathname) } }} title="Closed anomalies" meta={[`${closed.length} handled or snoozed`]}>
+      <section className="card sl-list" aria-label="Closed anomalies">
+        {/* Reopen is routine list work, not an agent's: the blue primary. */}
+        <BulkBar count={sel.count} noun={sel.count > 1 ? 'anomalies selected' : 'anomaly selected'} onClear={sel.clear} actions={[{ label: 'Reopen', icon: <RotateCcw size={14} />, primary: true, blue: true, onRun: () => { d({ type: 'insights/anomalies', ids: [...sel.selected], op: 'reopen' }); sel.clear() } }]} />
+        {closed.length > 1 && <div className="sl-head"><SelectAll sel={sel} label="Select every closed anomaly" /></div>}
+        <ul className="rows">{closed.map(a => <DecisionRow key={a.id}
+          lead={<SelectBox checked={sel.has(a.id)} visible={sel.count > 0} onToggle={shift => sel.toggle(a.id, shift)} label={`Select: ${a.title}`} />}
+          title={<><Net n={a.network} size={14} /> {a.title}</>}
+          line={<><span className="sl-gist">{a.resolution}</span><span>{ago(a.detectedAt, now)}</span></>}
+          acts={<Btn size="sm" variant="ghost" onClick={() => d({ type: 'insights/reopen', id: a.id })}>Reopen</Btn>} />)}</ul>
+      </section>
+    </Sheet>
+  )
+}
+
 function Reports() {
   const { s, d } = useStore()
   const now = useNow()
-  const [params] = useSearchParams()
   const reports = reportList(s)
-  const closed = anomalyList(s).filter(a => !a.open)
-  const showClosed = params.get('show') === 'closed' && closed.length > 0
-  // Closed anomalies are the volume case: select them to reopen several at once.
-  const ids = useMemo(() => closed.map(a => a.id), [closed.map(a => a.id).join()]) // eslint-disable-line react-hooks/exhaustive-deps
-  const sel = useSelection(ids, 'closed')
+  const schedules = s.insights.schedules
   const lvl = actionOf(s, 'iris', 'iris-report')?.autonomy
-  const does = (sc: Schedule) => (sc.to === 'sam' ? 'Iris writes it for you' : lvl === 'act' ? 'Iris sends it to Claire' : lvl === 'draft' ? 'Waits for you, then goes to Claire' : 'Iris writes it, you send it')
+  const does = (sc: Schedule) => (sc.to === 'sam' ? 'Iris writes it for you.' : lvl === 'act' ? 'Iris sends it to Claire.' : lvl === 'draft' ? 'It waits for you, then goes to Claire.' : 'Iris writes it, you send it.')
 
   return (
     <div className="reports">
-      {showClosed && (
-        <section className="stack" aria-labelledby="in-closed">
-          <div className="row in-sec">
-            <h2 id="in-closed" className="section-title flush">Closed anomalies <span className="faint num">{closed.length}</span></h2>
-            <span className="spacer" />
-            <Link to="/insights" className="link-btn t-sm">Hide</Link>
-          </div>
-          <section className="card sl-list" aria-label="Closed anomalies">
-            {/* Reopen is routine list work, not an agent's: the blue primary. */}
-            <BulkBar count={sel.count} noun={sel.count > 1 ? 'anomalies selected' : 'anomaly selected'} onClear={sel.clear} actions={[{ label: 'Reopen', icon: <RotateCcw size={14} />, primary: true, blue: true, onRun: () => { d({ type: 'insights/anomalies', ids: [...sel.selected], op: 'reopen' }); sel.clear() } }]} />
-            {closed.length > 1 && <div className="sl-head"><SelectAll sel={sel} label="Select every closed anomaly" /></div>}
-            <ul className="rows">{closed.map(a => <DecisionRow key={a.id}
-              lead={<SelectBox checked={sel.has(a.id)} visible={sel.count > 0} onToggle={shift => sel.toggle(a.id, shift)} label={`Select: ${a.title}`} />}
-              title={<><Net n={a.network} size={14} /> {a.title}</>}
-              line={<><span className="sl-gist">{a.resolution}</span><span>{ago(a.detectedAt, now)}</span></>}
-              acts={<Btn size="sm" variant="ghost" onClick={() => d({ type: 'insights/reopen', id: a.id })}>Reopen</Btn>} />)}</ul>
-          </section>
+      <StudioAsk />
+      {schedules.length > 0 && (
+        <section aria-labelledby="in-sched">
+          <SectionHead id="in-sched" title="Scheduled" count={schedules.length} />
+          <section className="card sl-list"><ul className="rows">{schedules.map(sc => (
+            <DecisionRow key={sc.id}
+              lead={<TopicIcon agent="iris" icon={CalendarClock} />}
+              title={<>{sc.name}{sc.paused && <> <Pill>Paused</Pill></>}</>}
+              line={<><span className="sl-gist">{EVERY[sc.every]} at 08:00 to {sc.to === 'claire' ? 'Claire' : 'you'}, as a {(sc.format ?? 'pdf').toUpperCase()}</span>
+                {!sc.paused && <span>next {dayLabel(nextRun(sc, now), now)}</span>}
+                {!sc.paused && <InfoPop label="What Iris does">{does(sc)} Set by the autonomy of “Write reports” on Iris’s profile.</InfoPop>}</>}
+              acts={<>
+                <Btn size="sm" onClick={() => d({ type: 'insights/schedulePause', id: sc.id })}>{sc.paused ? <><Play size={14} />Resume</> : <><Pause size={14} />Pause</>}</Btn>
+                <ScheduleMenu sc={sc} />
+              </>} />
+          ))}</ul></section>
         </section>
       )}
 
-      <section className="stack" aria-labelledby="in-reports">
-        <h2 id="in-reports" className="section-title flush">Reports <span className="faint num">{reports.length}</span></h2>
-        <StudioAsk />
-        {/* The report waiting for Sam first, then what's scheduled, then the rest, newest first. */}
+      <section aria-labelledby="in-reports">
+        <SectionHead id="in-reports" title="Reports" count={reports.length} />
+        {/* The report waiting for Sam first (its status says so), then the rest, newest first. */}
         <ul className="in-report-grid">
-          {reports.filter(r => r.draft).map(r => <li key={r.id} className="wide"><ReportCard r={r} now={now} /></li>)}
-          {s.insights.schedules.map(sc => (
-            <li key={sc.id} className="card in-report in-sched">
-              <div className="row tight"><span className="kpi-icon" aria-hidden><CalendarClock size={14} /></span><span className="spacer" />{sc.paused ? <Pill>Paused</Pill> : <Pill>Scheduled</Pill>}</div>
-              <h3>{sc.name}</h3>
-              <span className="t-sm">{EVERY[sc.every]} at 08:00 to {sc.to === 'claire' ? 'Claire' : 'you'}, as a {(sc.format ?? 'pdf').toUpperCase()}{!sc.paused && <> · next {dayLabel(nextRun(sc, now), now)}</>}</span>
-              {!sc.paused && <span className="faint t-sm">{does(sc)}</span>}
-              <div className="row tight in-sched-acts">
-                <Btn size="sm" onClick={() => d({ type: 'insights/schedulePause', id: sc.id })}>{sc.paused ? <><Play size={14} />Resume</> : <><Pause size={14} />Pause</>}</Btn>
-                <ScheduleMenu sc={sc} />
-                <Btn size="sm" variant="ghost" icon aria-label={`Delete schedule ${sc.name}`} onClick={() => d({ type: 'insights/scheduleDelete', id: sc.id })}><Trash2 size={14} /></Btn>
-              </div>
-            </li>
-          ))}
-          {reports.filter(r => !r.draft).map(r => <li key={r.id}><ReportCard r={r} now={now} /></li>)}
+          {[...reports.filter(r => r.draft), ...reports.filter(r => !r.draft)].map(r => <li key={r.id}><ReportCard r={r} now={now} /></li>)}
         </ul>
       </section>
     </div>
@@ -216,15 +223,15 @@ function ReportCard({ r, now }: { r: Report; now: number }) {
   const shared = s.insights.shared[r.id]
   const trend = reportTrend(s, r, now)
   return (
-    <Link to={`/insights/reports/${r.id}`} className={`card in-report ${r.draft ? 'draft' : ''}`}>
+    <Link to={`/insights/reports/${r.id}`} className="card hoverable in-report">
       <div className="row tight">
         <span className="t-sm">{r.kind === 'brief' ? r.title : KIND_LABEL[r.kind]}</span><span className="spacer" />
         {r.draft ? <Pill tone="caution">To approve</Pill> : shared ? <Pill tone="ok"><Check size={12} />Sent to Claire</Pill> : null}
       </div>
       {/* A brief comes every day: its day is what tells one from the next (weekly reports already show their period). */}
       <h3>{r.kind === 'brief' ? dayLabel(r.writtenAt, now) : r.title}</h3>
-      <Spark data={trend.data} w={480} h={r.draft ? 64 : 44} color="var(--a-iris)" label={`${trend.label}, ${r.period}`} />
-      <span className="faint t-sm ellipsis">{trend.label} · {r.period}</span>
+      <Spark data={trend.data} w={480} h={44} color="var(--a-iris)" label={`${trend.label}, ${r.period}`} />
+      <Meta items={[trend.label, r.period]} />
     </Link>
   )
 }
@@ -244,21 +251,22 @@ function useAnomalyAct(a: Anomaly) {
   return { act, detail }
 }
 
-/** KPI tiles: the number, its trend, and the previous period, always named. */
-function KpiTiles({ kpis, label }: { kpis: ReturnType<typeof rangeKpis>; /** The period, when no heading around the tiles names it. */ label?: string }) {
+/** A KPI as a named metric (matrix §17): the number, its change, the previous period named. */
+const kpiMetric = (k: Kpi, label?: string): MetricItem => {
+  const { txt, good } = kpiDelta(k)
+  return { label: k.label, value: fmtKpi(k, k.value), delta: <Delta v={txt} down={!good} />, note: `vs ${fmtKpi(k, k.prev)}${label ? ` the previous ${label}` : ''}` }
+}
+
+/** Four headline numbers; the others one click away in « More metrics ». */
+function KpiStrip({ kpis, label }: { kpis: Kpi[]; label: string }) {
+  const [head, rest] = [kpis.slice(0, 4), kpis.slice(4)]
   return (
-    <dl className="kpi-grid">
-      {kpis.map(k => {
-        const { txt, good } = kpiDelta(k)
-        return (
-          <div key={k.key} className="kpi">
-            <dt><span className="kpi-icon" aria-hidden>{kpiIcon(k.label)}</span>{k.label}</dt>
-            <dd><b className="num">{fmtKpi(k, k.value)}</b><span className={`delta ${good ? 'up' : 'down'}`}>{txt}</span></dd>
-            <span className="faint kpi-prev">vs {fmtKpi(k, k.prev)}{label ? ` the previous ${label}` : ''}</span>
-          </div>
-        )
-      })}
-    </dl>
+    <section className="card pad in-kpis" aria-label="Key numbers">
+      <Metrics items={head.map(k => kpiMetric(k, label))} />
+      {rest.length > 0 && <Pop align="end" trigger={<Btn size="sm" variant="ghost">More metrics<ChevronDown size={12} aria-hidden /></Btn>}>
+        <Metrics items={rest.map(k => kpiMetric(k, label))} />
+      </Pop>}
+    </section>
   )
 }
 
@@ -268,30 +276,43 @@ function ReportView() {
   const { id } = useParams()
   const { s, d } = useStore()
   const now = useNow(5000)
-  const nav = useNavigate()
   const [q, setQ] = useState('')
   const [params] = useSearchParams()
-  // The read-only link: the report alone, without tools or side panels.
+  // The read-only link: the report alone, without tools.
   const readOnly = params.get('view') === 'read'
   const r = reportList(s).find(x => x.id === id)
-  if (!r) return <Empty title="This report doesn’t exist" action={<Btn onClick={() => nav('/insights')}>All reports</Btn>} />
+  if (!r) return <><PageHead back={{ to: '/insights', label: 'Reports' }} title="This report doesn’t exist" lede="It may have been deleted: its Undo stays in the journal for 10 minutes." /><Empty title="Nothing to read here" action={<BtnLink variant="primary" className="blue" to="/insights">All reports</BtnLink>} /></>
   const shared = s.insights.shared[r.id]
   // A card in Claire's lane means she hasn't read it yet; her engine answers on the Desk.
   const reading = s.handoffs.find(h => h.agent === 'iris' && h.lane === 'claire' && (h.ref === r.id || (h.id === 'h-report' && r.id === 'w47')))
   const deskCard = s.handoffs.find(h => h.agent === 'iris' && !h.lane && h.ref === r.id)
   const follow = s.insights.followUps.filter(f => f.report === r.id)
   const ask = (text: string) => { if (text.trim()) { d({ type: 'insights/ask', report: r.id, q: text.trim() }); setQ('') } }
+  const editable = !!r.recipe && !readOnly && s.insights.reports.some(x => x.id === r.id)
+  const studio = !!r.recipe && !readOnly
 
   return (
-    <div className="report-layout">
+    <>
+      <PageHead agent="iris" title={r.title}
+        back={readOnly ? undefined : { to: '/insights', label: 'Reports' }}
+        lede={readOnly ? 'Read-only view of a report by Iris for Fernway.' : undefined}
+        status={r.draft ? <Pill tone="caution">To approve</Pill> : shared ? <Pill tone="ok"><Check size={12} />Sent to Claire</Pill> : undefined}
+        meta={[...reportMeta(r).split(" · "), `By Iris, ${dayLabel(r.writtenAt, now)} ${hhmm(r.writtenAt)}`, `${r.sections.length} section${r.sections.length === 1 ? '' : 's'}`,
+          !readOnly && <InfoPop key="src" label="Sourced">Every underlined number has its source: point at it, or focus it, to see the data and the period.</InfoPop>,
+          !readOnly && shared && `Shared ${dayLabel(shared.at, now)} at ${hhmm(shared.at)}`,
+          !readOnly && reading && !shared?.reply && 'Claire hasn’t read it yet']}>
+        {!readOnly && <>
+          <ReportActions r={r} editable={editable} mdName={`${r.id}-${fullTitle(r).toLowerCase().replace(/[^a-z0-9]+/g, '-')}.md`} markdown={() => reportMarkdown(r)}
+            primary={r.draft && deskCard ? <BtnLink to={`/?card=${deskCard.id}`}><ArrowUpRight size={14} aria-hidden />Review on Desk</BtnLink>
+              : !shared && !reading ? <Btn variant="primary" onClick={() => d({ type: 'insights/share', id: r.id, title: fullTitle(r) })}><Send size={14} />Share with Claire</Btn> : null} />
+        </>}
+      </PageHead>
       <article className="card report">
-        {readOnly ? <p className="faint">Read-only view of a report by Iris for Fernway.</p> : <Btn variant="ghost" size="sm" onClick={() => nav('/insights')}><ArrowLeft size={14} />All reports</Btn>}
-        <div className="row tight report-by"><Mark agent="iris" /><span className="mono faint">{reportMeta(r)} · written by Iris · {dayLabel(r.writtenAt, now)} {hhmm(r.writtenAt)}</span></div>
-        {r.recipe && !readOnly && s.insights.reports.some(x => x.id === r.id) ? <ReportTitle r={r} /> : <h1>{r.title}</h1>}
         <p className="lede">{r.summary}</p>
+        {!readOnly && shared?.reply && <div className="claire-seen"><Mark agent="claire" /><p><b>Claire:</b> “{shared.reply}”</p></div>}
         {r.sections.map((sec, i) => (
           <section key={`${sec.heading}-${i}`}>
-            {r.recipe && !readOnly ? <div className="row nowrap in-sec-head"><h2>{sec.heading}</h2>{sec.scope && <span className="faint">{sec.scope}</span>}<span className="spacer" /><SectionTools r={r} i={i} sec={sec} /></div> : <h2>{sec.heading}{sec.scope && <span className="faint"> · {sec.scope}</span>}</h2>}
+            <div className="row nowrap in-sec-head"><h2>{sec.heading}{sec.scope && <span className="faint"> · {sec.scope}</span>}</h2>{studio && <><span className="spacer" /><SectionTools r={r} i={i} sec={sec} /></>}</div>
             {sec.paras.map((p, i) => <p key={i}><CitedText parts={p} /></p>)}
             {sec.chart === 'reach' && (r.recipe ? <ReachChart {...sectionRecipe(r.recipe, sec.kind ?? 'summary')} />
               : <div className="report-chart"><LineChart label="Daily reach, last 14 days" labels={dayLabels(14)} series={[{ name: 'Reach (k)', data: DAILY_REACH.slice(-14), color: 'var(--a-iris)' }]} h={160} format={v => `${Math.round(v)}k`} /></div>)}
@@ -302,51 +323,27 @@ function ReportView() {
             {sec.chart === 'tiktok' && <div className="report-chart"><LineChart label="TikTok views per video" labels={['#1', '#2', '#3', '#4', '#5', '#6', '#7', '#8', '#9', '#10', '#11']} series={[{ name: 'Views per video (k)', data: TIKTOK_VIEWS, color: 'var(--a-iris)' }]} h={140} format={v => `${v.toFixed(1)}k`} /></div>}
           </section>
         ))}
-        {r.recipe && !r.sections.length && <p className="muted">Every section is gone. Add one back, or undo.</p>}
-        <p className="faint hint-cite">Point at an underlined number to see where it comes from.</p>
-        {r.recipe && !readOnly && <StudioEdit r={r} />}
+        {r.recipe && !r.sections.length && <Empty inline title="Every section is gone." body="Add one back, or undo." />}
+        {studio && <StudioEdit r={r} />}
+        {!readOnly && (
+          <section className="in-follow" aria-labelledby="in-follow">
+            <h2 id="in-follow">Ask Iris a follow-up</h2>
+            {follow.map(f => (
+              <div key={f.id} className="qa">
+                <p className="q">{f.q}</p>
+                <div className="a"><Mark agent="iris" /><p>{f.a}</p></div>
+              </div>
+            ))}
+            <form onSubmit={e => { e.preventDefault(); ask(q) }} className="row nowrap">
+              <label htmlFor="ask-iris" className="sr-only">Question for Iris</label>
+              <input id="ask-iris" className="input grow" placeholder="Why did TikTok drop?" value={q} onChange={e => setQ(e.target.value)} />
+              <Btn type="submit" disabled={!q.trim()}>Ask</Btn>
+            </form>
+            {!follow.length && <div className="row tight">{ASK_SUGGEST.map(x => <Btn key={x} size="xs" onClick={() => ask(x)}>{x}</Btn>)}</div>}
+          </section>
+        )}
       </article>
-
-      {!readOnly && <aside className="report-side">
-        <section className="card pad stack">
-          <h2 className="side-title">Share</h2>
-          {r.draft && deskCard ? (
-            <>
-              <p className="muted">Iris wrote this on Draft. It waits for you on the Desk.</p>
-              <Link to={`/?card=${deskCard.id}`} className="btn sm self-start">Review on Desk</Link>
-            </>
-          ) : shared || reading ? (
-            <>
-              <div className="row tight"><Check size={14} className="ok" /><span>Shared with Claire{shared ? ` ${dayLabel(shared.at, now)} at ${hhmm(shared.at)}` : ''}</span></div>
-              {shared?.reply ? <div className="claire-seen"><Mark agent="claire" /><p>“{shared.reply}”</p></div>
-                : reading ? <span className="faint">Claire hasn’t read it yet. Her answer will show here and on your Desk.</span> : null}
-            </>
-          ) : (
-            <>
-              <p className="muted">Claire hasn’t seen this one.</p>
-              <Btn variant="primary" onClick={() => d({ type: 'insights/share', id: r.id, title: fullTitle(r) })}><Send size={14} />Share with Claire</Btn>
-            </>
-          )}
-          <Btn variant="ghost" onClick={() => { downloadFile(`${r.id}-${fullTitle(r).toLowerCase().replace(/[^a-z0-9]+/g, '-')}.md`, reportMarkdown(r), 'text/markdown'); d({ type: 'insights/export', title: fullTitle(r) }) }}><Download size={14} />Download (.md)</Btn>
-          <ReportOut r={r} />
-        </section>
-        {r.recipe && <section className="card pad stack"><h2 className="side-title">Template</h2><SaveTemplate r={r} /></section>}
-        <section className="card pad stack">
-          <h2 className="side-title">Ask Iris a follow-up</h2>
-          {follow.map(f => (
-            <div key={f.id} className="qa">
-              <p className="q">{f.q}</p>
-              <div className="a"><Mark agent="iris" /><p>{f.a}</p></div>
-            </div>
-          ))}
-          <form onSubmit={e => { e.preventDefault(); ask(q) }} className="stack gap-2">
-            <label htmlFor="ask-iris" className="sr-only">Question for Iris</label>
-            <input id="ask-iris" className="input" placeholder="Why did TikTok drop?" value={q} onChange={e => setQ(e.target.value)} />
-            <div className="row tight">{ASK_SUGGEST.map(x => <button key={x} type="button" className="filter" onClick={() => ask(x)}>{x}</button>)}</div>
-          </form>
-        </section>
-      </aside>}
-    </div>
+    </>
   )
 }
 
@@ -438,18 +435,16 @@ function Explore() {
 
   const th = (key: SortKey, label: string) => (
     <th className={['date', 'network', 'pillar', 'author'].includes(key) ? '' : 'r'} aria-sort={sort.key === key ? (sort.desc ? 'descending' : 'ascending') : 'none'}>
-      <button onClick={() => setSort(s => ({ key, desc: s.key === key ? !s.desc : !['network', 'pillar', 'author'].includes(key) }))}>{label}<ArrowUpDown size={12} /></button>
+      <button onClick={() => setSort(s => ({ key, desc: s.key === key ? !s.desc : !['network', 'pillar', 'author'].includes(key) }))}>{label}{sort.key === key ? (sort.desc ? <ArrowDown size={12} /> : <ArrowUp size={12} />) : null}</button>
     </th>
   )
 
   return (
     <div className="stack lg">
-      <div className="row explore-bar">
-        <Menu align="start" trigger={<Btn aria-label={`Period: ${PERIOD_LABEL[choice]}`}><CalendarClock size={14} />{PERIOD_LABEL[choice]}<ChevronDown size={12} /></Btn>} items={[
-          ...(['yesterday', '7', '30', '90'] as PeriodChoice[]).map(v => ({ label: PERIOD_LABEL[v], icon: choice === v ? <Check size={14} /> : undefined, onSelect: () => setChoice(v) })),
-          'sep', ...(['this-month', 'previous-month'] as PeriodChoice[]).map(v => ({ label: PERIOD_LABEL[v], hint: calendarRange(now, v as 'this-month')?.period, icon: choice === v ? <Check size={14} /> : undefined, onSelect: () => setChoice(v) })),
-          'sep', { label: PERIOD_LABEL.custom, icon: choice === 'custom' ? <Check size={14} /> : undefined, onSelect: () => setChoice('custom') },
-        ]} />
+      <div className="sl-bar explore-bar">
+        <Filters label="Network" value={net} onChange={setNet} items={[{ value: 'all', label: 'All networks' }, ...NETWORKS_SOCIAL.map(n => ({ value: n as NetFilter, label: NETWORK_LABEL[n] }))]} />
+        <span className="row tight in-period">
+          <Select label="Period" align="end" value={choice} onChange={setChoice} options={(['yesterday', '7', '30', '90', 'this-month', 'previous-month', 'custom'] as PeriodChoice[]).map(v => ({ value: v, label: PERIOD_LABEL[v], hint: v === 'this-month' || v === 'previous-month' ? calendarRange(now, v)?.period : undefined }))} />
         {choice === 'custom' && (
           <div className="row tight in-range">
             <label htmlFor="ex-from" className="sr-only">From</label>
@@ -459,38 +454,38 @@ function Explore() {
             <input id="ex-to" type="date" className="input" min={custom.from} max={iso(today)} value={custom.to} onChange={e => setCustom(c => ({ ...c, to: e.target.value }))} />
           </div>
         )}
-        <Filters label="Network" value={net} onChange={setNet} items={[{ value: 'all', label: 'All networks' }, ...NETWORKS_SOCIAL.map(n => ({ value: n as NetFilter, label: NETWORK_LABEL[n] }))]} />
+        </span>
       </div>
 
-      <KpiTiles kpis={kpis} label={label} />
+      <KpiStrip kpis={kpis} label={label} />
 
       <div className="in-reach">
         <section className="card pad">
-          <div className="section-title">Daily reach <span className="faint">· {net === 'all' ? 'all networks' : NETWORK_LABEL[net]}, thousands</span></div>
+          <SectionHead as="h3" title={<>Daily reach <span className="faint">· {net === 'all' ? 'all networks' : NETWORK_LABEL[net]}, thousands</span></>} />
           <LineChart label="Daily reach" labels={labels} h={220} format={v => `${Math.round(v)}k`}
             series={[{ name: choice === 'custom' ? 'This range' : cal ? cal.period : `Last ${label}`, data: cur, color: 'var(--a-iris)' }, ...(prev.length ? [{ name: cal ? 'Period before' : `Previous ${label}`, data: prev, dashed: true, tone: 'faint' as const }] : [])]} />
         </section>
         <section className="card pad">
-          <div className="section-title">Reach by network <span className="faint">· {label}</span></div>
+          <SectionHead as="h3" title={<>Reach by network <span className="faint">· {label}</span></>} />
           <HBars items={byNet} format={v => `${v}k`} highlight={net === 'all' ? undefined : NETWORK_LABEL[net]} color="var(--a-iris)" />
         </section>
       </div>
 
       <div className="grid-2">
         <section className="card pad">
-          <div className="section-title">Best times to post <span className="faint">· reach by day and hour, 30 days</span></div>
+          <SectionHead as="h3" title={<>Best times to post <span className="faint">· reach by day and hour, 30 days</span></>} />
           <Heatmap values={heat(net)} rows={HEAT_ROWS} cols={HEAT_COLS} label={`Reach by day and hour, ${net === 'all' ? 'all networks' : NETWORK_LABEL[net]}`} best={[best.day, best.col]} />
-          <p className="muted heat-note">Best window{net === 'all' ? '' : ` on ${NETWORK_LABEL[net]}`}: <b>{best.dayName} {best.window}</b>, {best.lift}× the median reach. {net === 'all' ? `Instagram brings most of your reach; Atlas posts there at ${ig.time}.` : `Atlas posts at ${best.time}, inside it.`}</p>
+          <p className="muted heat-note">Best window{net === 'all' ? '' : ` on ${NETWORK_LABEL[net]}`}: <b>{best.dayName} {best.window}</b>, {best.lift}× the median reach. <InfoPop label="Atlas's slot">{net === 'all' ? `Instagram brings most of your reach; Atlas posts there at ${ig.time}.` : `Atlas posts at ${best.time}, inside it.`}</InfoPop></p>
         </section>
         <section className="card pad pillar-card">
-          <div className="section-title">By pillar <span className="faint">· 30 days</span><Link to="/strategy/pillars" className="link-btn t-sm push-end">Targets in Strategy</Link></div>
+          <SectionHead as="h3" title={<>By pillar <span className="faint">· 30 days</span></>} action={<Link to="/strategy/pillars" className="link-btn t-sm">Targets in Strategy</Link>} />
           <table className="table pillar-table">
             <thead><tr><th>Pillar</th><th>Engagement rate</th><th className="r">Saves rate</th></tr></thead>
             <tbody>{PILLAR_PERF.map(p => {
               return (
                 <tr key={p.pillar} className={p === topPillar ? 'best' : undefined}>
                   <td>{p.pillar}</td>
-                  <td><span className="pillar-er"><span className="track"><i style={{ width: `${(p.er / topPillar.er) * 100}%` }} /></span><b className="num">{p.er.toFixed(1)}%</b></span></td>
+                  <td><span className="pillar-er"><Meter value={p.er} max={topPillar.er} label={`${p.pillar}: engagement rate ${p.er.toFixed(1)}%`} /><b className="num">{p.er.toFixed(1)}%</b></span></td>
                   <td className="r num">{p.saves}%</td>
                 </tr>
               )
@@ -500,7 +495,7 @@ function Explore() {
       </div>
 
       <section className="card">
-        <div className="card-head"><h2>Posts <span className="faint num">{rows.length}</span></h2>
+        <div className="card-head"><h2>Posts <span className="section-count num">{rows.length}</span></h2>
           <Btn size="sm" disabled={!rows.length} onClick={() => downloadFile(`fernway-posts-${iso(fromT)}-${iso(toT)}.csv`, toCSV([['Date', 'Network', 'Post', 'Pillar', 'Author', 'Reach', 'Engagement rate %', 'Clicks'], ...rows.map(p => [iso(p.date), NETWORK_LABEL[p.network], p.title, p.pillar, p.author, p.reach, p.er, p.clicks])]))}><Download size={14} />Export CSV</Btn></div>
         {rows.length ? (
           <div className="table-wrap">
@@ -509,7 +504,7 @@ function Explore() {
               <tbody>{rows.map(p => <PostTr key={p.id} p={p} now={now} top={topReach} onOpen={() => openPost(p.id)} />)}</tbody>
             </table>
           </div>
-        ) : <Empty title="No posts in this period" body="Try a longer period or another network." />}
+        ) : <div className="pad"><Empty inline title="No posts in this period." body="Try a longer period or another network." /></div>}
       </section>
       <PostPreview />
     </div>
@@ -524,7 +519,7 @@ function PostTr({ p, now, top, onOpen }: { p: PostRow; now: number; top: number;
       <td className="mono faint">{dayLabel(p.date, now)}</td>
       <td className="muted">{p.pillar}</td>
       <td className="muted">{p.author}</td>
-      <td className="r"><DataBar value={p.reach} max={top}>{p.reach.toLocaleString('en-GB')}</DataBar></td>
+      <td className="r"><DataBar value={p.reach} max={top} label={`Reach of ${p.title}`}>{p.reach.toLocaleString('en-GB')}</DataBar></td>
       <td className="r">{p.er.toFixed(1)}%</td>
       <td className="r">{p.clicks.toLocaleString('en-GB')}</td>
     </tr>
@@ -535,9 +530,9 @@ function PostTr({ p, now, top, onOpen }: { p: PostRow; now: number; top: number;
 function AnomalyWhy({ a, now }: { a: Anomaly; now: number }) {
   return (
     <div className="stack">
-      <div className="row tight"><Net n={a.network} /><span>{a.metric} <b className="num">{a.value}</b> <span className={`delta ${a.down ? 'down' : 'up'}`}>{a.delta}</span></span></div>
+      <div className="row tight"><Net n={a.network} /><span>{a.metric} <b className="num">{a.value}</b> <Delta v={a.delta} down={a.down} /></span></div>
       <Spark data={a.series} w={320} h={56} tone={a.down ? 'alert' : 'ink'} color="var(--a-iris)" label={a.metric} />
-      <div className="anomaly-cause"><Mark agent="iris" /><p><span className="faint">Likely cause:</span> {a.cause}</p></div>
+      <p><span className="faint">Likely cause:</span> {a.cause}</p>
       <Confidence v={a.confidence} />
       <p className="faint">Detected {ago(a.detectedAt, now)}{a.rule ? <> by your alert rule “{a.rule}”. <Link to="/agents/iris?tab=alerts">Edit</Link></> : '.'} The handled ones are in <Link to="/insights?show=closed">Closed anomalies</Link>.</p>
     </div>
@@ -561,7 +556,7 @@ function AnomalyCard({ a }: { a: Anomaly }) {
     <NeedCard
       lead={<Net n={a.network} size={44} />}
       title={a.title}
-      meta={<><span>{NETWORK_LABEL[a.network]}</span><span>{ago(a.detectedAt, now)}</span><span>{a.confidence}% confident</span></>}
+      meta={<><span>{NETWORK_LABEL[a.network]}</span><span>{ago(a.detectedAt, now)}</span></>}
       why={<span>{gist(a.cause)} <Why agent="iris" title={`Why Iris raised “${a.title}”`}><AnomalyWhy a={a} now={now} /></Why></span>}
       agent={!detail && first ? 'iris' : undefined}
       main={detail || (first
@@ -573,7 +568,7 @@ function AnomalyCard({ a }: { a: Anomaly }) {
       </>}
       open={desk && <Btn size="sm" variant="ghost" onClick={() => nav(`/?card=${a.handoff}`)}><ArrowUpRight size={14} aria-hidden />Review on Desk</Btn>}>
       <div className="in-need-fig">
-        <dl><dt>{a.metric}</dt><dd><b className="num">{a.value}</b><span className={`delta ${a.down ? 'down' : 'up'}`}>{a.delta}</span></dd></dl>
+        <Metrics size="lg" items={[{ label: a.metric, value: a.value, delta: <Delta v={a.delta} down={a.down} /> }]} />
         <Spark data={a.series} w={640} h={72} color="var(--a-iris)" label={`${a.metric}, ${a.network}`} />
       </div>
     </NeedCard>
@@ -601,12 +596,4 @@ const plainCited = (parts: Cited[]) => parts.map(x => (typeof x === 'string' ? x
 /** The report as Markdown, for a real download. */
 function reportMarkdown(r: Report) {
   return [`# ${fullTitle(r)}`, '', `_${r.period} · written by Iris_`, '', r.summary, '', ...r.sections.flatMap(sec => [`## ${sec.heading}`, '', ...sec.paras.map(plainCited), ''])].join('\n')
-}
-
-/** A small icon per metric, in Iris’s colour. The label stays in text next to it. */
-function kpiIcon(label: string) {
-  const l = label.toLowerCase()
-  const I = /reach|views/.test(l) ? Eye : /engagement/.test(l) ? Heart : /follower/.test(l) ? Users : /click/.test(l) ? MousePointerClick
-    : /time/.test(l) ? Timer : /repl/.test(l) ? MessageCircle : /sentiment/.test(l) ? Smile : Eye
-  return <I size={14} />
 }
