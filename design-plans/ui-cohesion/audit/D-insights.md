@@ -1,0 +1,289 @@
+files_read:
+- src/features/insights/Page.tsx (613, full)
+- src/features/insights/StudioPanels.tsx (full)
+- src/features/insights/RoiTab.tsx (full)
+- src/features/insights/AudienceTab.tsx (full)
+- src/features/insights/alerts.tsx (full) + alerts.css
+- src/features/insights/agent.tsx (full: 11 intents + Alerts profile tab)
+- src/features/insights/insights.css (full)
+- src/features/advocacy/Advocates.tsx (full)
+- src/features/advocacy/Kits.tsx (full)
+- src/features/advocacy/advocacy.css (full)
+- context: PROMPT.md §3, §5, §6.0, §6.4, §10; src/ui/index.tsx, AgentPage.tsx, Decisions.tsx, More.tsx, ObjectPanel.tsx, Selection.tsx (BulkBar), Feedback.tsx (InlineConfirm…), charts.tsx exports; base.css selector list; strategy/Page.tsx l.40-170 + strategy/slice.ts l.743-760 (host of advocacy); studio.ts EDIT_HELP/ops
+- not read (pure logic, no UI): *.ts slices/metrics/engine/reports/roi/audience/team/benchmark/needs/script/community, advocacy stats/campaigns/recruit/slice, *.test.ts
+
+surfaces:
+- { id: IN-landing, route: /insights (+ /insights/reports), files: insights/Page.tsx l.47-201, goal: see what Iris flags today (anomalies, report to approve) and decide on it in place }
+- { id: IN-closed, route: /insights?show=closed, files: Page.tsx l.157-175, goal: review / reopen handled anomalies }
+- { id: IN-report, route: /insights/reports/:id (+ ?view=read, print), files: Page.tsx l.268-394, StudioPanels.tsx, goal: read a sourced report, shape it (Studio), share it with Claire }
+- { id: IN-explore, route: /insights/explore, files: Page.tsx l.396-533, goal: read performance over a period/network and find the posts behind it }
+- { id: IN-audience, route: /insights/audience, files: AudienceTab.tsx, goal: know who follows and brief Atlas when audience ≠ content }
+- { id: IN-roi, route: /insights/roi, files: RoiTab.tsx, goal: see which network/campaign/post sells, pass the fact to Sage }
+- { id: IN-alerts, route: /agents/iris?tab=alerts, files: agent.tsx l.315-320, alerts.tsx (AlertsTable also rendered by Echo, listening/agent.tsx:214), goal: set when Iris raises an anomaly }
+- { id: IN-cmd, route: ⌘K / Chat, files: agent.tsx intents, goal: ask Iris numbers/reports without opening Insights }
+- { id: AD-advocates, route: /strategy/advocates, files: advocacy/Advocates.tsx l.20-167, goal: manage who shares Fernway's posts (invite, file in lists) }
+- { id: AD-sheet, route: sheet over /strategy/advocates, files: Advocates.tsx l.169-219, goal: edit one advocate and see their results }
+- { id: AD-lists, route: /strategy/advocates/lists, files: Advocates.tsx l.221-294, goal: shape diffusion lists }
+- { id: AD-board, route: /strategy/advocates/leaderboard, files: Advocates.tsx l.296-316, goal: see who shares most }
+- { id: AD-kitlist, route: /strategy (section under Campaigns), files: Kits.tsx l.36-79, goal: see advocacy campaigns by status, ask Sage for one }
+- { id: AD-kit, route: /strategy/advocacy/:id[/performance|/audience], files: Kits.tsx l.81-245, goal: approve & send a kit, then follow its results and remind advocates }
+
+capabilities:
+- { IN-landing, read Iris brief (sentence + Reach, ER, Sales from social, each with delta), visible }
+- { IN-landing, open weekly report from brief sentence, link in AgentBrief say }
+- { IN-landing, browse Needs-you pile (anomalies by urgency, then Iris Desk cards), Skip J / Previous K / A = first decision }
+- { IN-landing, anomaly: run recommended action (primary) / other actions (sm), card tray }
+- { IN-landing, anomaly: paid boost → InlineConfirm with remaining budget, click € action then Confirm boost }
+- { IN-landing, anomaly: Snooze a week, Mark handled, tray alt }
+- { IN-landing, anomaly: Review on Desk, tray open (if a Desk card exists) }
+- { IN-landing, anomaly Why?: metric, spark, likely cause, confidence, rule link → /agents/iris?tab=alerts, link to Closed anomalies, Why? popover }
+- { IN-landing, Desk card (report to approve, audience idea): options / Approve (renamed Share with Claire for Weekly report) / Reject / self options / Review on Desk / answer field, tray via useHandoffTray }
+- { IN-landing, PageHead Settings ▾ → Alert rules / Closed anomalies, menu }
+- { IN-landing, switch tabs Reports · Explore · Audience · ROI, Tabs }
+- { IN-landing, ask Iris for a report (free text) → writes + opens it, StudioAsk field + Ask Iris }
+- { IN-landing, write from saved template / remove a template, StudioAsk Templates ▾ }
+- { IN-landing, schedule: Pause/Resume, change frequency / recipient / format (PDF·CSV), delete, schedule card buttons + ⋯ menu }
+- { IN-landing, open a report card (draft first, wide), click card }
+- { IN-closed, select (checkbox, shift-range, Select all), bulk Reopen, BulkBar }
+- { IN-closed, reopen one, row ghost Reopen; Hide section, link }
+- { IN-report, back to All reports, ghost button }
+- { IN-report, rename / duplicate / duplicate for one network / delete (asked reports only), title ⋯ menu }
+- { IN-report, per section: move up/down, shorter/longer, remove, SectionTools xs icons }
+- { IN-report, tell Iris what to change (scope, network, window, note, add/drop/move, rename, duplicate, delete by text), StudioEdit field + Change it }
+- { IN-report, Add a section (11 kinds, only missing ones), StudioEdit menu }
+- { IN-report, hover a cited number = source, Tip on .cite }
+- { IN-report, Share with Claire / see Claire's reply / see "not read yet", side Share card }
+- { IN-report, Review on Desk (draft with Desk card), side link }
+- { IN-report, Download .md, Download PDF (window.print, relies on insights.css l.67-71 print rules hiding .rail .top .page-head .tabs .report-side .in-studio-edit .in-sec-tools .report>.btn .hint-cite), Download data .csv, Copy read-only link (?view=read), side buttons }
+- { IN-report, Schedule (Monday→Claire, month→Claire, Monday→me) or see "scheduled", side Schedule ▾ }
+- { IN-report, Save as template (name field), side Template card }
+- { IN-report, ask a follow-up (field or 4 suggestion chips), see Q&A, side card }
+- { IN-report, read-only view without tools, ?view=read }
+- { IN-explore, period: Yesterday / 7 / 30 / 90 / This month / Previous month / Custom (2 dates, clamped 90 d), Period ▾ menu + date inputs }
+- { IN-explore, network filter, Filters }
+- { IN-explore, KPI tiles with delta vs previous period, visible }
+- { IN-explore, daily reach vs previous period, reach by network (highlight), best-times heatmap + note, ER by pillar + link Targets in Strategy, visible }
+- { IN-explore, posts table sortable by 7 columns, header buttons }
+- { IN-explore, open a post (shared Publishing post sheet), row click / title button }
+- { IN-explore, Export CSV, Posts card head }
+- { IN-audience, network filter; KPIs; followers line; age, gender, countries, top cities, visible }
+- { IN-audience, Brief Atlas (or anyway after dismiss) / Review on Desk / "Atlas has the brief", tip card }
+- { IN-roi, period 7/30/90, Seg; Source, InfoPop }
+- { IN-roi, KPIs, by network table, by campaign table (per boost euro), posts that sold, visible }
+- { IN-roi, Tell Sage (Playbook fact) / "Sage has it", card under campaign table }
+- { IN-alerts, toggle / edit / delete / New alert (watch, network, condition, threshold, unit, Desk or Desk+Claire), AlertsTable + Modal }
+- { IN-cmd, report, reportEdit, reportCopy, schedule, scheduleEdit, besttime, tiktok (+ Ask Atlas to test hooks), compare, audience (+ Brief Atlas), roi (+ Tell Sage), performance; CTAs Open the report / Open the copy / Open Explore / Open Insights / Open Audience / Open ROI / See schedules, ⌘K or Chat }
+- { IN-landing, Desk card title links to its object (h.link), Page.tsx:591 }
+- { IN-landing, /insights/anomalies redirects to ?show=closed, Page.tsx:77 }
+- { IN-report, not-found → All reports, Page.tsx:278 }
+- { IN-cmd, moderator ⇧D: ev-linkedin → /insights, ev-audience → /insights/audience }
+- { AD-advocates, Sage overview band (sentence + 4 KPIs), visible }
+- { AD-advocates, decide Sage list / invite / resend cards (approve, other options, Reject, Review on Desk), ListNeeds rows CardActs }
+- { AD-advocates, sub-tabs Advocates (count) · Diffusion lists (count) · Leaderboard, Tabs }
+- { AD-advocates, filter All / Internal / External / Pending (with counts; ?show=pending deep link), Filters }
+- { AD-advocates, filter by list, "All lists ▾" menu }
+- { AD-advocates, Invite advocates by emails (count preview), ghost button → Pop form }
+- { AD-advocates, sort by name / last contacted / participation / shares / visits, header buttons }
+- { AD-advocates, select (checkbox, shift-click row, Select all), bulk Add to list / Remove from list / Move to internal-external / Language / Resend invitation / Delete (Modal), BulkBar }
+- { AD-advocates, open advocate sheet, row click }
+- { AD-sheet, prev/next J/K; edit email; move type; language; remove from list (chip ×) / add to list; see origin, invited, last contacted; results (participation, rank, shares, visits, likes, comments), Sheet }
+- { AD-lists, pick a list; New list (dup-name check), Pop }
+- { AD-lists, Rename (Pop), Delete (Modal), remove a member, ListDetail }
+- { AD-board, ranked advocates with participation, shares, visits, visible }
+- { AD-kitlist, filter Active / Draft / Archived (counts), Filters; Ask Sage for one (textarea → Prepare it), Pop; open kit, row link }
+- { AD-kit, back to Campaigns, link-btn Kits.tsx:99; parent campaign link, Kits.tsx:101; not-found → Back to Campaigns, Kits.tsx:89 }
+- { AD-kit, Approve and send (Suggests, primary), draft head }
+- { AD-kit, Refuse (Modal), More ▾ (single item) }
+- { AD-kit, edit audience lists (draft), Lists ▾ }
+- { AD-kit, see linked campaign, Atlas post, link, copies per network, left-out people, email preview, visible }
+- { AD-kit, sending countdown + undo-from-journal notice, Pill + text }
+- { AD-kit, tabs Overview · Performance · Audience (once sent), Tabs }
+- { AD-kit, funnel, best advocate, by network, Performance tab }
+- { AD-kit, Remind N who haven't shared; select recipients → Send reminder / Remove from audience, Audience tab + BulkBar }
+
+patterns:
+- { page header, PageHead+Settings ghost menu, Page.tsx:57, PageHead+Menu }
+- { page header, report h1 inside article (2nd h1 under PageHead), Page.tsx:291 + StudioPanels.tsx:85, local .report h1 t-3xl }
+- { page header, kit h1 + Pill in campaign-head, Kits.tsx:97-107, local (CSS owned by strategy/strategy.css:11) }
+- { page header, report meta line in mono sentence, Page.tsx:290, local mono (violates §10 mono = timestamps) }
+- { tabs/segmented, Insights tabs, Page.tsx:64, Tabs }
+- { tabs/segmented, Advocates sub-tabs under Strategy tabs (tabs in tabs), Advocates.tsx:30, Tabs }
+- { tabs/segmented, kit tabs under Strategy tabs, Kits.tsx:111, Tabs }
+- { tabs/segmented, ROI period, RoiTab.tsx:29, Seg }
+- { filters+counts, network Filters (no counts), Page.tsx:463 / AudienceTab.tsx:26, Filters }
+- { filters+counts, Show filter with counts, Advocates.tsx:120, Filters }
+- { filters+counts, kit status with counts, Kits.tsx:61, Filters }
+- { filters+counts, period as Menu (Explore) vs Seg (ROI), Page.tsx:449 vs RoiTab.tsx:29, Menu vs Seg }
+- { filters+counts, list filter as ghost "All lists ▾" button away from Filters, Advocates.tsx:130, Menu + literal ▾ }
+- { list/processing queue, closed anomalies sl-list + DecisionRow + BulkBar, Page.tsx:164-172, DecisionRow (CSS listening/list.css) }
+- { list/processing queue, ListNeeds sl-list DecisionRow + CardActs, Advocates.tsx:70, DecisionRow/CardActs }
+- { list/processing queue, Needs pile, Page.tsx:136, NeedsStack }
+- { object row, kit-row Link with kit-nums, Kits.tsx:67-71, local .kit-row (name clashes video.css:160) }
+- { object row, adv list master button adv-list-btn .current brand-soft, Advocates.tsx:234, local }
+- { object row, list member row adv-who + Remove (doesn't open sheet), Advocates.tsx:281, local }
+- { object row, leaderboard grid row, Advocates.tsx:305, local .adv-board }
+- { object row, table row clickable (posts), Page.tsx:522, local tr onClick + .in-post-open raw button }
+- { object row, table row clickable + shift-select (advocates), Advocates.tsx:143, local tr onClick }
+- { object row, alert rule row Switch + text + 2 icon btns, alerts.tsx:63, local .in-alerts }
+- { object card, report card Link with Spark, Page.tsx:220, local .in-report }
+- { object card, draft report card wide + bigger spark, Page.tsx:182, local .in-report.draft }
+- { object card, schedule card in same grid (CalendarClock in kpi-icon tile + Pill), Page.tsx:184-194, local .in-sched }
+- { object card, Iris tip card (anomaly-cause + Mark + suggests-acts), AudienceTab.tsx:37-44, local }
+- { object card, Iris need card, Page.tsx:562, NeedCard }
+- { object sheet/panel, advocate Sheet with Props/Section/Metrics, Advocates.tsx:182, Sheet+ObjectPanel }
+- { object sheet/panel, post sheet (Publishing), Page.tsx:515, PostPreview (other lot) }
+- { object sheet/panel, report side column 3 stacked cards, Page.tsx:311-349, local .report-side }
+- { modal, alert form, alerts.tsx:81, Modal }
+- { modal, delete advocates / delete list / refuse kit (each also undoable 10 min), Advocates.tsx:160, 288; Kits.tsx:150, Modal }
+- { popover/menu/dropdown, Menu with checked via icon:Check, Page.tsx:450; StudioPanels.tsx:146, Menu (not `checked` prop) }
+- { popover/menu/dropdown, Menu with "✓ " text prefix, Kits.tsx:130, Menu (not `checked`) }
+- { popover/menu/dropdown, trigger with literal "▾", Advocates.tsx:130; Kits.tsx:105, 128, Btn (others use ChevronDown) }
+- { popover/menu/dropdown, single-item More ▾ (Refuse), Kits.tsx:105, Menu }
+- { popover/menu/dropdown, Templates menu mixing "write" + "Remove …" items, StudioPanels.tsx:33, Menu }
+- { popover/menu/dropdown, form in Pop (invite, new list, rename, ask Sage), Advocates.tsx:122, 240, 269; Kits.tsx:53, Pop }
+- { popover/menu/dropdown, alert field dropdown raw <button class="input in-choice">, alerts.tsx:10, local Choice on Menu }
+- { buttons primary, orange: Ask Iris, Share with Claire, anomaly action, Approve and send, Prepare it, Send reminder (bulk), Page.tsx:328; StudioPanels.tsx:38; Kits.tsx:57, 240, Btn primary }
+- { buttons primary, blue: Reopen (bulk), Add to list (bulk), Invite, Create list, Rename, Page.tsx:166; Advocates.tsx:109, 127, 244, 272, Btn primary .blue }
+- { buttons secondary, Pause/Resume, Change it, Add a section, Save as template, Schedule, Export CSV, Brief Atlas, Tell Sage, Page.tsx:190, 505; StudioPanels.tsx:117-118, 135, 166, Btn }
+- { buttons tertiary, ghost Btn used as link: All reports, Download .md/PDF/CSV, Copy link, Page.tsx:289, 331; StudioPanels.tsx:172-174, Btn ghost }
+- { buttons tertiary, Link styled .btn sm (Review on Desk), Page.tsx:317; AudienceTab.tsx:41, local Link.btn }
+- { buttons tertiary, Link .btn sm ghost (Open), Kits.tsx:31, local Link.btn }
+- { buttons tertiary, link-btn back link with ArrowLeft, Kits.tsx:99, .link-btn }
+- { buttons tertiary, ghost Btn ArrowUpRight Review on Desk, Page.tsx:575, Btn ghost }
+- { buttons icon, schedule ⋯ / delete, report ⋯, section xs icons, alert edit/delete, Page.tsx:191-192; StudioPanels.tsx:50-53, 86; alerts.tsx:66-67, Btn icon }
+- { buttons, suggestion chips as raw <button class="filter">, Page.tsx:346, local misuse of .filter }
+- { buttons, `.suggested` Btn with Mark (KitRow, dead), Kits.tsx:30, Btn + CardActs style }
+- { decision choice, Suggests + primary (kit draft), Kits.tsx:104, Suggests }
+- { decision choice, hand-rolled Suggests (Mark + .suggests-acts, no head), AudienceTab.tsx:38-42; RoiTab.tsx:54-57, local }
+- { decision choice, NeedCard tray, Page.tsx:562-597, NeedCard/useHandoffTray }
+- { decision choice, DecisionRow + CardActs, Advocates.tsx:71, CardActs }
+- { pills/status, To approve caution / Sent to Claire ok, Page.tsx:223, Pill }
+- { pills/status, Paused / Scheduled neutral (Scheduled = default state, redundant), Page.tsx:185, Pill }
+- { pills/status, Pending / Pending invitation / Inactive / Sending in N min caution, Advocates.tsx:146, 183; Kits.tsx:69, 109, 228, Pill }
+- { pills/status, kit status Draft caution / Active ok / Archived, Kits.tsx:18, 100, Pill }
+- { pills/status, local chip with × (lists in sheet), Advocates.tsx:190, local .adv-chip (base .chip is a meta chip, not removable) }
+- { KPI/named metric, AgentBrief stats, Page.tsx:120, AgentBrief }
+- { KPI/named metric, .kpi tile + kpi-icon + delta + prev, Page.tsx:249-264, local .kpi-grid }
+- { KPI/named metric, .kpi tile no icon, prev = "last N days", RoiTab.tsx:32-36, local }
+- { KPI/named metric, .kpi tile value only, AudienceTab.tsx:28-32, local }
+- { KPI/named metric, .ov band (Mark sentence + ov-kpis), Advocates.tsx:50-57, local (CSS in insights.css:78-97) }
+- { KPI/named metric, Metrics, Kits.tsx:113; Advocates.tsx:207, ObjectPanel Metrics }
+- { KPI/named metric, adv-score big participation + rank, Advocates.tsx:197-205, local }
+- { KPI/named metric, in-need-fig dl value+delta, Page.tsx:576-579, local }
+- { KPI/named metric, kit-nums inline, Kits.tsx:70, local }
+- { KPI/named metric, adv-board-n stacked, Advocates.tsx:308-310, local }
+- { KPI/named metric, anomaly confidence as meta text vs Confidence in Why, Page.tsx:565 vs 542, text vs Confidence }
+- { charts, LineChart / HBars / Heatmap / StackBar / Spark, Page.tsx; AudienceTab.tsx; RoiTab.tsx, charts }
+- { charts, in-cell databar, RoiTab.tsx:12 (+ Page.tsx:528), local DataBar }
+- { charts, pillar ER bar in table, Page.tsx:494, local .pillar-er }
+- { charts, kit-bar (funnel + participation), Kits.tsx:185; Advocates.tsx:206, local }
+- { charts, report-chart sunk frame around charts and tables, Page.tsx:298-303, 358, 370, local .report-chart }
+- { empty state, Empty scene (no posts, report gone, no advocate, no list, no campaign), Page.tsx:278, 513; Advocates.tsx:133, 249, 300; Kits.tsx:76, 89, Empty }
+- { empty state, muted line (no post with link, nobody in list, every section gone, no share yet), RoiTab.tsx:64; Advocates.tsx:287; Page.tsx:306; Kits.tsx:192, 196, local p.muted }
+- { empty state, NeedsStack empty text, Page.tsx:136, NeedsStack }
+- { loading, none (all sync), – }
+- { error, inline danger-ink duplicate list name, Advocates.tsx:243, local; StudioEdit miss help, StudioPanels.tsx:120, local p.muted }
+- { undo/inline confirm, InlineConfirm paid boost, Page.tsx:241, InlineConfirm }
+- { undo/inline confirm, Modal confirm on undoable deletes, see modal, Modal (contradicts §3.3) }
+- { undo/inline confirm, schedule delete / template remove / list member remove: no confirm, dock undo, Page.tsx:192; StudioPanels.tsx:36, dock }
+- { toasts, none local, – }
+- { bulk action bar, Reopen (blue), Add to list (blue), Send reminder (orange), Page.tsx:166; Advocates.tsx:159; Kits.tsx:239, BulkBar }
+- { form/field, inline field + submit row (StudioAsk, StudioEdit, follow-up, rename), StudioPanels.tsx:30, 75, 114; Page.tsx:343, local .row nowrap form }
+- { form/field, label-above field (template name, alert form), StudioPanels.tsx:133; alerts.tsx:84, .field / label.faint }
+- { form/field, Props row with inline edit (email + Save), Advocates.tsx:186, Props }
+- { form/field, native radio in alert form, alerts.tsx:97, raw input radio }
+- { form/field, native date inputs, Page.tsx:457, .input }
+- { avatar/agent mark, Mark lg in PageHead / NeedCard lead / sm in rows, Page.tsx:57, 590, Mark }
+- { avatar/agent mark, Net size 44 as anomaly lead, Page.tsx:563, Net }
+- { avatar/agent mark, SocialAvatar 24/32/40 for advocates, Advocates.tsx:145, 182; Kits.tsx:191, SocialAvatar }
+- { avatar/agent mark, Mark + text "Iris…" inline lines (report-by, claire-seen, qa answer, kit why, list kept by Sage, copies by), Page.tsx:290, 322, 340; Kits.tsx:108, 121; Advocates.tsx:266, local }
+- { "Why?"/More info, Why popover on anomaly + Desk card, Page.tsx:566, 593, Why }
+- { "Why?"/More info, InfoPop Source, RoiTab.tsx:30, InfoPop }
+- { "Why?"/More info, cite Tip + permanent hint paragraph, Page.tsx:87, 307, Tip + local .hint-cite }
+- { "Why?"/More info, kit why as full visible sentence, Kits.tsx:108, local }
+- { section/section title, h2.section-title.flush + faint count, Page.tsx:160, 178; Advocates.tsx:69, 264; Kits.tsx:52, 116, 127, 141, base .section-title }
+- { section/section title, div.section-title + "· faint" suffix inside card pad, Page.tsx:470-487; AudienceTab.tsx:48-59; RoiTab.tsx:48, 62, base .section-title on div }
+- { section/section title, card-head h2 (Posts, By network, Alerts), Page.tsx:504; RoiTab.tsx:38; alerts.tsx:56, base .card-head }
+- { section/section title, side-title h2 (Share, Template, Ask Iris a follow-up), Page.tsx:313, 334, 336, base .side-title }
+- { section/section title, report section h2 + scope + tools, Page.tsx:295, local .in-sec-head }
+- { section/section title, obj-sec-h (Details, Results), Advocates.tsx:185, 195, ObjectPanel }
+- { "·" separators and metadata, NeedCard meta spans, Page.tsx:565, NeedCard }
+- { "·" separators and metadata, literal " · " in strings (report card, kit row, kit head, member line), Page.tsx:228; Kits.tsx:68, 101; Advocates.tsx:282, local text }
+- { inline style / literals, inline style width bars, Page.tsx:494; RoiTab.tsx:13; Kits.tsx:185; Advocates.tsx:206, local style={{width}} }
+- { inline style / literals, inline color-mix for gender bar, AudienceTab.tsx:56, local inline colour }
+- { inline style / literals, literal radii 2px/3px/4px/999px, insights.css:14, 39-40, 119-121; advocacy.css:8-9, 33, local (should be --r-*) }
+- { inline style / literals, literal px padding/gap 6/8/10/12px, insights.css:18-21, 49; advocacy.css:4, 8, 12, 15-16, 25; alerts.css:3, 8, local (should be --s*) }
+- { "·" separators and metadata, Sheet meta, Advocates.tsx:183, Sheet meta }
+
+hierarchy:
+- { IN-landing, Reports grid: past reports and the draft are all cards with a 480px spark (schedule cards in the same grid, no spark); a chart per card at near-equal weight, the one to approve only slightly bigger, Page.tsx:181-196, 227, lead: draft report as one row in the pile (it already is a Desk card), reports as a compact list with one chart for the latest }
+- { IN-landing, closed anomalies render ABOVE Reports when ?show=closed, pushing the main tab content down, Page.tsx:157, lead: move to a sheet or a Reports-tab filter }
+- { IN-report, two h1 (Insights + report title) and a 3xl title; report-by in mono, Page.tsx:290-291, lead: report title as the page title (PageHead with back), meta in plain faint · line }
+- { IN-report, side column: Share primary + 4 ghost exports + Schedule + Template card + follow-up card = 9 controls at rest beside the text, Page.tsx:311-349; StudioPanels.tsx:156-177, lead: one primary (Share), one "Download ▾" menu (PDF/.md/.csv), Copy link + Schedule + Save as template in a ⋯ menu }
+- { IN-report, SectionTools 3-4 icon buttons on every section heading at rest, StudioPanels.tsx:49-54, lead: reveal on hover/focus or one ⋯ per section }
+- { IN-explore, 7 KPI tiles each with a coloured Iris icon tile + delta + prev: icon tiles compete with numbers, Page.tsx:256, lead: drop kpi-icon (metric already named), keep 4 headline KPIs + "more" }
+- { IN-audience, Iris tip card sits between KPIs and charts at same weight as charts; its action is a secondary sm, AudienceTab.tsx:33-46, lead: the tip is a decision → NeedsStack card (spec: Draft card "brief Atlas?") or Suggests block at top }
+- { IN-roi, Tell Sage buried under the campaign table in the left column, RoiTab.tsx:53-58, lead: Suggests line next to the fact it is about, or pile }
+- { AD-advocates, under Strategy: PageHead + SageDay brief + NeedsStack + Strategy tabs + Advocates .ov band + ListNeeds + sub-tabs before the table: two briefs and two "Needs you" stacked, Advocates.tsx:28-31; strategy/Page.tsx:52-53, lead: fold AdvOverview numbers into the tab (one line) and drop ListNeeds in favour of the pile }
+- { AD-advocates, Invite advocates (the creation action) is a ghost sm on the right, same weight as the list filter, Advocates.tsx:122-130, lead: secondary/primary blue CTA; list filter joins the Filters group }
+- { AD-kit, draft: Approve and send in Suggests on the right, Refuse alone in a More ▾, Sage's why below as plain line, Kits.tsx:103-108, lead: Refuse visible as tertiary; why under the title }
+- { AD-sheet, Props rows mix display and editors (input+Save, ghost toggle, ghost menu, chip ×) at equal weight, Advocates.tsx:185-194, lead: one Edit mode or consistent inline editors }
+
+grouping:
+- { IN-landing, "Closed anomalies" lives in a PageHead "Settings" menu next to "Alert rules"; it is history, not a setting, Page.tsx:58-61, lead: Closed anomalies as a link at the end of the pile / empty state (already in Why), keep Settings = Alert rules }
+- { IN-landing, closed anomalies section rendered inside the Reports tab, Page.tsx:157-175, lead: its own sheet/tab or a filter of the anomaly list }
+- { IN-landing, schedules mixed into the report grid between draft and past reports, Page.tsx:181-196, lead: a "Scheduled" row group above the list (spec: Ask → templates → schedules → list) }
+- { IN-landing, templates (write from / remove) in StudioAsk menu, while Save as template is in the report side, StudioPanels.tsx:33-37, 126-138, lead: fine; remove-template should sit with a manage list, not in the "write" menu }
+- { IN-report, Share card holds Share + .md download + PDF + CSV + link + Schedule: sharing, exporting and scheduling in one box, Page.tsx:312-333, lead: split Share (Claire) vs Export ▾ vs Schedule }
+- { IN-report, Rename/Duplicate/Delete in title ⋯ but Save as template / Schedule in side, StudioPanels.tsx:86; Page.tsx:334, lead: one report ⋯ menu for all object actions }
+- { IN-explore, pillar table links to "Targets in Strategy" but shows no target, Page.tsx:487-499, lead: show target column (spec "contre la cible de Sage") }
+- { AD-advocates, list filter "All lists ▾" detached from Show Filters and placed next to Invite, Advocates.tsx:120-131, lead: filters left together, actions right }
+- { AD-advocates, when Diffusion lists or Invitation reminders are on Draft, their approval card shows both in Strategy NeedsStack (strategyNeeds.cards: sage, !lane, isNeed) and in ListNeeds: same decision twice on /strategy/advocates; at Suggest (and sage-invite, group look) ListNeeds lists "look"/news items under the title "Needs you" (defaults: lists + resend on Act, invite on Suggest), Advocates.tsx:65; strategy/slice.ts:743-753; advocacy/slice.ts:182; recruit.ts:72, 105, lead: drop ListNeeds or keep only what the pile excludes, retitled }
+- { AD-lists, member row doesn't open the advocate sheet while table rows do, Advocates.tsx:281-284, lead: same object row → same sheet }
+- { AD-kitlist, advocacy campaigns section sits on Strategy › Campaigns, the advocates on a sibling tab, the kit page under /strategy/advocacy: one feature in three places, Kits.tsx:36; strategy/Page.tsx:59-63, 163, lead: kits under the Advocates tab (or Advocates tab links to kits) }
+
+simplify:
+- { IN-report, 3 download buttons + copy link, lead: one "Download ▾" menu + Copy link in ⋯ }
+- { IN-report, "Point at an underlined number…" hint paragraph always visible, Page.tsx:307, lead: popover/first-use, cite underline is enough }
+- { IN-report, side Template card for one field, lead: ⋯ menu → Save as template (Pop) }
+- { IN-report, 4 suggestion chips under the follow-up field, lead: placeholder rotates or show only when no Q&A yet }
+- { IN-landing, Scheduled pill on every active schedule, Page.tsx:185, lead: only show Paused }
+- { IN-landing, "does()" line under each schedule, lead: InfoPop / Why }
+- { IN-explore, kpi-icon tiles, lead: delete the tile, not the metric }
+- { IN-explore, heat-note full sentence under heatmap, lead: keep best window, rest to InfoPop }
+- { IN-audience, "Top cities" line, lead: fine; KPI "Top country" duplicates the Countries chart, lead: drop tile or merge }
+- { AD-advocates, AdvOverview band (4 KPIs + Sage sentence) above sub-tabs under SageDay, lead: one summary line in the Advocates tab header or fold into SageDay stats }
+- { AD-advocates, Lists + Language columns at rest, lead: already hidden <900px; could move to sheet }
+- { AD-kit, email preview card always open at the bottom, lead: fold ("What advocates get" disclosure) }
+- { AD-kit, Left out line, lead: InfoPop on the audience count }
+- { AD-sheet, Origin / Invited / Last contacted rows, lead: fine (Props), or meta line }
+
+local_duplicates:
+- { CitedText, Page.tsx:85, FlagText (src/ui/index.tsx:104) same shape (text + Tip-on-span) }
+- { AdvOverview .ov band, Advocates.tsx:42-60 + insights.css:78-97 (only user), AgentBrief }
+- { .kpi / .kpi-grid tiles, insights.css:24-34, AgentBrief stats / ObjectPanel Metrics }
+- { in-need-fig, insights.css:126-131, Metrics }
+- { adv-score, advocacy.css:39-52, Metrics (+ local big number) }
+- { kit-nums / adv-board-n, Kits.tsx:70; Advocates.tsx:308, Metrics }
+- { DataBar / .in-databar, RoiTab.tsx:12, HBars (row bar) }
+- { .pillar-er track, insights.css:38-43, HBars }
+- { .kit-bar, advocacy.css:33-34, HBars / StackBar }
+- { Iris tip / Tell Sage block (Mark + .suggests-acts), AudienceTab.tsx:38; RoiTab.tsx:54, Suggests }
+- { .anomaly-cause (Mark + text), insights.css:49, Suggests-head / Why who }
+- { Choice dropdown (raw button.input + Menu), alerts.tsx:9, Menu (no Select primitive) }
+- { suggestion chips button.filter, Page.tsx:346, Filters (misuse) }
+- { .adv-chip removable chip, advocacy.css:8-10, Pill / base .chip }
+- { adv-who identity cell ×5, Advocates.tsx:145, 282, 307; Kits.tsx:191, 228, no primitive (candidate) }
+- { checked menu items via icon/✓ text, Page.tsx:450; StudioPanels.tsx:146; Kits.tsx:130, Menu `checked` prop }
+- { "▾" literal in triggers, Advocates.tsx:130; Kits.tsx:105, 128, ChevronDown convention }
+- { Link className="btn sm" / "btn sm ghost", Page.tsx:317; AudienceTab.tsx:41; Kits.tsx:31, 89, Btn (no Link variant) }
+- { closed-anomaly list + Reopen, Page.tsx:157-175, list pattern (sl-list from listening/list.css) }
+- { report side cards, Page.tsx:311-349, ObjectPanel aside sections }
+- { KitRow (dead), Kits.tsx:22-34, Strategy KitNeed / CardActs }
+- { sort header button (ArrowUpDown always vs arrow only when active), Page.tsx:440 vs Advocates.tsx:103, no primitive (two variants) }
+- { modal confirm on undoable delete, Advocates.tsx:160, 288; Kits.tsx:150, InlineConfirm / dock Undo }
+
+base_css_owned:
+- .push-end (only Page.tsx:487)
+- (cross-lot CSS this lot depends on, not in base.css: listening/list.css .sl-list .sl-head .sl-foot .sl-gist .sl-quote .sl-lead-icon (imported by Page.tsx:25, used by Advocates/Kits without import); strategy/strategy.css .campaign-head (Kits.tsx:97); sl-foot is in strategy/strategy.css:113; .kit-row name also defined in video/video.css:160)
+- (insights.css .ov* l.78-97 is used ONLY by Advocates.tsx:50-56 (the l.77 comment "Strategy still uses these" is stale): it can go when AdvOverview folds into AgentBrief; CSS owned by this lot that others rely on: print rules insights.css:67-71 target .rail .top .page-head .tabs: renaming those breaks Download PDF)

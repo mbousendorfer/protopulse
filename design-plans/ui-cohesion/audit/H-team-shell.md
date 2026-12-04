@@ -1,0 +1,333 @@
+files_read: [src/app/Shell.tsx, src/features/agents/Agents.tsx, src/features/agents/SharedRules.tsx, src/features/agents/AgentDecisions.tsx, src/features/agents/Escalation.tsx, src/features/agents/autonomy.tsx, src/features/agents/agents.css, src/features/agents/rules.css, src/features/agents/rules.ts, src/features/agents/needs.ts, src/features/command/CommandBar.tsx, src/features/command/command.css, src/features/settings/Page.tsx, src/features/settings/agent.tsx, src/features/settings/bell.css, src/features/settings/settings.css, src/features/settings/bell.ts, src/features/settings/team.ts, src/features/settings/token.ts, src/features/settings/accounts.ts (l.38-78), src/features/moderator/Moderator.tsx, src/features/moderator/moderator.css, src/features/onboarding/Page.tsx, src/features/onboarding/parts.tsx, src/features/onboarding/Steps.tsx, src/features/onboarding/Account.tsx, src/features/onboarding/Connect.tsx, src/features/onboarding/Playbook.tsx, src/features/onboarding/Results.tsx, src/features/onboarding/onboarding.css, src/ui/index.tsx, src/ui/More.tsx, src/ui/Feedback.tsx, src/ui/Decisions.tsx, src/ui/AgentPage.tsx, src/ui/ObjectPanel.tsx, src/ui/Selection.tsx, src/ui/Avatar.tsx, src/main.tsx (l.1-69), src/styles/base.css (selectors + l.53-110, 440-453, 575-596)]
+# not read in full (grepped only): playbook/slice.ts (action types), settings/slice.ts, onboarding/model.ts, day1.ts, slice.ts, data/command.ts (EXAMPLES, core intents), *.test.ts
+
+surfaces:
+- { id: shell, route: "all except /focus, /onboarding", files: [src/app/Shell.tsx, base.css .app/.rail/.top], goal: "Move between departments and see at a glance where something needs Sam." }
+- { id: agents-team, route: /agents, files: [Agents.tsx Team/AgentCard, AgentDecisions.tsx], goal: "Decide autonomy requests and check each agent's state and trust." }
+- { id: agent-profile, route: /agents/:id(?tab=how|record|alerts), files: [Agents.tsx AgentProfile/HowItWorks/Record, autonomy.tsx], goal: "Tune what one agent does alone and check its record." }
+- { id: shared-rules, route: /agents/rules(?section=&agent=), files: [SharedRules.tsx, rules.css], goal: "Keep the Playbook right: decide proposed rules, edit rules, words, voice, brand." }
+- { id: escalation, route: /agents/escalation(?agent=), files: [Escalation.tsx], goal: "Set what is always raised to a person and who decides it." }
+- { id: command-bar, route: "overlay, ⌘K", files: [CommandBar.tsx, command.css], goal: "Ask, brief an agent or jump anywhere in one line." }
+- { id: settings, route: /settings(?tab=accounts|notifications|profile), files: [settings/Page.tsx, settings.css], goal: "Keep profiles connected and set notifications and profile." }
+- { id: bell, route: "top-bar popover", files: [Shell.tsx Notifications, bell.ts, bell.css], goal: "See what agents flagged outside the Desk, undo or jump." }
+- { id: moderator, route: "sheet, ⇧D (tester only)", files: [Moderator.tsx, moderator.css], goal: "Drive the demo clock, scenarios and tester log." }
+- { id: onboarding, route: /onboarding/signup|about|team-org|connect|playbook|team|results, files: [onboarding/*.tsx, onboarding.css], goal: "Get a trial from signup to a working team and honest first results." }
+
+capabilities:
+# shell
+- { surface: shell, capability: "Rail nav Desk (count = Needs you, red when urgent)", how: "rail / G D" }
+- { surface: shell, capability: "Rail Chats with unread count", how: "rail" }
+- { surface: shell, capability: "6 department links, agent mark + on/paused dot + department count (hot if urgent)", how: "rail / G I,P,N,L,S,V" }
+- { surface: shell, capability: "Agents link with count (autonomy requests + rule proposals)", how: "rail / G A; G Y Activity; G B Shared rules" }
+- { surface: shell, capability: "Settings link; Sam avatar → /settings?tab=profile", how: "rail foot" }
+- { surface: shell, capability: "Collapse / expand rail", how: "rail foot button (hidden in mobile drawer)" }
+- { surface: shell, capability: "Mobile drawer open / close by overlay", how: "top-bar menu icon (≤820px)" }
+- { surface: shell, capability: "Crumbs: first crumb links to section landing; ids rendered as agent / author / search / campaign / report names", how: "top bar" }
+- { surface: shell, capability: "Open command bar", how: "cmd-trigger click, ⌘K/Ctrl+K toggle, /" }
+- { surface: shell, capability: "Approver status popover (none / invited with join time / active, cards waiting on Claire) + link « What goes to Claire »", how: "top bar Claire button" }
+- { surface: shell, capability: "Theme toggle light/dark", how: "top bar sun/moon" }
+- { surface: bell, capability: "Unread dot; list of 12 latest flagged items; click marks read and navigates", how: "top bar bell" }
+- { surface: bell, capability: "Mark all as read", how: "bell → link (only if unread)" }
+- { surface: bell, capability: "Undo an agent action while undoable; undone items struck through", how: "bell → Undo per row" }
+- { surface: bell, capability: "View more → /agents/activity; Settings → /settings?tab=notifications", how: "bell footer" }
+- { surface: shell, capability: "Focus mode", how: "F on Desk when needs exist" }
+- { surface: shell, capability: "Keyboard shortcuts modal (24 rows)", how: "? or ⌘K › Keyboard shortcuts" }
+- { surface: shell, capability: "Moderator sheet", how: "⇧D (unlisted)" }
+- { surface: shell, capability: "Action dock: bulk bar + notice with Undo, ⌘Z undoes the notice (defined in src/ui/Feedback.tsx, mounted Shell.tsx:145)", how: "after any own action" }
+- { surface: shell, capability: "Redirect to onboarding when not onboarded; /focus and /onboarding render without rail but keep ⌘K and ⇧D", how: "auto, Shell.tsx:92-99" }
+- { surface: shell, capability: "Legacy redirects /playbook?tab=… → Shared rules section / Escalation / Strategy pillars; /activity → /agents/activity (main.tsx:28-36, rules.ts:20)", how: "URL" }
+# agents team
+- { surface: agents-team, capability: "Tabs Team (count = autonomy requests) · Shared rules (count = proposals) · Escalation · Activity (Activity = features/activity, other lot)", how: "tabs, route" }
+- { surface: agents-team, capability: "Featured autonomy request: proof list in view; Allow · Try for a week (title tooltip: back to Draft after 7 days) · Not yet", how: "top of Team / profile" }
+- { surface: agents-team, capability: "Other requests as rows: See / Hide the proof; Not yet · Try for a week · Allow", how: "rows under featured" }
+- { surface: agents-team, capability: "Step-down request row: Keep on Act · Move to Draft/Suggest", how: "row (state-dependent)" }
+- { surface: agents-team, capability: "Agent card: name → profile; On shift / Paused-until pill; « Asks for more autonomy » pill; current activity; weekly Act volume (preset sentence only in title tooltip); 30-day approved unchanged", how: "Team grid" }
+- { surface: agents-team, capability: "Card More: See track record; Pause for 1h / until tomorrow 08:00 / until Monday / until I resume; or Resume", how: "card ⋯ menu" }
+# profile
+- { surface: agent-profile, capability: "?tab= legacy mapping (overview/autonomy/guardrails/escalation → how; activity → record; rules → Shared rules ?agent=)", how: "URL, rules.ts:29" }
+- { surface: agent-profile, capability: "96px mark with signature animation; name, dept · role; On shift · shift hours / paused pill", how: "header" }
+- { surface: agent-profile, capability: "Pause menu (4 durations) / Resume (primary)", how: "header" }
+- { surface: agent-profile, capability: "Tabs How it works (count = requests) · Track record · Alerts for Iris and Echo (insights/agent.tsx:333, listening/agent.tsx:253, other lot)", how: "tabs" }
+- { surface: agent-profile, capability: "Unknown agent: Empty + Back to the team", how: "bad id" }
+- { surface: agent-profile, capability: "Autonomy preset Seg Cautious/Balanced/Autonomous (Custom shown disabled when hand-tuned), notice with before→after delta and Undo", how: "How it works › Autonomy" }
+- { surface: agent-profile, capability: "Preset sentence + weekly « N of M run on their own »", how: "Autonomy card" }
+- { surface: agent-profile, capability: "Per-action Seg Suggest/Draft/Act grouped Low/Medium/High risk; « Now: … » line after change; trial pill with days left", how: "Autonomy list" }
+- { surface: agent-profile, capability: "Per-action details: Fernway example, what each level does (current tinted), per week / reviewed / approved unchanged", how: "row chevron" }
+- { surface: agent-profile, capability: "Locked actions in « Always you » with reason", how: "Autonomy list" }
+- { surface: agent-profile, capability: "Guardrails: inline Edit (Save/Cancel), Remove (Undo via notice), Add a guardrail (label + limit)", how: "How it works › Guardrails" }
+- { surface: agent-profile, capability: "Escalation read-only list (Off / Goes to Claire / Goes to you) + Edit → /agents/escalation?agent=", how: "How it works › Escalation" }
+- { surface: agent-profile, capability: "Playbook counts (rules, facts) + See in Shared rules + « N proposed rules need you » link", how: "How it works › Playbook" }
+- { surface: agent-profile, capability: "30-day stacked chart (handled alone / raised / undone) with totals key + approved unchanged", how: "Track record" }
+- { surface: agent-profile, capability: "Last 20 actions (reason, Undone pill, ago) + Now line + Full journal → Activity ?agent=", how: "Track record" }
+- { surface: agent-profile, capability: "Autonomy history (journal moves + seeded history, up/down/declined)", how: "Track record bottom" }
+# shared rules
+- { surface: shared-rules, capability: "Section Seg Rules · Facts · Words · Voice · Brand (?section=)", how: "top of tab" }
+- { surface: shared-rules, capability: "« What's the Playbook? » popover", how: "link next to Seg" }
+- { surface: shared-rules, capability: "Check a message sheet: network Seg, Paste an example, textarea, hits highlighted, broken rules listed, all-clear line", how: "« Check a message » ghost button" }
+- { surface: shared-rules, capability: "State filters All / Proposed / Paused with counts (empty ones hidden)", how: "Rules & Facts bar" }
+- { surface: shared-rules, capability: "Search rules/facts", how: "search field" }
+- { surface: shared-rules, capability: "Filter by agent (?agent=, also from profile links)", how: "agent menu" }
+- { surface: shared-rules, capability: "Add a rule/fact: Do/Don't Seg, text, duplicate warning, Applies-to agent toggles, Cancel/Add", how: "« Add a rule » button → inline form in list head" }
+- { surface: shared-rules, capability: "Proposed rule: applies-to, proposed by, Why? popover (context), Dismiss, Add to Playbook", how: "top of list" }
+- { surface: shared-rules, capability: "Add all N to Playbook", how: "Proposed filter with >1 proposal" }
+- { surface: shared-rules, capability: "Rule row: Do/Don't, applies-to, « N uses » popover with origin, recent origin · ago, Paused pill, Switch pause/resume", how: "list" }
+- { surface: shared-rules, capability: "Rule More: Edit inline (scope caption « Saving changes it for … »), Delete with Undo", how: "row ⋯" }
+- { surface: shared-rules, capability: "Words: banned chips add/remove; preferred « use X instead of Y » add/remove (no Undo)", how: "Words" }
+- { surface: shared-rules, capability: "Voice profile quote, Re-read the website, last re-read time; website findings Add / No", how: "Voice" }
+- { surface: shared-rules, capability: "3 voice sliders + live Nova sample", how: "Voice" }
+- { surface: shared-rules, capability: "Brand: business summary (saves on blur), audiences (make primary / remove / add), Objective / Content action / Language menus", how: "Brand" }
+- { surface: shared-rules, capability: "Links for readers: list, « Not a full URL » pill, remove, add with validation", how: "Brand" }
+- { surface: shared-rules, capability: "Competitors read-only + « Change them in Listening » link", how: "Brand" }
+# escalation
+- { surface: escalation, capability: "Filter by agent (?agent=)", how: "card-head menu" }
+- { surface: escalation, capability: "Row: Switch on/off, watched by, Seg You/Claire, Delete with Undo", how: "list" }
+- { surface: escalation, capability: "Add: ready-made condition menu (hint = agents), threshold N, goes to You/Claire, Add (disabled + « Already in the list »)", how: "card-body form, always open" }
+# command bar
+- { surface: command-bar, capability: "Brief the detected agent with typed text", how: "type → Enter / « Brief an agent » row" }
+- { surface: command-bar, capability: "13 example asks (6 at rest)", how: "« Try asking »" }
+- { surface: command-bar, capability: "Actions: Process the Desk in Focus, New post, New campaign brief, Keyboard shortcuts, Pause/Resume each of 6 agents", how: "« Actions » group" }
+- { surface: command-bar, capability: "Go to: 13 pages (Playbook keyword → Shared rules) + 6 agent profiles", how: "« Go to » group" }
+- { surface: command-bar, capability: "Answer: Thinking then word-stream, visual, sources, CTAs that run once (« Done »)", how: "after Enter" }
+- { surface: command-bar, capability: "Reroute to another agent; « not X's usual job » note; handoff sentence", how: "« Routed to » menu" }
+- { surface: command-bar, capability: "Follow-up ask; Back to commands (arrow or Esc)", how: "input / ← / Esc" }
+- { surface: command-bar, capability: "Core intents: pause (Resume CTA), resume, rule (Add to Playbook / Open rules), needs (Process in Focus / Open the Desk), overnight (Open Activity), unknown (3 suggestions)", how: "typed" }
+- { surface: command-bar, capability: "Registry intents (other lots): inbox reply/rule/waiting/filter; publishing post/postClaire/firstComment/fillQueue/day/reuseTop/tryTwo; insights 11; listening 8; strategy 8; video 10", how: "typed, features/*/agent.tsx intents" }
+# settings
+- { surface: settings, capability: "Tabs Connected accounts · Notifications · Profile (?tab=), kept mounted", how: "tabs" }
+- { surface: settings, capability: "Account row: network icon, handle, followers · note · synced ago; Expires soon / Disconnected / Permissions missing pills", how: "Accounts" }
+- { surface: settings, capability: "Connect (not connected), Resync (ok), Reconnect (error)", how: "row button" }
+- { surface: settings, capability: "Remove profile: More › Remove → Modal with impact sentence → Remove (Undo 10 min)", how: "row ⋯" }
+- { surface: settings, capability: "Invitations (Day 1): status pill, Cancel invitation", how: "Accounts tab, under list" }
+- { surface: settings, capability: "LinkedIn access expiring card (Atlas, Reconnect LinkedIn / Not now; resolve renews account, undo restores expiring) defined settings/token.ts:15 + settings/agent.tsx:7", how: "shown on Desk; Moderator Hard to see; Reconnect in Settings also renews" }
+- { surface: settings, capability: "7 bell-kind Switches", how: "Notifications" }
+- { surface: settings, capability: "Name + role (Save, « Saved »), time zone Seg applies at once", how: "Profile" }
+- { surface: settings, capability: "Theme Seg Light/Dark", how: "Profile › Appearance" }
+# moderator
+- { surface: moderator, capability: "Time jumps +10 min / +1 h / Skip 2 h / +1 week; Tomorrow 08:00", how: "⇧D › Time" }
+- { surface: moderator, capability: "Hard-to-see triggers: Show (fires + navigates)", how: "⇧D" }
+- { surface: moderator, capability: "Reset to Day 30 / Day 1 Desk / Start onboarding; 4 scenario presets", how: "⇧D › Start over" }
+- { surface: moderator, capability: "Proactive feed on/off + cadence 10/30/60 s; trigger any of all script events", how: "⇧D › Proactive feed (+ details)" }
+- { surface: moderator, capability: "Tester log: 4 counters, Export JSON, Clear, all counters + last 12 events", how: "⇧D › Tester log (+ details)" }
+# onboarding
+- { surface: onboarding, capability: "5-stage progress; resume last step; route per step; guarded steps redirect", how: "frame" }
+- { surface: onboarding, capability: "Finish later (title tooltip explains) on connect/playbook/team; Back to my Desk on Day-1 results", how: "top right" }
+- { surface: onboarding, capability: "Skip to the 30-day workspace", how: "footer link" }
+- { surface: onboarding, capability: "Signup: Google / Apple → account chooser modal (or Use an email address instead); email + confirm + password with product errors; Sign up", how: "signup" }
+- { surface: onboarding, capability: "About: first/last name, phone code menu + phone; Continue", how: "about" }
+- { surface: onboarding, capability: "Team & org: org name, team size Seg, tool Pick, heard Pick + network/text follow-up, USA Seg; Start my trial (note 16-day trial)", how: "team-org" }
+- { surface: onboarding, capability: "Connect: 10-network grid → OAuth modal → Select profiles (checkboxes, Fix permissions → second consent) → Connect N", how: "connect; same grid in ConnectModal from Desk Day-1 checklist (desk/Day1.tsx:9), voice step, results" }
+- { surface: onboarding, capability: "X trial note; reassurance list; mobile « Email me the link »", how: "connect" }
+- { surface: onboarding, capability: "Invite up to 3 people modal; invited line", how: "connect invite row" }
+- { surface: onboarding, capability: "Skip for now → survey modal (5 reasons, text, optional invite) → Skip / Connect a profile", how: "connect foot (no profile)" }
+- { surface: onboarding, capability: "Website URL with 3 errors; I don't have a website → 4-question interview (skip after Q1, ⌘↵, Back per question)", how: "playbook source" }
+- { surface: onboarding, capability: "Voice source radios: connected profile (page picker, Connect one → ConnectModal), document (upload or sample), paste, website", how: "playbook voice" }
+- { surface: onboarding, capability: "3-phase build loader (Back)", how: "playbook loading" }
+- { surface: onboarding, capability: "Recap: uses popover; name; summary; audiences radio/remove/add; objective/action/style/tone toggles; links edit/remove/add; voice; competitors checkboxes; Nova learned rows keep/edit/Restore; missing-fields note; Save and continue", how: "playbook recap" }
+- { surface: onboarding, capability: "Team: 6 agent lines (« Needs an account »), team preset Seg + counts, How autonomy grows popover, Adjust per agent Segs, approver invite / cancel (≥3 people), Start my team / Start again", how: "team" }
+- { surface: onboarding, capability: "Results: Atlas drafts (writing state), Connect to schedule, Schedule per draft + Undo; Nova replies, Send N replies, Edit on my Desk, Undo, Open the Inbox; later rows with Open/Look; Open my Desk", how: "results" }
+
+patterns:
+- { family: page header, variant: PageHead plain, at: Agents.tsx:32; settings/Page.tsx:26, primitive: PageHead }
+- { family: page header, variant: profile-top (local wrapper, 96px Mark beside PageHead with children Pill+Pause), at: Agents.tsx:128-136, primitive: "PageHead + local .profile-mark (PageHead has an agent prop, unused)" }
+- { family: page header, variant: onboarding Head (h1 t-3xl + lede), at: parts.tsx:7, primitive: local }
+- { family: page header, variant: onboarding frame top bar (wordmark + stages), at: onboarding/Page.tsx:43, primitive: "local (wordmark duplicated from Shell.tsx:105)" }
+- { family: tabs/segmented, variant: Tabs + CountBadge inside label, at: Agents.tsx:33-38,138-139, primitive: "Tabs (bypasses its own count prop)" }
+- { family: tabs/segmented, variant: Tabs native count, at: Agents.tsx:141, primitive: Tabs }
+- { family: tabs/segmented, variant: Seg as section switch, at: SharedRules.tsx:42, primitive: Seg }
+- { family: tabs/segmented, variant: Seg as setting (preset, autonomy level, You/Claire, theme, tz, team size, USA), at: Agents.tsx:167; autonomy.tsx:84; Escalation.tsx:56,70; settings/Page.tsx:138,161; Account.tsx:181,198; Steps.tsx:57,74; Moderator.tsx:111, primitive: Seg }
+- { family: tabs/segmented, variant: Seg checked tinted signal-wash (autonomy only), at: agents.css:57, primitive: "Seg + local override" }
+- { family: filters+counts, variant: Filters with counts, at: SharedRules.tsx:129, primitive: Filters }
+- { family: filters+counts, variant: raw .filter buttons as multi-toggle (Applies to), at: SharedRules.tsx:235, primitive: "local (reuses .filter class)" }
+- { family: filters+counts, variant: Toggles (.filters/.filter + Check icon), at: Playbook.tsx:201, primitive: "local duplicate of Filters" }
+- { family: filters+counts, variant: agent filter Menu (same code twice), at: SharedRules.tsx:133; Escalation.tsx:44, primitive: Menu }
+- { family: filters+counts, variant: local search field with icon, at: SharedRules.tsx:132 (.pb-search rules.css:6), primitive: local }
+- { family: list/processing queue, variant: card.rows list, at: SharedRules.tsx:138-147; settings/Page.tsx:61, primitive: "base .card .rows" }
+- { family: list/processing queue, variant: Requests featured card + rows card, at: AgentDecisions.tsx:29-35, primitive: DecisionRow }
+- { family: list/processing queue, variant: mini list bordered, at: CommandBar.tsx:192,200 (.cmdk-list-mini), primitive: local }
+- { family: list/processing queue, variant: mod-events bordered list, at: Moderator.tsx:77,116, primitive: local }
+- { family: object row, variant: pb-rule (kind label + body + actions), at: SharedRules.tsx:150,179, primitive: local }
+- { family: object row, variant: pb-esc (Switch first, Seg, icon delete), at: Escalation.tsx:50, primitive: local }
+- { family: object row, variant: guard (label muted, value bold, Edit xs, trash xs), at: Agents.tsx:234,276, primitive: local }
+- { family: object row, variant: arow (icon tile, title, Seg, chevron), at: autonomy.tsx:75, primitive: local }
+- { family: object row, variant: hist (icon, text, mono time), at: Agents.tsx:211,321, primitive: local }
+- { family: object row, variant: set-acc / set-row, at: settings/Page.tsx:63,101,121,136, primitive: local }
+- { family: object row, variant: bell-item (Mark, raw button text, dot, Undo xs), at: Shell.tsx:252, primitive: local }
+- { family: object row, variant: onb-int / onb-prop / onb-later / onb-team / onb-per-agent, at: Connect.tsx:97; Playbook.tsx:328,360; Results.tsx:154; Steps.tsx:47,71, primitive: local }
+- { family: object row, variant: pb-found / pb-pref / pb-cta, at: SharedRules.tsx:309,269,382, primitive: local }
+- { family: object card, variant: agent-card (link-overlay, hover blue border), at: Agents.tsx:66, primitive: "local (.card)" }
+- { family: object card, variant: how-grid section cards with HowHead icon tile, at: Agents.tsx:176,193,231,271, primitive: local }
+- { family: object card, variant: onb-net tile, at: Connect.tsx:22, primitive: local }
+- { family: object card, variant: onb-result card, at: Results.tsx:43, primitive: local }
+- { family: object card, variant: onb-q-card stacked in one card, at: Playbook.tsx:213, primitive: local }
+- { family: object sheet/panel, variant: Sheet tool (Check a message), at: SharedRules.tsx:74, primitive: Sheet }
+- { family: object sheet/panel, variant: Sheet (Moderator), at: Moderator.tsx:61, primitive: Sheet }
+- { family: object sheet/panel, variant: Props used as an edit form (textarea, chips, menus as values), at: SharedRules.tsx:360, primitive: "Props (ObjectPanel, built for read-only details)" }
+- { family: modal, variant: Modal confirm (Remove account), at: settings/Page.tsx:82, primitive: Modal }
+- { family: modal, variant: Modal list (shortcuts), at: Shell.tsx:284, primitive: Modal }
+- { family: modal, variant: Modal flows (OAuth, select profiles, invite, skip, SSO chooser, ConnectModal), at: Connect.tsx:59,81,134,196,224; Account.tsx:95, primitive: Modal }
+- { family: modal, variant: Modal footer buttons inside body (InviteModal row instead of footer prop), at: Connect.tsx:204, primitive: "Modal (footer bypassed)" }
+- { family: modal, variant: cmdk-modal raw Radix Dialog, at: CommandBar.tsx:68-71, primitive: "local Dialog (own radius/shadow/animation)" }
+- { family: popover/menu/dropdown, variant: Menu ⋯ icon trigger, at: Agents.tsx:73; SharedRules.tsx:202; settings/Page.tsx:76, primitive: Menu }
+- { family: popover/menu/dropdown, variant: Menu with headed groups (Pause), at: Agents.tsx:337, primitive: Menu }
+- { family: popover/menu/dropdown, variant: Menu as select, ghost Btn trigger « value ▾ », at: SharedRules.tsx:352, primitive: Menu }
+- { family: popover/menu/dropdown, variant: Menu as select, secondary Btn trigger, at: Escalation.tsx:66, primitive: Menu }
+- { family: popover/menu/dropdown, variant: Pick (input-styled button + Menu + tick icon), at: parts.tsx:40; Account.tsx:142, primitive: "local over Menu (does not use Menu checked)" }
+- { family: popover/menu/dropdown, variant: route-btn (raw button, sunk bg, 26px), at: CommandBar.tsx:133 (command.css:25), primitive: local }
+- { family: popover/menu/dropdown, variant: Pop status card (Claire), at: Shell.tsx:201, primitive: Pop }
+- { family: popover/menu/dropdown, variant: Pop list (bell, w-360), at: Shell.tsx:239, primitive: Pop }
+- { family: popover/menu/dropdown, variant: native <details>/<summary> fold, at: Moderator.tsx:114,140, primitive: local }
+- { family: buttons, variant: primary orange (Resume, Save, Add, Allow, Start my team, Sign up, Continue…), at: Agents.tsx:133,239; AgentDecisions.tsx:56; Steps.tsx:85, primitive: Btn }
+- { family: buttons, variant: .btn.suggested with Mark (agent's suggestion), at: SharedRules.tsx:162, primitive: "Btn + base .btn.suggested" }
+- { family: buttons, variant: Link styled as .btn sm / .btn sm ghost / .btn, at: Agents.tsx:121,183,272,319, primitive: "raw class on <Link>" }
+- { family: buttons, variant: raw <button className="btn sm ghost">, at: Shell.tsx:202, primitive: "raw (should be Btn)" }
+- { family: buttons, variant: ghost Btn used as tertiary (grey) next to link-btn tertiary (blue), at: Shell.tsx:265-266; SharedRules.tsx:44-46, primitive: "Btn ghost vs .link-btn" }
+- { family: buttons, variant: link-btn disclosure toggles, at: AgentDecisions.tsx:75; Steps.tsx:67, primitive: ".link-btn" }
+- { family: buttons, variant: icon trash xs ghost, at: Agents.tsx:245; Escalation.tsx:58, primitive: Btn }
+- { family: buttons, variant: raw icon remove inside chip, at: SharedRules.tsx:257,366 (.pb-word button, .pb-chip button), primitive: local }
+- { family: buttons, variant: Btn xs ghost « Edit » with icon, at: Agents.tsx:244, primitive: Btn }
+- { family: buttons, variant: ghost Btn « Re-read the website » / « Paste an example » / « Check a message », at: SharedRules.tsx:302,78,46, primitive: Btn }
+- { family: buttons, variant: rail-link bare collapse button, at: Shell.tsx:136, primitive: local }
+- { family: buttons, variant: cmd-trigger fake input, at: Shell.tsx:164 (base.css:92), primitive: local }
+- { family: decision choice, variant: Suggests block (primary + secondary) + decide-alt ghost, at: AgentDecisions.tsx:53-62, primitive: "Suggests + base .decide" }
+- { family: decision choice, variant: DecisionRow acts ordered Not yet, Try, Allow (Allow secondary), at: AgentDecisions.tsx:74-84, primitive: DecisionRow }
+- { family: decision choice, variant: proposal actions Dismiss ghost + suggested Btn, at: SharedRules.tsx:160-163, primitive: "local (.pb-actions)" }
+- { family: decision choice, variant: website finding Add (secondary + Check) / No (ghost), at: SharedRules.tsx:311, primitive: local }
+- { family: decision choice, variant: command CTAs in Suggests (incl. plain navigation « Open Activity »), at: CommandBar.tsx:218-226, primitive: Suggests }
+- { family: decision choice, variant: .choice button (SSO account, no website), at: Account.tsx:97; Playbook.tsx:58, primitive: "base .choice" }
+- { family: decision choice, variant: onb-source radio cards with nested extra, at: Playbook.tsx:123-132, primitive: local }
+- { family: decision choice, variant: onb-reason radios, at: Connect.tsx:230, primitive: local }
+- { family: decision choice, variant: mod-preset tile buttons, at: Moderator.tsx:99, primitive: "local duplicate of .choice" }
+- { family: decision choice, variant: Nova Send in Suggests + Edit on my Desk secondary, at: Results.tsx:114-115, primitive: Suggests }
+- { family: pills/status, variant: Pill ok dot (On shift, Connected), at: Agents.tsx:80,132; Connect.tsx:25,111, primitive: Pill }
+- { family: pills/status, variant: Pill caution (Paused, Asks for more autonomy, Undone, Needs an account, Permissions missing, Not a full URL), at: Agents.tsx:81,323; SharedRules.tsx:197,382; Steps.tsx:49; Connect.tsx:105, primitive: Pill }
+- { family: pills/status, variant: Pill plain as kind label (Fact/Do/Don't), at: SharedRules.tsx:310, primitive: Pill }
+- { family: pills/status, variant: Pill ok as « Recommended » badge, at: Playbook.tsx:138, primitive: "Pill (PROMPT §10: Recommended = blue text + star, no pill)" }
+- { family: pills/status, variant: raw span.pill.alert « Urgent », at: CommandBar.tsx:192, primitive: "raw class" }
+- { family: pills/status, variant: pb-kind text label Do/Don't (red for Don't), at: SharedRules.tsx:151,180, primitive: local }
+- { family: pills/status, variant: rail .count mono text vs CountBadge chip, at: Shell.tsx:189; Agents.tsx:34, primitive: "local vs CountBadge" }
+- { family: pills/status, variant: bell-dot, at: Shell.tsx:241,258, primitive: local }
+- { family: pills/status, variant: Mark state dot, at: Shell.tsx:118,203, primitive: Mark }
+- { family: pills/status, variant: text status « Off / Goes to Claire », at: Agents.tsx:278, primitive: local }
+- { family: KPI/named metric, variant: agent-facts dt/dd (dd b t-lg), at: Agents.tsx:84, primitive: local }
+- { family: KPI/named metric, variant: how-play (dd t-2xl, dt lowercase « rules »), at: Agents.tsx:178, primitive: local }
+- { family: KPI/named metric, variant: record-key (dd t-xl, color swatch), at: Agents.tsx:311, primitive: local }
+- { family: KPI/named metric, variant: onb-counts (dd t-2xl), at: Steps.tsx:61, primitive: local }
+- { family: KPI/named metric, variant: mod-counters bordered tiles (dd t-xl), at: Moderator.tsx:137, primitive: "local (obj-metrics / AgentBrief exist)" }
+- { family: KPI/named metric, variant: count in section title (.faint / .faint.num / .n), at: SharedRules.tsx:254,380; autonomy.tsx:68, primitive: local }
+- { family: charts, variant: Bars stacked + local key, at: Agents.tsx:309, primitive: "Bars (inline style swatch Agents.tsx:312, color-mix literal Agents.tsx:287)" }
+- { family: empty state, variant: Empty with scene inside a list <li>, at: SharedRules.tsx:148; Escalation.tsx:48, primitive: Empty }
+- { family: empty state, variant: Empty full page with Link .btn, at: Agents.tsx:121, primitive: Empty }
+- { family: empty state, variant: faint <li> sentence, at: Agents.tsx:216,281,322, primitive: local }
+- { family: empty state, variant: muted <p>, at: SharedRules.tsx:383; Shell.tsx:263; Moderator.tsx:149, primitive: local }
+- { family: empty state, variant: cmdk-empty, at: CommandBar.tsx:83, primitive: cmdk }
+- { family: loading, variant: Thinking, at: settings/Page.tsx:71; Results.tsx:58; CommandBar.tsx:137, primitive: Thinking }
+- { family: loading, variant: onb-phases with local .spin, at: Playbook.tsx:182-192 (onboarding.css:132), primitive: "local duplicate of .thinking .spin" }
+- { family: loading, variant: button label « Connecting… / Creating your account… », at: Connect.tsx:66; Account.tsx:81, primitive: Btn }
+- { family: loading, variant: streaming caret, at: CommandBar.tsx:139, primitive: local }
+- { family: error, variant: onb-error p role=alert, at: parts.tsx:34; Connect.tsx:203; Steps.tsx:109, primitive: local }
+- { family: error, variant: t-sm danger-ink p, at: SharedRules.tsx:387, primitive: local }
+- { family: error, variant: caption (duplicate / already exists), at: SharedRules.tsx:231; Escalation.tsx:72, primitive: base .caption }
+- { family: error, variant: onb-url invalid border wrapper, at: Playbook.tsx:48, primitive: local }
+- { family: undo/inline confirm, variant: dock notice via core/do, at: Agents.tsx:167,245; SharedRules.tsx:123; Escalation.tsx:58; settings/Page.tsx:47, primitive: ActionDock }
+- { family: undo/inline confirm, variant: inline link-btn Undo in a muted line, at: Results.tsx:76,118, primitive: "local (Reopen exists)" }
+- { family: undo/inline confirm, variant: Btn xs ghost Undo in bell row, at: Shell.tsx:259, primitive: Btn }
+- { family: undo/inline confirm, variant: Modal confirm + Undo on top (remove account), at: settings/Page.tsx:82, primitive: "Modal (InlineConfirm exists)" }
+- { family: undo/inline confirm, variant: removal with no Undo (banned/preferred words, audiences, links, Cancel invitation), at: SharedRules.tsx:257,270,366,382; settings/Page.tsx:105, primitive: none }
+- { family: toasts, variant: "none local; notices go through ActionDock", at: Shell.tsx:145, primitive: ActionDock }
+- { family: form/field, variant: base .field label/input (Profile), at: settings/Page.tsx:156-162, primitive: "base .field" }
+- { family: form/field, variant: onboarding Field with error/hint, at: parts.tsx:29, primitive: "local over .field" }
+- { family: form/field, variant: inline row forms (input + Save/Cancel or Add), at: Agents.tsx:237,253; SharedRules.tsx:184,260,273,368,384, primitive: local }
+- { family: form/field, variant: native range sliders, at: SharedRules.tsx:323, primitive: local }
+- { family: form/field, variant: native radios / checkboxes (.check), at: Playbook.tsx:126,283,329; Connect.tsx:98,232, primitive: "base .check / accent-color" }
+- { family: form/field, variant: native file input, at: Playbook.tsx:146, primitive: local }
+- { family: form/field, variant: Switch, at: SharedRules.tsx:201; Escalation.tsx:51; settings/Page.tsx:123; Moderator.tsx:110, primitive: Switch }
+- { family: form/field, variant: sticky onboarding Foot (Back left, decision right), at: parts.tsx:17, primitive: "local (sheet-foot pattern)" }
+- { family: avatar/agent mark, variant: Mark sm/md/lg/xl(+signature), at: Shell.tsx:118; Agents.tsx:68,129; Steps.tsx:48, primitive: Mark }
+- { family: avatar/agent mark, variant: AgentAvatar mono 16 inline, at: SharedRules.tsx:310,315,357,393, primitive: AgentAvatar }
+- { family: avatar/agent mark, variant: SocialAvatar for Sam, at: Shell.tsx:131; CommandBar.tsx:130, primitive: SocialAvatar }
+- { family: avatar/agent mark, variant: .avatar.lg hand-built initials for Sam, at: settings/Page.tsx:151-154, primitive: "local (Avatar / SocialAvatar exist)" }
+- { family: avatar/agent mark, variant: topic-icon arow-icon greyed (overrides agent tint), at: Agents.tsx:196; autonomy.tsx:77,118, primitive: "TopicIcon class reused locally, agents.css:50" }
+- { family: avatar/agent mark, variant: wordmark live text, at: Shell.tsx:105; onboarding/Page.tsx:44, primitive: local (duplicated) }
+- { family: "Why?/More info", variant: Why with agent, at: SharedRules.tsx:157, primitive: Why }
+- { family: "Why?/More info", variant: InfoPop (Playbook, uses, How autonomy grows, recap uses), at: SharedRules.tsx:44,195; Steps.tsx:66; Playbook.tsx:262, primitive: InfoPop }
+- { family: "Why?/More info", variant: title-attribute only info (preset sentence, Try for a week, Finish later), at: Agents.tsx:85; AgentDecisions.tsx:57,79; onboarding/Page.tsx:53, primitive: "none (hover-only)" }
+- { family: "Why?/More info", variant: See/Hide the proof inline toggle, at: AgentDecisions.tsx:75, primitive: local }
+- { family: section/section title, variant: .card-head h2, at: Agents.tsx:210,317; Escalation.tsx:43; settings/Page.tsx:98,118,135, primitive: base }
+- { family: section/section title, variant: .section-title (div or h2, ± flush), at: Agents.tsx:308; SharedRules.tsx:254,301,319,330,380,391; Escalation.tsx:63; Shell.tsx:246, primitive: base }
+- { family: section/section title, variant: local .h2, at: Agents.tsx:163 (agents.css:40), primitive: local }
+- { family: section/section title, variant: HowHead icon tile + h2 + sub, at: Agents.tsx:193, primitive: local }
+- { family: section/section title, variant: .alist-group h3 with bottom rule, at: autonomy.tsx:68, primitive: local }
+- { family: section/section title, variant: Props .obj-sec-h, at: SharedRules.tsx:360, primitive: Props }
+- { family: section/section title, variant: .onb-group h2 / .onb-autonomy h2 / .onb-q-card h3, at: Playbook.tsx:265; Steps.tsx:56; Results.tsx:27, primitive: local }
+- { family: section/section title, variant: .mod h3, at: Moderator.tsx:66, primitive: local }
+- { family: "· separators and metadata", variant: .pb-meta flex gap (no ·), at: SharedRules.tsx:154,192, primitive: local }
+- { family: "· separators and metadata", variant: joined string with « · », at: settings/Page.tsx:68; Agents.tsx:131; Steps.tsx:49, primitive: local }
+- { family: "· separators and metadata", variant: faint « · reason » span, at: Agents.tsx:323, primitive: local }
+- { family: "· separators and metadata", variant: mono timestamp, at: Agents.tsx:212,323; Shell.tsx:256, primitive: .mono }
+
+hierarchy:
+- { surface: agent-profile, problem: "Header spends 96px mark + PageHead + status pill + Pause; then Requests, then a dense Autonomy card, then 3 equal how-grid cards: Guardrails, Escalation and a Playbook card whose two t-2xl numbers outweigh everything else", evidence: "Agents.tsx:128-136,173-186; agents.css:111", lead: "Mark lg in PageHead (agent prop), Playbook counts as one named line, Autonomy first and widest" }
+- { surface: agent-profile, problem: "Autonomy card: preset Seg top-right at the same weight as ~20 per-row Segs; volume line t-sm under it", evidence: "Agents.tsx:161-170; autonomy.tsx:84", lead: "preset as the lead control with its volume sentence; rows quieter" }
+- { surface: agents-team, problem: "Featured request: Allow primary + Try for a week secondary; row requests: Allow secondary, last, after two ghosts. Same decision, two weights and two orders", evidence: "AgentDecisions.tsx:55-61 vs 77-80", lead: "one order (Allow, Try, Not yet) and one tray in both" }
+- { surface: shared-rules, problem: "Two toolbars stacked: Seg + InfoPop + Check a message, then Filters + search + agent menu + Add; primary action of the screen (proposals waiting) has no lead", evidence: "SharedRules.tsx:41-47,128-137", lead: "one bar; proposals summarised at top (« 3 proposed rules need you »)" }
+- { surface: shared-rules, problem: "Proposal rows look like rule rows (same pb-rule, hard-coded « Don't » label) yet carry the only decision", evidence: "SharedRules.tsx:150-163", lead: "proposals as DecisionRow / Needs you block above the list" }
+- { surface: escalation, problem: "Card-head is a sentence title; « Add a rule » form always open at the same weight as the list", evidence: "Escalation.tsx:43,62-75", lead: "Add as a button opening the form (as Shared rules does)" }
+- { surface: settings, problem: "Every OK account shows a « Resync » button at rest, as loud as « Reconnect » on a broken one", evidence: "settings/Page.tsx:75", lead: "Resync into the ⋯ menu; only Reconnect/Connect visible" }
+- { surface: shell, problem: "Bell footer: « View more » ghost Btn and « Settings » link-btn side by side: two tertiary looks", evidence: "Shell.tsx:264-267", lead: "same tertiary for both" }
+- { surface: onboarding, problem: "Results can show two orange primaries (Connect to schedule + Send N replies) and the final « Open my Desk » is secondary", evidence: "Results.tsx:35,66,114", lead: "one primary per zone; decide which leads" }
+- { surface: command-bar, problem: "Empty bar lists 6 examples, 10 actions (6 pause/resume rows), 19 go-to rows at equal weight", evidence: "CommandBar.tsx:95-116", lead: "pause/resume and profiles only on search" }
+
+grouping:
+- { surface: agents-team, issue: "An agent's request sits in the Requests block above the grid while its card only says « Asks for more autonomy »", evidence: "Agents.tsx:49,81", lead: "card pill jumps to its request, or request sits with the card" }
+- { surface: agent-profile, issue: "Autonomy history (promotions, step-downs) lives at the bottom of Track record, far from the Autonomy control and requests it explains", evidence: "Agents.tsx:326 vs 159-170", lead: "fold « History » under the Autonomy card" }
+- { surface: agent-profile, issue: "Team card menu « See track record » duplicates a tab; profile has no Pause in the same place as the card (menu vs header button)", evidence: "Agents.tsx:73-77,133", lead: "same pause control both places (PauseMenu)" }
+- { surface: settings, issue: "Invitations (approver, people invited to connect) sit under Connected accounts; approver status lives only in the top-bar Claire popover, not in Settings", evidence: "settings/Page.tsx:31,91; Shell.tsx:194", lead: "one Team/approver block: invitations + approver summary + « Edit in Escalation »" }
+- { surface: settings, issue: "Theme set in two places (top bar + Profile › Appearance) with two controls", evidence: "Shell.tsx:294; settings/Page.tsx:131", lead: "keep both (spec) but same wording" }
+- { surface: shared-rules, issue: "Agent filter applies to Rules/Facts only, but ?agent= survives into Words/Voice/Brand with no visible filter", evidence: "SharedRules.tsx:102-104,48-52", lead: "show the agent scope on the section bar or clear it" }
+- { surface: shared-rules, issue: "Brand panel mixes editable Playbook fields with read-only Competitors owned by Listening", evidence: "SharedRules.tsx:390-394", lead: "competitors as a one-line link under Props" }
+- { surface: shell, issue: "Chats sits between Desk and Departments with no group; Agents alone in a group", evidence: "Shell.tsx:109-126", lead: "Team group: Agents + Chats" }
+
+simplify:
+- { surface: agent-profile, rest: "96px signature mark beside a PageHead", lead: "Mark lg via PageHead agent prop" }
+- { surface: agent-profile, rest: "Playbook card with two big counts + 2 links", lead: "merge into one line inside Escalation/Guardrails row or a link line" }
+- { surface: agent-profile, rest: "Track record: chart + key + 20 actions + history", lead: "10 actions + Full journal; history folded" }
+- { surface: escalation, rest: "Always-open Add form", lead: "fold behind « Add a rule »" }
+- { surface: shared-rules, rest: "« Check a message » button + « What's the Playbook? » link on every section", lead: "More menu or Rules section only" }
+- { surface: shared-rules, rest: "Voice: three cards (profile, sliders, live example)", lead: "merge sliders + live example in one card" }
+- { surface: shell, rest: "Shortcut help: 24 flat rows", lead: "group by Navigation / Desk & Focus / Lists" }
+- { surface: command-bar, rest: "6 pause/resume rows + 6 profile rows at rest", lead: "show on typing only" }
+- { surface: settings, rest: "Resync on every row", lead: "⋯ menu" }
+- { surface: onboarding, rest: "Approver card « Optional. » line; Connect invite row + reassurance + mobile card stacked", lead: "fold optional/secondary into one line" }
+
+local_duplicates:
+- { local: "onboarding Head", at: parts.tsx:7, duplicates: PageHead }
+- { local: "onboarding Foot (.onb-foot)", at: parts.tsx:17, duplicates: "Modal/Sheet footer pattern (.sheet-foot)" }
+- { local: "Pick", at: parts.tsx:40, duplicates: "Menu with checked items; and the ghost-Btn select in SharedRules.tsx:352" }
+- { local: "Toggles", at: Playbook.tsx:201, duplicates: "Filters (multi-select variant)" }
+- { local: "Applies-to .filter buttons", at: SharedRules.tsx:235, duplicates: "Filters / Toggles" }
+- { local: ".mod-preset", at: moderator.css:3, duplicates: "base .choice" }
+- { local: ".onb-source / .onb-reason", at: onboarding.css:96-108, duplicates: "base .choice (radio variant)" }
+- { local: ".mod-counters / .onb-counts / .how-play / .record-key / .agent-facts", at: "moderator.css:12; onboarding.css:162; agents.css:109,93,18", duplicates: "Metrics (ObjectPanel) / AgentBrief stats" }
+- { local: ".route-btn", at: command.css:25, duplicates: "Btn sm + Menu trigger" }
+- { local: ".cmdk-list-mini / .mod-events", at: command.css:35; moderator.css:7, duplicates: "card .rows" }
+- { local: "span.pill.alert", at: CommandBar.tsx:192, duplicates: Pill }
+- { local: "raw <button className=btn sm ghost>", at: Shell.tsx:202, duplicates: Btn }
+- { local: "<Link className=btn …>", at: Agents.tsx:121,183,272,319, duplicates: "Btn (no link variant in src/ui)" }
+- { local: ".avatar.lg initials", at: settings/Page.tsx:151-154, duplicates: "SocialAvatar (used for Sam in rail and command bar)" }
+- { local: ".onb-phase-icon .spin / .onb-working .spin", at: onboarding.css:132,185, duplicates: Thinking }
+- { local: "Undo link-btn lines", at: Results.tsx:76,118, duplicates: "Reopen / dock notice" }
+- { local: "Modal remove account", at: settings/Page.tsx:82, duplicates: "InlineConfirm (danger)" }
+- { local: "agent filter Menu (identical code)", at: SharedRules.tsx:133; Escalation.tsx:44, duplicates: "one AgentFilter (none in src/ui)" }
+- { local: "HowHead", at: Agents.tsx:193, duplicates: "card-head + TopicIcon" }
+- { local: "details/summary folds", at: Moderator.tsx:114,140, duplicates: "MoreInfo / disclosure link-btn" }
+- { local: "wordmark markup", at: Shell.tsx:105; onboarding/Page.tsx:44, duplicates: "each other (no Wordmark primitive)" }
+- { local: "dead CSS: .onb-crew, .onb-working, .onb-got, .onb-metric, .onb-chart, .onb-lines, .onb-sample(-by), .onb-google, .onb-where, .onb-int.on", at: onboarding.css:34,141,153-154,176-204, duplicates: "unused (0 refs in .tsx/.ts)" }
+- { local: "literal values", at: "command.css:8 (54px),25 (26px); onboarding.css:4 (56px),7 (120px); rules.css:7 (top 9px),13 (46px),44 (999px); moderator.css:17 (44px 140px); base.css:62 (wordmark 20px)", duplicates: "tokens" }
+
+base_css_owned:
+# set difference: base.css class tokens emitted on className lines of this lot and on no className line elsewhere (src/ui included)
+- [.app, .app.rail-collapsed, .app.rail-open .rail, .rail (+ @media ≤820), .rail-brand, .rail-brand small, .wordmark, .wordmark .v2, .wm-agora, .wm-pulse, .rail-group, .rail-group > .label, .rail-link (+ :hover, .active, .active:focus-visible, svg, .count, .count.hot), a.rail-link:hover, .rail-foot, .rail-collapsed .rail .hide-collapsed, .rail-collapsed .rail-link, .crumbs, .crumbs b, .cmd-trigger (+ :hover, span:first-of-type, @media), .hide-sm, .bare, .page.narrow, .mark.xl, .items-start, .mw-200, .py-2, .w-260, .w-280, .w-360, .scroll-360]
+- [.avatar.lg — emitted only by settings/Page.tsx:154; no <Avatar size=lg> found]
+# also effectively ours but the word appears in other className strings (under-claimed): .main, .top, .content (Shell.tsx:146,147,171)
+# emitted by src/ui (not this lot) though mounted from Shell: .action-dock, .dock-* (Feedback.tsx)
+# cross-file deps owned here but used elsewhere: .struck (agents.css:114, used by Shell.tsx:255 bell), .cmdk-post (command.css:34, used by publishing/agent.tsx)

@@ -1,6 +1,6 @@
 /*
- * Standard list (matrix §14) for Listening, Strategy and Insights, on the Video › Clips model: one bar (Filters by
- * state with counts, a second criterion in a Menu on the right), one card of DecisionRows, BulkBar during a selection.
+ * Standard list (matrix §4, §14), shared by every queue: one bar (Filters by state with counts, a second criterion in
+ * a Select on the right), one card of DecisionRows, BulkBar in the dock during a selection.
  */
 .sl-bar { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); flex-wrap: wrap; margin-bottom: var(--s4); }
 .sl-bar > .filters { margin: 0; }

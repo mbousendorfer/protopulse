@@ -1,0 +1,56 @@
+# Lot H — Team & shell
+
+Modules: `src/features/agents`, `playbook`, `command`, `settings`, `onboarding`, `moderator`, `src/app/Shell.tsx`
+and `src/app/shell.css` (shell layout moved out of base.css in PR 0: yours now). Preview: `protopulse-trust` (5187).
+Audit: `audit/H-team-shell.md` (10 surfaces, 102 capabilities).
+
+## Refontes
+
+**1. Same decision, same weight and order** (matrix §18). Autonomy request: Allow primary first, « Try for a week »
+secondary, Decline ghost — in the featured card and in rows (rows today: Allow last, secondary). Rule proposals and
+website findings → `DecisionRow` with `Suggests` (Add to Playbook primary, Dismiss); proposals sit in a « Needs you »
+block above the rules list, not styled like rule rows.
+
+**2. Agent profile** (matrix §2, §15, §17).
+```
+before                                       after
+[96px mark] PageHead · Pill · [Pause]        ◉(44) Nova · Inbox (h1)  Pill Active          [Pause]   (PageHead agent)
+Requests                                     Requests (NeedCard pile, only when any)
+Autonomy card: [preset Seg] + ~20 Segs        Autonomy: preset as the lead control + its volume line, then per-action rows
+how-grid: Guardrails · Escalation · Playbook   Guardrails · Escalation (sections, SectionHead)
+  (rules 12 / facts 30 at t-2xl)               Playbook: « 12 rules · 30 facts · Open in Shared rules » (Meta line)
+Track record: chart + key + 20 actions + hist  Track record: chart + 10 actions + Full journal; History folded under Autonomy
+```
+- Pause in the same place as on the Team card (header action; card keeps its ⋯ entry). Team card pill « Asks for more
+  autonomy » jumps to its request.
+
+**3. Shared rules** — one toolbar: `Seg` (Rules / Facts / Words / Voice / Brand) left, `SearchField` + `Select` (agent)
++ Add right; « Check a message » and « What's the Playbook? » → ⋯; agent scope visible on every section it filters.
+Voice: sliders + live example in one card. Brand: Competitors as one link line (owned by Listening).
+
+**4. Settings** — accounts: Reconnect / Connect visible, Resync in ⋯; invitations as their own section; theme control
+worded the same as the top bar. Removal: one pattern (dock Undo) — no Modal + Undo, add Undo to Words, audiences,
+links, Cancel invitation (`logAndNotify`).
+
+**5. Shell** — Chats joins the Team group with Agents; bell footer: one tertiary look for « View more » and
+« Settings »; shortcut help grouped (Navigation · Desk & Focus · Lists); command bar: pause/resume and profile rows only
+when typing; `.route-btn` → `Btn xs`.
+
+**6. Onboarding** — `Pick` → `Select` (in `Field`); `Field` from `src/ui` (shim in parts.tsx removed); `.onb-error`
+callers → `Field error`; radio cards (`onb-source`, `onb-reason`, `mod-preset`, `onb-net`) → `RadioCards`; KPI
+`onb-counts` → `Metric`; Results: one primary per zone, « Open my Desk » is the final primary.
+
+## Migrations
+- KPI: `agent-facts`, `how-play`, `record-key`, `onb-counts`, `mod-counters` → `Metric` / `Metrics`.
+- Section titles: `.h2`, `HowHead`, `.alist-group`, `.onb-group`, `.mod h3` → `SectionHead`.
+- Filters: Toggles, Applies-to, agent-filter Menu ×2 → `Toggles` / `Select`; `.pb-search` → `SearchField`.
+- Inline row forms → `.input` + `Btn sm`; native `<details>` in Moderator → `MoreInfo` or a fold with a `Btn`.
+- Empty `<li>`/`<p>` sentences → `Empty inline`; `pb-kind` Do/Don't → text + icon (not red text).
+- Escalation: « Add a rule » form folded behind a button (as Shared rules).
+
+## Kept on purpose (écarté)
+- Rail counts stay mono numbers (exception, matrix §20). Onboarding frame keeps its own head/foot (exception).
+
+## Contracts
+- Shell class names are frozen (Insights print CSS hides by them): restyle, don't rename.
+- Each module's `agent.tsx` renders inside your profile page; you own the frame, the other lots own their tab content.

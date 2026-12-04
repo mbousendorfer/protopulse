@@ -11,7 +11,7 @@ import { virtualConvs } from '../features/inbox/slice'
 import { reportList } from '../features/insights/reports'
 import { useTheme } from './theme'
 import type { AgentId } from './types'
-import { Btn, Kbd, Mark, Modal, Pop } from '../ui'
+import { Btn, Kbd, Mark, Modal, Pop, Wordmark } from '../ui'
 import { ago, hhmm } from './time'
 import { approverOf } from '../features/settings/team'
 import { bellItems, isUnread, type BellItem } from '../features/settings/bell'
@@ -21,6 +21,7 @@ import Boundary from './Boundary'
 import { SocialAvatar } from '../ui/SocialAvatar'
 import Moderator from '../features/moderator/Moderator'
 import { ActionDock } from '../ui/Feedback'
+import './shell.css'
 
 const DEPTS: { to: string; label: string; agent: AgentId; icon: ReactNode }[] = [
   { to: '/inbox', label: 'Inbox', agent: 'nova', icon: <Inbox size={16} /> },
@@ -102,7 +103,7 @@ export default function Shell() {
     <div className={`app ${collapsed ? 'rail-collapsed' : ''} ${mobileOpen ? 'rail-open' : ''}`}>
       <nav className="rail" aria-label="Main">
         <div className="rail-brand">
-          <span className="wordmark" aria-label="Agorapulse v2"><span className="wm-agora">a<span className="hide-collapsed">gora</span></span><span className="wm-pulse hide-collapsed">pulse</span><span className="v2 hide-collapsed" aria-hidden>v2</span></span>
+          <Wordmark />
           <small className="hide-collapsed">Fernway demo</small>
         </div>
 

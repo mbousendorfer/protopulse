@@ -1,10 +1,10 @@
 import { useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ArrowUpRight, ChevronDown } from 'lucide-react'
+import { ArrowUpRight } from 'lucide-react'
 import type { Decision, Handoff } from '../app/types'
 import { useStore } from '../app/store'
 import { agentName } from '../data/agents'
-import { Btn, Mark, Menu, Suggests, type MenuItem } from './index'
+import { Btn, Mark, MoreMenu, Suggests, type MenuItem } from './index'
 import './decisions.css'
 
 /** One decision: who, what, why in one line, and the decision itself on the right. `detail` folds under the line (proof). */
@@ -39,7 +39,7 @@ export function CardActs({ h, primary }: { h: Handoff; primary?: ReactNode }) {
     ...(!opts.length && !h.field ? [{ label: 'Reject', onSelect: () => resolve({ kind: 'reject', reason: 'Not now' }) }] : []),
     { label: 'Review on Desk', onSelect: () => nav(`/?card=${h.id}`) },
   ]
-  const menu = <Menu align="end" trigger={<Btn size="sm" variant="ghost" aria-label={`More for ${h.title}`}>More<ChevronDown size={12} /></Btn>} items={more} />
+  const menu = <MoreMenu items={more} aria-label={`More for ${h.title}`} />
   if (h.field && !opts.length) return <>
     <form className="dec-answer" onSubmit={e => { e.preventDefault(); if (answer.trim()) resolve({ kind: 'answer', text: answer.trim() }) }}>
       <input className="input" aria-label={h.field.label} placeholder={h.field.placeholder} value={answer} onChange={e => setAnswer(e.target.value)} />

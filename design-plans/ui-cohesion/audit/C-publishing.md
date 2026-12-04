@@ -1,0 +1,342 @@
+
+files_read: [P/Page.tsx, P/Ideas.tsx, P/Bulk.tsx, P/Composer.tsx, P/ComposerParts.tsx, P/Previews.tsx, P/Plan.tsx, P/QueuesTab.tsx, P/DraftsList.tsx, P/TopicsList.tsx, P/Needs.tsx, P/PairPreview.tsx, P/agent.tsx, P/publishing.css (all 651 l.), P/previews/icons.tsx (head only: SVG glyph table), P/composerModel.ts, P/failures.ts, P/formats.ts, P/labels.ts, P/accounts.ts, P/checks.ts, P/ideasModel.ts (ANGLES/variants grep), P/drafts.ts (labels grep), L/Library.tsx, L/intents.tsx, L/library.css, L/model.ts (SORT_LABEL/kindOfFile grep)]
+
+surfaces:
+- { id: pub-landing, route: /publishing, files: P/Page.tsx:42-137 P/Needs.tsx, goal: see what Atlas needs from Sam this week and clear it in place }
+- { id: ideas, route: /publishing (show=ideas), files: P/Ideas.tsx:187-246, goal: pick which of Atlas's ideas become posts }
+- { id: idea-panel, route: /publishing/ideas/:id, files: P/Ideas.tsx:297-485, goal: judge one idea (why, the post) and redirect or schedule it }
+- { id: drafts, route: /publishing?show=drafts, files: P/DraftsList.tsx, goal: finish or file drafts and schedule the ready ones }
+- { id: topics, route: /publishing?show=topics, files: P/TopicsList.tsx, goal: hand Echo's rising topics to Atlas or ignore them }
+- { id: plan-review, route: /publishing/plan, files: P/Plan.tsx, goal: approve next week's plan as a set, partially, or ask for changes }
+- { id: calendar, route: /publishing/calendar (week/month/list), files: P/Page.tsx:146-501, goal: see and move what goes out when }
+- { id: day-timeline, route: ?day=<ts> sheet, files: P/Page.tsx:299-336, goal: read one day (posts, notes, Atlas's reading) }
+- { id: post-panel, route: ?post=<id> sheet (also in Insights), files: P/Bulk.tsx:211-437, goal: decide what a post waits on, check it, edit its details }
+- { id: bulk-dialogs, route: modals from bulk bar / post panel, files: P/Bulk.tsx:44-169, goal: act on N posts at once }
+- { id: queues, route: /publishing/queues sheet, files: P/QueuesTab.tsx, goal: keep recurring slots right and filled }
+- { id: composer, route: /publishing/new, /publishing/post/:id, files: P/Composer.tsx P/ComposerParts.tsx P/Previews.tsx, goal: write a post once and send it to the right profiles at the right time }
+- { id: media, route: /publishing/media (?for= ?check=1), files: L/Library.tsx:18-319, goal: find, file and check visuals for posts }
+- { id: media-sheet, route: media item sheet (state), files: L/Library.tsx:219-316, goal: describe, file, check one asset and see where it is used }
+- { id: cmdk-intents, route: ⌘K / Chat, files: P/agent.tsx L/intents.tsx, goal: brief Atlas/Juno in a sentence (no screen) }
+
+capabilities:
+- { pub-landing, New post, PageHead primary "New post" P/Page.tsx:68 }
+- { pub-landing, Pause all publishing / Resume publishing, Settings ▾ menu P/Page.tsx:63-67 }
+- { pub-landing, Read Atlas brief (published, scheduled, pillar mix), AgentBrief P/Page.tsx:118 }
+- { pub-landing, Decide a Needs card (approve / option / answer field / reject), NeedsStack card tray (A = primary, J skip, K previous) P/Needs.tsx:51-61 }
+- { pub-landing, Approve all plain approvals at once, NeedsStack action "Approve N" P/Page.tsx:136 }
+- { pub-landing, Open card target (failed post / plan / Desk card), card title link or "Open"/"Review on Desk" P/Needs.tsx:48-61 }
+- { pub-landing, Why Atlas raised a card (facts, rules, sources, confidence), "Why?" popover P/Needs.tsx:59 }
+- { pub-landing, Switch tab Ideas / Calendar / Media, Tabs P/Page.tsx:72 }
+- { ideas, Filter Ideas / Drafts / Topics with counts, Filters P/Ideas.tsx:218 }
+- { ideas, Reuse top posts by reach/ER/clicks over 7 or 30 days, "Reuse top posts ▾" P/Ideas.tsx:220 }
+- { ideas, Schedule all ready ideas, "Schedule N ready" P/Ideas.tsx:224 }
+- { ideas, Schedule / Draft it / Add to plan / Send to Sage, card tray primary (Suggests) P/Ideas.tsx:54-61 }
+- { ideas, Edit (open panel), card tray "Edit", card click, title link P/Ideas.tsx:112,127,133 }
+- { ideas, Back tomorrow 08:00 / Dismiss with reason (4 reasons), "Not this one ▾" P/Ideas.tsx:41-51 }
+- { ideas, Undo dismiss/snooze in place, Settled card Reopen P/Ideas.tsx:177 }
+- { ideas, Accept/decline a Playbook rule proposal, RuleProposal "Add to Playbook"/"No" P/Ideas.tsx:63-75 }
+- { ideas, Open series (Send to Sage), SeriesCard P/Ideas.tsx:144 }
+- { idea-panel, Why: first sentence + strongest proof + link to source screen, zone 1 P/Ideas.tsx:353-358 }
+- { idea-panel, Full reasoning, every source, finders, confidence, pillar, rule followed, "Why?" popover P/Ideas.tsx:356,281 }
+- { idea-panel, Switch network preview (multi-draft), Seg P/Ideas.tsx:372 }
+- { idea-panel, Edit caption inline (Save/Cancel), "Edit caption" link P/Ideas.tsx:365,378 }
+- { idea-panel, See last change as word diff, auto after change P/Ideas.tsx:385-393 }
+- { idea-panel, 3 variants: keep one, or mix hook X + body Y, Quick changes ▾ › "3 variants" P/Ideas.tsx:395-415,476 }
+- { idea-panel, Change slot (datetime), When › "Change" P/Ideas.tsx:423-424 }
+- { idea-panel, Read visual / brief, Playbook checks, facts dl P/Ideas.tsx:417-439 }
+- { idea-panel, Version history + Go back to a version, details "History · N versions" P/Ideas.tsx:444-457 }
+- { idea-panel, Ask Atlas free-text redirect, docked ask bar Send P/Ideas.tsx:469-479 }
+- { idea-panel, Quick angle (Shorter, More playful, Customer angle, Repair angle, As a carousel, For LinkedIn), "Quick changes ▾" P/Ideas.tsx:473 }
+- { idea-panel, Atlas's reply / refusal bubble, dock P/Ideas.tsx:464-466 }
+- { idea-panel, Primary / Not this one / Schedule the series, footer P/Ideas.tsx:335-340 }
+- { idea-panel, After a decision: links (calendar, plan, Sage campaign) + Undo dismiss/snooze (Reopen), idea-state block P/Ideas.tsx:342-350 }
+- { idea-panel, Idea not found → Back to Ideas, Sheet P/Ideas.tsx:243 }
+- { drafts, Collapse/expand a category, group header toggle P/DraftsList.tsx:53 }
+- { drafts, Rename / Delete category, group "…" menu P/DraftsList.tsx:56-59 }
+- { drafts, New category, ghost button under table P/DraftsList.tsx:91 }
+- { drafts, Row action: Move to <Atlas's category> (Suggest) / Schedule / Complete it / Pick a new time, row button P/DraftsList.tsx:78-80 }
+- { drafts, Open draft in post panel, row click; shift-click range select P/DraftsList.tsx:68 }
+- { drafts, Bulk incl. Move to category, select → dock BulkBar P/DraftsList.tsx:41, P/Bulk.tsx:160 }
+- { topics, Status To review / Used / Ignored with counts, Seg P/TopicsList.tsx:21 }
+- { topics, Use it (to Atlas) / Ignore / Restore, row buttons P/TopicsList.tsx:35-40 }
+- { plan-review, Approve plan (N of M), Suggests primary P/Plan.tsx:68 }
+- { plan-review, Request changes (note → v2 with diff), button → ask tray P/Plan.tsx:55-63,126-136 }
+- { plan-review, Reject → confirm modal "Reject the plan" → empty state "Ask Atlas for a new plan", ghost danger "Reject" P/Plan.tsx:66,167,49-51 }
+- { plan-review, Include/exclude a post, row checkbox P/Plan.tsx:152 }
+- { plan-review, Pillars and mix breakdown, MoreInfo "Pillars and mix" P/Plan.tsx:79 }
+- { plan-review, Week at a glance, cadence vs Sage, warnings if approved now, plan-head P/Plan.tsx:93-125 }
+- { plan-review, Back to Ideas, link P/Page.tsx:78 }
+- { plan-review, Empty states: "See Atlas’s ideas" (upcoming), "Open the calendar" (approved), link-buttons P/Plan.tsx:43,47 }
+- { calendar, Prev / Today / Next week|month, cal-bar P/Page.tsx:197-199 }
+- { calendar, Network filter, select-btn menu P/Page.tsx:203 }
+- { calendar, Filters: status (incl. Rejected), label, campaign, pillar, author, profile, assigned; Clear, "Filters" popover P/Page.tsx:386-417 }
+- { calendar, View Week / Month / List, Seg P/Page.tsx:206 }
+- { calendar, Open Queues, ghost "Queues" P/Page.tsx:207 }
+- { calendar, Open post panel, click chip / mini / row P/Page.tsx:232,272,482 }
+- { calendar, Drag a post to another day (week view; past time → next half hour), drag P/Page.tsx:180-190,439 }
+- { calendar, Select posts (checkbox on hover, shift-click range, click toggles while a selection is on, Esc clears, list Select all) → bulk, P/Page.tsx:232,441-442,474 ui/Selection }
+- { calendar, Open a day timeline, day number button P/Page.tsx:225,266; "+N more" P/Page.tsx:277 }
+- { calendar, Review gap idea, dashed slot "Idea from Atlas · Review it" P/Page.tsx:237-241 }
+- { calendar, Ask Atlas for an idea in a recommended slot, dashed slot P/Page.tsx:243-246 }
+- { calendar, Add a day note (text auto-ticks "Quiet day" via QUIET_WORDS) / quiet day; remove note, hover sticky-note icon P/Page.tsx:349-383 }
+- { calendar, Open Sage moment in Strategy, cal-theme link P/Page.tsx:343 }
+- { calendar, Sort list by when/network/status/pillar/author, th buttons P/Page.tsx:465-468 }
+- { calendar, Now line in today, auto P/Page.tsx:191 }
+- { day-timeline, Prev/next day (J/K), See the week, Ask Atlas for a <net> idea, open its idea, open post, notes, Sheet P/Page.tsx:316-333 }
+- { post-panel, Prev/next post (J/K), Sheet nav P/Bulk.tsx:249 }
+- { post-panel, Edit post, pencil tool P/Bulk.tsx:251 }
+- { post-panel, More: Reschedule, Publish now (or disabled reason), Duplicate, Delete, "…" tool P/Bulk.tsx:232-240 }
+- { post-panel, Failed: Retry with a plain link / Publish without the link / Skip X today + Why it failed, Ask P/Bulk.tsx:265-279 }
+- { post-panel, Paused (all): Resume publishing; paused by Atlas: Resume this post, Ask P/Bulk.tsx:280-283 }
+- { post-panel, Send window: Stop it ▾ (reason) / Let it go out, Ask P/Bulk.tsx:284-295 }
+- { post-panel, With Claire: Approve anyway / Reject ▾ (3 reasons), Ask P/Bulk.tsx:296-308 }
+- { post-panel, Desk card: answer field (live fill in preview) / options / Approve and schedule / Request changes ▾ (3 rewrites), Why, Ask P/Bulk.tsx:309-343 }
+- { post-panel, Needs visual: Upload it in Media (→ /publishing/media?for=id); approve; Edit, Ask P/Bulk.tsx:344-350 }
+- { post-panel, Draft: Schedule it / Pick a new time / not ready → Edit, Ask P/Bulk.tsx:351-360 }
+- { post-panel, Results vs median, Atlas reading, Recycle it / In Ideas: review it, See in Insights, Section P/Bulk.tsx:395-411 }
+- { post-panel, Details: reschedule icon, profile, format, pillar, campaign link, queue link, author, approval, Assigned to ▾, link+UTM, first comment, Labels add/remove/new, Props P/Bulk.tsx:412-426 }
+- { post-panel, Activity + comment box, Timeline P/Bulk.tsx:427 }
+- { bulk-dialogs, Approve N (with held reason note), Reschedule (shift days / date), Publish now N, Label (pick + new), Move to category (drafts), Assign / Unassign, Ask Claire (if approver active), Duplicate to network, Delete (modal), BulkBar P/Bulk.tsx:155-165 }
+- { queues, Change slot weekday / time, remove slot, Add a slot ▾ (weekday), card head P/QueuesTab.tsx:31-42 }
+- { queues, Open slot post, row P/QueuesTab.tsx:50; Ask Atlas to fill N slots P/QueuesTab.tsx:62 }
+- { composer, Post to Profiles / Queue, Seg P/Composer.tsx:316; profile picker w/ search + groups P/ComposerParts.tsx:20-62; queue picker P/Composer.tsx:323 }
+- { composer, Use Fernway Repair (Atlas route), inline suggestion P/Composer.tsx:328-331 }
+- { composer, Caption per network (All networks + per profile tab), Reset to shared, Tabs P/Composer.tsx:335-347 }
+- { composer, Emoji / Hashtags (pillar + campaign, insert 3) / Mention, caption toolbar; char counter P/ComposerParts.tsx:67-114 }
+- { composer, Atlas copilot: 3 variants (choice list, Keep mine) / Shorten / Adapt for LinkedIn; Undo, P/Composer.tsx:355-378 }
+- { composer, Live Playbook check with one-click fixes (Remove, Remove emojis, Keep one, Shorten, Split into a thread), P/Composer.tsx:380-387,231-243 }
+- { composer, Link with UTM per network + link preview card title/description, field P/Composer.tsx:389-413 }
+- { composer, Per-network settings: format Seg, story mobile reminder, first comment, X thread split/edit, More <net> options (collaborators, location, tag people, share to feed, TikTok privacy/comments/duet/stitch/branded, YouTube title/visibility/category/tags/playlist/kids, LinkedIn doc title, FB location), P/Composer.tsx:415-452, P/ComposerParts.tsx:176-225 }
+- { composer, Per network summary list with Edit, P/Composer.tsx:436-451 }
+- { composer, Visuals: add from library, upload, reorder (drag, arrows, buttons), alt text, remove (Delete key), Use Juno's clip (YouTube), P/ComposerParts.tsx:119-171, P/Composer.tsx:455-469 }
+- { composer, When: Schedule / Publish now Seg, Change date (popover), Add another time (≤4), remove time, best times by network, Use <best time>, Use <day with room>, queue next slot / Other slots ▾, P/Composer.tsx:471-518 ; queue full → "Schedule" switches to profiles P/Composer.tsx:483 }
+- { composer, Pillar / Labels (menu + new) / Campaign / Assign to, details fold P/Composer.tsx:520-548 }
+- { composer, Footer: Delete (edit), status line + Fix (jumps to field), Save draft / Move to drafts, More ▾ (Send for approval, Publish now, Add to next week's plan), primary (Schedule / Save changes / Add to queue / Publish now / Send for approval), P/Composer.tsx:291-302 }
+- { composer, Send for approval modal with message; Discard changes modal, P/Composer.tsx:577-591 }
+- { composer, Preview side; edit mode tabs Preview / Comments (add) / History; mobile Write/Preview tabs, P/Composer.tsx:303-305,552-574 }
+- { composer, Prefill from URL (?media, ?text, ?network, ?at), P/Page.tsx:89-90 }
+- { composer, Old route /publishing/drafts → redirect to ?show=drafts; post not found → "Back to the calendar", P/Page.tsx:58,87 }
+- { media, Search, type / creator / usage / tag filters, Clear, sort, Grid/List, L/Library.tsx:116-138 }
+- { media, Upload (photo/video; to post when ?for=), New folder, open/rename folder, All media back, L/Library.tsx:117-121,155-177 }
+- { media, Juno check: "Show them" / "Keep all N" (?check=1) / "Show all photos" when none left, Juno line buttons L/Library.tsx:139-143,154 }
+- { media, Juno unused: Send to Atlas (Draft) / Show them (Suggest), L/Library.tsx:144-153 }
+- { media, Select (checkbox, Select all, shift) → Move ▾ (Juno's pick, folders, No folder) / Add a tag ▾, BulkBar L/Library.tsx:211-218 }
+- { media, Open asset sheet, tile / list row L/Library.tsx:188,204 }
+- { media-sheet, Prev/next (J/K), Use in a new post, Sheet tools L/Library.tsx:241-242 }
+- { media-sheet, Licence ends: Use <swap> instead; Juno check: Keep; Juno suggests: Use them / Move it; unused: Send to Atlas, Ask blocks L/Library.tsx:244-268 }
+- { media-sheet, Edit note, alt text (blur saves), folder ▾, tags add/remove; see type, length, clips link, size, creator, rights, uses, Props L/Library.tsx:271-287 }
+- { media-sheet, Used in posts → open post panel; History, L/Library.tsx:288-311 }
+- { cmdk-intents, Write a post; send post to Claire; add first comment; fill queue (next week); try two versions; what's on <day>; reuse top posts by metric; Juno alt-text status; folder counts, P/agent.tsx:72-231 L/intents.tsx:24-49 }
+
+patterns:
+- { page header, PageHead + agent + Settings▾ + primary, P/Page.tsx:62, PageHead }
+- { page header, local plan header card (meta row + h2 + lede + decide), P/Plan.tsx:74-90, local }
+- { page header, calendar bar h2 cal-title + nav buttons, P/Page.tsx:195-209, local }
+- { page header, media-bar search + actions, L/Library.tsx:116-122, local }
+- { page header, media-here folder h2 + Rename, L/Library.tsx:156-165, local }
+- { tabs/segmented, page Tabs, P/Page.tsx:72, Tabs }
+- { tabs/segmented, composer network scope as Tabs, P/Composer.tsx:337, Tabs }
+- { tabs/segmented, idea-panel network switch as Seg (same job as above), P/Ideas.tsx:372, Seg }
+- { tabs/segmented, composer side Preview/Comments/History Tabs, P/Composer.tsx:554, Tabs }
+- { tabs/segmented, composer mobile Write/Preview Tabs, P/Composer.tsx:304, Tabs }
+- { tabs/segmented, Seg sm: cal view, Profiles/Queue, Schedule/Now, format, net options, Grid/List, P/Page.tsx:206 P/Composer.tsx:316,474,421 L/Library.tsx:137, Seg }
+- { tabs/segmented, Seg md: Reschedule how, P/Bulk.tsx:121, Seg }
+- { tabs/segmented, Duplicate network pick = raw <button role=radio className=filter>, P/Bulk.tsx:112, local }
+- { filters+counts, Filters Ideas/Drafts/Topics, P/Ideas.tsx:218, Filters }
+- { filters+counts, Seg with count inside label "To review 3", P/TopicsList.tsx:21, Seg (misused) }
+- { filters+counts, Filters popover with checkbox fieldsets + n badge pub-filter-n, P/Page.tsx:401-416, local (Pop) }
+- { filters+counts, network select-btn menu, P/Page.tsx:203, Menu+select-btn }
+- { filters+counts, 4 Btn sm aria-pressed menus (Type/Creator/Usage/Tag) + Clear, L/Library.tsx:124-134, Menu+Btn }
+- { list/processing queue, NeedsStack pile, P/Page.tsx:135, NeedsStack }
+- { list/processing queue, drafts table grouped by category, P/DraftsList.tsx:42-90, local table }
+- { list/processing queue, topics list card, P/TopicsList.tsx:25-44, local }
+- { list/processing queue, plan list grouped by day, P/Plan.tsx:140-165, local }
+- { object row, cal-post week chip (status border, dashed draft), P/Page.tsx:432-454, local }
+- { object row, cal-mini month line, P/Page.tsx:272-274, local }
+- { object row, pub-table list row + day header row, P/Page.tsx:458-501, local table }
+- { object row, drafts-table row (+ row action Btn sm), P/DraftsList.tsx:68-81, local }
+- { object row, q-row slot row (when + q-post button + Pill + Mark), P/QueuesTab.tsx:47-56, local }
+- { object row, plan-item label row (checkbox, when, text+reason, tag Pill, photo), P/Plan.tsx:151-157, local }
+- { object row, topic-row, P/TopicsList.tsx:27-42, local }
+- { object row, media-row (list table + used-in), L/Library.tsx:188,293, local }
+- { object row, cmp-netlist li, P/Composer.tsx:443-447, local }
+- { object row, pub-dlg-list li (delete preview, category, assignee rows as ghost Btn), P/Bulk.tsx:80-104, local }
+- { object card, idea-card (visual, nets, title, proof, meta, decide tray, rule), P/Ideas.tsx:121-141, local card }
+- { object card, idea-series wide card + steps-row tiles, P/Ideas.tsx:144-168, local }
+- { object card, idea-settled card (title + Reopen/Pill), P/Ideas.tsx:171-181, local }
+- { object card, NeedCard (post well / plan well), P/Needs.tsx:54-70, NeedCard }
+- { object card, cal-rec dashed idea slot (link or button), P/Page.tsx:237-246, local }
+- { object card, q-card queue card, P/QueuesTab.tsx:27-65, card }
+- { object card, media-tile, media-folder, L/Library.tsx:171,204, local }
+- { object card, plan-week glance chips, P/Plan.tsx:93-112, local }
+- { object sheet/panel, post panel Sheet wide + Ask + ObjectBody + Props + Timeline, P/Bulk.tsx:244-433, Sheet+ObjectPanel }
+- { object sheet/panel, idea panel Sheet with own zones/dl/details/dock (overrides .sheet-body via :has), P/Ideas.tsx:332-484 P/publishing.css:496, Sheet + local }
+- { object sheet/panel, media sheet Sheet + Ask×4 + Props + local obj-sec lists, L/Library.tsx:237-314, Sheet+ObjectPanel partial }
+- { object sheet/panel, day timeline Sheet + obj-note, P/Page.tsx:316-334, Sheet }
+- { object sheet/panel, queues Sheet (no meta), P/Page.tsx:83, Sheet }
+- { object sheet/panel, composer Sheet wide as form, P/Composer.tsx:289, Sheet }
+- { object sheet/panel, not-found Sheets ×2, P/Page.tsx:87 P/Ideas.tsx:243, Sheet+Empty }
+- { modal, Bulk dialogs ×6, P/Bulk.tsx:64-137, Modal }
+- { modal, Send for approval, Discard changes, P/Composer.tsx:577-591, Modal }
+- { modal, Reject whole plan, P/Plan.tsx:167, Modal }
+- { popover/menu/dropdown, Menu w/ select-btn trigger, P/Page.tsx:203 P/Ideas.tsx:409,411 P/Composer.tsx:323,537,540,543 P/ComposerParts.tsx:195 P/QueuesTab.tsx:34, Menu }
+- { popover/menu/dropdown, Menu w/ Btn ghost + chevron trigger, P/Page.tsx:63 P/Ideas.tsx:44,220,473 P/QueuesTab.tsx:41 L/Library.tsx:136, Menu }
+- { popover/menu/dropdown, Menu w/ Btn secondary + chevron (More, Other slots, Request changes, filters), P/Composer.tsx:296,480 P/Bulk.tsx:327 L/Library.tsx:125-131, Menu }
+- { popover/menu/dropdown, Menu w/ Btn primary + chevron "Stop it", P/Bulk.tsx:289, Menu }
+- { popover/menu/dropdown, Menu w/ Btn xs ghost (Assigned to, label Add), P/Bulk.tsx:185,421, Menu }
+- { popover/menu/dropdown, icon "…" menus, P/Bulk.tsx:252 P/DraftsList.tsx:56, Menu }
+- { popover/menu/dropdown, Pop pickers (profiles, emoji, hashtags, mentions, alt, media picker, date), P/ComposerParts.tsx:34,82,87,95,140,153 P/Composer.tsx:491, Pop + local cmp-pick rows }
+- { buttons, primary orange in 1 zone: New post, idea panel primary, Ask primaries, composer primary, plan approve, P/Page.tsx:68 P/Ideas.tsx:57-60 P/Bulk.tsx:275+ P/Composer.tsx:301 P/Plan.tsx:68, Btn primary }
+- { buttons, primary-sized Primary becomes secondary sm in cards (same action, two weights), P/Ideas.tsx:57-60, Btn }
+- { buttons, ghost with className="danger" (Delete, Reject), P/Composer.tsx:292 P/Plan.tsx:66, Btn+local class }
+- { buttons, Btn variant=danger in modals, P/Bulk.tsx:102 P/Plan.tsx:168 P/Composer.tsx:589, Btn }
+- { buttons, Link styled as button className="btn primary|btn|btn ghost|btn sm", P/Bulk.tsx:348,407,408 P/Page.tsx:323 P/Plan.tsx:43,47, local }
+- { buttons, link-btn raw <button> (Edit caption, Close, Go back, Fix, Reset to shared, +N more, group toggle), P/Ideas.tsx:365,397,452 P/Composer.tsx:281,345 P/Page.tsx:277 P/DraftsList.tsx:53, local }
+- { buttons, icon xs ghost (remove note, remove label, remove slot, alt bar), P/Page.tsx:369 P/Bulk.tsx:181 P/QueuesTab.tsx:38 P/ComposerParts.tsx:139-147, Btn icon }
+- { buttons, icon raw cmp-acc-x remove, P/ComposerParts.tsx:31 P/Composer.tsx:528, local }
+- { buttons, Library upload Btn turns primary when ?for=, L/Library.tsx:121, Btn }
+- { buttons, BulkBar primary blue (Move, `blue: true`), L/Library.tsx:212, BulkBar }
+- { decision choice, .choice rows "Use" for copilot variants, P/Composer.tsx:371-374, base .choice }
+- { decision choice, idea-variant boxes with "Keep this" Btn xs + hook/body mix menus, P/Ideas.tsx:398-413, local }
+- { decision choice, Desk card options as a Btn row (recommended primary), P/Bulk.tsx:321-323, local (dup of useHandoffTray) }
+- { decision choice, Suggests + primary (idea tray, plan approve), P/Ideas.tsx:110 P/Plan.tsx:68, Suggests }
+- { decision choice, hand-rolled suggests-head (no Suggests), P/Composer.tsx:369, local }
+- { decision choice, suggests-acts span without Suggests (rule proposal, Use Fernway Repair, Juno lines), P/Ideas.tsx:71 P/Composer.tsx:330,508 L/Library.tsx:141,146, local }
+- { decision choice, dismiss reasons Menu, P/Ideas.tsx:47 P/Bulk.tsx:303-306,290-292, Menu }
+- { pills/status, Pill status through 5 separate status→tone maps (STATUS, TONE, STATUS_TONE, drafts TONE, queues inline), P/Page.tsx:32,449,490 P/Bulk.tsx:203,248 P/Composer.tsx:55,309 P/DraftsList.tsx:13,75 P/QueuesTab.tsx:52, Pill }
+- { pills/status, Pill for non-status (plan tag "Campaign", "Mobile reminder", Topic "High fit" in ok green), P/Plan.tsx:155 P/Composer.tsx:424 P/TopicsList.tsx:29, Pill (misuse) }
+- { pills/status, cal-post status by border colour + dashed draft, P/publishing.css:22-24, local }
+- { pills/status, cal-mini status icon tint, P/Page.tsx:141,273 P/publishing.css:60-62, local }
+- { pills/status, freshness Pill caution, idea panel 2 status Pills, P/Ideas.tsx:135,333, Pill }
+- { KPI/named metric, AgentBrief stats, P/Page.tsx:118, AgentBrief }
+- { KPI/named metric, Metrics Reach/ER vs median, P/Bulk.tsx:398, Metrics }
+- { KPI/named metric, plan-cadence "3 of 4 Instagram" + check/alert icon, P/Plan.tsx:114-119, local }
+- { KPI/named metric, .mix list in MoreInfo, P/Plan.tsx:84, local }
+- { KPI/named metric, cal-post-line stats "12k reach · 4% engagement", P/Page.tsx:426, local }
+- { KPI/named metric, idea-proof / evidence bold figure + named measure, P/Ideas.tsx:90-100,262-278, local }
+- { KPI/named metric, media "Used N times", L/Library.tsx:206, local }
+- { charts, HBars pillars in MoreInfo, P/Plan.tsx:82, HBars }
+- { empty state, Empty with scene/icon/action (plan upcoming/approved/rejected), P/Plan.tsx:42-51, Empty }
+- { empty state, Empty title only "No ideas", P/Ideas.tsx:233, Empty }
+- { empty state, Empty list/topics/composer preview/Trustpilot, P/Page.tsx:470 P/TopicsList.tsx:24 P/Composer.tsx:570,572 P/Previews.tsx:305, Empty }
+- { empty state, inline p.cal-empty / muted p / faint "Empty" / "No post" / table row, P/Page.tsx:248,327,331 P/QueuesTab.tsx:55 P/Plan.tsx:107 P/DraftsList.tsx:63 L/Library.tsx:178-179 P/ComposerParts.tsx:239,253, local }
+- { loading, Thinking (idea dock, plan rework, copilot), P/Ideas.tsx:464 P/Plan.tsx:56 P/Composer.tsx:358, Thinking }
+- { error, cmp-hint bad role=alert (upload), P/Composer.tsx:468, local }
+- { error, span.cmp-error role=alert — class has NO css rule (unstyled, sits in toolbar), L/Library.tsx:119, local }
+- { error, field .hint role=alert (past date), P/Bulk.tsx:132, base .hint }
+- { error, cmp-status bad + Fix link in footer, P/Composer.tsx:278-281, local }
+- { undo/inline confirm, Reopen (dismissed/snoozed idea, composer edit undo), P/Ideas.tsx:177,348 P/Composer.tsx:366, Reopen }
+- { undo/inline confirm, Modal confirm for an undoable delete ("You can undo for 10 seconds"), P/Bulk.tsx:100-106, Modal }
+- { undo/inline confirm, composer Delete immediate (no confirm), P/Composer.tsx:292, none }
+- { undo/inline confirm, Delete category immediate, P/DraftsList.tsx:58, none }
+- { toasts, dock notice via core/bulk / core/do summaries, P/Page.tsx:134 L/Library.tsx:59-80, ActionDock (no local) }
+- { bulk action bar, PostsBulk (calendar, drafts), P/Bulk.tsx:142-169, BulkBar }
+- { bulk action bar, media BulkBar (Move primary blue + Add a tag), L/Library.tsx:211, BulkBar }
+- { bulk action bar, "Schedule N ready" plain Btn in list head (no selection), P/Ideas.tsx:224, local }
+- { bulk action bar, NeedsStack "Approve N", P/Page.tsx:136, NeedsStack action }
+- { form/field, .field label+input (link, first comment, modal fields, net options), P/Composer.tsx:389,426 P/Bulk.tsx:70,123 P/ComposerParts.tsx:200, base .field }
+- { form/field, ask-tray one-line (idea dock, plan request), P/Ideas.tsx:469 P/Plan.tsx:57, base .ask-tray }
+- { form/field, inline mini-forms (note, label, category, folder rename, tag, answer), P/Page.tsx:373 P/Bulk.tsx:184,315 P/DraftsList.tsx:32 L/Library.tsx:159,232, local }
+- { form/field, cmp-field textarea+toolbar frame, P/Composer.tsx:348 P/publishing.css:172-178, local }
+- { form/field, native datetime-local / time inputs, P/Ideas.tsx:424 P/Composer.tsx:494 P/Bulk.tsx:131 P/QueuesTab.tsx:37, native }
+- { form/field, Switch (net options, thread), P/ComposerParts.tsx:188,216, Switch }
+- { form/field, raw checkboxes .check (filters, plan, notes, profile picker, label modal), P/Page.tsx:375,408 P/Plan.tsx:152 P/ComposerParts.tsx:53 P/Bulk.tsx:68, local }
+- { form/field, autosave textarea on blur (note/alt), L/Library.tsx:227-230, local }
+- { avatar/agent mark, Mark sm / lg, many; NeedCard lead Mark lg, P/Needs.tsx:55, Mark }
+- { avatar/agent mark, AgentAvatar mono 16 in cal-post-line, P/Page.tsx:450,488 P/DraftsList.tsx:73, AgentAvatar }
+- { avatar/agent mark, SocialAvatar 40/24/16 (post head, profile, You), P/Bulk.tsx:245,414 P/Page.tsx:492, SocialAvatar }
+- { avatar/agent mark, idea-series-icon local Atlas wash tile (dup of TopicIcon), P/Ideas.tsx:150 P/publishing.css:612, local }
+- { avatar/agent mark, Net sizes 12/14/16/18/20/44, many, Net }
+- { avatar/agent mark, "agent says" line variants: cmp-atlas-says ×5, cmp-atlas, obj-note day-tl-read, q-reserve, media-check (Juno), Topics echo line, obj-note Atlas reading, idea-bubble, plan meta row, P/Composer.tsx:329,355,393,461,507 P/Page.tsx:321 P/QueuesTab.tsx:59 L/Library.tsx:140-154 P/TopicsList.tsx:20 P/Bulk.tsx:402 P/Ideas.tsx:465 P/Plan.tsx:77, local }
+- { "Why?"/More info, Why popover, P/Ideas.tsx:356 P/Bulk.tsx:273,338 P/Needs.tsx:59 P/Composer.tsx:507, Why }
+- { "Why?"/More info, MoreInfo sheet "Pillars and mix", P/Plan.tsx:79, MoreInfo }
+- { "Why?"/More info, title attribute as tooltip (cal-theme why, best time reason, Adapt for LinkedIn, plan chip), P/Page.tsx:343 P/Composer.tsx:362,504 P/Plan.tsx:102, local }
+- { "Why?"/More info, details disclosures (History, More <net> options, Pillar/labels…), P/Ideas.tsx:445 P/ComposerParts.tsx:183 P/Composer.tsx:521, local }
+- { section/section title, section-title flush h3 (composer, day notes), P/Composer.tsx:314,341,456,473 P/Page.tsx:330, base }
+- { section/section title, idea-zone-title h3 with Mark, P/Ideas.tsx:354,362, local }
+- { section/section title, cmp-sub-title h4, P/Composer.tsx:417,437, local }
+- { section/section title, obj-sec-h hand-built (not Section), L/Library.tsx:288-301, base class }
+- { section/section title, ObjectPanel Section "Results", P/Bulk.tsx:396, Section }
+- { section/section title, plan-day h3 + count, plan-warn/plan-diff bold heads, P/Plan.tsx:122,128,146, local }
+- { section/section title, card-head h2 + faint "· net · pillar", P/QueuesTab.tsx:28-29, base card-head }
+- { "·" separators and metadata, idea-meta, Sheet meta, Props, q-card head, plan meta, media meta, P/Ideas.tsx:135 P/Bulk.tsx:247 P/QueuesTab.tsx:29 P/Plan.tsx:79 L/Library.tsx:206,239, mixed }
+- { "·" separators and metadata, removable label chip uses base .chip (whose rule adds a "·" before siblings), P/Bulk.tsx:181 L/Library.tsx:286 styles/base.css:177-178, base .chip (conflict) }
+- { "·" separators and metadata, removable chip .cmp-acc on (labels, profiles), P/Composer.tsx:528 P/ComposerParts.tsx:29, local }
+
+hierarchy:
+- { pub-landing, landing stacks PageHead + AgentBrief + NeedsStack band + Tabs + Filters row (3 filters + Reuse▾ + Schedule N) before the first idea, P/Page.tsx:62-79 P/Ideas.tsx:217-225, keep brief+needs; move Reuse top posts into a "More" of the Ideas head }
+- { ideas, every card carries a full decide tray (Atlas suggests heading + primary + Edit + Not this one) → 10+ cards = 30+ equal buttons, the visual/angle doesn't lead, P/Ideas.tsx:105-118,137, card tray = primary + Not now▾ only; Edit = card click }
+- { ideas, same "Primary" is secondary sm on card and primary in panel; Schedule N ready is secondary in head, P/Ideas.tsx:57-60,224, one weight rule per zone }
+- { idea-panel, header has 2 status pills + meta, zone 1 + zone 2 + facts + history + dock + footer with 2-3 actions; Not this one in footer and ask dock compete, P/Ideas.tsx:332-340, keep footer = Not now + primary; series "Schedule the series" into More }
+- { calendar, toolbar = 3 nav btns + h2 + network select + Filters + Seg + Queues ghost all same weight, P/Page.tsx:195-209, merge network into Filters; Queues into Settings/More }
+- { calendar, week cell mixes day header, Sage moments, notes, posts, now line, recommended dashed slot; dashed = both draft post and Atlas slot, P/publishing.css:24,38, distinct idiom for the Atlas slot vs draft }
+- { post-panel, Props has up to 13 rows at the same weight (approval, written by, format…) next to Results and Timeline, P/Bulk.tsx:412-426, fold secondary rows (written by, approval, link query) }
+- { composer, 5 sections + up to ~10 hint/agent lines + passing checks listed one per line → the blocking issues drown in ok lines, P/Composer.tsx:380-387,455-518, collapse ok checks to "All N checks pass" }
+- { composer, footer: Delete + status + Save draft + More▾ + primary = 4 controls; Delete ghost danger sits first, P/Composer.tsx:291-302, Delete into More }
+- { plan-review, plan-head card holds meta, decision, glance, cadence, warnings, diff: the decision sits beside a meta line, not with the warnings it depends on, P/Plan.tsx:74-137, put warnings next to Approve }
+- { media, up to 4 stacked Juno/info banners (check, worth a post, unused, nothing left) above the grid, L/Library.tsx:139-154, one Juno line with a count + Show }
+- { media-sheet, up to 4 Ask blocks stacked before the asset, L/Library.tsx:244-268, one Ask with grouped actions }
+- { queues, slot editor (Every [day] at [time] ×) sits in each card head at rest, P/QueuesTab.tsx:30-43, Edit slots popover }
+
+grouping:
+- { plan-review, same items shown twice: week-at-a-glance chips and the per-day list, P/Plan.tsx:93-112 vs 140-165, merge (glance = list header or toggle) }
+- { calendar, Queues reached from calendar toolbar but lives in a sheet; queue posts appear in calendar with no queue marker, P/Page.tsx:83,207, label queue on chip or move Queues to Publishing tabs/More }
+- { pub-landing, Drafts and Topics are filters of Ideas though Drafts are posts (table) and Topics are Echo's (different object), P/Ideas.tsx:218-240, Topics into Ideas' sources or its own place; Drafts with the post list }
+- { idea-panel, Edit caption (zone 2 head), Change slot (facts), variants (zone 2), angles (dock menu) = four edit entry points spread across 3 zones, P/Ideas.tsx:365,423,395,473, group under the post }
+- { composer, "When" warnings (cap, quiet day, alert) after Best times; link tracking list under Link field far from per-network section that also says link-in-comment, P/Composer.tsx:396-399,512-517, attach to the slot line }
+- { post-panel, decision for a failed post exists both in NeedsStack card and post-panel Ask with different control sets (tray vs 3 Btns), P/Needs.tsx:51 P/Bulk.tsx:265-279, same tray component }
+- { composer, Comments and History in composer side tabs duplicate post-panel Timeline (different layout), P/ComposerParts.tsx:232-254 P/Bulk.tsx:427, reuse Timeline }
+- { media-sheet, Tags in Props use .chip; note/alt autosave on blur with no visible save state, L/Library.tsx:227-286, explicit save state }
+
+simplify:
+- { pub-landing, Settings▾ menu with a single item (Pause all), P/Page.tsx:63, fold into More next to New post }
+- { ideas, RuleProposal repeated on card, settled card and panel dock, P/Ideas.tsx:138,178,467, show once (panel/dock or a Needs card) }
+- { ideas, Proof + meta + freshness pill + nets overlay on every card, P/Ideas.tsx:128-136, keep proof; nets+pillar in one meta line }
+- { calendar, hover "add note" icon per day + notes block per day, P/Page.tsx:349-383, move add-note into day timeline only }
+- { calendar, Sage moment links repeated per day of a multi-day moment, P/Page.tsx:339-345, one spanning band (week) }
+- { composer, link tracking per-network list always open, P/Composer.tsx:392-401, InfoPop "Tracked: UTM…" }
+- { composer, Best times row + Atlas slot note + Use time, P/Composer.tsx:501-508, one line with popover }
+- { composer, Per network summary list when >1 profile duplicates the scope tabs, P/Composer.tsx:436-451, drop list; tabs carry warning dot }
+- { post-panel, Results "See in Insights" ghost link + Recycle + In Ideas, P/Bulk.tsx:406-409, More }
+- { plan-review, mix list + HBars behind MoreInfo also partly in warnings, P/Plan.tsx:79-86, popover }
+- { media, 4 filter menus + Clear + sort + SelectAll + Grid/List on one row, L/Library.tsx:123-138, one Filters popover like calendar }
+- { media-sheet, 12 Props rows (size, creator, rights, added, type, length…), L/Library.tsx:271-287, fold file facts under More info }
+
+local_duplicates:
+- { PostPreview Ask: options→Btn row, field form, Approve, P/Bulk.tsx:309-343, useHandoffTray (ui/Decisions) }
+- { status→tone maps STATUS / TONE / STATUS_TONE / DraftsList TONE / Queues inline, P/Page.tsx:32 P/Bulk.tsx:203 P/Composer.tsx:55 P/DraftsList.tsx:13 P/QueuesTab.tsx:52, one status Pill helper }
+- { .pub-filters popover checkbox facets, P/Page.tsx:386-417, Filters/Pop (no shared multi-facet filter primitive) }
+- { library filter menus Btn aria-pressed, L/Library.tsx:124-134, same need as CalendarFilters }
+- { cmp-ideas hand-rolled <p className="suggests-head">, P/Composer.tsx:369, Suggests }
+- { suggests-acts wrappers without Suggests (RuleProposal, Fernway Repair, Juno lines), P/Ideas.tsx:71 P/Composer.tsx:330 L/Library.tsx:141,146, Suggests }
+- { idea-facts dl When/Visual/Playbook, P/Ideas.tsx:417-439, Props (ObjectPanel) }
+- { idea-history details versions list, P/Ideas.tsx:444-457, Timeline }
+- { PostComments / PostHistory, P/ComposerParts.tsx:232-254, Timeline (with composer) }
+- { media Used in posts / History lists with obj-sec + obj-sec-h by hand, L/Library.tsx:288-311, Section + Timeline }
+- { idea-series-icon wash tile, P/Ideas.tsx:150, TopicIcon }
+- { Duplicate network radio as .filter buttons, P/Bulk.tsx:111-113, Seg }
+- { Topics status Seg with counts in label, P/TopicsList.tsx:21, Filters (count) }
+- { pub-filter-n count in trigger, P/Page.tsx:401, CountBadge (ui/Feedback) }
+- { removable chips .cmp-acc.on + .cmp-acc-x and .chip + Btn xs, P/ComposerParts.tsx:29-32 P/Composer.tsx:528 P/Bulk.tsx:181 L/Library.tsx:286, none (no removable-chip primitive; base .chip means "·" metadata) }
+- { Link className="btn …", P/Bulk.tsx:348,407,408 P/Page.tsx:323 P/Plan.tsx:43,47, Btn (no link variant) }
+- { idea-bubble Atlas reply, P/Ideas.tsx:465, none shared (chat bubble elsewhere) }
+- { Settled idea card + Reopen, P/Ideas.tsx:171-181, Reopen ok, card local }
+- { plan-warn / plan-diff boxes, P/Plan.tsx:120-136, Ask/obj-note }
+- { cal-day/cal-cell/q-row/plan-item/drafts row = 5 renderings of "a post at a time", P/Page.tsx P/QueuesTab.tsx P/Plan.tsx P/DraftsList.tsx, none (no post-row primitive) }
+- { DISMISS_REASONS + NotNow menu, P/Ideas.tsx:30-51, duplicated in video/Page.tsx:22,65 }
+- { `.dq-name` defined in 3 css files, P/publishing.css:575 ui/decisions.css video/video.css, one rule }
+- { `.diff` (ins/del) and `.block` live in publishing.css but style video/Editor.tsx:386,710; strategy.css:17-22 styles its own `.diff ul/li` on strategy/Page.tsx:633 → name collision (publishing .diff margin/line-height also hits it), P/publishing.css:532-534,559, base (shared diff + .block utility) }
+- { Needs/PairPreview depend on desk.css (.post-prev, .plan-lines, .agent-label) and .post-photo has no rule, P/Needs.tsx:63-68 P/PairPreview.tsx:9-14, NeedCard body }
+
+base_css_owned: [.obj-note (base.css:373-374, used only by P/Bulk.tsx and P/Page.tsx), .obj-thumb (base.css:589-590, only L/Library.tsx:238), .w-120 (base.css:578, only P/Bulk.tsx:125)]
+
+notes:
+- not_read: [P/slice.ts, P/approvals.ts, P/guards.ts, P/window.ts, P/queues.ts, P/tests.ts, P/perf.ts, P/day.ts, P/notes.ts, P/links.ts, P/copilot.ts, P/script.ts, P/advocacy.ts, P/slots.ts, P/visuals.ts, L/slice.ts, all *.test.ts — reducers/logic only; every dispatched action type was cross-checked by grep against the capability list]
+- cross_lot_consumers: [Desk batch "N posts to approve / Schedule N selected" configured in P/agent.tsx:259-265 · PostPreview + useOpenPost in insights/Page.tsx:21,515 · NetworkPreview in desk/Batch.tsx:12,100 · PairPreview via agent.tsx:258 previews.pair on the Desk · MediaLibrary (Juno's) rendered as Publishing › Media P/Page.tsx:18,81 · DISMISS_REASONS duplicated in video/Page.tsx:22]
+- previews exception: pv-* app imitations P/Previews.tsx, P/publishing.css:242-417 (network styling by design, not counted). P=src/features/publishing, L=src/features/library.
+- unstyled classes (no css rule anywhere): cmp-error L/Library.tsx:119, post-photo P/Needs.tsx:64 P/PairPreview.tsx:14, wrap P/TopicsList.tsx:19, day-tl, drafts-group, drafts-table, drafts-toggle, idea-post, idea-why, media-table, pub-col-when, q-slots, q-when (last ones harmless hooks).
+- dead css: .idea-check, .idea-noart P/publishing.css:588-589; .ideas-main > .mb-3 P/publishing.css:573.
+- literals (sample, publishing.css 1-178 + 418-651 has ~97 px values, most spacing): border-radius 999px P/publishing.css:17,55,129,159; 3px radii :239,533,534,539; bubble radius 4px :545; height 34px :548; .cmp-acc height 32px :129; L/library.css: radius 6px :30, #000 :24, rgba shadow :26, widths 220px :4, minmax 144/176px :6,18, 36px thumb :30; #fff fill L/Library.tsx:328; fixed widths 280/300px P/publishing.css:158,162.
+- no inline style={{}} outside Previews.tsx.
+- raw <button> (non-Btn) count ≈ 40: select-btn ×10, link-btn ×8, cmp-pick-row/emoji/thumb/picker ×8, calendar chips/day/rec/mini/th ×7, q-post, media-row ×2, media-tile, media-folder, dq-name, filter-radio (lines in patterns above).
+- spec drift: "Not now ▾" in PROMPT §6.3 is "Not this one" P/Ideas.tsx:44; tabs Plan review/Drafts/Queues of §6.3 folded (plan under Ideas, drafts a filter, queues a sheet) P/Page.tsx:38-58.
