@@ -5,7 +5,9 @@ import { useNow, useStore } from '../../app/store'
 import type { Preset } from '../../app/state'
 import { hhmm } from '../../app/time'
 import { registry, scriptEvents } from '../../app/agents-registry'
-import { Btn, Mark, Seg, Sheet, Switch } from '../../ui'
+import { useState, type ReactNode } from 'react'
+import { ChevronDown } from 'lucide-react'
+import { Btn, Choice, Empty, Mark, Metrics, SectionHead, Seg, Sheet, Switch } from '../../ui'
 import './moderator.css'
 
 const PRESETS: { id: Preset; label: string; note: string }[] = [
@@ -63,7 +65,7 @@ export default function Moderator({ open, onOpenChange }: { open: boolean; onOpe
         <p className="faint">App time {hhmm(now)} · {where} · hidden from the tester, ⇧D to toggle.</p>
 
         <section className="stack">
-          <h3>Time</h3>
+          <SectionHead as="h3" title="Time" />
           <div className="row">
             {JUMPS.map(j => <Btn key={j.minutes} size="sm" onClick={() => d({ type: 'core/advance', minutes: j.minutes })}><Clock size={14} />{j.label}</Btn>)}
             <Btn size="sm" onClick={() => run(() => { d({ type: 'core/skipDay' }); nav('/') })}><FastForward size={14} />Tomorrow 08:00</Btn>
@@ -73,7 +75,7 @@ export default function Moderator({ open, onOpenChange }: { open: boolean; onOpe
 
         {triggers.length > 0 && (
           <section className="stack">
-            <h3>Hard to see</h3>
+            <SectionHead as="h3" title="Hard to see" count={triggers.length} />
             <ul className="mod-events all">
               {triggers.map(t => (
                 <li key={t.event}>
@@ -88,7 +90,7 @@ export default function Moderator({ open, onOpenChange }: { open: boolean; onOpe
         )}
 
         <section className="stack">
-          <h3>Start over</h3>
+          <SectionHead as="h3" title="Start over" />
           <div className="row">
             <Btn size="sm" onClick={() => run(() => { d({ type: 'core/reset' }); nav('/') })}><RotateCcw size={14} />Day 30 workspace</Btn>
             <Btn size="sm" onClick={() => run(() => { d({ type: 'core/reset', onboarding: true }); d({ type: 'setup/start', defaults: true }); nav('/') })}><Sunrise size={14} />Day 1 Desk</Btn>
@@ -96,23 +98,22 @@ export default function Moderator({ open, onOpenChange }: { open: boolean; onOpe
           </div>
           <div className="mod-presets">
             {PRESETS.map(p => (
-              <button key={p.id} className="mod-preset" onClick={() => run(() => { d({ type: 'core/reset', preset: p.id }); nav('/') })}>
-                <b>{p.label}</b><span className="faint">{p.note}</span>
-              </button>
+              <Choice key={p.id} onClick={() => run(() => { d({ type: 'core/reset', preset: p.id }); nav('/') })}>
+                <b>{p.label}</b> <span className="muted t-sm">· {p.note}</span>
+              </Choice>
             ))}
           </div>
           <p className="faint t-xs">Each one resets the demo and keeps the tester log.</p>
         </section>
 
         <section className="stack">
-          <h3>Proactive feed</h3>
+          <SectionHead as="h3" title="Proactive feed" />
           <div className="row">
             <Switch checked={s.engine.live} onChange={live => d({ type: 'core/engine', live })} label={s.engine.live ? `On · next at ${hhmm(s.engine.nextAt)}` : 'Off'} />
             <Seg name="cadence" label="Cadence" size="sm" value={String(s.engine.cadence)} onChange={v => d({ type: 'core/engine', cadence: +v })}
               options={[{ value: '10', label: 'Every 10 s' }, { value: '30', label: 'Every 30 s' }, { value: '60', label: 'Every 60 s' }]} />
           </div>
-          <details className="mod-more">
-            <summary>All {SCRIPT.length} script events</summary>
+          <Fold label={`All ${SCRIPT.length} script events`}>
             <ul className="mod-events">
               {SCRIPT.map(e => (
                 <li key={e.id}>
@@ -123,34 +124,37 @@ export default function Moderator({ open, onOpenChange }: { open: boolean; onOpe
                 </li>
               ))}
             </ul>
-          </details>
+          </Fold>
         </section>
 
         <section className="stack">
-          <div className="row between">
-            <h3>Tester log <span className="faint num">{ev.length} events</span></h3>
-            <div className="row">
-              <Btn size="sm" onClick={exportJson} disabled={!ev.length}><Download size={14} />Export JSON</Btn>
-              <Btn size="sm" variant="ghost" onClick={() => d({ type: 'core/clearTracker' })} disabled={!ev.length}><Trash2 size={14} />Clear</Btn>
-            </div>
-          </div>
-          <dl className="mod-counters">
-            {main.map(([k, v]) => <div key={k}><dt>{k}</dt><dd className="num">{v}</dd></div>)}
-          </dl>
-          <details className="mod-more">
-            <summary>Every counter and the last events</summary>
-            <dl className="mod-counters">
-              {more.map(([k, v]) => <div key={k}><dt>{k}</dt><dd className="num">{v}</dd></div>)}
-            </dl>
+          <SectionHead as="h3" title="Tester log" count={`${ev.length} events`} action={<>
+            <Btn size="sm" onClick={exportJson} disabled={!ev.length}><Download size={14} />Export JSON</Btn>
+            <Btn size="sm" variant="ghost" onClick={() => d({ type: 'core/clearTracker' })} disabled={!ev.length}><Trash2 size={14} />Clear</Btn>
+          </>} />
+          <Metrics items={main.map(([k, v]) => ({ label: k, value: v }))} />
+          <Fold label="Every counter and the last events">
+            <Metrics items={more.map(([k, v]) => ({ label: k, value: v }))} />
             <ol className="mod-log mono">
               {ev.slice(-12).reverse().map((e, i) => (
                 <li key={`${e.t}-${i}`}><span className="faint">{hhmm(e.app)}</span><span>{e.kind}</span><span className="faint ellipsis">{e.detail ? JSON.stringify(e.detail) : ''}</span></li>
               ))}
-              {!ev.length && <li className="faint">Nothing recorded yet. Every click the tester makes lands here.</li>}
+              {!ev.length && <li><Empty inline title="Nothing recorded yet." body="Every click the tester makes lands here." /></li>}
             </ol>
-          </details>
+          </Fold>
         </section>
       </div>
     </Sheet>
+  )
+}
+
+/** A fold inside the sheet: a ghost button that says what it opens (a MoreInfo would open a second sheet). */
+function Fold({ label, children }: { label: ReactNode; children: ReactNode }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <div className="mod-more">
+      <Btn size="sm" variant="ghost" aria-expanded={open} onClick={() => setOpen(!open)}><ChevronDown size={14} className="mod-chev" aria-hidden />{label}</Btn>
+      {open && children}
+    </div>
   )
 }
