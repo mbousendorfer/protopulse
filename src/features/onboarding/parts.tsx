@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { ArrowLeft, Check, ChevronDown, ShoppingBag } from 'lucide-react'
-import { Btn, Menu, Net } from '../../ui'
+import { ArrowLeft, ShoppingBag } from 'lucide-react'
+import { Btn, Net } from '../../ui'
 import { NETWORKS, appNet, type NetId } from './model'
 
 /** Title block every screen starts with. The h1 takes the focus when the screen opens. */
@@ -22,27 +22,6 @@ export function Foot({ onBack, note, children }: { onBack?: () => void; note?: R
       {note && <span className="onb-foot-note">{note}</span>}
       {children}
     </footer>
-  )
-}
-
-/** A labelled form field with its error: the shared `Field` (matrix §8). */
-export { Field } from '../../ui'
-
-/** The repo's dropdown used as a select: a button that says the value, a menu of options. Never a bare native select. */
-export function Pick<T extends string>({ id, label, value, options, onChange, error, placeholder = 'Select an answer' }: {
-  id: string; label: ReactNode; value: T | null; options: readonly { value: T; label: string }[]; onChange: (v: T) => void; error?: string; placeholder?: string
-}) {
-  const current = options.find(o => o.value === value)
-  return (
-    <div className="field">
-      <span className="label" id={`${id}-label`}>{label}</span>
-      <Menu align="start" trigger={
-        <button type="button" id={id} className={`input onb-pick ${error ? 'invalid' : ''}`} aria-labelledby={`${id}-label ${id}`} aria-invalid={!!error} aria-describedby={error ? `${id}-err` : undefined}>
-          <span className={current ? '' : 'onb-ph'}>{current?.label ?? placeholder}</span><ChevronDown size={14} aria-hidden />
-        </button>
-      } items={options.map(o => ({ label: o.label, onSelect: () => onChange(o.value), icon: <span className="onb-tick" aria-hidden>{o.value === value && <Check size={14} />}</span> }))} />
-      {error && <p id={`${id}-err`} className="onb-error" role="alert">{error}</p>}
-    </div>
   )
 }
 

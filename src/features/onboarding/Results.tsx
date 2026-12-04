@@ -6,7 +6,7 @@ import type { AgentId } from '../../app/types'
 import { groupOf } from '../../app/reducer'
 import { hhmm } from '../../app/time'
 import { agentName } from '../../data/agents'
-import { Btn, Mark, Net, Suggests, Thinking } from '../../ui'
+import { Btn, Mark, Net, SectionHead, Suggests, Thinking } from '../../ui'
 import { ConnectModal } from './Connect'
 import { Foot, Head, useElapsed } from './parts'
 import { DAY1_IDS, QUESTIONS, firstBriefAt } from './day1'
@@ -24,7 +24,7 @@ export default function Results({ onDone }: { onDone: () => void }) {
     <section className="onb-step">
       <Head title="Your team’s first results" lede="Nothing goes out without you, and what takes hours says when it lands." />
       <div className="onb-group">
-        <h2>Ready now</h2>
+        <SectionHead title="Ready now" />
         <ol className="onb-cards">
           <Result agent="atlas"><AtlasResult /></Result>
           {nova > 0 && <Result agent="nova"><NovaResult /></Result>}
@@ -32,7 +32,8 @@ export default function Results({ onDone }: { onDone: () => void }) {
       </div>
       <Later />
       <Foot note={waiting ? `${waiting} thing${waiting > 1 ? 's' : ''} need${waiting > 1 ? '' : 's'} you on your Desk` : undefined}>
-        <Btn onClick={onDone}>Open my Desk<ArrowRight size={14} /></Btn>
+        {/* The screen's last step: the one primary of the footer. */}
+        <Btn variant="primary" onClick={onDone}>Open my Desk<ArrowRight size={14} /></Btn>
       </Foot>
     </section>
   )
@@ -148,7 +149,7 @@ function Later() {
   rows.push({ agent: 'iris', what: 'Your first morning brief', ...(now >= briefAt ? { when: 'Ready', ready: true, to: '/' } : { when: `Tomorrow at ${hhmm(briefAt)}` }) })
   return (
     <div className="onb-group">
-      <h2>What takes longer</h2>
+      <SectionHead title="What takes longer" />
       <ul className="card rows onb-later">
         {rows.map(r => (
           <li key={r.what}>
