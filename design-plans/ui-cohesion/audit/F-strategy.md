@@ -1,0 +1,218 @@
+files_read:
+  - src/features/strategy/Page.tsx (full, 937 l.)
+  - src/features/strategy/strategy.css (full, 150 l.)
+  - src/features/strategy/agent.tsx (full, 240 l.)
+  - src/features/strategy/script.ts (full, 98 l.)
+  - src/features/strategy/slice.ts (partial: exports, StrategyAction 25-46, launchBlock/addPlan 100-131, reducer 337-512 grepped for notify/pushLog/undo, strategyNeeds 744-761)
+  - src/features/strategy/intents.test.ts, slice.test.ts (not read: tests, no UI)
+  - context: PROMPT.md §3, §5, §6.6 (336-347), Sage §149-163, §10; src/ui/index.tsx, AgentPage.tsx, Decisions.tsx, More.tsx, Feedback.tsx (full); ObjectPanel.tsx 40-75; charts/Selection/Avatar/Illustrations exports; base.css by selector grep; listening/list.css 8-20; listening/Needs.tsx 110-125, publishing/Needs.tsx 54-60 (NeedCard comparisons)
+
+surfaces:
+  - { id: S-landing, route: "/strategy, /strategy/campaigns, /strategy/pillars (band above tabs)", files: "Page.tsx:40-68, 106-144, 213-365", goal: "See what Sage needs from me now (plans, adjustments, moments, proposals, kits, Desk cards) and decide each in place" }
+  - { id: S-campaigns, route: "/strategy (Campaigns tab)", files: "Page.tsx:146-211, 367-392", goal: "See how each campaign is doing at a glance and open the one that matters" }
+  - { id: S-brief, route: "/strategy/new (?brief=&auto=1)", files: "Page.tsx:394-584", goal: "Turn a two-line brief into a campaign plan, answering Sage's one question" }
+  - { id: S-campaign, route: "/strategy/campaigns/:id (states review / live / done)", files: "Page.tsx:586-819", goal: "Review: approve / change / discard the plan. Live: check trajectory and accept Sage's adjustments. Done: read the recap" }
+  - { id: S-pillars, route: "/strategy/pillars", files: "Page.tsx:821-937", goal: "Check the content mix and weekly cadence against targets and adjust them" }
+  - { id: S-cmdk, route: "⌘K bar + agent chat (no screen)", files: "agent.tsx", goal: "Ask Sage about campaigns, pillars, advocates, brand; brief a campaign" }
+  - { id: S-adv-OUT, route: "/strategy/advocates/*, /strategy/advocacy/:id(/:tab), KitList on Campaigns tab", files: "src/features/advocacy/{Advocates,Kits}.tsx (mounted at Page.tsx:21-22,59-63,163)", goal: "NOT IN LOT, NOT INVENTORIED — orchestrator must confirm an advocacy lot covers it" }
+  - { id: S-preview-OUT, route: "PreviewBlock inside DeskNeed", files: "src/features/desk/parts (Page.tsx:15,235)", goal: "NOT IN LOT — desk lot owns it" }
+
+capabilities:
+  - { surface: S-landing, capability: "New campaign brief (primary CTA)", how: "PageHead button, only on /strategy and /strategy/pillars (Page.tsx:51); NOT on /strategy/campaigns nor /strategy/advocates" }
+  - { surface: S-landing, capability: "Read Sage's day sentence + 'First for you' link to first need", how: "AgentBrief say, click link (Page.tsx:140-141)" }
+  - { surface: S-landing, capability: "Stats: live campaign value/goal + day N of M, Trajectory % of plan, Pillars on target n of m", how: "AgentBrief stats (Page.tsx:132-138)" }
+  - { surface: S-landing, capability: "Move through Needs you: Previous, Skip, take first decision; 'x of n' counter + progress bar", how: "NeedsStack buttons or K / J / A (AgentPage.tsx:116-118,141-143)" }
+  - { surface: S-landing, capability: "Desk card: recommended option / Approve (primary), other options (sm), self options or Reject, Review on Desk, title link, PreviewBlock for plan/evidence, 'Due today' pill", how: "DeskNeed tray (Page.tsx:224-238 via useHandoffTray)" }
+  - { surface: S-landing, capability: "Plan to review: Approve campaign (disabled + 'Can't launch yet' reason when guardrail), Open the plan; facts Goal/Posts/Boost budget/New in version N", how: "PlanNeed (Page.tsx:241-262)" }
+  - { surface: S-landing, capability: "Advocacy kit: Approve and send (disabled if no audience), Open the campaign; facts Advocates/Posts to share/Shares URL", how: "KitNeed (Page.tsx:265-285)" }
+  - { surface: S-landing, capability: "Live adjustment: Apply, Decline, Open the campaign; before→after per post or goal", how: "AdjustNeed (Page.tsx:288-314)" }
+  - { surface: S-landing, capability: "Calendar moment: Add to the calendar, Not this year; facts When/Pillars/Ideas for Atlas", how: "MomentNeed (Page.tsx:317-336)" }
+  - { surface: S-landing, capability: "Pillar/cadence proposal: Apply, Decline, Open pillars and cadence; target now→proposed + current mix", how: "ProposalNeed (Page.tsx:339-365)" }
+  - { surface: S-landing, capability: "Empty state 'Nothing needs you here. Sage watches…'", how: "NeedsStack empty (Page.tsx:142)" }
+  - { surface: S-landing, capability: "Switch tab Campaigns / Advocates / Pillars and cadence", how: "Tabs (Page.tsx:54), URL /strategy, /strategy/advocates, /strategy/pillars" }
+  - { surface: S-landing, capability: "Undo where the journal entry carries a window: approve (10/30 min), discard, adjust accept/decline, proposal accept/decline, pillar edit, cadence, moment add (10/30), reassign-cover (30); NOT on request changes, task reassign, Nova label, propose", how: "dock notice Undo / ⌘Z (slice.ts:341, 159, 404, 434, 462-465, 506, 547, 694)" }
+  - { surface: S-landing, capability: "Desk card with a field: free-text answer + Send", how: "useHandoffTray h.field (Decisions.tsx:77-81) via DeskNeed" }
+  - { surface: S-campaigns, capability: "Campaign cards sorted live>brief>review>done; live one wide with plan-vs-actual curve; status pill, off-trajectory pill, networks, goal+%+bar with today tick, dates, day N of M, posts count", how: "click card → /strategy/campaigns/:id (Page.tsx:146-211)" }
+  - { surface: S-campaigns, capability: "No campaign → 'Brief Sage' link", how: "Page.tsx:160" }
+  - { surface: S-campaigns, capability: "Advocacy kits list", how: "KitList (advocacy lot, Page.tsx:163)" }
+  - { surface: S-campaigns, capability: "Coming up moments (beyond 3 weeks): dates, 'Sage raises it <date>', gist, Why? popover (reason, source, pillars, ideas for Atlas), Add it now", how: "MomentRow (Page.tsx:165-170, 368-392)" }
+  - { surface: S-brief, capability: "Back to Campaigns", how: "ghost button (Page.tsx:487)" }
+  - { surface: S-brief, capability: "Free brief textarea (autofocus), prefill from ?brief=, auto-run from ?auto=1", how: "Page.tsx:429,479,495" }
+  - { surface: S-brief, capability: "More details (optional): Product menu (or 'Sage picks'), Launch date, Goal number + unit menu (6 units), Boost budget, Audience, Networks toggles (≥1 required, default = cadence networks)", how: "disclosure button (Page.tsx:497-536)" }
+  - { surface: S-brief, capability: "Build the plan (submit / Enter) + reassurance line 'Nothing goes live until you approve'", how: "Page.tsx:537-540" }
+  - { surface: S-brief, capability: "Try: 3 example briefs fill the textarea", how: "Page.tsx:541-546" }
+  - { surface: S-brief, capability: "Thinking steps (3 phases, ~1.1 s each); leaving cancels", how: "Page.tsx:395-396,441,549-578" }
+  - { surface: S-brief, capability: "Sage's question when goal/date missing: 3 one-click answers (first = recommended, autofocus), typed answer or date + Use this, Let Sage decide", how: "Page.tsx:556-575 (numbers 1-3 shown as kbd but NOT bound)" }
+  - { surface: S-campaign, capability: "Back to Campaigns", how: "ghost button (Page.tsx:605)" }
+  - { surface: S-campaign, capability: "Header: status pill, dates, version N, brief quote, 'Sage assumed' list", how: "Page.tsx:606-612" }
+  - { surface: S-campaign, capability: "Approve campaign (under Sage suggests; disabled + launch-block reason)", how: "Page.tsx:615,622" }
+  - { surface: S-campaign, capability: "Request changes → inline form: note, Send to Sage, Cancel → v2 with diff", how: "Page.tsx:616,624-630" }
+  - { surface: S-campaign, capability: "Discard → Modal 'Keep it' / 'Discard plan' (undo 10 min)", how: "Page.tsx:617,721-723" }
+  - { surface: S-campaign, capability: "What changed in version N (Added/Removed/Changed)", how: "Page.tsx:632-637" }
+  - { surface: S-campaign, capability: "Progress (live/done): value of goal, unit, % of goal, day N of M, % of trajectory pill, goal bar + today tick, Plan vs actual line chart", how: "Page.tsx:642-657" }
+  - { surface: S-campaign, capability: "Sage's adjustments (live): Apply, Decline, 'Applied' pill, 'Declined' + Undo", how: "Page.tsx:659-676" }
+  - { surface: S-campaign, capability: "Recap by Sage/Iris + Full recap link to /insights/reports/:id", how: "Page.tsx:678-684" }
+  - { surface: S-campaign, capability: "Plan: phases (name, dates, Now pill, post count, summary), posts (network, title, date, published check); See them in Atlas's calendar", how: "PlanCard (Page.tsx:746-786)" }
+  - { surface: S-campaign, capability: "Brief aside: Goal, KPIs, Boost budget, Key messages, Audience, Risks Sage sees", how: "Page.tsx:690-711" }
+  - { surface: S-campaign, capability: "Campaign label (non-review): label stats (posts, published, conversations), latest conversation, Ask Nova to label conversations (or rule sentence), Posts in the calendar, Conversations in the Inbox (?label=)", how: "LabelCard (Page.tsx:729-743)" }
+  - { surface: S-campaign, capability: "Who does what: tasks per agent with status, drag to reassign, Move menu per task (keyboard)", how: "DelegateBoard (Page.tsx:716-719,789-819)" }
+  - { surface: S-campaign, capability: "Unknown id → Empty 'This campaign doesn't exist' + All campaigns", how: "Page.tsx:596" }
+  - { surface: S-pillars, capability: "Pillar shares last 30 days vs target, description, bar with target tick, 'N pt over/under target'", how: "Page.tsx:880-896" }
+  - { surface: S-pillars, capability: "Edit pillars → table editor: name, target %, description, Add a pillar, Total, Sage live check, Apply (disabled until valid), Cancel", how: "Page.tsx:875, 824-857" }
+  - { surface: S-pillars, capability: "Lock note 'Sage suggests, you decide'", how: "Page.tsx:874" }
+  - { surface: S-pillars, capability: "Cadence per week: last 7 days, 'N short', incl. Fernway Repair, target stepper − / + (floor 0, slice.ts:412)", how: "Page.tsx:898-921" }
+  - { surface: S-pillars, capability: "Sage's proposals you decided: gist + Why?, Applied pill / Declined + Undo", how: "Page.tsx:924-934" }
+  - { surface: S-cmdk, capability: "Brief a campaign → opens /strategy/new auto-run", how: "⌘K 'brief …' / 'launch …' (agent.tsx:30-38)" }
+  - { surface: S-cmdk, capability: "Campaign status sentence + plan vs actual chart + Open the campaign", how: "⌘K 'How is Trail Week doing?' (agent.tsx:41-68)" }
+  - { surface: S-cmdk, capability: "Pillar status + HBars + Open Pillars and cadence", how: "⌘K 'Is Community behind?' (agent.tsx:71-94)" }
+  - { surface: S-cmdk, capability: "Pillar change → Add to Sage's proposals", how: "⌘K 'Put more Community in the mix' (agent.tsx:97-121)" }
+  - { surface: S-cmdk, capability: "Advocates answer + leaderboard + Open Advocates", how: "⌘K 'who shares the most' (agent.tsx:133-149)" }
+  - { surface: S-cmdk, capability: "Prepare advocacy kit (from live campaign or a post)", how: "⌘K 'send Trail Week to our advocates' (agent.tsx:162-194)" }
+  - { surface: S-cmdk, capability: "Kit stats sentence + Open the campaign", how: "⌘K 'how did the kit do' (agent.tsx:205-213)" }
+  - { surface: S-cmdk, capability: "Brand answer + Open Brand", how: "⌘K 'who is our audience' (agent.tsx:220-225)" }
+  - { surface: S-cmdk, capability: "Chat path (not bar): campaign returns a brief card; pillarChange adds the proposal directly; kit adds the kit directly (no CTA)", how: "agent chat (agent.tsx:37, 118, 191)" }
+  - { surface: S-cmdk, capability: "Moderator ⇧D triggers: trajectory, campaign end, moment, adv confirm/ready/results/candidates, pillar card", how: "agent.tsx:238, script.ts" }
+
+patterns:
+  - { family: page header, variant: "PageHead agent=sage + orange CTA", at: "Page.tsx:49-52", primitive: PageHead }
+  - { family: page header, variant: "hand-rolled campaign header h1 2xl under PageHead h1 (two h1)", at: "Page.tsx:606-620; strategy.css:11-15", primitive: local }
+  - { family: page header, variant: "ghost 'Campaigns' back Btn above content", at: "Page.tsx:487, 605", primitive: "Btn (local back pattern)" }
+  - { family: tabs/segmented, variant: "Tabs Campaigns/Advocates/Pillars, no counts, also shown on detail pages", at: "Page.tsx:54", primitive: Tabs }
+  - { family: filters+counts, variant: "none (no filtering on any list)", at: "-", primitive: "-" }
+  - { family: list/processing queue, variant: "NeedsStack pile", at: "Page.tsx:142", primitive: NeedsStack }
+  - { family: list/processing queue, variant: "card.sl-list > ul.rows of DecisionRow (borrowed listening CSS)", at: "Page.tsx:168, 926-933", primitive: "DecisionRow + listening/list.css" }
+  - { family: list/processing queue, variant: "card > ul.rows > li.adjust (local row)", at: "Page.tsx:660-675; strategy.css:25-26", primitive: local }
+  - { family: object row, variant: "DecisionRow moment (sl-lead-icon + sl-quote date)", at: "Page.tsx:371-378", primitive: DecisionRow }
+  - { family: object row, variant: "DecisionRow proposal (Mark lead)", at: "Page.tsx:929-931", primitive: DecisionRow }
+  - { family: object row, variant: "phase post li grid (net, title, mono date, check)", at: "Page.tsx:771-776; strategy.css:47", primitive: local }
+  - { family: object row, variant: "dtask draggable tile", at: "Page.tsx:803-811; strategy.css:56", primitive: local }
+  - { family: object row, variant: "pillar block (name, %, desc, bar)", at: "Page.tsx:885-893", primitive: local }
+  - { family: object row, variant: "cadence table row", at: "Page.tsx:904-917", primitive: "base .table" }
+  - { family: object card, variant: "campaign-card (normal / .live wide with chart)", at: "Page.tsx:176-211; strategy.css:115-134", primitive: "local (Link.card)" }
+  - { family: object card, variant: "NeedCard ×6 kinds", at: "Page.tsx:224-365", primitive: NeedCard }
+  - { family: object card, variant: "brief-card aside (Goal/messages/audience/risks)", at: "Page.tsx:690-711", primitive: local }
+  - { family: object card, variant: "LabelCard", at: "Page.tsx:733-742", primitive: local }
+  - { family: object sheet/panel, variant: "none (campaign is a full page, not ObjectPanel)", at: "-", primitive: "-" }
+  - { family: modal, variant: "Discard confirm, danger + ghost Keep it", at: "Page.tsx:721-723", primitive: Modal }
+  - { family: popover/menu/dropdown, variant: "Menu as select (select-btn) Product / Goal unit", at: "Page.tsx:504, 515", primitive: "Menu + base .select-btn" }
+  - { family: popover/menu/dropdown, variant: "Menu 'Move to' with heading + marks, trigger xs ghost 'Move'", at: "Page.tsx:808-809", primitive: Menu }
+  - { family: popover/menu/dropdown, variant: "Why popover", at: "Page.tsx:376, 930", primitive: Why }
+  - { family: "buttons (primary, secondary, tertiary, icon)", variant: "primary: Btn primary (New brief, Build the plan, Approve, Apply ×3, Approve and send, Add to the calendar, Send to Sage, pillar Apply)", at: "Page.tsx:51,251,276,308,327,359,538,615,628,852", primitive: Btn }
+  - { family: "buttons (primary, secondary, tertiary, icon)", variant: "secondary: Btn sm secondary (Decline, Not this year, Use this, Apply in adjustments row, Edit pillars, Ask Nova to label)", at: "Page.tsx:309,328,360,571,668,739,875", primitive: Btn }
+  - { family: "buttons (primary, secondary, tertiary, icon)", variant: "secondary: Link styled .btn sm (Full recap)", at: "Page.tsx:682", primitive: "raw Link.btn" }
+  - { family: "buttons (primary, secondary, tertiary, icon)", variant: "tertiary: Link.btn.sm.ghost + ArrowUpRight ('Open …')", at: "Page.tsx:215", primitive: "local Open (raw Link.btn)" }
+  - { family: "buttons (primary, secondary, tertiary, icon)", variant: "tertiary: Link.btn.sm.ghost without icon (calendar, inbox)", at: "Page.tsx:740, 752", primitive: "raw Link.btn" }
+  - { family: "buttons (primary, secondary, tertiary, icon)", variant: "tertiary: Btn ghost (Add it now, Let Sage decide, Cancel, Discard+Trash, Add a pillar, Decline in row)", at: "Page.tsx:378,572,617,628,669,845,853", primitive: Btn }
+  - { family: "buttons (primary, secondary, tertiary, icon)", variant: "tertiary: raw <button.disclose> 'More details'", at: "Page.tsx:497; strategy.css:86-88", primitive: local }
+  - { family: "buttons (primary, secondary, tertiary, icon)", variant: "icon: Btn xs ghost icon stepper −/+", at: "Page.tsx:912-914", primitive: Btn }
+  - { family: decision choice, variant: "raw <button.choice> list with kbd 1-3 + arrow, first .rec", at: "Page.tsx:559-565", primitive: "base .choice (raw button)" }
+  - { family: decision choice, variant: "NeedCard decide tray (Suggests main / Or alt / open)", at: "Page.tsx:228-361", primitive: "NeedCard + Suggests" }
+  - { family: decision choice, variant: "Suggests + primary Approve beside secondary/ghost in header", at: "Page.tsx:614-618", primitive: Suggests }
+  - { family: decision choice, variant: "fake Suggests: div.suggests-acts wrapping sm Apply, no head", at: "Page.tsx:668", primitive: "local hack of Suggests" }
+  - { family: decision choice, variant: "raw <button.filter> examples as suggestion chips", at: "Page.tsx:543-545; strategy.css:4", primitive: "base .filter (misused)" }
+  - { family: decision choice, variant: "raw <button.filter.net-toggle aria-pressed> network toggles", at: "Page.tsx:531; strategy.css:92-93", primitive: "base .filter + local" }
+  - { family: pills/status, variant: "STATUS pill (caution plan, ok+dot live)", at: "Page.tsx:26-28,185,608", primitive: Pill }
+  - { family: pills/status, variant: "trajectory pill caution only when off 85-120 band (card)", at: "Page.tsx:186", primitive: Pill }
+  - { family: pills/status, variant: "trajectory pill ok/caution on >= expected (campaign view) — different rule", at: "Page.tsx:650", primitive: Pill }
+  - { family: pills/status, variant: "Pill with Lock 'Can't launch yet'", at: "Page.tsx:250", primitive: Pill }
+  - { family: pills/status, variant: "Pill 'Due today', 'Now' dot, 'Applied' ok", at: "Page.tsx:231,763,671,931", primitive: Pill }
+  - { family: pills/status, variant: "Pill used as label chip (campaign name, not a status)", at: "Page.tsx:735", primitive: Pill }
+  - { family: pills/status, variant: "coloured text task status .tstatus (caution/ok)", at: "Page.tsx:806; strategy.css:58-60", primitive: local }
+  - { family: pills/status, variant: "coloured mono diff-kind Added/Removed/Changed (ok/alert/caution)", at: "Page.tsx:635; strategy.css:19-22", primitive: local }
+  - { family: pills/status, variant: "caution text .off-target / .warn", at: "Page.tsx:892,907,845; strategy.css:71,103", primitive: local }
+  - { family: KPI/named metric, variant: "AgentBrief stats", at: "Page.tsx:132-140", primitive: AgentBrief }
+  - { family: KPI/named metric, variant: "campaign-goal big number (xl / 3xl live)", at: "Page.tsx:193-198; strategy.css:126-128", primitive: local }
+  - { family: KPI/named metric, variant: "base .stat 2xl in progress-top", at: "Page.tsx:645-648", primitive: "base .stat" }
+  - { family: KPI/named metric, variant: "goal-big 2xl in aside", at: "Page.tsx:693; strategy.css:28-29", primitive: local }
+  - { family: KPI/named metric, variant: "st-facts dl label→value", at: "Page.tsx:217-219; strategy.css:140-150", primitive: local }
+  - { family: charts, variant: "LineChart plan vs actual h150 (card) / h180 (view) / h150 (⌘K)", at: "Page.tsx:205,654; agent.tsx:54", primitive: LineChart }
+  - { family: charts, variant: "HBars pillars / leaderboard (⌘K)", at: "agent.tsx:84,140", primitive: HBars }
+  - { family: charts, variant: "GoalBar (8px bar + tick)", at: "Page.tsx:81-90; strategy.css:130-133", primitive: local }
+  - { family: charts, variant: "PillarBar (same bar, actual×2 scale)", at: "Page.tsx:93-100; strategy.css:67-72", primitive: local }
+  - { family: empty state, variant: "Empty primitive (campaign not found)", at: "Page.tsx:596", primitive: Empty }
+  - { family: empty state, variant: "muted paragraph + link (no campaign)", at: "Page.tsx:160", primitive: local }
+  - { family: empty state, variant: "NeedsStack empty sentence", at: "Page.tsx:142", primitive: NeedsStack }
+  - { family: empty state, variant: "dashed 'Drop a task here' per empty agent column", at: "Page.tsx:813; strategy.css:61", primitive: local }
+  - { family: loading, variant: "sage-thinking ol with Thinking + check steps + blockquote", at: "Page.tsx:549-579; strategy.css:5-9", primitive: "Thinking + local" }
+  - { family: error, variant: "launch-block Lock paragraph (campaign view)", at: "Page.tsx:622; strategy.css:84-85", primitive: local }
+  - { family: error, variant: "same block as Pill+text in NeedCard why", at: "Page.tsx:250", primitive: Pill }
+  - { family: error, variant: "faint inline hint 'Pick at least one network.'", at: "Page.tsx:539", primitive: local }
+  - { family: error, variant: "Sage check line (issues) in pillar editor", at: "Page.tsx:847-850; strategy.css:104-105", primitive: "local + Mark" }
+  - { family: undo/inline confirm, variant: "Reopen 'Declined' + Undo", at: "Page.tsx:671,931", primitive: Reopen }
+  - { family: undo/inline confirm, variant: "inline Request changes form card", at: "Page.tsx:624-630", primitive: local }
+  - { family: toasts, variant: "none local; reducer notify → ActionDock", at: "slice.ts:341", primitive: ActionDock }
+  - { family: bulk action bar, variant: "none", at: "-", primitive: "-" }
+  - { family: form/field, variant: ".field label + .input/.textarea, 2-col brief-fields", at: "Page.tsx:493-535; strategy.css:89-91,97", primitive: "base .field" }
+  - { family: form/field, variant: "table editor with inputs (pillars)", at: "Page.tsx:830-846; strategy.css:98-103", primitive: "base .table + local" }
+  - { family: form/field, variant: "inline answer input mw-220 + sm submit", at: "Page.tsx:566-573", primitive: "base .input" }
+  - { family: form/field, variant: "stepper", at: "Page.tsx:911-915; strategy.css:73", primitive: local }
+  - { family: avatar/agent mark, variant: "Mark lg as NeedCard lead (DeskNeed)", at: "Page.tsx:228", primitive: Mark }
+  - { family: avatar/agent mark, variant: "grey st-need-lead icon tile 44px (other 5 NeedCards)", at: "Page.tsx:214; strategy.css:138", primitive: local }
+  - { family: avatar/agent mark, variant: "Mark sm inside section titles (diff, adjustments, recap, proposals) + Mark again in each proposal row", at: "Page.tsx:634,661,680,925,929", primitive: Mark }
+  - { family: avatar/agent mark, variant: "Mark per agent column + in Move menu", at: "Page.tsx:801,809", primitive: Mark }
+  - { family: avatar/agent mark, variant: "Net icons 16/18/20", at: "Page.tsx:188,256,280,531,772,905", primitive: Net }
+  - { family: '"Why?"/More info', variant: "Why popover w/ children (moments, proposals)", at: "Page.tsx:376,930", primitive: Why }
+  - { family: '"Why?"/More info', variant: "full why text in NeedCard why slot (no gist/Why)", at: "Page.tsx:232,275,307,326,358", primitive: "NeedCard why (plain)" }
+  - { family: section/section title, variant: "h2.section-title.flush + faint count", at: "Page.tsx:157,167,925", primitive: "base .section-title" }
+  - { family: section/section title, variant: "div.section-title inside card (+Mark)", at: "Page.tsx:634,680,692,698,702,707,717,734,871; MomentWhy 388", primitive: "base .section-title" }
+  - { family: section/section title, variant: ".card-head h2 (+Mark / count / right link)", at: "Page.tsx:661,751,899", primitive: "base .card-head" }
+  - { family: section/section title, variant: "phase-head h3 + dcol h3 + label.side-label", at: "Page.tsx:761,801,626; strategy.css:16,43,54", primitive: local }
+  - { family: '"·" separators and metadata', variant: "NeedCard meta spans", at: "Page.tsx:230,248,273,305,324,357", primitive: NeedCard }
+  - { family: '"·" separators and metadata', variant: "literal ' · ' strings in text (campaign-meta, header mono, label stats, title suffix '· drag a task…', '· shared by…', '· share of posts…')", at: "Page.tsx:201,608,647,717,734,735,871", primitive: local }
+  - { family: '"·" separators and metadata', variant: "mono for dates / and for words (diff-kind)", at: "Page.tsx:608,762,774; strategy.css:19", primitive: "base .mono" }
+
+hierarchy:
+  - { surface: S-landing, problem: "Two orange primaries in the first screen: PageHead 'New campaign brief' and the NeedCard's main (Approve/Apply)", evidence: "Page.tsx:51 vs 251/308/327/359", lead: "make New brief secondary or move into tab-row/More when NeedsStack is non-empty (§10: one primary per zone; head and band are separate zones, so lower severity)" }
+  - { surface: S-landing, problem: "Same fact (live campaign pace) said three times at equal weight: Sage sentence, Trajectory stat, off-track pill on the wide card", evidence: "Page.tsx:117, 135, 186", lead: "keep sentence + stat in brief; card shows the bar only (pill folds to tooltip/popover)" }
+  - { surface: S-landing, problem: "NeedCard leads mixed in one pile: Sage Mark lg for Desk cards, grey icon tile for the rest; brand §10 wants tinted agent tiles (TopicIcon)", evidence: "Page.tsx:228 vs 214, strategy.css:138", lead: "merge to one lead (TopicIcon size 44 or sl-lead-icon lg like Listening)" }
+  - { surface: S-landing, problem: "why slot shows full reasoning paragraphs; other departments show gist + Why? popover", evidence: "Page.tsx:232,275,307,326,358 vs listening/Needs.tsx:119", lead: "popover: gist(why) + <Why>" }
+  - { surface: S-campaign, problem: "Two h1 (Strategy + campaign name) and PageHead 'Strategy' + Tabs + Back button stack 3 navigation layers above the campaign title", evidence: "Page.tsx:49,54,605,609", lead: "fold: hide Tabs on detail routes (Back + breadcrumb suffice), campaign name becomes the head" }
+  - { surface: S-campaign, problem: "Goal number shown at 2xl twice (progress stat 'X of Y' and aside 'Goal Y'), competing for first look", evidence: "Page.tsx:646, 693; strategy.css:29, base.css:404", lead: "merge: aside drops the big goal on live/done (keeps KPIs/budget), or aside goal only in review" }
+  - { surface: S-campaign, problem: "Adjustment decision is weaker here than in Needs you: Apply sm secondary inside a headless .suggests-acts vs primary under 'Sage suggests' in NeedCard", evidence: "Page.tsx:668 vs 308", lead: "merge: same DecisionRow/tray component in both places" }
+  - { surface: S-campaign, problem: "Trajectory pill rule differs from card (view: ok if >= expected else caution; card: caution pill only outside 85-120). 110%: ok pill in view, none on card. 90%: caution in view, none on card. 125%: ok pill in view but caution pill on card, and the view GoalBar beside it turns caution (Page.tsx:86)", evidence: "Page.tsx:650 vs 75,186", lead: "merge into one offTrack/trajectory helper" }
+  - { surface: S-campaign, problem: "Status colours used for non-status: diff kinds (green/red/orange mono), task status text colours", evidence: "strategy.css:19-22, 58-60", lead: "Pill tones or neutral text + icon" }
+  - { surface: S-pillars, problem: "Header CTA 'New campaign brief' is the only primary on a tab about pillars; Apply in editor then competes", evidence: "Page.tsx:51, 852", lead: "show CTA only on Campaigns (fix also missing on /strategy/campaigns)" }
+  - { surface: S-brief, problem: "Choice buttons show kbd 1/2/3 but no key handler exists (dead affordance, §3.8)", evidence: "Page.tsx:562; only desk/keys.ts:42 binds digits", lead: "bind digits or drop the kbd hint (no capability lost)" }
+
+grouping:
+  - { surface: S-landing, problem: "Advocacy split: kits listed on Campaigns tab (KitList) while advocates live in their own tab; kit detail highlights the Campaigns tab", evidence: "Page.tsx:44,163,54", lead: "tab: kits under Advocates tab, or a Campaigns filter 'Advocacy'" }
+  - { surface: S-landing, problem: "Moments split in two places with different decisions: Needs you (Add / Not this year) vs Coming up (only 'Add it now', no 'Not this year')", evidence: "Page.tsx:327-328 vs 378", lead: "merge into one MomentRow with same verbs; Coming up fold under a disclosure" }
+  - { surface: S-landing, problem: "PageHead CTA visibility depends on URL alias: shown on /strategy, hidden on /strategy/campaigns (same view)", evidence: "Page.tsx:51 (seg==='' || 'pillars')", lead: "tie to tab, not segment" }
+  - { surface: S-campaign, problem: "Same destination twice: 'See them in Atlas's calendar' (PlanCard head) and 'Posts in the calendar' (LabelCard)", evidence: "Page.tsx:752, 740", lead: "merge into one link near the plan" }
+  - { surface: S-campaign, problem: "Approve/Request changes/Discard in header but launch-block reason and diff/Request form sit below it, separated from the button they explain", evidence: "Page.tsx:613-637", lead: "group block reason under Approve (aria-describedby already links them)" }
+  - { surface: S-campaign, problem: "'Who does what' full-width card after the 2-col grid, far from the plan it splits; brief aside separated from the plan posts it frames", evidence: "Page.tsx:716-719", lead: "tab inside campaign (Plan · Who does what · Brief) or fold" }
+  - { surface: S-campaign, problem: "LabelCard mixes stats, a setup action and two navigation links in one aside card", evidence: "Page.tsx:733-742", lead: "stats line + More menu for links" }
+  - { surface: S-pillars, problem: "Decided proposals listed under the grid, open ones only in Needs you band above tabs; title repeats Mark and each row repeats Mark", evidence: "Page.tsx:923-934 (deliberate, comment l.923)", lead: "fold decided list into a disclosure 'History'; one Mark" }
+
+simplify:
+  - { surface: S-campaign, what: "DelegateBoard renders all 6 agents' columns incl. empty ones with dashed 'Drop a task here'", lead: "fold empty columns into a 'Move to' menu target / collapse; or tab" }
+  - { surface: S-campaign, what: "Brief aside (Goal, KPIs, budget, messages, audience, risks) always open beside the work on live/done campaigns", lead: "tab 'Brief' or fold to a More info sheet once live" }
+  - { surface: S-campaign, what: "Recap paragraphs at t-lg 1.6 line-height", lead: "first line visible, rest in More info" }
+  - { surface: S-campaigns, what: "Coming up moments list (beyond 3 weeks) at rest on Campaigns tab", lead: "fold (disclosure with count) or popover" }
+  - { surface: S-brief, what: "Three example briefs as chips under the submit row", lead: "popover 'Try an example' or placeholder rotation (keep all 3)" }
+  - { surface: S-pillars, what: "Lock note + Edit pillars + description per pillar always visible", lead: "description to popover on pillar name" }
+  - { surface: S-landing, what: "NeedCard facts grids (st-facts) repeat what the Open link shows (e.g. Shares URL)", lead: "keep 2 facts, rest behind Open/More" }
+
+local_duplicates:
+  - { local: "st-facts dl (Facts)", at: "Page.tsx:217-219; strategy.css:140-150", duplicates: "ObjectPanel Props (.obj-props) / Why facts (.why-facts)" }
+  - { local: "st-need-lead grey 44px tile", at: "Page.tsx:214; strategy.css:138", duplicates: "TopicIcon (index.tsx:68) / listening .sl-lead-icon lg" }
+  - { local: "Open (Link.btn.sm.ghost + ArrowUpRight)", at: "Page.tsx:215", duplicates: "useHandoffTray open Btn (Decisions.tsx:86); listening OpenAt" }
+  - { local: "GoalBar + PillarBar (two identical 8px bar+tick)", at: "Page.tsx:81-100; strategy.css:67-72,130-133", duplicates: "charts StackBar / video .progress (no shared meter primitive)" }
+  - { local: ".suggests-acts wrapper without Suggests", at: "Page.tsx:668", duplicates: "Suggests (index.tsx:50)" }
+  - { local: ".adjust row", at: "Page.tsx:664; strategy.css:25-26", duplicates: "DecisionRow (Decisions.tsx:11)" }
+  - { local: ".disclose toggle", at: "Page.tsx:497; strategy.css:86-88", duplicates: "no src/ui disclosure; More/MoreInfo nearest" }
+  - { local: ".bullets list", at: "strategy.css:30-31", duplicates: "none in src/ui (generic name, global CSS — leak risk)" }
+  - { local: ".campaign-head h1", at: "strategy.css:11-15", duplicates: "PageHead" }
+  - { local: ".goal-big / .campaign-goal b", at: "strategy.css:28-29,126-128", duplicates: "base .stat / AgentBrief stat / ObjectPanel Metrics" }
+  - { local: "sage-check (Mark + sentence)", at: "Page.tsx:847; strategy.css:104", duplicates: "Suggests head / Ask (ObjectPanel.tsx:26)" }
+  - { local: "launch-block paragraph", at: "strategy.css:84-85", duplicates: "NeedCard why Pill rendering of the same block (Page.tsx:250)" }
+  - { local: "back ghost Btn 'Campaigns'", at: "Page.tsx:487,605", duplicates: "top bar breadcrumb (§5)" }
+  - { local: "dead classes .campaign-curve, .campaign-nets (no CSS)", at: "Page.tsx:188,204", duplicates: "-" }
+  - { local: "borrowed classes .sl-list/.sl-gist/.sl-quote/.sl-lead-icon from listening/list.css (imported by neither strategy nor advocacy; styled only because insights/Page.tsx:25 and listening/list.tsx:5 import it into the global bundle)", at: "Page.tsx:168,371-375,926,930", duplicates: "should be a shared list primitive in src/ui" }
+  - { local: ".sl-foot defined in strategy.css but used only by advocacy/Advocates.tsx", at: "strategy.css:113", duplicates: "-" }
+  - { local: "literal px/radius in strategy.css: 8px/4px bars, -4px ticks, 12px/8px paddings, 64px, 22px, 44px, 72px, 96px, 170px, 280-340px", at: "strategy.css:19,25,36,47,51,52,56,67,72,91,101,115,130,133,138", duplicates: "--s*/--r-* tokens" }
+
+base_css_owned:
+  - ".choice-label (base.css:537) — only Strategy tsx uses it"
+  - ".mw-220 (base.css:580) — only Strategy tsx uses it"
+  - ".stat / .stat b / .stat .label (base.css:403-405) — only Strategy progress-top (strategy.css:24 overrides)"

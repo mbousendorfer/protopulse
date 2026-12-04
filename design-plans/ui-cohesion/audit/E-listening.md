@@ -1,0 +1,277 @@
+files_read:  # paths relative to src/features/listening unless prefixed
+  - Page.tsx (full) · Needs.tsx (full) · Overview.tsx (full) · Manage.tsx (full) · list.tsx (full) · agent.tsx (full) · script.ts (full)
+  - listening.css (full) · list.css (full)
+  - model.ts, slice.ts, tags.ts (grepped: action union slice.ts:86-115, listeningNeeds model.ts:518-527, creatorsOf model.ts:380-393); slice.test.ts not read
+  - context: PROMPT.md §3, §5, §6.5 (l.302-334), §10; src/ui/index.tsx, AgentPage.tsx, More.tsx, Decisions.tsx (full); ObjectPanel.tsx, Selection.tsx, Feedback.tsx, charts.tsx (exports + relevant parts); styles/base.css (grepped)
+
+surfaces:
+  - { id: L0-landing, route: /listening and /listening/mentions (index), files: Page.tsx:35-75, Needs.tsx:48-80, goal: see what Echo needs from Sam (brief + Needs you pile), then the mention feed }
+  - { id: L1-needs, route: (band on every tab root, hidden on sub-pages Page.tsx:49), files: Needs.tsx:69-268, goal: decide each waiting item on the card (spike, competitor move, mentions batch, creator, trend) }
+  - { id: L2-mentions, route: /listening/mentions?sentiment&product&search&topic, files: Page.tsx:317-518, goal: triage the feed — read, answer via Nova, hide, tag, correct sentiment }
+  - { id: L3-mention-sheet, route: Mentions + local openId, files: Page.tsx:468-515, goal: decide one mention (reply/Atlas) and fix its sentiment/tags }
+  - { id: L4-searches-sheet, route: ?searches=manage, files: Page.tsx:599-652, goal: manage the 15 search slots (new/edit/pause/delete) }
+  - { id: L5-search-scope, route: ?search=<id>[&topic=], files: Page.tsx:381-396,546-578, goal: read one search (volume, negative share, Echo's read, topics) and export it }
+  - { id: L6-report-modal, route: Mentions › Export search, files: Page.tsx:520-544, goal: pick sections, download .md or send to Claire }
+  - { id: L7-tags-modal, route: Mentions › product/tag menu › Manage tags…, files: Page.tsx:703-726, tags.ts, goal: edit tags and their auto rules }
+  - { id: L8-benchmark, route: /listening/competitors[?net=], files: Page.tsx:136-225,654-700, Overview.tsx, goal: compare Fernway with tracked rivals (all networks or one) }
+  - { id: L9-event, route: /listening/competitors/:id, files: Page.tsx:78-134, goal: pick a counter-move for one competitor event }
+  - { id: L10-profile, route: /listening/competitors/profile/:cid, files: Page.tsx:227-305, goal: understand one rival vs Fernway, answer its open move }
+  - { id: L11-manage-competitors, route: /listening/competitors/manage, files: Manage.tsx, goal: add/edit/pause/remove watched rivals, accept Echo's suggestions }
+  - { id: L12-watching, route: /listening/watching, files: Needs.tsx:271-280,319-362, goal: see creators/trends Echo follows without asking, act if wanted }
+  - { id: L13-done, route: /listening/done, files: Needs.tsx:271-315, goal: see what was decided, reopen dismissals }
+  - { id: L14-creator-sheet, route: any /listening*?c=<handle>, files: Needs.tsx:365-406, goal: decide a collab with one creator }
+  - { id: L15-echo-alerts, route: /agents/echo?tab=alerts, files: agent.tsx:210-253 (+ features/insights/alerts AlertsTable), goal: set when Echo raises mention alerts and their sensitivity }
+  - { id: L16-cmdk-chat, route: ⌘K bar / Chat, files: agent.tsx:32-208, goal: answer listening questions with screen numbers + CTAs }
+
+capabilities:
+  - { surface: L1, capability: move through pile, how: Previous (K) / Skip (J) buttons or keys; A = first decision }
+  - { surface: L1, capability: urgent spike: Echo's options (recommended primary + others; Reject only if no options; answer field if handoff asks), self options in Or, Open (→ h.link; tray's Review on Desk dropped), Why?, how: Needs.tsx:107-132 }
+  - { surface: L1, capability: competitor event: recommended move (primary) + other moves + Dismiss (toast Undo) + Open + Why? popover (EventWhy w/ "Open the event"), how: Needs.tsx:135-161,283-303 }
+  - { surface: L1, capability: mentions batch: Ask Nova to reply to N (or Read them) + Open + Why?, how: Needs.tsx:164-190 (only when >1) }
+  - { surface: L1, capability: single mention: Ask Nova to reply / Mark seen (toast Undo) / Hand to Atlas / Hide / Open, how: Needs.tsx:193-218 }
+  - { surface: L1, capability: creator: Propose a collab / Shortlist (toast Undo) / Open sheet / Why?, how: Needs.tsx:221-243 }
+  - { surface: L1, capability: trend: Hand to Atlas / Dismiss (toast Undo) / Open search, how: Needs.tsx:246-268 }
+  - { surface: L0, capability: Echo brief: weekly read + 3 named stats (mentions+spark, sentiment, SoV+delta), how: at rest Needs.tsx:48-63 }
+  - { surface: L0, capability: switch Mentions / Competitors / Watching / Done, how: Tabs Page.tsx:50 }
+  - { surface: L2, capability: filter by state All/Negative/Neutral/Positive/Undefined/At risk/Hidden with counts (empty ones hidden), how: Filters Page.tsx:366; URL ?sentiment= }
+  - { surface: L2, capability: pick search / All searches / Manage searches…, how: menu Page.tsx:368; URL ?search= }
+  - { surface: L2, capability: narrow by product or tag / Every product and tag / Manage tags…, how: menu Page.tsx:373; URL ?product= (tag is local state) }
+  - { surface: L2, capability: open a search from "Your searches" cards; Show N calm searches, how: Page.tsx:547-578 (only when no search picked) }
+  - { surface: L2, capability: accept "Read X as Y" Playbook rule / Not now, how: LearnAsk Page.tsx:581-596 (when Echo has a candidate) }
+  - { surface: L2, capability: select (checkbox, shift-range), Select all shown, how: SelectBox/SelectAll Page.tsx:409,425 }
+  - { surface: L2, capability: bulk Ask Nova to reply (answerable only) / Hide or Unhide / Hand to Atlas / Tag ▸ / Sentiment ▸ Mark x, how: BulkBar in dock Page.tsx:401-407 }
+  - { surface: L2, capability: Mark N as seen, how: ghost btn sl-head Page.tsx:411 (hidden during selection) }
+  - { surface: L2, capability: Export CSV of current list, how: Page.tsx:412 }
+  - { surface: L2, capability: row Reply (Nova) or Hand to Atlas; status pill when replied/handed, how: Page.tsx:445-447 }
+  - { surface: L2, capability: row More ▾ Open / Hide|Unhide / Like|Unlike on X / Repost on X… (X only) / Hand to Atlas, how: Page.tsx:448-456 }
+  - { surface: L2, capability: accept Echo's suggested tag (+tag), how: xs ghost btn in row meta Page.tsx:441 }
+  - { surface: L2, capability: open mention (marks seen) via author name, how: Page.tsx:429 }
+  - { surface: L2, capability: Show 20 more, how: Page.tsx:462 }
+  - { surface: L2, capability: Clear filters from empty state, how: Page.tsx:399 }
+  - { surface: L3, capability: Ask Nova to reply / Hand to Atlas (Ask block), how: Page.tsx:486-498 }
+  - { surface: L3, capability: tools ⋯ Hand to Atlas / Hide|Unhide, how: Page.tsx:481-484 }
+  - { surface: L3, capability: prev/next mention, how: ‹ › or J/K (Sheet nav) Page.tsx:480 }
+  - { surface: L3, capability: correct sentiment (Seg), see "You corrected Echo"/"learned", how: Page.tsx:503-507 }
+  - { surface: L3, capability: Add tag menu, how: Page.tsx:474,509 }
+  - { surface: L4, capability: slots "N of 15" + InfoPop How Echo searches, how: Page.tsx:610 }
+  - { surface: L4, capability: open search (click name, disabled when paused), edit (pencil), pause/resume, delete (toast Undo), how: Page.tsx:618-624 }
+  - { surface: L4, capability: New search (disabled at cap) → form Name/Keywords/Exclude, Start tracking/Save, how: Page.tsx:608,637-652 }
+  - { surface: L4, capability: link to Echo’s alert rules, how: sheet footer Page.tsx:608 }
+  - { surface: L5, capability: scope line keywords · volume · collecting % · negative share · InfoPop Echo’s read · Export search, how: Page.tsx:381-387 }
+  - { surface: L5, capability: filter by conversation topic ("Talked about") with counts, how: Filters Page.tsx:389-395; URL ?topic= }
+  - { surface: L6, capability: toggle report sections, preview, Download .md, Send to Claire (→ "With Claire" disabled once sent), how: Page.tsx:529-541 }
+  - { surface: L7, capability: rename tag (blur/Enter), set rule kind (menu), word rule input, usage count (title = rule text), delete tag, New tag, Done, how: Page.tsx:709-724 }
+  - { surface: L8, capability: network filter All networks / per network, how: Filters Page.tsx:153; URL ?net= }
+  - { surface: L8, capability: Manage competitors link, how: Page.tsx:154 }
+  - { surface: L8, capability: competitor cards (latest move, SoV+delta+spark, sentiment bar) → profile, how: Overview.tsx:28-72 }
+  - { surface: L8, capability: Side by side table (followers, growth, posts/wk, ER, formats, SoV), rival name → profile; backfill notice, how: Page.tsx:158-181 }
+  - { surface: L8, capability: Lessons: Test it (→ Desk) / Dismiss (Reopen Undo) / InfoPop Proof, how: Page.tsx:184-205 }
+  - { surface: L8, capability: Their top posts filtered by competitor, Echo takeaway, how: Page.tsx:207-222 }
+  - { surface: L8, capability: per network: Echo's read + "Atlas tests their format" (if they beat us), ranked table, best post yours vs theirs, how: Page.tsx:655-700 }
+  - { surface: L9, capability: competitor name → profile; proof, impact pill + why, Echo's read; counter-moves as choices (Recommended), done state + Review on Desk; back to Listening, how: Page.tsx:78-134 }
+  - { surface: L10, capability: back, Answer their <type> (primary, if open event), Against you 4 metrics, SoV 6-wk line chart, mood bar, recent events → event, their top posts, how: Page.tsx:227-305 }
+  - { surface: L11, capability: back link to Benchmark (labelled All events), how: Manage.tsx:25 }
+  - { surface: L11, capability: Add a competitor (modal: name, website, accounts per network add/remove), how: Manage.tsx:26,72-99 }
+  - { surface: L11, capability: per rival: website link, accounts, since/events meta, watch switch (pause), Profile link (when ready), edit, remove (confirm modal), how: Manage.tsx:35-56,64-67 }
+  - { surface: L11, capability: Suggested by Echo: Start watching (disabled at cap) / Dismiss (toast Undo) / InfoPop What they say, how: Manage.tsx:102-131 }
+  - { surface: L12, capability: creator row: open sheet, Why?, Propose a collab / Shortlist / More ▾ Remove from shortlist, how: Needs.tsx:319-343 }
+  - { surface: L12, capability: trend row: Hand to Atlas / More ▾ Dismiss / link to source search / Why?, how: Needs.tsx:345-362 }
+  - { surface: L13, capability: done events (Reopen Undo if dismissed), done creators, done trends (Reopen), how: Needs.tsx:305-315 }
+  - { surface: L14, capability: Propose a collab / Shortlist (Ask), ⋯ Remove from shortlist, mentions, props, timeline, InfoPop Who counts, how: Needs.tsx:365-406 }
+  - { surface: L15, capability: alerts table save/toggle/delete; sensitivity Small/Medium/Large per rule (or "Your number"), how: agent.tsx:211-242 }
+  - { surface: L16, capability: intents mentions, creators, benchmark, listeningReport (Download / Send to Claire), searches, suggestCompetitors, competitor (Atlas counter draft), sentimentWord (Add the rule), how: agent.tsx:32-208 }
+  - { surface: routing, capability: legacy redirects competitors/benchmark, creators?c=, trends, searches, searches/:sid, ?show=watching|done, how: Page.tsx:44,59-69 }
+  - { surface: dev, capability: ⇧D moderator triggers (spike, creator, Norrø, Trailkind, trends), how: agent.tsx:256-260 }
+
+  - { surface: reach-risk, capability: ?kind=creators|events|trends is read nowhere in src (agent.tsx:69,72,170,256-260; script.ts links): ⌘K 'Open creators' / 'Open competitor events' land on unfiltered Mentions, how: - }
+  - { surface: reach-risk, capability: /listening/trends redirects to /listening (Page.tsx:67) but data/ideas.ts:100, data/video.ts:131 still cite it as evidence, how: - }
+  - { surface: reach-risk, capability: signed creators (fit=false, signed) appear in none of Needs/Watching/Done (Needs.tsx:35, model.ts:389): CreatorSheet 'Signed with' only via ?c=, how: - }
+  - { surface: reach-risk, capability: High-fit trend already with Atlas (no state) excluded from Needs (model.ts:524) and from Watching (Needs.tsx:34): no list shows it, how: - }
+  - { surface: reach-risk, capability: listening/trends and listening/mention actions (slice.ts:92,96) have no dispatcher in src outside the slice, how: - }
+  - { surface: reach-risk, capability: list.tsx Status and stop exports are unused, how: - }
+  - { surface: reach-risk, capability: rail badge = listeningNeedsCount (via agents/needs.ts:25) counts every mention (model.ts:527) while the pile batches them into one card (Needs.tsx:75): §3.9 says badge = this block, how: - }
+  - { surface: reach-risk, capability: PROMPT §6.5 tabs (Competitors · Mentions · Creators · Trends · Searches, needs-you badges) vs code (Mentions · Competitors · Watching · Done, no counts) Page.tsx:50-55, how: - }
+
+patterns:
+  - { family: page header, variant: PageHead+agent, at: Page.tsx:48, primitive: PageHead }
+  - { family: page header, variant: event hand-rolled h1.event-title + meta row (2nd h1 under PageHead), at: Page.tsx:91-92, primitive: local }
+  - { family: page header, variant: comp-hero (avatar 48 + h1 + primary), at: Page.tsx:249-256, primitive: local }
+  - { family: page header, variant: back button Btn ghost ← Listening / ← Competitors, at: Page.tsx:90,248, primitive: Btn }
+  - { family: page header, variant: back Link.btn.sm.ghost "← All events" (goes to Benchmark, mislabeled), at: Manage.tsx:25, primitive: local }
+  - { family: tabs/segmented, variant: Tabs no counts, at: Page.tsx:50, primitive: Tabs }
+  - { family: tabs/segmented, variant: Seg sm sentiment in sheet, at: Page.tsx:504, primitive: Seg }
+  - { family: tabs/segmented, variant: Filters used as a single-choice setting (sensitivity), at: agent.tsx:233, primitive: Filters (should be Seg) }
+  - { family: tabs/segmented, variant: Switch row as section picker, at: Page.tsx:535, primitive: Switch }
+  - { family: filters+counts, variant: state Filters with counts + 2 ghost menus right (sl-bar), at: Page.tsx:365-380, primitive: Filters+Menu }
+  - { family: filters+counts, variant: network Filters no counts + Manage link (sl-bar.flush), at: Page.tsx:152-155, primitive: Filters }
+  - { family: filters+counts, variant: competitor Filters inside card-head, at: Page.tsx:210, primitive: Filters }
+  - { family: filters+counts, variant: "Talked about" label + topic Filters w/ counts, 2nd filter row, at: Page.tsx:389-395, primitive: Filters }
+  - { family: filters+counts, variant: Watching/Done lists have no filters/counts, at: Needs.tsx:279, primitive: none }
+  - { family: list/processing queue, variant: NeedsStack pile, at: Needs.tsx:79, primitive: NeedsStack }
+  - { family: list/processing queue, variant: feed ul.ls-feed in card.sl-list + sl-head + pager, at: Page.tsx:400-463, primitive: local (not DecisionRow) }
+  - { family: list/processing queue, variant: card.sl-list of DecisionRows, at: Needs.tsx:279, primitive: DecisionRow }
+  - { family: list/processing queue, variant: ul.rows in card (lessons, recent events, top posts, watch, searches, tagdefs), at: Page.tsx:186,278,292,612,712; Manage.tsx:34,113, primitive: local }
+  - { family: list/processing queue, variant: table.table (benchmark x2), at: Page.tsx:161,673, primitive: base .table }
+  - { family: object row, variant: ls-item mention (grid 32/40/1fr/auto), at: Page.tsx:424-458, primitive: local }
+  - { family: object row, variant: DecisionRow creator/trend/event-done, at: Needs.tsx:310,328,350, primitive: DecisionRow }
+  - { family: object row, variant: li.lesson, at: Page.tsx:190, primitive: local }
+  - { family: object row, variant: li.prof-ev event (chip+mono+Pill), at: Page.tsx:282-285, primitive: local }
+  - { family: object row, variant: li.prof-ev top post (Net + faint line), at: Page.tsx:295-298, primitive: local }
+  - { family: object row, variant: li.ls-watch competitor (grid 6 cols), at: Manage.tsx:38,115, primitive: local }
+  - { family: object row, variant: ls-searches li (name link-btn + pill + 3 icon btns), at: Page.tsx:616-625, primitive: local }
+  - { family: object row, variant: ls-tagdefs li (inputs + menu + count + delete), at: Page.tsx:714-721, primitive: local }
+  - { family: object row, variant: backfill line Mark + muted p, at: Page.tsx:179, primitive: local }
+  - { family: object card, variant: NeedCard x5 kinds, at: Needs.tsx:114,145,174,199,227,251, primitive: NeedCard }
+  - { family: object card, variant: Link.card.ls-comp competitor (.first caution border), at: Overview.tsx:48, primitive: local }
+  - { family: object card, variant: button.card.hoverable.ls-comp.ls-search-card (CSS overrides of ls-comp), at: Page.tsx:563; listening.css:137-143, primitive: local }
+  - { family: object card, variant: .top-posts grid cell (1px gap borders), at: Page.tsx:212-221,692-695, primitive: local }
+  - { family: object card, variant: card.pad.proof / card.pad.echo-read / impact card (3 equal cards), at: Page.tsx:93-105, primitive: local }
+  - { family: object sheet/panel, variant: mention Sheet w/ head avatar, meta, status, tools ⋯, nav, Ask, ObjectBody+Props, at: Page.tsx:476-513, primitive: Sheet+ObjectPanel }
+  - { family: object sheet/panel, variant: creator Sheet (no nav), Ask, Props, Timeline, at: Needs.tsx:372-404, primitive: Sheet+ObjectPanel }
+  - { family: object sheet/panel, variant: Searches list in a Sheet (settings, not object), at: Page.tsx:607, primitive: Sheet }
+  - { family: object sheet/panel, variant: event as full page + sticky aside (not a sheet), at: Page.tsx:88-131, primitive: local }
+  - { family: modal, variant: Report (switches + preview + 2 footer btns + agent byline), at: Page.tsx:529, primitive: Modal }
+  - { family: modal, variant: SearchForm, at: Page.tsx:643, primitive: Modal }
+  - { family: modal, variant: ManageTags (live-save on blur, footer New tag ghost + Done primary), at: Page.tsx:709, primitive: Modal }
+  - { family: modal, variant: EditCompetitor (footer note + Cancel + primary), at: Manage.tsx:78, primitive: Modal }
+  - { family: modal, variant: remove confirm (ghost Keep + danger Remove), at: Manage.tsx:64, primitive: Modal }
+  - { family: popover/menu/dropdown, variant: local More = Btn ghost "More ▾" (ChevronDown 12), at: Needs.tsx:27; Page.tsx:448, primitive: local (Menu) }
+  - { family: popover/menu/dropdown, variant: icon ⋯ (MoreHorizontal 16) in sheet tools, at: Page.tsx:481; Needs.tsx:376, primitive: Menu }
+  - { family: popover/menu/dropdown, variant: filter dropdown Btn sm ghost + ChevronDown 12, at: Page.tsx:368,373, primitive: Menu }
+  - { family: popover/menu/dropdown, variant: select dropdown Btn sm secondary + ChevronDown 14 (rule) / 12 (network w/ Net), at: Page.tsx:716; Manage.tsx:88, primitive: Menu }
+  - { family: popover/menu/dropdown, variant: Add tag Btn xs ghost, at: Page.tsx:474, primitive: Menu }
+  - { family: popover/menu/dropdown, variant: InfoPop link (Proof, Echo’s read, How Echo searches, What they say, Who counts), at: Page.tsx:193,384,610; Manage.tsx:119; Needs.tsx:385, primitive: InfoPop }
+  - { family: buttons, variant: primary orange per lesson row (N oranges in one card) + .suggested + Mark, at: Page.tsx:197, primitive: Btn }
+  - { family: buttons, variant: primary as Link.btn.primary, at: Page.tsx:255, primitive: local }
+  - { family: buttons, variant: secondary as Link.btn.sm (Review on Desk, Open the event), at: Page.tsx:113; Needs.tsx:300, primitive: local }
+  - { family: buttons, variant: ghost Link.btn.sm.ghost (Manage competitors, Profile), at: Page.tsx:154; Manage.tsx:51, primitive: local }
+  - { family: buttons, variant: row secondary "Reply"/"Hand to Atlas" on every mention row, at: Page.tsx:446-447, primitive: Btn }
+  - { family: buttons, variant: OpenAt ghost ArrowUpRight "Open", at: Needs.tsx:83, primitive: local (dup of useHandoffTray open) }
+  - { family: buttons, variant: secondary "Atlas tests their format" in bare .suggests-acts (no Suggests head), at: Page.tsx:667, primitive: local }
+  - { family: buttons, variant: icon xs ghost (Pencil/Pause/Trash 12) vs icon sm ghost (Pencil/Trash 14), at: Page.tsx:622-624 vs Manage.tsx:52-53, primitive: Btn }
+  - { family: buttons, variant: tertiary link-btn (Export search, alert rules, search name), raw <button>, at: Page.tsx:385,608,618, primitive: local class }
+  - { family: buttons, variant: link-title raw <button> (author, creator handle), at: Page.tsx:429; Needs.tsx:329, primitive: local }
+  - { family: buttons, variant: Dismiss = Btn sm secondary (cards) / Btn sm ghost (lessons, suggested) / menu item (trend row), at: Needs.tsx:155,259; Page.tsx:198; Manage.tsx:124; Needs.tsx:360, primitive: Btn/Menu }
+  - { family: decision choice, variant: .choice rows + rec-tag + go arrow, raw <button>, local .move-label (base has .choice-label), at: Page.tsx:117-128, primitive: base .choice in Suggests }
+  - { family: decision choice, variant: same moves as primary + sm buttons in NeedCard tray, at: Needs.tsx:152-155, primitive: NeedCard/Suggests }
+  - { family: decision choice, variant: Ask block (primary + secondary/ghost), at: Page.tsx:487,492,588; Needs.tsx:381, primitive: Ask }
+  - { family: pills/status, variant: Pill tone (At risk, Urgent, impact, Needs a move, Paused, Collecting dot), at: many, primitive: Pill }
+  - { family: pills/status, variant: .ls-mood sentiment pill w/ icon (local tinted, radius 999), at: Page.tsx:431; Needs.tsx:396; listening.css:49-52,115, primitive: local (dup Pill) }
+  - { family: pills/status, variant: .move-done block (sunk bg + border) for decided event, at: Page.tsx:110-115; listening.css:12-15, primitive: local }
+  - { family: pills/status, variant: same state, different words: replied = "Reply on your Desk" (row) vs "Nova replies" (sheet); proposed = "DM on your Desk" (row) vs "Collab proposed" (sheet); event handled = "Handed over"/"Handled"; impact "High impact" vs "High", at: Page.tsx:445,479; Needs.tsx:317,375,149; Page.tsx:99, primitive: Pill }
+  - { family: pills/status, variant: "Needs a move" tone caution (profile) vs IMPACT_TONE (cards), at: Page.tsx:284; Overview.tsx:53, primitive: Pill }
+  - { family: pills/status, variant: .chip as event type / tag / account (base chip = text with · ), at: Page.tsx:91,284,440; Manage.tsx:43, primitive: base .chip }
+  - { family: KPI/named metric, variant: AgentBrief stats, at: Needs.tsx:58, primitive: AgentBrief }
+  - { family: KPI/named metric, variant: ls-ov-k/ls-ov-v + Delta + Spark (comp card), at: Overview.tsx:56-60, primitive: local }
+  - { family: KPI/named metric, variant: ls-comp-nums spans (search card: Engagement, Sentiment score), at: Page.tsx:567-570, primitive: local }
+  - { family: KPI/named metric, variant: dl.comp-vs "them / you X", at: Page.tsx:260-262, primitive: local (dup ObjectPanel Metrics) }
+  - { family: KPI/named metric, variant: sl-figure k/v (spike, creator reach, trend growth), at: Needs.tsx:123,236,261, primitive: local }
+  - { family: KPI/named metric, variant: inline "Reach <b>" in meta, at: Page.tsx:436, primitive: local }
+  - { family: KPI/named metric, variant: proof metric span.num / p.sl-proof-metric, at: Page.tsx:96; Needs.tsx:158, primitive: local }
+  - { family: charts, variant: Spark (brief, spike tone alert, comp card fill=false var(--chart)), at: Needs.tsx:59,126; Overview.tsx:59, primitive: Spark }
+  - { family: charts, variant: LineChart SoV 6 wk, at: Page.tsx:266, primitive: LineChart }
+  - { family: charts, variant: MoodBar (stackbar + inline style colors + own legend), at: Overview.tsx:12-24, primitive: local (dup StackBar) }
+  - { family: empty state, variant: Empty with action (event/competitor not found, clear filters), at: Page.tsx:84,234,398, primitive: Empty }
+  - { family: empty state, variant: Empty title only (Followed, Nothing hidden, No searches, Pick a section), at: Needs.tsx:278; Page.tsx:629,540, primitive: Empty }
+  - { family: empty state, variant: NeedsStack one-line empty, at: Needs.tsx:79, primitive: NeedsStack }
+  - { family: empty state, variant: faint li "Echo ranks their top posts once…", at: Page.tsx:293, primitive: local }
+  - { family: empty state, variant: none: Benchmark top posts can render an empty ul, at: Page.tsx:212, primitive: missing }
+  - { family: empty state, variant: "No move spotted yet" p, at: Overview.tsx:54, primitive: local }
+  - { family: loading, variant: Pill caution dot "Collecting · N%", at: Page.tsx:620, primitive: Pill }
+  - { family: loading, variant: text "collecting N%" in scope line / card sub / Empty "Echo is still collecting", at: Page.tsx:383,565,398, primitive: text }
+  - { family: loading, variant: backfill "Echo is reading … appears in about N min" (Mark line) / meta text, at: Page.tsx:179; Manage.tsx:47, primitive: local; Thinking unused }
+  - { family: error, variant: none in lot (not-found uses Empty), at: -, primitive: - }
+  - { family: undo/inline confirm, variant: core/do toast Undo (event dismiss, trend dismiss, mention seen, shortlist, suggest skip, search delete), at: Needs.tsx:143,197,234,249,324; Manage.tsx:124; Page.tsx:624, primitive: core/do }
+  - { family: undo/inline confirm, variant: Reopen pill + Undo link inline, at: Page.tsx:195; Needs.tsx:313,359, primitive: Reopen }
+  - { family: undo/inline confirm, variant: confirm Modal (remove competitor), at: Manage.tsx:64, primitive: Modal (InlineConfirm unused) }
+  - { family: undo/inline confirm, variant: reducer toast Undo (tag delete tags.ts:146; mention ops hide/nova/atlas/tag slice.ts:313-317), at: Page.tsx:720,351, primitive: notify }
+  - { family: undo/inline confirm, variant: no Undo, no confirm: Remove from shortlist (setCreator, no log), at: Needs.tsx:325,377, primitive: none }
+  - { family: toasts, variant: only via core/do text; no local toast, at: -, primitive: dock }
+  - { family: bulk action bar, variant: BulkBar (Mentions only), at: Page.tsx:401, primitive: BulkBar }
+  - { family: form/field, variant: .field label+input+hint in Modal, at: Page.tsx:646-648; Manage.tsx:82-95, primitive: base .field }
+  - { family: form/field, variant: bare inputs with aria-label, save on blur, at: Page.tsx:715,718, primitive: local }
+  - { family: form/field, variant: span.label instead of <label>, at: Manage.tsx:85, primitive: local }
+  - { family: avatar/agent mark, variant: SocialAvatar sizes 24/32/40/48 (+org), at: many, primitive: SocialAvatar }
+  - { family: avatar/agent mark, variant: Mark sm inline before text in card-heads ("Lessons", "Suggested by Echo", "Echo checks them…", "N moving"), at: Page.tsx:185,558; Manage.tsx:32,110; agent.tsx:228, primitive: Mark }
+  - { family: avatar/agent mark, variant: Mark inside buttons (moves, Test it, Hand to Atlas), at: Page.tsx:197; Needs.tsx:152,258, primitive: Mark }
+  - { family: avatar/agent mark, variant: .sl-lead-icon grey tile (32 / lg 48, urgent red), at: Needs.tsx:115,175,252,350; list.css:22,29,33, primitive: local (dup TopicIcon) }
+  - { family: avatar/agent mark, variant: Net icon, at: Page.tsx:296,671; Manage.tsx:43, primitive: Net }
+  - { family: "Why?"/More info, variant: Why popover w/ agent, at: Needs.tsx:119,150,180,231,334,356, primitive: Why }
+  - { family: "Why?"/More info, variant: InfoPop with ad-hoc labels (Proof / Echo’s read / What they say / Who counts / How Echo searches), at: see popover, primitive: InfoPop }
+  - { family: "Why?"/More info, variant: .echo-read block (Mark + section-title + t-lg p), at: Page.tsx:102,663; Needs.tsx:299, primitive: local }
+  - { family: "Why?"/More info, variant: tp-take / ls-search-read Mark+line, at: Page.tsx:218,566,694, primitive: local }
+  - { family: "Why?"/More info, variant: footnote p.faint.t-xs (Suggest lock), at: Page.tsx:130, primitive: local }
+  - { family: section/section title, variant: card-head h2 + faint "· last 30 days", at: Page.tsx:159,209,259,671, primitive: base card-head }
+  - { family: section/section title, variant: div.section-title (+Pill) inside card, at: Page.tsx:99,104,265,270, primitive: base }
+  - { family: section/section title, variant: h2.side-title, at: Page.tsx:108, primitive: base }
+  - { family: section/section title, variant: h2.section-title.flush outside card + right Mark line, at: Page.tsx:557, primitive: base }
+  - { family: section/section title, variant: h3.obj-sec-h / h4.section-title in report, at: Page.tsx:537-538; Needs.tsx:390, primitive: base }
+  - { family: section/section title, variant: span.t-sm "Talked about" label, at: Page.tsx:391, primitive: local }
+  - { family: "·" separators and metadata, variant: NeedCard meta spans, at: Needs.tsx:117…254, primitive: NeedCard }
+  - { family: "·" separators and metadata, variant: literal " · " in strings (proof label, scope line, manage meta, comp-sub), at: Page.tsx:94,383; Manage.tsx:47; Overview.tsx:51, primitive: text }
+  - { family: "·" separators and metadata, variant: ls-item-where "X · ago" + ls-item-meta gap-separated (no ·), at: Page.tsx:430,435, primitive: local }
+  - { family: "·" separators and metadata, variant: sl-said-who gap spans (no ·), at: Needs.tsx:97, primitive: local }
+  - { family: "·" separators and metadata, variant: mono faint timestamps (dayLabel · ago), at: Page.tsx:91,284, primitive: local }
+
+hierarchy:
+  - { surface: L0, problem: main feed starts ~5 blocks down: PageHead → Brief → pile → Tabs → filter bar → Your searches grid (4+ cards) → LearnAsk → list, evidence: Page.tsx:48-50,365-397, lead: fold Your searches into the search menu, move LearnAsk into the pile }
+  - { surface: L2, problem: every row carries a bordered secondary (Reply/Hand to Atlas) + More: 20 equal buttons, sentiment pill + risk pill compete with author, evidence: Page.tsx:431-447, lead: row action ghost/on hover, sentiment as text+icon, risk as the only pill }
+  - { surface: L2, problem: "Hand to Atlas" exists in 5 places for one mention (row btn, row More, bulk, sheet ⋯, sheet Ask), evidence: Page.tsx:404,447,455,482,494, lead: keep row More + sheet Ask }
+  - { surface: L8, problem: four full-width cards at equal weight (cards, table, Lessons, top posts); Lessons put N orange primaries mid-page, evidence: Page.tsx:157-222,197, lead: cards first, table in tab or fold, Lessons to Needs you }
+  - { surface: L9, problem: two h1 (PageHead "Listening" + event title) and Tabs still shown; proof/impact/read are three equal cards, evidence: Page.tsx:48,50,92,93-105, lead: object page header primitive; impact as Pill in header, read+proof in one card }
+  - { surface: L10, problem: same 2×h1 issue; comp-vs + charts + 2 cards same weight; hero product line floats in a card head, evidence: Page.tsx:249-302, lead: PageHead-like object header, top posts fold }
+  - { surface: L11, problem: each row has switch + Profile + edit + delete at same weight, evidence: Manage.tsx:50-53, lead: switch visible, rest in ⋯ }
+  - { surface: L1, problem: competitor card tray shows primary + every other move as buttons + Dismiss + Open (up to 5), evidence: Needs.tsx:152-156, lead: other moves into More like CardActs }
+
+grouping:
+  - { surface: L2/L4/L5/L15, problem: one object (a search) is split over 6 places: cards grid, filter menu, scope line, Talked about row, Searches sheet, alerts in Agents › Echo, evidence: Page.tsx:368,381,389,396,607; agent.tsx:253, lead: one search header (scope + topics + export) when picked; manage from menu only }
+  - { surface: L2/L7/L3, problem: tags in 5 places with 3 different controls (filter menu, Manage modal, +suggested xs btn, sheet Add tag, bulk Tag), evidence: Page.tsx:373,441,474,405,709, lead: one TagPicker }
+  - { surface: L8/L9/L10/L13/L1, problem: competitor events have no list: open ones only in pile, history spread over profile rows, card "latest move", Done; Manage back says "All events" but opens Benchmark, evidence: Overview.tsx:53; Page.tsx:278-288; Needs.tsx:305; Manage.tsx:25, lead: events as a filter of Competitors, fix label }
+  - { surface: L0/L8/L11, problem: decisions outside Needs you (LearnAsk, Lessons Test it, Suggested competitors) break §3.9, evidence: Page.tsx:397,184; Manage.tsx:60, lead: raise them as NeedCards }
+  - { surface: L12/L13, problem: Watching and Done mix creators, trends, events in one unsorted list, no type filter/counts (§14), evidence: Needs.tsx:275-279, lead: Filters by type with counts; maybe one "Followed" tab with Watching/Done filter }
+  - { surface: L0, problem: "trend" means two things: Echo trends (pile/Watching) and conversation topics inside a search (Talked about), evidence: Needs.tsx:246; Page.tsx:389, lead: rename topics or merge }
+  - { surface: L9 vs L1, problem: same event content built twice with different markup (EventView cards vs EventWhy popover), evidence: Page.tsx:93-105; Needs.tsx:283-303, lead: one EventBody }
+  - { surface: L4/L7/L11, problem: three "manage" surfaces for similar settings lists: Sheet (searches), Modal live-save (tags), sub-page route (competitors), with different delete behaviours (search: core/do Undo; tag: reducer toast Undo, no confirm; competitor: confirm modal, no Undo), evidence: Page.tsx:607,709; Manage.tsx:16,64; Page.tsx:624,720, lead: one pattern (Sheet + undo) }
+
+simplify:
+  - { surface: L2, what: Your searches card grid at rest (4+ cards with read + 2 numbers) above the feed, lead: fold into search menu (volume as hint) + "N moving" popover }
+  - { surface: L2, what: scope line (keywords, volume, negative, read, export) as a sentence, lead: search header with InfoPop; Export in More }
+  - { surface: L2, what: Talked about as a 2nd Filters row, lead: menu next to search menu }
+  - { surface: L2, what: row Reply/Hand to Atlas button, lead: More / hover, keep bulk + sheet }
+  - { surface: L8, what: Side-by-side table repeats card SoV, lead: tab or fold "Compare in a table" }
+  - { surface: L8, what: Lessons card, lead: move to Needs you; history in More }
+  - { surface: L8, what: Their top posts grid with filter, lead: fold / More }
+  - { surface: L9, what: Suggest-lock footnote, lead: InfoPop on Counter-moves title }
+  - { surface: L10, what: positioning paragraph + hero product in card head, lead: InfoPop in header }
+  - { surface: L11, what: "Echo checks them every hour" + Suggested section always open, lead: InfoPop; Suggested as NeedCard }
+  - { surface: L0, what: Tabs shown on object pages (event, profile, manage), lead: hide tabs, back link only }
+
+local_duplicates:
+  - { local: More (Btn ghost "More ▾" + Menu), at: Needs.tsx:27; Page.tsx:448, dup_of: same inline pattern in ui/Decisions.tsx:42, ui/Selection.tsx:121 — no src/ui export; promote }
+  - { local: OpenAt, at: Needs.tsx:83, dup_of: useHandoffTray().open ui/Decisions.tsx:86 }
+  - { local: MoodBar, at: Overview.tsx:12, dup_of: StackBar ui/charts.tsx:159 }
+  - { local: .ls-mood, at: listening.css:49-52,115 (declared twice), dup_of: Pill tone }
+  - { local: .sl-lead-icon, at: list.css:22,29,33, dup_of: TopicIcon ui/index.tsx:68 }
+  - { local: dl.comp-vs, at: Page.tsx:260; listening.css:28-34, dup_of: Metrics ui/ObjectPanel.tsx:58 }
+  - { local: h1.event-title / .comp-hero, at: Page.tsx:92,249, dup_of: PageHead (no object-header primitive) }
+  - { local: .move-label, at: listening.css:11, dup_of: base .choice-label }
+  - { local: .move-done, at: listening.css:12-15, dup_of: Pill + Reopen }
+  - { local: .echo-read, at: listening.css:7-8, dup_of: Suggests head / AgentBrief say }
+  - { local: .proof blockquote vs .ls-quote, at: listening.css:5,53, dup_of: each other }
+  - { local: .link-title, at: listening.css:107-109 and list.css:18-19, dup_of: each other (+ link-btn) }
+  - { local: .ls-search-card overrides of .ls-comp, at: listening.css:137-143, dup_of: one object card }
+  - { local: .sl-figure, at: list.css:35-38, dup_of: AgentBrief stat / Metrics }
+  - { local: Status, stop (unused), at: list.tsx:8,12, dup_of: dead code }
+  - { local: confirm Modal for remove, at: Manage.tsx:64, dup_of: InlineConfirm ui/Feedback.tsx:97 }
+
+base_css_owned:
+  - .rec-tag (base.css:534) — only Page.tsx:123
+  - .mw-70ch (base.css:581) — only Page.tsx:257
+  - .mb-1 (base.css:584) — only Page.tsx:104,666
+  - shared, not owned: .choice/.choice.rec (Strategy), .stackbar (ui/charts), .side-title (Insights)
+
+  # cross-lot (not base.css, but edits here touch other lots):
+  - list.css lives here but is the standard list for Insights (imports it, insights/Page.tsx:25), Strategy (Page.tsx:168,371,926) and Advocacy (Kits.tsx, Advocates.tsx) — sl-list, sl-head, sl-gist, sl-quote, sl-lead-icon, sl-foot
+  - list.css:34 restyles .need-card (src/ui AgentPage primitive) for every page importing it
+  - listening/model is read by desk/widgets, insights/benchmark, publishing (TopicsList, Ideas), advocacy/recruit
+  - Echo Alerts tab uses AlertsTable from features/insights/alerts
