@@ -15,10 +15,10 @@
 .agent-card-state { display: flex; flex-wrap: wrap; gap: 6px; }
 .agent-now { color: var(--ink); font-weight: 500; }
 .agent-card.paused .agent-now { color: var(--ink-2); font-weight: 400; }
-.agent-facts { margin: auto 0 0; padding-top: var(--s3); border-top: 1px solid var(--line); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s4); }
-.agent-facts dt { font-size: var(--t-sm); color: var(--ink-2); }
-.agent-facts dd { margin: 2px 0 0; color: var(--ink); font-size: var(--t-sm); }
-.agent-facts dd b { font-size: var(--t-lg); font-weight: 600; margin-right: 2px; }
+.agent-facts { margin-top: auto; padding-top: var(--s3); border-top: 1px solid var(--line); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s4); }
+/* The request pill is a button to the request, above the card's link layer like the ⋯ menu. */
+.ag-ask { position: relative; z-index: 1; padding: 0; border: 0; background: none; border-radius: 999px; cursor: pointer; }
+.ag-ask:hover .pill { text-decoration: underline; }
 
 /* The autonomy request set apart: the ask, its proof in view, the three answers. */
 .req-feature { padding: var(--s5); display: flex; flex-direction: column; gap: var(--s4); }
@@ -37,10 +37,10 @@
 .dec-proof { margin-top: var(--s2); }
 /* Profile */
 .ov-now { margin-top: 2px; font-size: var(--t-sm); color: var(--ink); }
-.h2 { font-size: var(--t-lg); font-weight: 600; margin-bottom: 4px; }
 
 /* Autonomy: one line per action, grouped by risk. Suggest · Draft · Act is a control: blue, never the agent's colour (brandbook product). */
-.preset-says { margin-top: var(--s2); color: var(--ink); font-weight: 500; }
+.ag-preset { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s3) var(--s5); }
+.preset-says { color: var(--ink); font-weight: 500; }
 .aset-load { font-size: var(--t-sm); color: var(--ink-2); margin-top: 2px; }
 .alist { container-type: inline-size; margin-top: var(--s5); display: flex; flex-direction: column; gap: var(--s5); }
 .alist-group h3 { display: flex; align-items: center; gap: 6px; font-size: var(--t-sm); font-weight: 600; color: var(--ink); padding-bottom: var(--s2); border-bottom: 1px solid var(--line); }
@@ -80,41 +80,38 @@
 }
 @media (prefers-reduced-motion: reduce) { .arow-now { animation: none; } .arow-more svg { transition: none; } }
 
-.hist li { display: flex; align-items: center; gap: var(--s3); padding: 10px var(--s4); }
+.ag-history { margin-top: var(--s4); display: flex; flex-direction: column; align-items: flex-start; gap: var(--s2); }
+.ag-history > .rows { align-self: stretch; }
+.ag-history .rows[hidden] { display: none; }
+.ag-chev { transition: transform var(--fast) var(--ease); }
+.ag-history [aria-expanded='true'] .ag-chev { transform: rotate(180deg); }
+.hist li { display: flex; align-items: center; gap: var(--s3); padding: 10px 0; }
 .hist li > span:first-of-type, .hist li > span:only-child { flex: 1; }
 .hist svg { color: var(--ink-3); flex: none; }
 .hist svg.up { color: var(--ok); }
 .hist svg.down { color: var(--caution); }
-.guard { display: flex; align-items: center; gap: var(--s3); padding: 12px var(--s4); }
+.guard { display: flex; align-items: center; gap: var(--s3); padding: 10px 0; }
 .guard .muted { flex: 1; }
 .guard b { font-weight: 500; }
 /* Track record: one stacked chart, its totals as the key. */
 .record-chart .vbar i.part { min-height: 3px; border-radius: 2px; margin-bottom: 1px; }
-.record-key { display: flex; flex-wrap: wrap; gap: var(--s3) var(--s6); margin: var(--s5) 0 0; padding-top: var(--s4); border-top: 1px solid var(--line); }
-.record-key dt { display: flex; align-items: center; gap: 6px; font-size: var(--t-sm); color: var(--ink-2); }
-.record-key dt i { width: 8px; height: 8px; border-radius: 2px; }
-.record-key dd { margin: 2px 0 0; font-size: var(--t-xl); font-weight: 600; color: var(--ink); }
+.record-chart > .metrics { margin-top: var(--s5); padding-top: var(--s4); border-top: 1px solid var(--line); }
+.ag-sw { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 6px; }
+.ag-sw.alone { background: var(--ag-c); }
+.ag-sw.raised { background: color-mix(in srgb, var(--ink-3) 55%, transparent); }
+.ag-sw.undone { background: var(--caution); }
 
-/* How it works: guardrails, escalation and Playbook side by side, each with its icon tile. */
+/* How it works: guardrails and escalation side by side, each a section with its one action. */
 .how-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: var(--s4); align-items: start; }
-.how-head { display: flex; align-items: flex-start; gap: var(--s3); padding: var(--s4); border-bottom: 1px solid var(--line); }
-.how-head .grow { min-width: 0; }
-.how-head h2 { font-size: var(--t-md); font-weight: 600; }
-.how-head p { font-size: var(--t-sm); color: var(--ink-2); margin-top: 2px; }
+.how-grid .section-head { margin-bottom: 2px; }
+.ag-sub { font-size: var(--t-sm); color: var(--ink-2); margin-bottom: var(--s2); }
 .how-grid .guard { flex-wrap: wrap; gap: 4px var(--s3); }
 .how-grid .guard form { flex-wrap: wrap; width: 100%; }
 .how-grid .guard .input { flex: 1 1 140px; width: auto; }
-.how-grid .card-body form.row { flex-wrap: wrap; }
-.how-grid .card-body .input { flex: 1 1 160px; width: auto; }
-.how-play { display: flex; gap: var(--s6); margin: 0; padding: var(--s4) var(--s4) 0; }
-.how-play > div { display: flex; flex-direction: column-reverse; }
-.how-play dd { margin: 0; font-size: var(--t-2xl); font-weight: 600; color: var(--ink); line-height: 1.1; }
-.how-play dt { font-size: var(--t-sm); color: var(--ink-2); }
+.ag-add { display: flex; flex-wrap: wrap; gap: var(--s2); padding: var(--s2) 0 var(--s3); }
+.ag-add .input { flex: 1 1 160px; width: auto; }
 
 .struck { text-decoration: line-through; }
 .record-chart .vbar span { white-space: nowrap; }
 
-/* Profile header: the agent's 96px tile (brandbook product, 64-96), 64 on a phone. */
-.profile-mark { flex: none; }
-@media (max-width: 820px) { .profile-mark .mark.xl { width: 64px; height: 64px; } }
-@media (max-width: 560px) { .aset > .row > .seg { width: 100%; } .aset > .row > .seg span { padding: 0 4px; } }
+@media (max-width: 560px) { .ag-preset > .seg { width: 100%; } .ag-preset > .seg span { padding: 0 4px; } }

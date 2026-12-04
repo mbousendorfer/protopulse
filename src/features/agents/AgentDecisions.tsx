@@ -41,7 +41,7 @@ function FeaturedRequest({ h, decide }: { h: Handoff; decide: Decide }) {
   const name = agentName(h.agent)
   const proof = h.preview?.type === 'evidence' ? h.preview.items : []
   return (
-    <section className="card req-feature" aria-labelledby={`req-${h.id}`}>
+    <section className="card req-feature" data-req={h.agent} tabIndex={-1} aria-labelledby={`req-${h.id}`}>
       <div className="req-head">
         <Mark agent={h.agent} size="md" />
         <div className="grow">
@@ -71,16 +71,17 @@ function RequestRow({ h, decide }: { h: Handoff; decide: Decide }) {
   const name = agentName(h.agent)
   const items = h.preview?.type === 'evidence' ? h.preview.items : []
   return (
-    <DecisionRow lead={<Mark agent={h.agent} size="md" />} title={h.title}
+    <DecisionRow lead={<span data-req={h.agent} tabIndex={-1}><Mark agent={h.agent} size="md" /></span>} title={h.title}
       line={<>{h.context}{items.length > 0 && <> <button type="button" className="link-btn" aria-expanded={proof} onClick={() => setProof(!proof)}>{proof ? 'Hide the proof' : 'See the proof'}</button></>}</>}
       detail={proof && <div className="dec-proof"><EvidenceList items={items} /></div>}
       acts={up ? <>
+        {/* Same decision, same order and weight as the featured card (matrix §18): Allow, Try for a week, Not yet. */}
+        <Btn size="sm" variant="primary" onClick={() => decide(h, { kind: 'approve' }, `${name} now does it on ${pronoun(h.agent)} own.`)}>Allow</Btn>
+        <Btn size="sm" title="Goes back to Draft after 7 days, with a report" onClick={() => decide(h, { kind: 'trial' }, `${name} tries it for a week, then goes back to Draft with a report.`)}>Try for a week</Btn>
         <Btn size="sm" variant="ghost" onClick={() => decide(h, { kind: 'reject', reason: 'Not yet' }, `Not yet. ${name} keeps drafting and will ask again.`)}>Not yet</Btn>
-        <Btn size="sm" variant="ghost" title="Goes back to Draft after 7 days, with a report" onClick={() => decide(h, { kind: 'trial' }, `${name} tries it for a week, then goes back to Draft with a report.`)}>Try for a week</Btn>
-        <Btn size="sm" onClick={() => decide(h, { kind: 'approve' }, `${name} now does it on ${pronoun(h.agent)} own.`)}>Allow</Btn>
       </> : <>
+        <Btn size="sm" variant="primary" onClick={() => decide(h, { kind: 'approve' }, `${name} goes back to ${h.promote!.to === 'draft' ? 'Draft' : 'Suggest'}.`)}>Move to {h.promote!.to === 'draft' ? 'Draft' : 'Suggest'}</Btn>
         <Btn size="sm" variant="ghost" onClick={() => decide(h, { kind: 'reject', reason: 'Keep on Act' }, `${name} stays on Act.`)}>Keep on Act</Btn>
-        <Btn size="sm" onClick={() => decide(h, { kind: 'approve' }, `${name} goes back to ${h.promote!.to === 'draft' ? 'Draft' : 'Suggest'}.`)}>Move to {h.promote!.to === 'draft' ? 'Draft' : 'Suggest'}</Btn>
       </>} />
   )
 }
