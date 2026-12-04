@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type MouseEvent } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { ArrowUpRight, BookOpen, CalendarDays, ChartLine, Check, ChevronDown, ChevronRight, Copy, Flame, Layers, Lightbulb, MessageCircle, Radar, Recycle, TriangleAlert } from 'lucide-react'
+import { ArrowUpRight, BookOpen, CalendarDays, ChartLine, Check, ChevronDown, ChevronRight, Copy, Flame, Layers, Lightbulb, MessageCircle, Radar, TriangleAlert } from 'lucide-react'
 import type { AgentId, Network } from '../../app/types'
 import { useNow, useStore } from '../../app/store'
 import { T, ago, hhmm } from '../../app/time'
@@ -8,7 +8,7 @@ import { NETWORK_LABEL, agentName } from '../../data/agents'
 import { MEDIA } from '../../data/publishing'
 import { BANNED } from '../../data/playbook'
 import type { Idea, IdeaSource } from '../../data/ideas'
-import { Btn, Empty, Filters, Mark, Menu, Net, Pill, Seg, Sheet, Suggests, Thinking } from '../../ui'
+import { Btn, Empty, Filters, Mark, Menu, Meta, MoreMenu, Net, Pill, Seg, Select, Sheet, Thinking, TopicIcon } from '../../ui'
 import { useSelection } from '../../ui/Selection'
 import { Reopen } from '../../ui/Feedback'
 import { Why } from '../../ui/More'
@@ -19,8 +19,6 @@ import { ANGLES, diffWords, sentences, freshness, isOpen, mixVariants, variantTe
 import { slotComment } from './slice'
 import DraftsList from './DraftsList'
 import TopicsList from './TopicsList'
-import { topicsOf } from '../listening/model'
-import { METRIC_LABEL } from './perf'
 
 /*
  * Publishing's Ideas tab (matrix §15): Atlas's ideas as cards (written ones first, series as a row of linked posts) or the
@@ -37,27 +35,32 @@ const iconOf = (x: IdeaSource) => (x.link.includes('/competitors') ? Radar : /^(
 const finders = (i: Idea) => [...new Set(i.sources.map(x => x.agent))].filter(a => a !== 'atlas') as AgentId[]
 const isInteractive = (e: MouseEvent) => !!(e.target as Element).closest('a, button, input, label, form, [role="menu"]')
 
-/** Not this one: back tomorrow, or dismiss with a reason. One menu instead of two buttons. */
-function NotNow({ i, size, onDone }: { i: Idea; size?: 'sm'; onDone?: () => void }) {
+/** Not now: back tomorrow, or dismiss with a reason. One menu, named by what it holds (matrix §9). */
+function NotNow({ i, size = 'sm', onDone }: { i: Idea; size?: 'sm' | 'md'; onDone?: () => void }) {
   const { d } = useStore()
   return (
-    <Menu align="end" trigger={<Btn size={size} variant="ghost" onClick={e => e.stopPropagation()}>Not this one<ChevronDown size={12} /></Btn>}
-      items={[
-        { label: 'Back tomorrow at 08:00', onSelect: () => { d({ type: 'publishing/ideaSnooze', ids: [i.id] }); onDone?.() } },
-        'sep', { heading: 'Dismiss: why?' },
-        ...DISMISS_REASONS.map(r => ({ label: r, onSelect: () => { d({ type: 'publishing/ideaDismiss', id: i.id, reason: r }); onDone?.() } })),
-      ]} />
+    <MoreMenu label="Not now" size={size} aria-label={`Not now: ${i.title}`} items={[
+      { label: 'Back tomorrow at 08:00', onSelect: () => { d({ type: 'publishing/ideaSnooze', ids: [i.id] }); onDone?.() } },
+      'sep', { heading: 'Dismiss: why?' },
+      ...DISMISS_REASONS.map(r => ({ label: r, onSelect: () => { d({ type: 'publishing/ideaDismiss', id: i.id, reason: r }); onDone?.() } })),
+    ]} />
   )
 }
 
-/** The main action: Schedule when written, Draft it otherwise; Thursday's batch joins the plan; a series goes to Sage. Orange only when it schedules. */
-function Primary({ i, size }: { i: Idea; size?: 'sm' }) {
+/**
+ * The main action: Schedule when written, Draft it otherwise; Thursday's batch joins the plan; a series goes to Sage.
+ * On a card it is Atlas's suggestion (his mark in the button); in the panel, the footer's orange primary.
+ */
+function Primary({ i, card }: { i: Idea; card?: boolean }) {
   const { s, d } = useStore()
-  const stop = (f: () => void) => (e: MouseEvent) => { e.stopPropagation(); f() }
-  if (i.kind === 'series') return <Btn size={size} variant={size ? undefined : 'primary'} onClick={stop(() => d({ type: 'publishing/ideaToSage', id: i.id }))}>Send to Sage</Btn>
-  if (i.origin === 'weekly' && s.publishing.plan.status === 'proposed') return <Btn size={size} variant={size ? undefined : 'primary'} onClick={stop(() => d({ type: 'publishing/ideaToPlan', id: i.id }))}>{size ? 'Add to plan' : 'Add to next week’s plan'}</Btn>
-  if (i.status === 'ready') return <Btn size={size} variant={size ? undefined : 'primary'} onClick={stop(() => d({ type: 'publishing/ideaSchedule', ids: [i.id] }))}>Schedule{size ? '' : ` ${slot(i.drafts![0].at)}`}</Btn>
-  return <Btn size={size} variant={size ? undefined : 'primary'} onClick={stop(() => d({ type: 'publishing/ideaDraft', id: i.id }))}>Draft it</Btn>
+  const [label, run]: [string, () => void] = i.kind === 'series' ? ['Send to Sage', () => d({ type: 'publishing/ideaToSage', id: i.id })]
+    : i.origin === 'weekly' && s.publishing.plan.status === 'proposed' ? [card ? 'Add to plan' : 'Add to next week’s plan', () => d({ type: 'publishing/ideaToPlan', id: i.id })]
+    : i.status === 'ready' ? [`Schedule ${slot(i.drafts![0].at)}`, () => d({ type: 'publishing/ideaSchedule', ids: [i.id] })]
+    : ['Draft it', () => d({ type: 'publishing/ideaDraft', id: i.id })]
+  const go = (e: MouseEvent) => { e.stopPropagation(); run() }
+  return card
+    ? <Btn size="sm" className="suggested" title="Suggested by Atlas" onClick={go}><Mark agent="atlas" />{label}</Btn>
+    : <Btn variant="primary" onClick={go}>{label}</Btn>
 }
 
 function RuleProposal({ i }: { i: Idea }) {
@@ -68,8 +71,8 @@ function RuleProposal({ i }: { i: Idea }) {
     <div className="idea-rule" role="status" onClick={e => e.stopPropagation()}>
       <Mark agent="atlas" />
       <p>{what} Make it a rule? “{i.proposal.text}”</p>
-      <div className="suggests-acts"><Btn size="sm" onClick={() => d({ type: 'publishing/ideaRule', id: i.id, accept: true })}>Add to Playbook</Btn></div>
-      <Btn size="sm" variant="ghost" onClick={() => d({ type: 'publishing/ideaRule', id: i.id, accept: false })}>No</Btn>
+      <span className="row tight"><Btn size="sm" onClick={() => d({ type: 'publishing/ideaRule', id: i.id, accept: true })}>Add to Playbook</Btn>
+        <Btn size="sm" variant="ghost" onClick={() => d({ type: 'publishing/ideaRule', id: i.id, accept: false })}>Dismiss</Btn></span>
     </div>
   )
 }
@@ -86,56 +89,41 @@ function Visual({ media, text }: { media?: string; text: string }) {
   )
 }
 
-/** The number that made Atlas suggest it, with the agent who found it (Iris, Echo). */
+/** The number that made Atlas suggest it, with the agent who found it (Iris, Echo): the first item of the card's meta. */
 function Proof({ i }: { i: Idea }) {
   const x = i.sources[0]
   if (!x) return null
   const e = evidence(x)
-  return (
-    <p className="idea-proof">
-      <Mark agent={x.agent} />
-      <span>{e.value && <b className="num">{e.value} </b>}{e.measure}</span>
-    </p>
-  )
+  return <span className="idea-proof"><Mark agent={x.agent} /><span>{e.value && <b className="num">{e.value} </b>}{e.measure}</span></span>
 }
 
-const whenOf = (i: Idea) => (i.drafts?.[0] ? slot(i.drafts[0].at) : undefined)
+/** One decision at rest (matrix §15): Atlas's suggestion, then « Not now ▾ ». Editing is the card itself. */
+const Acts = ({ i, settled }: { i: Idea; settled: (id: string) => void }) => (
+  <div className="pub-idea-acts"><Primary i={i} card /><NotNow i={i} onDone={() => settled(i.id)} /></div>
+)
 
-/** The decision, in the card's tray: Atlas's suggested action under its name, then Edit and « Not this one » on the line below. */
-function Acts({ i, settled, big }: { i: Idea; settled: (id: string) => void; big?: boolean }) {
-  const nav = useNavigate()
-  const size = big ? undefined : 'sm'
-  return (
-    <section className={`decide idea-acts ${big ? '' : 'compact'}`} aria-label="Your decision">
-      <div className="decide-main"><Suggests agent="atlas"><Primary i={i} size={size} /></Suggests></div>
-      <div className="decide-alt">
-        <Btn size={size} onClick={() => nav(`/publishing/ideas/${i.id}`)}>Edit</Btn>
-        <span className="spacer" />
-        <NotNow i={i} size={size} onDone={() => settled(i.id)} />
-      </div>
-    </section>
-  )
-}
-
-/** One idea, one card: the visual, its networks, the angle, the proof, the pillar and slot, the decision. */
+/** One idea, one card: the visual leads, then the angle, one meta line (proof first, networks, pillar, slot), the decision. */
 function IdeaCard({ i, current, now, settled }: { i: Idea; current: boolean; now: number; settled: (id: string) => void }) {
   const nav = useNavigate()
   const d0 = i.drafts?.[0]
   const f = freshness(i, now)
-  const when = whenOf(i)
   return (
     <article className={`card hoverable idea-card ${current ? 'current' : ''} ${now - i.at < 120_000 ? 'arrive' : ''}`} onClick={e => { if (!isInteractive(e)) nav(`/publishing/ideas/${i.id}`) }}>
       <div className="idea-visual">
         <Visual media={d0?.media ?? i.media} text={d0?.text ?? i.copy[i.networks[0]] ?? i.title} />
-        <span className="idea-nets">{i.networks.map(n => <Net key={n} n={n} size={18} />)}</span>
       </div>
       <div className="idea-body">
         <h3 className="idea-angle"><Link to={`/publishing/ideas/${i.id}`} aria-current={current || undefined}>{i.title}</Link></h3>
-        <Proof i={i} />
-        <p className="idea-meta">{f.soon && <Pill tone="caution">{f.label}</Pill>}<span>{i.sources[0]?.agent === 'juno' && 'From Juno · Media · '}{i.pillar}{when && ` · ${when}`}</span></p>
+        <Meta className="pub-idea-meta" items={[
+          <Proof key="p" i={i} />,
+          <span key="n" className="row tight">{i.networks.map(n => <Net key={n} n={n} size={14} />)}</span>,
+          i.sources[0]?.agent === 'juno' && 'From Media',
+          i.pillar,
+          d0 && slot(d0.at),
+          f.soon && <Pill key="f" tone="caution">{f.label}</Pill>,
+        ]} />
       </div>
       <Acts i={i} settled={settled} />
-      <RuleProposal i={i} />
     </article>
   )
 }
@@ -147,13 +135,12 @@ function SeriesCard({ i, current, settled }: { i: Idea; current: boolean; settle
   return (
     <article className={`card hoverable idea-series ${current ? 'current' : ''}`} onClick={e => { if (!isInteractive(e)) nav(`/publishing/ideas/${i.id}`) }}>
       <div className="idea-series-head">
-        <span className="idea-series-icon"><Layers size={16} aria-hidden /></span>
+        <TopicIcon agent="atlas" icon={Layers} size={36} />
         <div className="grow">
           <h3 className="idea-angle"><Link to={`/publishing/ideas/${i.id}`} aria-current={current || undefined}>{i.title}</Link></h3>
-          <p className="idea-meta"><span>Series · {steps.length} posts · {i.pillar}</span></p>
+          <Meta items={[<Proof key="p" i={i} />, `Series · ${steps.length} posts`, i.pillar]} />
         </div>
       </div>
-      <Proof i={i} />
       <ol className="idea-steps-row">
         {steps.map(st => (
           <li key={st.step}>
@@ -181,7 +168,7 @@ function Settled({ i }: { i: Idea }) {
 }
 
 /** A post without a slot yet, in the same shape as an idea: its visual, its words, Schedule. The rest is in its panel. */
-type Show = 'ideas' | 'drafts' | 'topics'
+type Show = 'ideas' | 'drafts'
 /** Written ideas (ready) before new ones; an idea keeps its drafts when you put it away, so it keeps its place. */
 const written = (i: Idea) => (i.drafts?.length ? 0 : 1)
 export default function Ideas({ id }: { id?: string }) {
@@ -206,36 +193,30 @@ export default function Ideas({ id }: { id?: string }) {
   const draftSel = useSelection(draftIds, 'drafts')
 
   const asked = new URLSearchParams(loc.search).get('show')
-  const [pick, setPick] = useState<Show>(asked === 'drafts' || asked === 'topics' ? asked : 'ideas')
+  const [pick, setPick] = useState<Show>(asked === 'drafts' ? 'drafts' : 'ideas')
   const show: Show = current || (pick === 'drafts' && !drafts.length) ? 'ideas' : pick
-  const topics = topicsOf(s).filter(t => t.status === 'review').length
   const choose = (v: Show) => { setPick(v); nav(v === 'ideas' ? '/publishing' : `/publishing?show=${v}`, { replace: true }) }
+  // Echo's topics are a source of ideas: their section closes the Ideas view; an old « ?show=topics » link scrolls to it.
+  useEffect(() => { if (asked === 'topics') document.getElementById('pub-topics')?.scrollIntoView({ block: 'start' }) }, [asked])
 
   return (
     <div className="ideas-layout">
       <div className="ideas-main">
-        <div className="pub-objects-head">
-          <Filters label="Show" value={show} onChange={choose} items={[{ value: 'ideas', label: 'Ideas', count: open.length }, ...(drafts.length ? [{ value: 'drafts' as const, label: 'Drafts', count: drafts.length }] : []), { value: 'topics', label: 'Topics', count: topics }]} />
-          <span className="spacer" />
-          {show === 'ideas' && <Menu align="end" trigger={<Btn size="sm" variant="ghost"><Recycle size={14} />Reuse top posts<ChevronDown size={14} /></Btn>} items={[
-            ...([7, 30] as const).flatMap((days, i) => [...(i ? ['sep' as const] : []), { heading: `Last ${days} days` },
-              ...(['reach', 'er', 'clicks'] as const).map(metric => ({ label: `By ${METRIC_LABEL[metric]}`, onSelect: () => d({ type: 'publishing/reuseTop', metric, days }) }))]),
-          ]} />}
+        <div className="sl-bar pub-ideas-bar">
+          {drafts.length > 0 ? <Filters label="Show" value={show} onChange={choose} items={[{ value: 'ideas', label: 'Ideas', count: open.length }, { value: 'drafts', label: 'Drafts', count: drafts.length }]} />
+            : <h2 className="section-title flush">Ideas<span className="section-count num">{open.length}</span></h2>}
           {show === 'ideas' && ready.length > 1 && <Btn size="sm" onClick={() => d({ type: 'publishing/ideaSchedule', ids: ready })}>Schedule {ready.length} ready</Btn>}
         </div>
 
-        {show === 'topics' ? <TopicsList /> : show === 'drafts' ? (
+        {show === 'drafts' ? <DraftsList drafts={drafts} sel={draftSel} now={now} /> : (
           <>
-            <DraftsList drafts={drafts} sel={draftSel} now={now} />
-          </>
-        ) : (
-          <>
-            {listed.length === 0 ? <Empty title="No ideas" /> : (
+            {listed.length === 0 ? <Empty title="No ideas right now" body="Atlas brings new ones as Iris and Echo spot what works. Reuse a top post from More above meanwhile." /> : (
               <div className="idea-grid">
                 {posts.map(i => (isOpen(i) ? <IdeaCard key={i.id} i={i} current={i.id === id} now={now} settled={settled} /> : <Settled key={i.id} i={i} />))}
                 {series.map(i => (isOpen(i) ? <SeriesCard key={i.id} i={i} current={i.id === id} settled={settled} /> : <Settled key={i.id} i={i} />))}
               </div>
             )}
+            <TopicsList />
           </>
         )}
       </div>
@@ -334,7 +315,7 @@ function IdeaPanel({ i, onClose }: { i: Idea; onClose: () => void }) {
       meta={i.kind === 'series' ? [`${i.steps?.length} posts`, i.networks.map(n => NETWORK_LABEL[n]).join(', ')] : [`${NETWORK_LABEL[shownNet]}${fmt ? ` ${fmt.split(' ·')[0].toLowerCase()}` : ''}`, draft && slot(draft.at)]}
       footer={open ? <>
         <span className="spacer" />
-        <NotNow i={i} onDone={() => nav('/publishing')} />
+        <NotNow i={i} size="md" onDone={() => nav('/publishing')} />
         {i.kind === 'series' && <Btn onClick={() => d({ type: 'publishing/ideaSchedule', ids: [i.id] })}>Schedule the series</Btn>}
         <Primary i={i} />
       </> : undefined}>
@@ -362,7 +343,7 @@ function IdeaPanel({ i, onClose }: { i: Idea; onClose: () => void }) {
           <h3 className="idea-zone-title" id={`post-${i.id}`}>
             {i.kind === 'series' ? 'The series' : 'The post'}
             <span className="spacer" />
-            {draft && open && !editing && <button className="link-btn t-sm" onClick={() => setEditing(true)}>Edit caption</button>}
+            {draft && open && !editing && <Btn size="sm" variant="ghost" onClick={() => setEditing(true)}>Edit caption</Btn>}
           </h3>
 
           {i.steps ? (
@@ -394,7 +375,7 @@ function IdeaPanel({ i, onClose }: { i: Idea; onClose: () => void }) {
 
               {variants && !busy && (
                 <div className="idea-variants-box">
-                  <p className="row tight t-sm"><b>3 variants from Atlas</b><span className="spacer" /><button className="link-btn t-sm" onClick={() => setVariants(null)}>Close</button></p>
+                  <p className="row tight t-sm"><b>3 variants from Atlas</b><span className="spacer" /><Btn size="xs" variant="ghost" onClick={() => setVariants(null)}>Close</Btn></p>
                   <div className="idea-variants">
                     {variants.map(v => (
                       <div key={v.key} className="idea-variant">
@@ -406,9 +387,9 @@ function IdeaPanel({ i, onClose }: { i: Idea; onClose: () => void }) {
                   </div>
                   <div className="idea-mix">
                     <span>Hook from</span>
-                    <Menu align="start" trigger={<button className="select-btn" aria-label="Hook from">{mix.hook}<ChevronDown size={14} /></button>} items={variants.map(v => ({ label: `${v.key} · ${v.label}`, onSelect: () => setMix(m => ({ ...m, hook: v.key })) }))} />
+                    <Select label="Hook from" value={mix.hook} onChange={k => setMix(m => ({ ...m, hook: k }))} options={variants.map(v => ({ value: v.key, label: v.key, hint: v.label }))} />
                     <span>body from</span>
-                    <Menu align="start" trigger={<button className="select-btn" aria-label="Body from">{mix.body}<ChevronDown size={14} /></button>} items={variants.map(v => ({ label: `${v.key} · ${v.label}`, onSelect: () => setMix(m => ({ ...m, body: v.key })) }))} />
+                    <Select label="Body from" value={mix.body} onChange={k => setMix(m => ({ ...m, body: k }))} options={variants.map(v => ({ value: v.key, label: v.key, hint: v.label }))} />
                     <Btn size="xs" onClick={() => { d({ type: 'publishing/ideaRedirect', id: i.id, mode: 'variant', network: shownNet, text: mixVariants(pick(mix.hook), pick(mix.body)), label: `Hook ${mix.hook} + body ${mix.body}` }); setVariants(null); setJustChanged(true) }}>Use the mix</Btn>
                   </div>
                 </div>
@@ -449,7 +430,7 @@ function IdeaPanel({ i, onClose }: { i: Idea; onClose: () => void }) {
                 <li key={v.n}>
                   <span className="n">v{v.n}</span>
                   <span className="grow"><b>{v.label}</b> · {v.by === 'you' ? 'you' : 'Atlas'}, {ago(v.at, now)}{v.note && <span className="faint t-xs block">{v.note}</span>}</span>
-                  {v.n !== i.versions.length && open && <button className="link-btn t-sm" onClick={() => { d({ type: 'publishing/ideaRestoreVersion', id: i.id, n: v.n }); setJustChanged(false) }}>Go back to this</button>}
+                  {v.n !== i.versions.length && open && <Btn size="xs" variant="ghost" onClick={() => { d({ type: 'publishing/ideaRestoreVersion', id: i.id, n: v.n }); setJustChanged(false) }}>Go back to this</Btn>}
                 </li>
               ))}
             </ol>

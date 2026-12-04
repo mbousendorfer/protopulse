@@ -579,11 +579,9 @@
 
 /* ---------- Ideas tab (matrix §15): ideas as cards. The brief and Needs you are the shared AgentPage blocks. ---------- */
 .ideas-main { display: flex; flex-direction: column; gap: var(--s4); min-width: 0; }
-.ideas-main > .mb-3 { margin-bottom: 0; }
+.pub-ideas-bar { margin: var(--s2) 0 0; }
 
 button.dq-name { padding: 0; border: 0; background: none; font: inherit; font-weight: 600; text-align: left; cursor: pointer; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
-.pub-objects-head { display: flex; align-items: center; gap: var(--s3); margin-top: var(--s2); }
-.pub-objects-head .section-title { margin: 0; }
 
 /* Cards: an idea or a draft, in the shape of a post */
 .idea-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: var(--s4); align-items: stretch; }
@@ -592,11 +590,7 @@ button.dq-name { padding: 0; border: 0; background: none; font: inherit; font-we
 .idea-card.arrive { animation: drop-in var(--beat) var(--ease); }
 .idea-visual { position: relative; aspect-ratio: 16 / 9; background: var(--sunk); border-bottom: 1px solid var(--line); overflow: hidden; }
 .idea-visual > .photo { position: absolute; inset: 0; }
-.idea-nets { position: absolute; left: var(--s3); bottom: var(--s3); display: flex; gap: 4px; }
-.idea-nets .net { box-shadow: 0 0 0 2px var(--panel); }
-.idea-check { position: absolute; top: var(--s2); right: var(--s2); }
-.idea-noart { position: absolute; inset: 0; display: grid; place-items: center; }
-.idea-mini { position: absolute; inset: 0; padding: var(--s3) var(--s4) var(--s8); display: flex; flex-direction: column; gap: 6px; font-size: var(--t-sm); color: var(--ink); }
+.idea-mini { position: absolute; inset: 0; padding: var(--s3) var(--s4); display: flex; flex-direction: column; gap: 6px; font-size: var(--t-sm); color: var(--ink); }
 .idea-mini > p:first-child { font-size: var(--t-xs); }
 .idea-mini-text { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.45; }
 .idea-body { display: flex; flex-direction: column; gap: var(--s2); padding: var(--s3) var(--s4) 0; flex: 1; min-width: 0; }
@@ -604,21 +598,25 @@ button.dq-name { padding: 0; border: 0; background: none; font: inherit; font-we
 .idea-angle a, .idea-angle .dq-name { color: var(--ink); text-decoration: none; }
 .idea-angle a:hover, .idea-angle .dq-name:hover { text-decoration: underline; text-underline-offset: 3px; }
 .idea-angle .dq-name { white-space: normal; font-weight: 600; }
-.idea-proof { display: flex; gap: var(--s2); align-items: flex-start; font-size: var(--t-sm); color: var(--ink); line-height: 1.4; }
+/* The proof leads the meta line: the finder's mark, the figure in ink, the measure named. */
+.idea-proof { display: inline-flex; gap: 6px; align-items: flex-start; color: var(--ink); }
 .idea-proof > span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .idea-proof b { font-weight: 600; }
-.idea-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 4px var(--s2); font-size: var(--t-xs); color: var(--ink-2); margin-top: auto; }
-.idea-card > .idea-acts { margin: 0 var(--s4) var(--s4); }
-.idea-card > .idea-rule, .idea-settled > .idea-rule { margin: 0 var(--s4) var(--s4); }
+.idea-proof .mark { flex: none; width: 16px; height: 16px; margin-top: 2px; }
+.pub-idea-meta { row-gap: 4px; margin-top: auto; }
+/* In the card's meta the proof takes its own first line; the rest follows. */
+.pub-idea-meta > span:first-child { flex-basis: 100%; }
+.pub-idea-meta > span:nth-child(2)::before { content: none; }
+.pub-idea-acts { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); flex-wrap: wrap; padding: var(--s3) var(--s4) var(--s4); }
+.idea-settled > .idea-rule { margin: 0; }
 .idea-rule { display: flex; align-items: center; gap: var(--s3); flex-wrap: wrap; padding: var(--s3) var(--s4); border-radius: var(--r-ctl); background: var(--sunk); color: var(--ink); cursor: default; }
 .idea-rule p { flex: 1; min-width: 180px; font-size: var(--t-sm); }
 
 /* A series: one wide card, its posts as linked tiles in order */
 .idea-series { grid-column: 1 / -1; display: flex; flex-direction: column; gap: var(--s3); padding: var(--s4); cursor: pointer; min-width: 0; }
 .idea-series-head { display: flex; align-items: flex-start; gap: var(--s3); flex-wrap: wrap; }
-.idea-series > .idea-acts { margin-top: 0; }
-.idea-series-head .idea-meta { margin-top: 4px; }
-.idea-series-icon { width: 36px; height: 36px; flex: none; border-radius: var(--r-ctl); display: grid; place-items: center; background: var(--a-atlas-wash); color: var(--a-atlas-ink); }
+.idea-series-head .meta { margin-top: 4px; }
+.idea-series > .pub-idea-acts { padding: 0; }
 .idea-steps-row { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--s3); counter-reset: step; }
 .idea-steps-row li { position: relative; display: flex; flex-direction: column; gap: 6px; padding: var(--s3); border-radius: var(--r-ctl); background: var(--sunk); font-size: var(--t-sm); min-width: 0; }
 /* The thread between steps: a short line from one tile to the next */
@@ -628,7 +626,7 @@ button.dq-name { padding: 0; border: 0; background: none; font: inherit; font-we
 /* Put away: the title and Undo, in place */
 .idea-settled { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: var(--s2); padding: var(--s4); background: var(--sunk); min-width: 0; }
 .idea-settled.wide { grid-column: 1 / -1; }
-.idea-settled > .idea-rule { margin: 0; align-self: stretch; }
+.idea-settled > .idea-rule { align-self: stretch; }
 
 
 @media (max-width: 720px) {
@@ -646,12 +644,8 @@ button.dq-name { padding: 0; border: 0; background: none; font: inherit; font-we
 .day-tl-notes .cal-day-h { padding: 0; }
 .day-tl-notes .cal-addnote { opacity: 1; }
 
-/* ---------- Topics from Echo (Ideas › Topics) ---------- */
-.topics-list { list-style: none; margin: 0; padding: 0; }
-.topic-row { display: flex; gap: var(--s3); align-items: flex-start; padding: var(--s3) var(--s4); border-top: 1px solid var(--line); flex-wrap: wrap; }
-.topic-row:first-child { border-top: 0; }
-.topic-row .grow { flex: 1 1 260px; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.topic-name { display: flex; align-items: center; gap: var(--s2); }
+/* ---------- Topics from Echo (the last section of Ideas) ---------- */
+.pub-topics { margin-top: var(--s4); scroll-margin-top: calc(var(--topbar) + var(--s4)); }
 .q-reserve { padding: 0 var(--s4); }
 
 /* Two versions of a post, on the Desk card */
