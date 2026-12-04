@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { ChevronDown, X } from 'lucide-react'
-import { Btn, Menu, type MenuItem } from './index'
+import { Btn, Menu, MoreMenu, type MenuItem } from './index'
 import { useDock } from './Feedback'
 
 /**
@@ -115,7 +115,7 @@ export function BulkBar({ count, noun = 'selected', actions, onClear, children }
         {primary && btn(primary, -1, 'primary')}
         {visible.map((a, i) => btn(a, i, 'ghost'))}
         {!narrow && children}
-        {moreItems.length > 0 && <Menu align="end" trigger={<Btn size="sm" variant="ghost">More<ChevronDown size={12} /></Btn>} items={moreItems} />}
+        {moreItems.length > 0 && <MoreMenu items={moreItems} />}
         <span className="spacer" />
         <Btn size="sm" variant="ghost" icon aria-label="Clear selection" onClick={onClear}><X size={14} /></Btn>
       </div>

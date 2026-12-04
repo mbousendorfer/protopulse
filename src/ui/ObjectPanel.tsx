@@ -54,14 +54,8 @@ export function Props({ rows, label = 'Details' }: { rows: (Prop | false | '' | 
   )
 }
 
-/** Named numbers: the metric's name, then its value, then what it's compared with. */
-export function Metrics({ items }: { items: { label: string; value: ReactNode; note?: ReactNode }[] }) {
-  return (
-    <dl className="obj-metrics">
-      {items.map(m => <div key={m.label}><dt>{m.label}</dt><dd><b className="num">{m.value}</b>{m.note && <span className="muted t-sm">{m.note}</span>}</dd></div>)}
-    </dl>
-  )
-}
+/** Named numbers (matrix §17): now `Metrics` in src/ui, re-exported here for the object panels. */
+export { Metrics } from './index'
 
 /** A titled block of the aside (Results…). */
 export const Section = ({ title, children }: { title: string; children: ReactNode }) => (

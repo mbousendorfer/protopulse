@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { Navigate, useNavigate, useParams } from 'react-router-dom'
 import { Check } from 'lucide-react'
 import { useStore } from '../../app/store'
-import { Btn } from '../../ui'
+import { Btn, Wordmark } from '../../ui'
 import { STAGES, isStep, type Step } from './model'
 import { AboutYou, Signup, TeamOrg } from './Account'
 import { Connect } from './Connect'
@@ -41,7 +41,7 @@ export default function OnboardingPage() {
   return (
     <div className={`onb at-${step}`}>
       <header className="onb-top">
-        <span className="wordmark" aria-label="Agorapulse v2"><span className="wm-agora">agora</span><span className="wm-pulse">pulse</span><span className="v2" aria-hidden>v2</span></span>
+        <Wordmark />
         <ol className="onb-stages" aria-label={`Setup, step ${stage + 1} of ${STAGES.length}: ${STAGES[stage].label}`}>
           {STAGES.map((st, i) => (
             <li key={st.label} className={i < stage ? 'done' : i === stage ? 'current' : ''} aria-current={i === stage ? 'step' : undefined}>

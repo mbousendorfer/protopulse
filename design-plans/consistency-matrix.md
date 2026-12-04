@@ -1,376 +1,333 @@
 # Consistency matrix
 
-Phase 1 of the UI quality pass (2026-11-25). Read-only inventory of every pattern, the variant kept, the rule
-behind it, and what has to move. Sources, in order: decisions already taken, `PROMPT.md` §3 / §10, `tokens.css` +
-`base.css` + `src/ui`, Agorapulse house rules (`design-guidelines` → `house-rules.md`), `docs/ux-audit.html`.
+Rewritten from zero by the UI cohesion pass (2026-12-04): 8 lot audits (`design-plans/ui-cohesion/audit/*.md`, 666
+pattern variants, 300 local, 166 local look-alikes), consolidated here into **one canonical variant per family**.
+Sources, in order: `PROMPT.md` §3 (principles) and §10 (visual direction, Matt's dated decisions), `src/styles/tokens.css`,
+the UI rules of `~/.claude/CLAUDE.md`, `design-guidelines` (house rules, page patterns, interaction patterns),
+`agorapulse-product`. When a house rule and §10 disagree, §10 wins and the exception is written in §20.
 
-When a house rule and `PROMPT.md` §10 disagree, §10 wins (it is the product's own visual direction) and the
-exception is written here.
+Section numbers §7, §13, §14, §15, §16 keep the meaning code comments point at (feedback, text levels, queues, object
+shapes, object panel). Measures before → after: `design-plans/ui-cohesion/measures.md`. Per-lot plans:
+`design-plans/ui-cohesion/<lot>.md`. Surface ledger: `design-plans/ui-refactor/ledger.md`.
 
-**Brandbook (2026-12-01).** `PROMPT.md` §10 now follows the deskmates brandbook (`brand/BRAND.md`,
-`brandbook/product.html`): exact agent base/wash/ink (+ on-dark set), geometric marks on wash tiles,
-schemes instead of illustrations, live-text wordmark. Inside the product ADS still wins; the brand adds who did it.
-Product exceptions (Matt, 2026-12-01): Geist instead of Averta and tighter radii (4/6/8/12) to keep the
-information density. Running rebrand: `design-plans/brandbook-rebrand-prompt.md`.
+**How to read a section.** *Canonical* = the one way, with the primitive that renders it. *Migrates* = the local
+variants the audits found, by lot. *Exceptions* = kept on purpose, with the reason.
 
-## Starting measures
-
-| Measure | Before | Notes |
-|---|---|---|
-| `style={{` inline | 155 | 29 files. ~60 are truly dynamic (agent colour, chart geometry, widths), the rest are `fontSize: 12`, `marginBottom`, `flex: 1`, `justifyContent` |
-| Hex outside `tokens.css` | 63 | 36 `ui/Photo.tsx` (placeholder photography), 2 `ui/Illustrations.tsx`, 3 `ui/SocialAvatar.tsx`, 22 in `src/data/*` (mock avatars and photo tints). All illustration or mock data, none in UI chrome |
-| Literal px font sizes off the scale | 52 | 9 / 10 / 11 px on `.mark` overrides (no text inside: dead declarations), chart axis labels (10), `.chat-unread` (11), `.hl-plan small` (10), `fontSize: 12/13/14` inline (17), network previews (exempt: they mimic each network) |
-| `pushToast` / `core/toast` call sites | 35 (+ `Toasts` component, `core/toast` action, `.toasts` CSS) | Every confirmation of your own action, plus "new on your Desk" |
-| Undo bar variants | 4 | `pb-undo` (used outside Playbook in 6 places), `ib-undo-strip`, `pub-undo` (with countdown), Desk `done-box` |
-| Inline confirm variants | 2 | Insights boost reuses `pb-undo` with `role=alertdialog`; Chats boost is a plain `row` with "Sure?" |
-| Border radius literals | 128 | 12px ×38, 10px ×24, 5/6/7/8/14/18px. Scale is 6 (chips) / 10 / 16 / 20 |
+---
 
 ## 1. Buttons
 
-**Variants in use.** `Btn` primary ×69, ghost ×151, secondary (default), danger ×2; sizes md, sm ×133, xs ×51.
-Raw buttons styled as buttons: `link-btn` (6), `next-link`, `ib-need-more`, `lane-toggle`, `brief-folded`, `pb-try-fold`,
-`cal-rec`, `route-btn`, `<Link className="btn sm ghost">` (publishing/Page.tsx:246, insights/Page.tsx:309).
+**Canonical** — `Btn` (`src/ui`) for every button; `BtnLink` for a navigation styled as a button (never
+`<Link className="btn …">`). Three looks only (§10): primary (orange, **one per zone**), secondary (white, `--line`),
+tertiary = `variant="ghost"` (blue text, no surface). Icon-only = `Btn variant="ghost" icon` (grey) with a `Tip` naming it.
+Sizes: `md` in page heads and sheet footers, `sm` in rows, cards and trays, `xs` only inside dense rows (timeline,
+chips). Text links inside a sentence = `.link-btn`.
+- Orange = the zone's one decision an agent prepared or the page's one action (§10). A routine list CTA (« New chat »,
+  « Add a video », « Invite advocates », « New campaign brief ») is `primary blue` (`.btn.primary.blue`), or secondary
+  when the zone already has an orange.
+- A suggested action on a row shows the agent's mark inside the button (`.btn.suggested`, `CardActs`).
+- A row of actions: the decision first, then secondaries, then `MoreMenu` last. Never more than 3 visible + More.
+- Keyboard hints: `kbd` prop (shown on hover/focus only). A `kbd` shown must be bound (no dead hint, §3.8).
 
-**Canonical** (PROMPT §10 "trois apparences", `ui/index.tsx` Btn):
-- One primary (orange) per zone. Secondary = white + grey-20 border. Tertiary = `ghost` (blue text, no surface).
-  Icon-only = `ghost icon`, grey.
-- Destructive confirm = `danger` (red text), never primary.
-- Icon + label: icon 14 for `sm`/`md`, 12 for `xs`.
-- Footer of a sheet or modal: actions grouped on the right, `Cancel` (ghost) then the action; gap 16 (house rule §6).
-- Never full width (house rule).
+**Migrates** — raw `<button>` restyled locally (144 at baseline; 33 feature CSS rules restyle `.btn`/`button`):
+A `chat-mention`, brief cells; B `ib-author-btn`, `ib-template`, `ib-mode`, label ✕; E `link-title`, Link.btn ×4;
+F `.disclose`, `.net-toggle`; G `ed-w`, `tr-line`, `cover-pick`, `tl-*` (timeline handles stay raw: see Exceptions);
+H `.route-btn`, chip ✕, rail collapse. Raw `<button class="filter">` used as an action → `Btn size="xs"`.
 
-**Exception, written:** house rule says `Cancel` is "ghost grey"; Protopulse's tertiary is blue (§10). Every Cancel
-stays `ghost` (blue) so the product is consistent with itself.
+**Exceptions** — controls that are the object itself (a transcript word, a timeline handle, a calendar cell, a
+network preview's own buttons) stay raw `<button>` with a module class, focus visible, an `aria-label`.
 
-**To migrate**
-- Batch detail has up to three primaries (lane "Send N" + footer "Send N selected"): `desk/Batch.tsx:116` and `:155`.
-  Keep the footer primary, lanes keep one `Review` (audit "Still open"). Drop "Review one by one" (duplicate of lane Review).
-- Bulk delete confirm uses `primary`: `publishing/Bulk.tsx:43` → `danger`.
-- `.sheet-foot` gap 8 → 16 (`base.css`).
-- Full-width buttons: "Add a guardrail" (`agents/Agents.tsx`, guardrails tab), anomaly action on 375 px
-  (`insights/Page.tsx:308`, row with a single long label).
-- Raw `<Link className="btn …">` are fine (real links styled as buttons); kept.
+## 2. Page header
 
-## 2. Page and section headings
+**Canonical** — `PageHead` once per page, **one `h1` per page** (`t-2xl` 600), title left, actions right
+(secondary → primary → ⚙/`MoreMenu` last, P2), optional one-sentence lede, `agent` mark on an agent's module.
+**Object page** (a campaign, an event, a competitor, a clip in the editor, a source video, a report, an agent profile):
+the same `PageHead` with `back` (« ← Campaigns », the parent list), `lead` (thumbnail, avatar or mark), `meta`
+(`Meta` line: period · owner · counts) and `status` (one `Pill`). The module's `Tabs` are **not** shown on an object page.
+- The Desk's greeting band, Focus's top bar and Chats' head become `PageHead`s; « Your day » becomes the list's
+  `SectionHead`.
+- Onboarding keeps its own frame (no rail, no top bar) but its `Head` is `PageHead` styles at `t-3xl`, see Exceptions.
 
-**Variants in use.** `PageHead` h1 24 (11 pages). Object pages: campaign `campaign-head h1` 32
-(`strategy.css`), report `h1` 32, competitor event/profile `event-title` 24, agent profile `PageHead` 24, Desk detail 24.
-Section titles: `.section-title` (t-md 600, 31 uses), `.side-title` (same, defined twice in insights.css and
-listening.css), `.pub-prev-h` (same), `.side-label`, `.h2` (t-lg, agents.css), `card-head h2/h3` (t-md 600, 28 uses).
-Group labels inside lists: `day-group h3` (13 / 600 / ink-2), `plan-day h3` (13), `lane > h3` (14 / ink-2),
-`act-day h2` (14 / ink-2), `onb-group h2` (14 / ink-2). List item titles: `report-row h2`, `event-row h3`,
-`campaign-row h2`, `anomaly h2`, `trend h3`, `handoff-title` all 16 / 600; `agent-card h2` 19.
+**Migrates** — A `.brief` h1 + `.review-head` h1, `.desk-band`, `.focus-top`, `.chats-head`; B panel head
+(→ §16), contact head, post head; E `h1.event-title`, `.comp-hero`, Manage back link; F `.campaign-head` (+2nd h1,
+ghost Back); G editor toolbar head, source head; H `.profile-top` (96px mark → `PageHead agent` lg).
 
-**Canonical** (§10 type scale, house rule "rank by size and weight"):
-| Role | Style |
-|---|---|
-| Page title | `PageHead`, 24 / 600 |
-| Object page title (campaign, competitor, agent, Desk detail) | 24 / 600 |
-| Reading document title (Insights report) | 32 / 600 — exception: it is a document, not a screen |
-| Card or section title | `.section-title` or `card-head h2`, 14 / 600 |
-| Item title in a list or grid | 16 / 600 |
-| Group label inside a list (day, lane, status group) | 13 / 600 / ink-2 |
+## 3. Tabs, filters, segmented, select
 
-**To migrate:** `campaign-head h1` 32 → 24; `agent-card h2` 19 → 16; `.side-title`, `.pub-prev-h`, `.h2` → `.section-title`
-(one definition); `lane > h3`, `act-day h2`, `onb-group h2` 14 → 13.
+**Canonical** — four controls, four jobs:
+- `Tabs` — the page's views, right under the header (P4), counts as `count`. Never on an object page.
+- `Filters` — a queue's states with counts (§14), single choice, under the tabs, left.
+- `Toggles` — several independent on/off criteria (rule conditions, « Applies to », network toggles): `.filter`
+  chips with `aria-pressed`, multi-select.
+- `Seg` — a mode of the same content (Week/Month, 9:16/1:1, preset), ≤ 4 options, no counts.
+- `Select` — one value out of many, a second criterion (« All agents ▾ », « All videos ▾ ») on the right of the
+  filter bar, or a form value. Trigger `.select-btn`, menu with the current value ticked. Never a native `<select>`.
+- `SearchField` — search, first on the left of the filter bar (P3).
+- Active filter chips (removable) = `Toggles` item in pressed state with ✕; « Clear » = ghost `xs`.
 
-## 3. Tabs, filters, segmented controls
+**Filter bar** (`.sl-bar`): `Filters` left · `Select`s and search right · one row; it wraps on 375.
 
-**Variants.** `Tabs` (9 pages), `Filters` (13), `Seg` (16), house tabs `.day-tab` (Desk, filled count chip coloured by
-tab), `.ib-view` (Inbox sidebar, mono count), `.ib-mode` (reply / note toggle), `.chat-mention` toggles, `.cmp-acc`
-account toggles. `.filter` reused as suggestion chips (desk/Thread.tsx:55, chats/Thread.tsx:63, strategy/Page.tsx:128,
-insights/Page.tsx:143, playbook/Page.tsx:193, listening/Page.tsx:422).
+**Migrates** — A brief stats as toggles (→ `Filters` on the list), « For you » agent toggles (→ one `Select`);
+B three narrowing zones (→ one bar), duplicated states (« Waiting on Claire » switch, « To review », « Hidden »);
+C calendar checkbox popover, network `select-btn`, Media's 4 pressed-button menus (→ one `Select` group), Topics
+`Seg` with counts (→ `Filters`); E « Talked about » second Filters row (→ `Select`); F net toggles; G `vq-bar`;
+H Toggles, Applies-to, `Pick`, ghost-Btn Menu as select, `.route-btn`, `.pb-search`.
 
-**Canonical**
-- `Tabs` for switching views of one page; `Filters` for narrowing a list; `Seg` for a setting with 2–4 values.
-- A tab count is the size of that view. A count means "needs you" only on the rail and the Inbox "Needs you" view
-  (decision: `inboxNeedsCount` / `NEEDS_YOU`). Desk tabs are views of Your day; their count is the size of the view,
-  and only Needs you is tinted (alert), the others neutral.
-- Counts on tabs and filters: mono 12, never dimmed by opacity.
+## 4. Rows (object row)
 
-**Exceptions, written:** `.day-tab` stays (equal-width tabs inside a 400 px column, PROMPT §6.1). `.ib-view` is a side
-nav, not tabs. Suggestion chips reuse `.filter` without `aria-pressed`: same shape, an action that sends text.
+**Canonical** — one row anatomy everywhere (`DecisionRow` / `.dec-row` in `.sl-list`): lead (select box ·
+`TopicIcon`, avatar or 40px thumb) · title (600, one line, ellipsis) · one `Meta` line (named key number, networks,
+short proof) · status `Pill` only if it differs from the filter (§14) + `Why` · actions right: one visible decision
+(`CardActs` for a Desk card), the rest in `MoreMenu`. Row actions visible on desktop at rest when they are the row's
+decision; standing actions (Open, Edit, Delete) appear on hover/focus or sit in More. Selected row = `--signal-wash`.
+Min height 52 (one line) / 68 (two lines), rows divided by `--line` (`.rows`).
+- Records with comparable fields (advocates, rules, accounts, pillars) = `.table` (E1), header `t-sm` ink-2.
 
-**To migrate:** `.filter .count { opacity: .8 }` fails AA on the pressed state (3.3:1) → full opacity;
-`.day-tab.good .num` green tint → neutral (Good news is not a status needing you).
+**Migrates** — B `ib-row` vs `ib-need` (one row); C week chip / month line / list row / drafts row / queue row /
+plan item (one post row + one post chip for the calendar grid; one status → tone map, §6); D anomaly rows; E mention
+rows (secondary → More); G clip rows; H rule rows vs proposal rows (proposals are decisions → `DecisionRow`).
 
-## 4. Lists and clickable rows
+## 5. Cards and sections
 
-**Variants.** Hover `--row-hover` (ib-row, batch-row, table) vs `--lift` (day-row, rail-link, chat-item, team).
-Current: `--brand-soft` (day-row.active, ib-row.current, chat-item.active) vs `--panel` + border (rail-link.active,
-ib-view.active). Picked: `--signal-wash` (ib-row) vs `--brand-soft` (day-li, cal-post, ls-mentions, anomaly).
+**Canonical** — `.card` (white, `--card-border`, `--r-card`, no shadow) with `.card-head` (title `t-md` 600 left,
+one action right) and `.card-body` / `.pad` 20. Clickable card = `a.card` / `.card.hoverable`: hover = blue border.
+**No card inside a card** (P11): inside a card, groups are separated by space or a hairline.
+A section inside a page = `SectionHead` (title `t-md` 600 + count ink-2 + one action right) then its content.
+Wells (`.well`, `--sunk`) only for an answer field or a decision tray (§18), never for information.
 
-**Canonical:** hover `--row-hover`, current item `--brand-soft`, selected (checkbox) `--signal-wash`. Side navs (rail,
-Inbox views) keep the white tile for the current page (they are navigation, not a list item). No side accent bar
-anywhere (none found). Checkboxes always `SelectBox` (no raw checkbox found).
+**Object cards keep their shape** (§15): idea/draft (visual first), campaign (period, goal `Meter`), competitor
+(logo, latest move, trend), report (small chart, period), agent (mark, state, what now), clip (frame).
 
-**To migrate:** `day-row:hover`, `chat-item:hover`, `team button:hover` → `--row-hover` (same value in light, differs in
-dark); picked rows on Desk, Publishing, Listening, Insights → `--signal-wash`.
+**Migrates** — section titles: 17 local variants (A `day-group`, `act-day-head`; B `ib-day`, `ib-draft-by`/
+`ib-reply-by`; E « Talked about » label; F `phase-head`, `dcol h3`, `side-label`; G `ed-label`, Mark + b; H `.h2`,
+`HowHead`, `.alist-group`, `.onb-group`, `.mod h3`) → `SectionHead`. Object cards: 27 local, they keep their
+shape but take `.card` + `Meta` + `SectionHead`; nested cards (D report side, F LabelCard, H how-grid) are flattened.
 
-## 5. Cards
+## 6. Status and metadata
 
-**Variants.** `.card` (16 radius, grey-20, no shadow), inner boxes with 12 px radius (`well`, `claire-note`, `resolution`,
-`move-done`, `ccard`, `plan-warn`, `cal-post`, `ib-orders li`, …), 14 (`ib-draft`), 8 (`aitem`, `aempty`).
-Hover on clickable cards: `a.card:hover` blue (reports, events, campaigns), `cal-post`, `cal-cell`, `plan-item` grey
-(invisible in light: `--line-loud` = grey-20), `handoff` grey hover on a non-clickable card.
+**Canonical** — `Pill` for a state: neutral (grey), `ok`, `caution`, `alert`; `dot` for a live state. Smaller than a
+button, no border. A status colour means a status (urgent, attention, ok), never a kind or a diff.
+One map per object type from status to tone, exported next to the type (e.g. `postTone(status)`), never redefined per view.
+Metadata = `Meta` (`.meta`): items joined by « · », `t-sm` ink-2, wraps whole items. Times: relative in feeds, exact
+in `title`; dates DD/MM/YYYY (E4) except period labels.
+Sentiment = `Pill` with its icon (positive ok · negative alert · neutral grey). Counts = `CountBadge` (tinted only
+when it means « needs you »).
 
-**Canonical:** card 16 / grey-20 / no shadow / padding 20. Boxes inside a card 10 (`--r-ctl`). Clickable card hover =
-blue border (house rule §4), nothing else.
-
-**To migrate:** 12 / 14 / 8 px radii → `--r-ctl`; `cal-post`, `cal-cell`, `plan-item` hover → `--signal`;
-remove `.handoff:hover`. `.cal-post.published { opacity: .85 }` drops its meta under AA (3.96:1) → no opacity.
-
-## 6. Status
-
-**Variants.** `Pill` (neutral 27, alert 4, caution 8, ok 7, signal 6), `ib-tag` / `ib-sent-*` / `ls-mood` (same shape,
-re-declared), `.kind.need/fail/done` text, `ev-status` icon + text, `tstatus`, dots. Counters: `.count` (rail mono),
-`.tab .count`, `.day-tab .num` (filled chip), `.day-row .badge` (blue chip), `.ib-need-n` (outlined chip),
-`.chat-unread` (solid blue, 11 px bold), `.num` plain.
-
-**Canonical:** status = `Pill` (tinted, no border). `Pill tone="signal"` is reserved for "interactive state"
-(trial, selected); a static count is never blue (house rule §2). Counter badge (a number in a chip) = one class
-`.count-badge`: 20 high, 12 / 600, neutral `--lift-2`; tinted alert only when it means "needs you".
-
-**To migrate:** `.day-row .badge` (blue) and `.ib-need-n` (outlined) → `.count-badge`; `.chat-unread` (11 px bold,
-solid blue) → `.count-badge.alert` (an unread reply needs you). `ls-mood`, `ib-sent-*` stay (sentiment tags) on `.pill`
-sizing.
+**Migrates** — A `.day-urg`, raw `span.pill ok` ×7; B `ib-label` filled vs outlined (→ one), `ib-wait`/`ib-over`
+(kept: a named wait, ink; red only when over), Kind + Mood; E `.ls-mood`, `.move-done`; F `.tstatus`, diff-kind
+colours (→ neutral text + icon), `.off-target`/`.warn` (→ `Pill caution`); G `ScoreBadge` text, `ed-pause`, ✓/!
+glyphs; H `pb-kind`, rail `.count` (stays: rail counts are mono, see Exceptions), bell dot, text status.
 
 ## 7. Feedback after an action
 
-**Variants.** Toast (35 call sites, bottom right, 4–6 s, Undo inside for Desk group actions). Undo bars:
-`pb-undo` (Playbook delete, Agents preset / guardrail / escalation, Listening search, Chats delete), `ib-undo-strip`
-(Inbox, green band, no countdown), `pub-undo` (Publishing, blue bulk-bar look, "8 s"), Desk `done-box` (green box).
-Inline confirm: Insights boost (`pb-undo` + `role=alertdialog`), Chats boost (`row` + "Sure?"). Stamps:
-`detail-stamp` (Desk, rotated mono), `handoff.stamped` (dashed, slides out), "Approved · 09:12" in Inbox rows.
-Done states: `done-box`, `move-done`, `resolution`, `Pill` "Applied / Declined / Not for us".
+**Canonical** (Matt, 30/11, kept): **one dock, one place, two states** — `ActionDock` (`ui/Feedback.tsx`) at the
+bottom centre of the main column: the `BulkBar` while rows are selected, then the notice after an action of yours
+(`notify` / `logAndNotify`: the sentence, Undo, « 8 s left »). Every Undo is the journal's (10 min, from the bell and
+Activity too). ⌘Z undoes the last notice outside text fields **and outside an editor that owns its own history**
+(a screen with its own history marks itself `data-own-undo`: the Video editor).
+- `InlineConfirm` — the only confirm: paid spend, permanent deletion, an action that can't be undone. Sentence, Cancel
+  (ghost), the verb (primary, or `danger`). No confirm `Modal` for a deletion that has Undo.
+- `Reopen` — a one-click dismissal that stays visible: « Dismissed · Undo ».
+- A decision taken on a card is stamped on the card (Desk `detail-stamp`).
+- An inline reverse action on an object (« Keep the pauses », « Revert », « Stop the trial ») is a ghost `sm` `Btn`.
+- Toasts: none (the dock is the toast). Static states (« ✓ Saved », « Copied ») stay inline.
 
-**Canonical** (Matt, 30/11: one dock, one place, two states. **Replaces** "no toast, feedback inline where the action
-happened": inline notices were off screen or lost in the content, and four undo mechanisms had four timers):
-- `ActionDock` (`ui/Feedback.tsx`), mounted once in `Shell`: it floats at the bottom centre of the main column (the
-  rail never shifts it), `min(720px, 100% − 2 × s4)` wide, `--panel`, `--line`, one `--float` shadow, `float-in`. It takes the
-  other theme's tokens (`data-theme`): dark on the light app, light on the dark one, so it never blends into a list (Matt, 30/11). It is
-  never inside a card. While it shows, the page keeps room under the last row (`--dock-space`).
-- **Selection state:** `BulkBar` renders into the dock (§14).
-- **Notice state:** after an action of yours, one `s.notice` from `notify(s, text, { undo, link })`: check icon,
-  the sentence, the optional link (ghost), `Undo`, « 8 s left », ×. Shown 10 s (`NOTICE_MS`), paused while hovered or
-  focused; a new one replaces it, never a stack. ⌘Z / Ctrl+Z undoes it outside text fields. `role="status"`,
-  `aria-live="polite"`; the dock never takes the focus. A group action clears the selection and the dock turns from
-  the bar into the notice without disappearing.
-- **Undo is always the journal's:** every notice with Undo points to a `pushLog` entry with `undoMinutes: 10`
-  (`logAndNotify`, or `core/do` for a change the feature doesn't journal itself: its `undo` actions are replayed).
-  Once the notice is gone, the entry stays undoable 10 min from the bell and Activity.
-- `InlineConfirm` — one component for paid spend and permanent deletion: the sentence that says what happens, `Cancel`
-  (ghost), the action (primary, or danger for deletion).
-- A decision on a card is stamped on the card (existing `detail-stamp`); one-click dismissals become
-  "Dismissed · Undo" (audit "Still open").
+**Migrates** — A `done-head` strip (→ `Reopen` look), Activity/LiveFeed/DoneView undo buttons (→ ghost `sm` « Undo
+· 9 min »); E tag delete with no confirm, competitor confirm `Modal` (→ dock Undo); G lock-confirm form (→
+`InlineConfirm`), double ⌘Z (→ editor guard); H inline `link-btn` Undo, Modal + Undo in Settings (→ dock), deletes
+with no Undo (Words, audiences, links, Cancel invitation → `logAndNotify`).
 
-**Stays where the action is:** `InlineConfirm` (deletion for good), `Reopen` on a dismissed row, the Desk's done view
-and `detail-stamp` (they describe the object), the undo of a reply Nova sent alone in an Inbox thread, an edit to the
-draft in hand in the Composer, static states (« ✓ Saved », « Copied »).
+## 8. Empty, loading, error, forms
 
-## 8. Empty, thinking, errors, fields
+**Canonical**
+- Empty, page or list: `Empty` (scene, one title, one line, one blue CTA when there is something to do).
+- Empty, inside a section or a panel: `Empty inline` — one muted line, what the agent watches if relevant. No scene.
+  The Desk's All clear keeps its scene (§10).
+- Loading: `Thinking` (spinner + what is happening). Skeletons only inside a media frame.
+- Error: on a field → `Field error` (red `t-sm` line under the control, `role="alert"`, control border `--alert`);
+  a blocked action → `Pill alert` + the reason in one line next to the action it blocks. No error banners.
+- Field: `Field` (label above, `t-sm` ink-2 600, control, hint or error). Controls: `.input` 32, `.textarea`,
+  `Select`, `Switch`, `.check`, `RadioCards`. Inline add (« input + Add ») = `.input` + `Btn sm` on one row.
+  Sheet/modal footer: Cancel (ghost) then the action, on the right.
 
-**Empty:** `Empty` primitive (21 uses) with a scene; ad-hoc empties: `day-empty` text, `aempty` / `dempty` dashed boxes
-(ink-off text, 2.99:1), `cal-empty` (ink-off), Batch "Nothing left in this lane." Canonical: `Empty` for a list or
-page; inside a small column, one line of `faint` text (ink-2), no dashed box with ink-off.
-**Thinking:** `Thinking` primitive (10 uses) — consistent. Chats pending uses its own row: fine (same component inside).
-**Errors:** `cmp-error` (caution text), `ls-risk` (alert box). Canonical: caution text with icon under the field.
-**Fields:** `.field` + `label` + `.hint`; `.ib-select` / `.cmp-select` are Menu triggers styled as selects (two
-classes, same thing) → one `.select-btn`. Native `window.prompt` for "New label…" (`inbox/Page.tsx`) → input in the menu.
+**Migrates** — empty: 12 local (`day-empty`, `chat-empty`, faint `<li>`s, muted `<p>`s) → `Empty inline`;
+error: 8 local (`onb-error`, `.field-error`, danger-ink p, `.onb-url` invalid) → `Field error`; fields: G `Field`
+(`ed-field`), `kit-row`, H onboarding `Field`/`Pick` (promoted to `src/ui`), E `span.label`, bare inputs.
 
 ## 9. Menus, popovers, sheets, modals
 
-All on Radix primitives (`Menu`, `Pop`, `Sheet`, `Modal`): consistent. `Menu` is the ADS action dropdown (prompt:
-`dropdown-redesign-prompt.md`): white surface, full-bleed rows, blue wash on hover; a row can carry `desc` (one line of
-context under the label), `hint` (short value on the right), `checked` (current choice) or `danger` (red: Delete, Report,
-Ban). No flyout / sub-menu. Sheet footers: Cancel + action on the right
-everywhere except media preview (`publishing/Page.tsx:319`, "Close" secondary + primary — fine) and Manage competitors
-(note on the left, actions right — fine, the note is information). Chats drawer footer has one ghost action: fine.
-
-## 10. Type, spacing, radius, icons, agent colours
-
-- Type scale 12 · 13 · 14 · 16 · 19 · 24 · 32 (`--t-*`). Off-scale: 9/10/11 (see measures). Chart axis labels at 10
-  are kept (SVG, inside charts) — exception, written. The Video timeline is the same case: its ruler and the labels
-  inside its track blocks (`.tl-ruler`, `.tl-cap`, `.tl-broll`, `.tl-music`) stay at 10, like an axis — exception,
-  written (2026-11-25). All others → `--t-xs`.
-- Spacing tokens `--s1…--s10`; literal 6 / 10 / 14 px gaps are common in components and allowed (between tokens) when
-  inside a component; layout gaps use tokens.
-- Radius: 6 chips, 10 controls and inner boxes, 16 cards, 20 sheets, 999 pills. `.seg` (8) and `.seg span` (6) → 10 / 6.
-- Icons: 12 (xs buttons, inline meta), 14 (sm / md buttons, rows), 16 (icon buttons, headers). 13 px icons (17 uses)
-  → 12 or 14.
-- Agent colours: `--a-<id>` for marks and tiles, `--a-<id>-wash` + `-ink` for tiles. No large tinted backgrounds found.
-  `kpi-icon` is Iris-tinted on Explore (Iris owns it): fine.
-
-## 12. Decisions-first landing (PROMPT §3.9)
-
-**Rule.** The landing view of every department (Inbox › Needs you, Publishing › Ideas, Listening, Strategy › Campaigns,
-Video › Clips, Insights, Agents › Team) and the first tab of every agent profile open on what waits for Sam, before
-anything else on the page.
-
 **Canonical**
-- Order: page header → one summary line naming each count (« 3 need a move · 1 plan to approve »), each count a filter
-  on the block → decision groups → the rest of the module (live, done, history, settings).
-- A group is one kind of gesture (« Ready to send », « Plans to review », « Clips to review »). One primary action per
-  group (« Send all 4 »), not per row; each row keeps its quick decision as secondary / ghost buttons plus the reason
-  in one line (agent, why, proof). Opening a row is never required to decide.
-- Exception, written: a group whose rows are each a different decision (Insights anomalies to decide, Agents autonomy
-  requests, Listening competitor moves) has no group primary; each row keeps its own quick decision. A group-wide
-  « Allow all » or « Apply all » would decide unlike things at once.
-- Same reason shared by several rows (one Echo alert pausing 3 posts) is said once at group level, not on every row.
-- Empty: one line « Nothing needs you here » + what the agent is watching; no illustration on department pages (the
-  All clear illustration stays on the Desk).
-- The rail badge and the summary line count the same items (`needs you` only, §3).
+- `Menu` — every action dropdown (ADS action dropdown: white, full-bleed rows, blue wash). `MoreMenu` = the « More ▾ »
+  trigger (ghost `sm`, label + chevron, never an icon-only chevron) + `Menu`. A menu named by what it holds
+  (« Download ▾ », « Not now ▾ ») uses the same trigger with its label. ⋯ (icon) only in a sheet or page header's tools.
+- `Pop` — a popover holding content or a small form. `InfoPop` for a definition, `Why` for a reason (§13).
+- `Sheet` — a side panel: an object (§16) or a settings list. `wide` for an object with an aside.
+- `Modal` — rare: a short form that blocks (rename, invite). Never to inform, never to confirm (§7).
+- A settings list (searches, tags, labels, saved replies, rules, competitors) = a `Sheet` with one add pattern:
+  « Add » button → inline form on top of the list; delete → dock Undo.
 
-**Exemplars:** Inbox › Needs you (grouped views, PROMPT §6.2), Desk › Your day › Needs you (lots).
+**Migrates** — B `LabelMenu` (Pop + raw menu items → `Menu` + inline form in `Pop`); E local More (→ `MoreMenu`),
+tags `Modal` and competitors sub-page (→ settings `Sheet`s); H `Pick`, `.route-btn`, native `<details>` (→ `Pop` or
+`MoreInfo`); D report side column (→ one Share primary + « Download ▾ » + ⋯).
 
-## 13. Text levels (PROMPT §10 « Le texte se mérite »)
+## 10. Type, spacing, radius, colour, identity
 
-**Rule.** Every block of text sits at one of three levels: visible, popover, panel. A block earns « visible » only if a
-user needs it to understand the screen or take the decision in front of them.
+**Canonical** — tokens only. Type scale `--t-*` 12·13·14·16·19·24·32; body 14; mono only for times and kbd.
+Spacing `--s*`; radius `--r-sm` 4 (chips), `--r-ctl` 6 (controls), `--r-card` 8, `--r-sheet` 12, 999px pills,
+50% avatars; colours only through tokens. Agent colour only where the agent is (mark, tile, its ink label, its
+chart line). Agent identity = `Mark` (22/28/44/96) or `TopicIcon` (a tinted tile for a kind of item). Avatars:
+`Avatar` (initials), `SocialAvatar` (a person or account with network badge).
+- Lead icon of a « needs you » card or a row = `TopicIcon` (agent wash), never a grey local tile.
 
-**Canonical**
-- Visible: title, at most one line of reason (agent · why, cut to the gist), the key number named in words, the action.
-  An agent's sentence is one sentence. One `PageHead` lede per page, one sentence at most.
-- Popover (`InfoPop`, `src/ui/More.tsx`): a definition, a source, the breakdown of a number. Opens on click; `Tip` only
-  for icon-button names and keyboard hints.
-- Panel (`MoreInfo`, `src/ui/More.tsx`): the full reasoning, proofs, the cited Playbook rule, history, alternatives.
-  The trigger is a link at the end of the visible line: « Why? » for an agent's reason, « More info » for anything else.
-  The panel's title names the object (« Why Nova escalated »).
-- A reason shared by several rows is said once at group level (§12), not hidden on each row.
-- Inside a panel (a `Sheet` already open: post panel, idea panel, clip editor), « Why? » opens an `InfoPop`, never a
-  second sheet on top of the first.
-- The one-line reason is cut with `gist()` (`src/ui/gist.ts`: first sentence, at most 14 words, then « … »). « Why? »
-  only shows when the panel adds something to that line.
-- Never moves down a level: an alert, a block (« Held », « Failed »), anything irreversible (« can't be undone »),
-  anything a decision needs, a named metric next to its number.
-
-**Exceptions, written:** network previews (`.pv-*`) stay faithful to each network. Onboarding keeps its legal and trust
-lines visible (« Never sees your password », « Publishes nothing without your approval »).
-
-**Exemplar:** Inbox escalation — the « Rule · Why · Who · Never » block sits behind « Why? » on the draft card; the
-public line and the DM stay visible.
-
-## 14. Standard list (Matt, 27/11: « features tailored to our example make the interface too verbose »)
-
-**Rule.** Every **queue** (a list of things to act on, one after the other: Inbox, approvals, clips to send, the « Needs you »
-items of a module) uses one pattern, built only from existing primitives. Objects that are browsed, compared or
-followed (ideas, campaigns, competitors, reports, agents) are not queues: they take their own shape (§15).
-A rule that exists for one case of the demo (a weekly quota, one person's release, a hook trial, a flop) is a status
-on the row, never a group, banner, note or component of its own.
-
-**Canonical**
-- Bar: `Filters` by state with counts, non-empty states only (« Needs you 14 · On trial 2 · Later 1 · Sent 6 »). The
-  « Needs you » count equals the rail badge. A second criterion (video, competitor, network) is a `Menu` behind a
-  ghost button on the right (« All videos ▾ »), never a second row of chips.
-- List: one `.card` of rows (`.dq-rows` / `.rows`). A row is: lead (thumb, avatar, select box), title, one meta line
-  (named key number, networks, short proof), a `Pill` only when the row's state differs from the filter's
-  (« Held », « Next week », « Below usual », « Failed ») followed by « Why? » (`InfoPop`), then the row's actions: one
-  visible decision, the rest in a `Menu`.
-  The menu's trigger is a ghost button with a label and a chevron: « More ▾ », or the name of what it holds
-  (« Moves ▾ », « Not now ▾ »); never an icon-only chevron. A Desk card shown on a department row always uses
-  `CardActs` (`ui/Decisions.tsx`): the recommended answer visible, the other answers, Reject and « Review on Desk » in
-  « More » (UI refactor, 28/11: 5 different triggers for the same card decision).
-- Selection: `useSelection` + `SelectAll` + `BulkBar`. `BulkBar` shows in the action dock (§7), never in the list: the
-  count (« 89 selected », by weight, not colour), **one** primary action (orange for an agent's work or Approve/Send,
-  blue for a routine list CTA), at most **3** other visible actions, the rest in « More ▾ » (the app's `Menu`; a menu
-  action is flattened into a section there), then × « Clear selection ». **No horizontal scroll**; below 480 px only
-  the primary and More stay. Why some rows are left out is a thin line under the actions. The list head keeps its
-  normal state (with `SelectAll`) during a selection; the filter's do-it-all action (« Send 13 to Atlas », « Review
-  all ») hides while rows are selected, and its feedback lands in the dock too.
-- Empty: `Empty`, one line.
-- Gone: summary sentences above the list (the counts are the filters), agent sentences on the page (« I check your
-  channel every 15 minutes » belongs to the agent's profile), group hints, rule banners, sub-groups by cause.
-- Group headers by gesture are allowed when a queue mixes gestures: a short header names the gesture and its count
-  (« Your call 2 », « To check 3 », « Ready to send 6 »), with the group's one primary action on the right (« Send
-  all 6 »). No hint sentence under or beside it. A queue with one gesture has no header.
-- **Exception: Inbox › Needs you is a pile** (Matt, 30/11: « une card affichée à la fois, pour être bien focus »).
-  One conversation on screen, the full featured card (their message, why, Nova's reply, decisions), two
-  cards peeking behind, « 3 of 12 » with a progress bar, « Send all N ready » above (Undo is the dock's, and Z), Previous · Skip under it.
-  A decision takes the card off the pile; Skip (or J) sends it to the back. **No drag or swipe** (Matt, 30/11: « je
-  veux pas Tinder non plus »: a gesture with no named action reads as broken): every move is a button or a key (A send,
-  E edit, K previous, Z undo). Opening a conversation shows the grouped list beside the panel. The other Inbox states stay lists.
-- One cause blocking several rows (Hugo's release) has no banner: its action is on each row it blocks (« Release
-  signed ») and in `BulkBar`.
-
-**Exemplar:** Video › Clips. **Supersedes** §12's summary line and decision groups: « Needs you » is the first filter
-of the list. §12's other rules (decisions on the row, empty state, rail badge) stand.
-
-## 15. The shape of the object (Matt, 27/11: « everything looks like a list of tickets now, you oversimplified »)
-
-**Rule.** §14 was applied to everything and turned ideas, campaigns, competitors, reports and agents into identical rows.
-A screen shows its objects in the shape they have in the user's head, keeps the gains of §13–14 (few tabs, little text,
-no demo-only blocks, decisions on the spot) and gives back what makes it a product: an overview, visuals, the agents'
-presence and a hierarchy.
-
-**Canonical**
-- Module overview: one short band at the top of the landing, above « Needs you »: 2–4 named key numbers or one small
-  chart, plus the agent's one-sentence read with its avatar. No paragraph, no tiles that repeat « Needs you ».
-- Object shapes:
-  - idea, draft → card with its visual or network preview, the angle in one line, its proof number, its pillar;
-  - campaign → card with period, goal and progress bar, post count;
-  - competitor → card with logo, its latest move and a trend;
-  - report → card with a small chart and the period;
-  - agent → card with avatar in its colour, state, what it is doing now, its pending request;
-  - clip → thumbnail grid or row with a large frame;
-  - calendar → grid;
-  - mention → feed item with avatar, network and sentiment visible.
-- Hierarchy: the most urgent or most promising object is set apart (first, larger card, or status colour); the rest are
-  calmer. Not every item weighs the same. On a list + detail screen (Desk), set apart = first in the list and open in
-  the detail pane; never a second copy of the detail above the list (UI refactor, 28/11: two decision cards on one
-  screen, the keyboard acted on the lower one, the list fell below the fold).
-- Queues stay §14: « Needs you » is a short queue above or beside the objects, never the whole page.
-- Still out: rule banners, group hints, demo-only sub-groups, text beyond §13.
-
-**Exemplars:** to come from the object-shape pass (Publishing › Ideas, Insights / Strategy, Listening / Agents).
-
-## 16. Object panel (Matt, 27/11: « the hierarchy is wrong, it isn't scalable or consistent, the details are simplistic »)
-
-**Rule.** Every sheet that shows **one object** (post, mention, creator, media, Insights post, and any new one) is built from
-the same pieces in `src/ui/ObjectPanel.tsx` plus the `Sheet` props `meta` / `status` / `tools` / `nav`. Form and
-settings sheets (Searches, Rules, Labels…) are not object panels and keep §9's footer.
-
-**Canonical**
-- **Header = identity + standing actions.** Lead (avatar with network badge, network icon or thumbnail), the object's
-  own name (« Fernway · Facebook post », « r/ultralight », « Bivouac above Chamonix »), a meta line joined with « · »,
-  the status `Pill` (said once, here), then ‹ › (J / K) when it was opened from a list, the main standing action as an
-  icon button with a `Tip` (Edit, Use in a new post), `⋯` for the rest (Reschedule, Duplicate, Hide, Delete…), ✕.
-  No footer.
-- **Ask = only what waits on Sam.** `Ask`: the agent(s), the question, one reason (`gist()`, « Why? » as `InfoPop`, §13),
-  the control (a real field, options), at most one orange primary that names its result (« Add code and schedule »,
-  « Ask Nova to reply »). Nothing waits → no Ask (a scheduled or published post, a mention already answered).
-- **Body = the object | its aside.** `ObjectBody`: the object as it looks (network preview, quote, photo) on the left,
-  360 px; on narrow sheets one column with a hairline before the aside.
-- **Details = label | value rows** (`Props`): label `t-sm` ink-2 in a 120 px column, value ink. Each type has a core set
-  that is always shown; an empty core value reads « None » next to its add control, so two posts always have the same
-  shape. Optional fields (Queue, Link, First comment) show only when set. Never icon-only lines.
-- **Results** (`Section` + `Metrics`): each number named, with what it's compared with. Published objects only.
-- **Activity** (`Timeline`): one feed, oldest first: agents' actions, history, comments. Actor + action, relative time
-  with the exact date in the `title`; their own words as a quote under the name. A comment box ends it where the model
-  has comments (posts: `publishing/comment`). No mono timestamps, no side bar.
-- **Live preview.** A field that fills a slot of the object shows its effect in the preview as you type (`[code]` →
-  TRAIL15, highlighted; `SLOT` + `fill` in `Previews.tsx`).
-
-**Exemplar:** the post panel (`PostPreview`, `publishing/Bulk.tsx`). Also on it: Listening mention and creator, Media,
-Insights › Explore post. Captures: `previews/object-panel-{before,after}-needs-info.jpg`.
+**Migrates** — literal px/radius/hex in feature CSS (measures.md); A `brief-agent` marks; F `st-need-lead`;
+E `.sl-lead-icon` (→ `TopicIcon`); H 96px `profile-mark`.
 
 ## 11. Vocabulary
 
-| Verb | Used for | Synonyms to remove |
+| Verb | Used for | Not |
 |---|---|---|
 | Send | replies, notes to an agent | — |
 | Approve | posts, plans, campaigns | — |
 | Schedule | a post into a slot | — |
-| Apply / Decline | Sage's adjustments and proposals | — |
-| Add to Playbook | rules and facts | "Add N rules" → "Add N to Playbook" |
-| Snooze | put off a card (`Snooze a week`, `S` then 1–4) | — |
+| Apply / Decline | an agent's adjustment or proposal | — |
+| Add to Playbook | a rule or fact | « Add N rules » |
+| Snooze | put off a card | — |
 | Discuss | open the card's thread | — |
-| Ask Claire | escalate to Claire | "Send to Claire" (publishing/Bulk.tsx:97, Composer.tsx:124) |
-| Hand to <agent> | delegate to an agent | — |
-| Dismiss | close a signal without acting | "Not for us" (listening/Page.tsx:454-457) |
-| Take it back | undo an agent's autonomous action in a thread | — |
-| Undo | reverse your own last action | "Reopen" stays (different: reopens a closed anomaly) |
-| Review on Desk | link to a card | "Also on your Desk", "Open your Desk" (when it points to one card) |
-| See | navigate to more | "View all" (in network previews: exempt, network UI) |
-| Suggest / Draft / Act | autonomy levels, always this order | "Suggests", "Drafts for you", "Acts alone" (`AUTONOMY_COLUMN`, data/agents.ts:5, Agents StackBar, onboarding columns); onboarding lists Act → Suggest |
-| Approved unchanged | track record | "Approved without changes" (agents/Agents.tsx:61) |
-| Cautious / Balanced / Autonomous | presets (a set of levels) — kept, always called "Preset" | — |
+| Ask Claire | escalate to Claire | « Send to Claire » |
+| Hand to <agent> | delegate | — |
+| Dismiss | close a signal without acting | « Not for us », « No » |
+| Undo | reverse your own action | — |
+| Review on Desk | link to a card | « Also on your Desk » |
+| Open | go to the object | « View », « See it » |
+| Suggest / Draft / Act | autonomy levels, this order | « Acts alone » |
+
+## 12. Hierarchy and grouping (every surface)
+
+1. **Per zone**: one title, at most one line of reason, the key number named, **one primary action**.
+2. **Same object or same decision = same container**; independent things are separated by space before a border.
+   No nested cards.
+3. **Same role, same place**: page actions right of the header; filters under the header (or tabs); row actions
+   right, standing ones on hover; sheet footer Cancel then the action, right; an object's standing actions in its
+   header tools (‹ › · main icon action · ⋯ · ✕).
+4. **Text levels** (§13): visible / popover / Why panel. Nothing is deleted, it changes level.
+5. **Simplify = fold, merge, popover, More, tab. Never delete** a capability: every row of a lot's `capabilities`
+   stays reachable in at most one more click (shortcuts and ⌘K included). A keyboard-only action gets a visible
+   control or a menu item.
+6. **One h1 per page**, the content starts within the first screen at 1280×800: at most 3 bands (header, brief, needs)
+   above a module's main list.
+
+## 13. Text levels (PROMPT §10 « Le texte se mérite »)
+
+**Canonical** — visible = title, one line of reason (`gist()`, ≤ 14 words), the key number named, the action.
+Popover (`InfoPop`) = definition, source, breakdown of a number. Panel (`Why` popover, `MoreInfo` sheet) = the full
+reasoning, proofs, the cited rule, history, alternatives. « Why? » for an agent's reason, « More info » for the rest.
+Inside an open sheet, « Why? » opens a popover, never a second sheet. Never moves down: an alert, a block, what is
+irreversible, what a decision needs, a named metric.
+- One agent attribution per block: the card or bubble names the agent once (mark + name); its suggestions under it
+  use `Suggests` only when the block doesn't already name the agent (in a chat bubble from Atlas: `btn.suggested`).
+
+**Migrates** — F `why` slot paragraphs (→ gist + `Why`); D report hint paragraph, `does()` lines; G « Why this
+moment », Virality parts, autonomy sentences (→ `Why`/`InfoPop`); E scope sentence, positioning paragraph.
+
+## 14. Queues (Matt, 27/11, re-decided 04/12)
+
+**Rule** — a queue (things to act on one after the other: Inbox, approvals, clips to send, a module's « Needs you »)
+uses one pattern: the filter bar (§3: `Filters` by state with counts, non-empty states only, a second criterion in a
+`Select` on the right), one `.card.sl-list` of rows (§4), `SelectAll` in its head, `BulkBar` in the dock while rows are
+selected (count, **one** primary, ≤ 3 others, More, ×). « Needs you » count = the rail badge. A group header by gesture
+(« Ready to send 6 » + its one primary) only when a queue mixes gestures. A rule that exists for one demo case is a
+status on the row, never a banner or a group. One cause blocking several rows: its action on each row and in the
+`BulkBar`, no banner.
+- **Pile exception** (Matt, 30/11, kept): the « Needs you » of each agent page is `NeedsStack` (one card at a time,
+  the next peeking, Skip J / Previous K, decide with A). Inbox › Needs you is the reference.
+- A decision outside « Needs you » on a landing (Listening Lessons « Test it », LearnAsk, suggested competitors) is a
+  `NeedCard` in the pile (§3.9), or a row status with its action when it is about one row.
+
+## 15. Objects at their shape (Matt, 27/11, re-decided 04/12)
+
+**Rule** — browsed or followed objects keep the shape they have in Sam's head (ideas in cards with a visual,
+campaigns with a goal `Meter`, competitors with their signal, reports with a chart, agents with mark and state, clips as
+frames, the calendar as a grid, mentions as a feed). Each module opens on a short overview: `AgentBrief` (the agent's
+sentence + at most 3 named `Metric`s), then `NeedsStack`, then the module's tabs. The most important object is set apart
+(first, larger, or a status); the rest are calmer. A second overview band under the brief is not allowed (D Advocates
+`.ov`, A brief second row): fold into the brief or the tab's `SectionHead`.
+- An object card carries **one** decision at rest (the agent's suggestion as primary or `btn.suggested`) and « Not now ▾ »
+  / `MoreMenu`; the full tray is in its sheet. (C Ideas: 30 equal buttons → 1 + More per card.)
+
+## 16. Object panel (sheet of one object)
+
+**Rule** — kept (Matt, 27/11). `Sheet` with `meta` / `status` / `tools` / `nav` + `ObjectPanel` pieces: header =
+identity + standing actions (‹ › J/K, main icon action with `Tip`, ⋯, ✕); `Ask` only when something waits on Sam (one
+reason, the control, one orange primary naming its result; the decision tray is `useHandoffTray` when the item is a
+Desk card); `ObjectBody` = the object (preview) | aside (`Props` Details with a core set + « None », `Metrics` Results
+named, `Timeline` Activity with comment box). No footer. Object pages that are routes (campaign, event, competitor,
+report, clip editor) use the same order: `PageHead` (object) → Ask → body | aside.
+- Inbox's conversation panel (`aside.ib-panel`) is rebuilt on these pieces: header tools hold Assign / Mark reviewed /
+  ⋯ (moderation in one menu), the draft and its tray right under the header, contact facts as `Props` in the Contact
+  tab, History as `Timeline`.
+
+## 17. Metrics and charts
+
+**Canonical** — `Metric` (name above the value, value `t-xl` 600 tabular, optional `Delta` and one `note` line);
+`size="lg"` (value `t-2xl`) only in a module's brief or an overview band. `Metrics` = a row of `Metric`s.
+`AgentBrief` stats use the same anatomy. A KPI never has a decorative icon tile (name in text, §10).
+Bars and progress: `Meter` (8px track, `--chart` or a status tone, optional target tick, value named in text);
+`HBars`, `Bars`, `StackBar`, `LineChart`, `Spark`, `Heatmap` for charts (`--chart`, agent colour when the agent signs
+it). Axis labels `t-xs`.
+
+**Migrates** — 27 local KPI variants: A `brief-stat`, `band-stat`, `clear-stats`; B `ib-facts`; D `.kpi` ×3,
+`.ov-kpi`, `in-need-fig`, `adv-score`, `kit-nums`, `adv-board-n`, `kpi-icon`; E `ls-ov-*`, `ls-comp-nums`,
+`comp-vs`, `sl-figure`; F `campaign-goal`, `goal-big`, `st-facts`; G `ed-results`, big proof number, Virality total;
+H `agent-facts`, `how-play`, `record-key`, `onb-counts`, `mod-counters`. Bars: F `GoalBar`/`PillarBar`, D `DataBar`,
+`pillar-er`, `kit-bar`, G `.progress`, A progress line → `Meter`; E `MoodBar` → `StackBar`.
+
+## 18. Decisions
+
+**Canonical**
+- An agent's suggestion: `Suggests` (mark + « Nova suggests », then the suggested actions, the recommended one primary).
+  On a row: `btn.suggested` (mark in the button). Never a bare `.suggests-acts` without its head (F, G ×4, E).
+- A Desk card anywhere: `CardActs` on a row, `useHandoffTray` in a card or sheet tray (`main` / `alt` / `open`).
+  The Desk's own tray (Detail) is the same tray plus the Desk's tools; its standing actions beyond Edit / Reject go
+  in « Not now ▾ » (Snooze, Ask Claire, Skip), their keys stay bound and listed in `?`.
+- Options of a decision: `Choice` rows (number key, label, « ★ Recommended » blue text, arrow) in `.options`. Keys
+  bound wherever they're shown.
+- Picking one of several visual options (a framing, a template, a preset, a source): `RadioCards`.
+- The same decision has the same weight and order wherever it shows (H autonomy request: Allow primary first, in the
+  featured card and in rows).
+
+## 19. Bulk actions
+
+**Canonical** — `useSelection` + `SelectBox` + `SelectAll` + `BulkBar` in the dock (§7, §14). Nothing else.
+
+## 20. Exceptions (written)
+
+- **Network previews** (`.pv`, `.ig-`, `.tt-`, `.yt-`, `.li-`, `.fb-`, `.x-`, `.g-`, `publishing/previews`): each
+  network's own type, colours and radii (`--pv-*` tokens).
+- **Text on a video frame** (`.frame-`, `.cover-text`, `.cap-`): sized to the frame (`cqh`, `em`), `--media-*` colours.
+- **Generated photos and network glyphs** (`ui/Photo.tsx`, `ui/SocialAvatar.tsx`): image content, own colours.
+- **Wordmark**: a logo (live text, 20px, 800).
+- **Onboarding frame**: no rail and no top bar; `h1` at `t-3xl`; its footer puts Back on the left (house §6
+  left-hand action, stated).
+- **Rail counts**: mono numbers, not `CountBadge` (they line up as a column).
+- **Video editor**: owns its edit history (undo/redo, ⌘Z while focused), on top of the dock's Undo for sends.
+- **Undo is a product principle** (PROMPT §3.3) where ADS has none (interaction-patterns §1–2): the dock replaces the
+  confirm modal for anything reversible.
+- **Body 14 / h1 24**: §10's scale, not ADS's h2 18 page title (P1/P8).
+
+## 21. Cross-lot contracts
+
+- `inbox/parts` `Kind`, `lastText`, `WaitTag` and classes `.ib-wait`, `.ib-stars` are used by `desk/Evidence.tsx`:
+  lot B keeps their names and exports; lot A doesn't restyle them (`desk.css:65` restyle moves to lot B).
+- `desk/parts` `PreviewBlock` is used by Strategy: lot A keeps its API.
+- Shell class names (`.rail`, `.top`, `.content`, `.action-dock`…) are frozen: Insights' print CSS hides by them.
+- `/strategy/advocates` and advocacy kits are owned by lot D (`src/features/advocacy`); lot F owns the Strategy page
+  shell around them (tabs, brief, pile) and doesn't edit advocacy files.
+- Each module's `agent.tsx` (profile tab, intents) renders in lot H's agent profile: the owning lot verifies it there.
+- CSS is global: every new class carries its module prefix (`ib-`, `pub-`, `ls-`, `st-`, `vd-`, `ag-`…). `.kit-row`
+  (video vs advocacy) is renamed by lot G (`vd-kit-row`).
+- `src/ui`, `src/styles/base.css`, `src/styles/tokens.css`, `src/app/shell.css` (lot H owns this one) — only the
+  orchestrator edits the first three.
+
+## 22. Compatibility kept by PR 0 (removed in the final pass)
+
+Listed in `design-plans/ui-cohesion/shims.md`.

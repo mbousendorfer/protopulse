@@ -51,6 +51,8 @@ export function ActionDock({ children }: { children: ReactNode }) {
     const onKey = (e: KeyboardEvent) => {
       if (!(e.metaKey || e.ctrlKey) || e.shiftKey || e.altKey || e.key.toLowerCase() !== 'z') return
       if (e.target instanceof Element && e.target.closest('input, textarea, select, [contenteditable="true"]')) return
+      // A screen with its own edit history (the Video editor) marks itself `data-own-undo`: ⌘Z is its own there.
+      if (document.querySelector('[data-own-undo]')) return
       e.preventDefault()
       d({ type: 'core/undo', id: undo })
     }

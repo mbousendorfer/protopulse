@@ -25,16 +25,8 @@ export function Foot({ onBack, note, children }: { onBack?: () => void; note?: R
   )
 }
 
-/** A labelled form field with its error. */
-export function Field({ id, label, error, hint, children }: { id: string; label: ReactNode; error?: string; hint?: ReactNode; children: ReactNode }) {
-  return (
-    <div className="field">
-      <label htmlFor={id}>{label}</label>
-      {children}
-      {error ? <p id={`${id}-err`} className="onb-error" role="alert">{error}</p> : hint ? <p className="hint">{hint}</p> : null}
-    </div>
-  )
-}
+/** A labelled form field with its error: the shared `Field` (matrix §8). */
+export { Field } from '../../ui'
 
 /** The repo's dropdown used as a select: a button that says the value, a menu of options. Never a bare native select. */
 export function Pick<T extends string>({ id, label, value, options, onChange, error, placeholder = 'Select an answer' }: {

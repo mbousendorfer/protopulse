@@ -3,12 +3,14 @@ import * as DM from '@radix-ui/react-dropdown-menu'
 import * as Dialog from '@radix-ui/react-dialog'
 import * as Tooltip from '@radix-ui/react-tooltip'
 import * as Popover from '@radix-ui/react-popover'
-import { BookOpen, CalendarDays, ChartLine, Check, ChevronDown, ChevronUp, CircleHelp, Flame, Image as ImageIcon, Megaphone, MessageCircle, Radar, ShieldCheck, Lightbulb, Star, Target, TrendingUp, TriangleAlert, X } from 'lucide-react'
+import { Link, type LinkProps } from 'react-router-dom'
+import { ArrowLeft, ArrowRight, BookOpen, CalendarDays, ChartLine, Check, ChevronDown, ChevronUp, CircleHelp, Flame, Image as ImageIcon, Megaphone, MessageCircle, Radar, Search, ShieldCheck, Lightbulb, Star, Target, TrendingUp, TriangleAlert, X } from 'lucide-react'
 import { AgentAvatar } from './Avatar'
 import { Glyph, ROUND } from './SocialAvatar'
 import { EmptyScene, type EmptyKind } from './Illustrations'
 import type { AgentId, Flagged, Network } from '../app/types'
 import { NETWORK_LABEL, agentName } from '../data/agents'
+import './list.css'
 
 /* ---------- Buttons ---------- */
 type BtnProps = ButtonHTMLAttributes<HTMLButtonElement> & {
@@ -26,6 +28,11 @@ export const Btn = forwardRef<HTMLButtonElement, BtnProps>(function Btn({ varian
     </button>
   )
 })
+
+/** A navigation that looks like a button (matrix §1): same variants and sizes as `Btn`, rendered as a router link. */
+export function BtnLink({ variant = 'secondary', size = 'md', className = '', ...rest }: LinkProps & { variant?: BtnProps['variant']; size?: BtnProps['size'] }) {
+  return <Link className={['btn', variant !== 'secondary' && variant, size !== 'md' && size, className].filter(Boolean).join(' ')} {...rest} />
+}
 
 export const Kbd = ({ children }: { children: ReactNode }) => <kbd className="kbd">{children}</kbd>
 
@@ -65,14 +72,14 @@ export const Net = ({ n, size = 18 }: { n: Network; size?: number }) => (
 )
 
 /** A tinted tile with an icon that says what kind of item this is. Colour = the agent who raised it. */
-export function TopicIcon({ agent, kind, topic, size = 30 }: { agent: AgentId | 'claire'; kind?: string; topic?: string; size?: number }) {
+export function TopicIcon({ agent, kind, topic, size = 30, icon }: { agent: AgentId | 'claire'; kind?: string; topic?: string; size?: number; icon?: typeof Lightbulb }) {
   const t = `${kind ?? ''} ${topic ?? ''}`.toLowerCase()
-  const I = /promotion|autonomy/.test(t) ? ShieldCheck : /rule|playbook/.test(t) ? BookOpen : /news/.test(t) ? TrendingUp
+  const I = icon ?? (/promotion|autonomy/.test(t) ? ShieldCheck : /rule|playbook/.test(t) ? BookOpen : /news/.test(t) ? TrendingUp
     : /complaint|refund|reply|question|intent|order|status/.test(t) ? MessageCircle : /review/.test(t) ? Star
     : /press|safety|creator/.test(t) ? Megaphone : /plan|cadence|slot|pillar/.test(t) ? CalendarDays
     : /trend/.test(t) ? Flame : /competitor/.test(t) ? Radar : /anomaly|spike|boost|report/.test(t) ? ChartLine
     : /campaign/.test(t) ? Target : /visual|post|recycle|counter|hook|draft/.test(t) ? ImageIcon
-    : /failed/.test(t) ? TriangleAlert : /info|missing/.test(t) ? CircleHelp : Lightbulb
+    : /failed/.test(t) ? TriangleAlert : /info|missing/.test(t) ? CircleHelp : Lightbulb)
   return (
     <span className="topic-icon" aria-hidden style={{ width: size, height: size, background: `var(--a-${agent}-wash)`, color: `var(--a-${agent}-ink)` }}>
       <I size={Math.round(size * 0.53)} strokeWidth={2} />
@@ -276,13 +283,24 @@ export function Modal({ open, onOpenChange, title, children, footer }: { open: b
 }
 
 /* ---------- Layout ---------- */
-export function PageHead({ title, lede, children, agent }: { title: ReactNode; lede?: ReactNode; children?: ReactNode; agent?: AgentId }) {
+/**
+ * The page header (matrix §2): one h1 per page, actions on the right. An object page (a campaign, an event, a clip, a
+ * report, an agent) also passes `back` (the parent list), `lead` (its thumbnail or avatar), `meta` (a « · » line) and
+ * `status` (one Pill); the module's tabs are not shown under it.
+ */
+export function PageHead({ title, lede, children, agent, back, lead, meta, status }: {
+  title: ReactNode; lede?: ReactNode; children?: ReactNode; agent?: AgentId
+  back?: { to: string; label: ReactNode }; lead?: ReactNode; meta?: ReactNode[]; status?: ReactNode
+}) {
   return (
     <header className="page-head">
       <div className="who">
         {agent && <Mark agent={agent} size="lg" />}
-        <div>
-          <h1>{title}</h1>
+        {lead}
+        <div className="page-title">
+          {back && <Link className="page-back" to={back.to}><ArrowLeft size={14} aria-hidden />{back.label}</Link>}
+          <div className="page-title-row"><h1>{title}</h1>{status}</div>
+          {meta && <Meta items={meta} />}
           {lede && <p>{lede}</p>}
         </div>
       </div>
@@ -291,7 +309,25 @@ export function PageHead({ title, lede, children, agent }: { title: ReactNode; l
   )
 }
 
-export function Empty({ icon, title, body, action, scene }: { icon?: ReactNode; title: string; body?: ReactNode; action?: ReactNode; scene?: EmptyKind }) {
+/** A section of a page or a sheet (matrix §5): its title, a count, one action on the right. */
+export function SectionHead({ title, count, action, as: H = 'h2', id }: { title: ReactNode; count?: ReactNode; action?: ReactNode; as?: 'h2' | 'h3'; id?: string }) {
+  return (
+    <div className="section-head">
+      <H className="section-title flush" id={id}>{title}{count !== undefined && <span className="section-count num">{count}</span>}</H>
+      {action && <div className="section-acts">{action}</div>}
+    </div>
+  )
+}
+
+/** Metadata (matrix §6): items joined by « · », empty ones dropped. */
+export function Meta({ items, className = '' }: { items: ReactNode[]; className?: string }) {
+  const shown = items.filter(m => m !== false && m !== null && m !== undefined && m !== '')
+  return shown.length ? <p className={`meta ${className}`}>{shown.map((m, i) => <span key={i}>{m}</span>)}</p> : null
+}
+
+/** `inline`: inside a section or a panel, one muted line, no scene (matrix §8). */
+export function Empty({ icon, title, body, action, scene, inline }: { icon?: ReactNode; title: string; body?: ReactNode; action?: ReactNode; scene?: EmptyKind; inline?: boolean }) {
+  if (inline) return <p className="empty-line"><span>{title}{body && <> {body}</>}</span>{action}</p>
   return (
     <div className="empty">
       <EmptyScene kind={scene ?? (icon ? 'quiet' : 'search')} />
@@ -305,3 +341,123 @@ export function Empty({ icon, title, body, action, scene }: { icon?: ReactNode; 
 export const Thinking = ({ label }: { label: string }) => (
   <span className="thinking" role="status"><span className="spin" aria-hidden /><span>{label}</span></span>
 )
+
+/* ---------- Metrics (matrix §17) ---------- */
+export type MetricItem = { label: ReactNode; value: ReactNode; note?: ReactNode; delta?: ReactNode }
+/** A named number: its name above, the value, an optional delta and one line of comparison. `lg` in a brief or overview. */
+export const Metric = ({ label, value, note, delta, size }: MetricItem & { size?: 'lg' }) => (
+  <div className={`metric ${size ?? ''}`}>
+    <dt>{label}</dt>
+    <dd><span className="metric-v"><b className="num">{value}</b>{delta}</span>{note && <span className="metric-note">{note}</span>}</dd>
+  </div>
+)
+export const Metrics = ({ items, size }: { items: MetricItem[]; size?: 'lg' }) => (
+  <dl className="metrics obj-metrics">{items.map((m, i) => <Metric key={typeof m.label === 'string' ? m.label : i} {...m} size={size} />)}</dl>
+)
+
+/** Progress toward a goal: a bar, an optional target tick. The value is always also said in text next to it. */
+export function Meter({ value, max = 100, target, tone, label }: { value: number; max?: number; target?: number; tone?: 'ok' | 'caution' | 'alert'; label: string }) {
+  const at = (v: number) => `${Math.max(0, Math.min(100, (v / Math.max(1, max)) * 100))}%`
+  return (
+    <span className={`meter ${tone ?? ''}`} role="meter" aria-label={label} aria-valuenow={value} aria-valuemin={0} aria-valuemax={max}>
+      <i style={{ width: at(value) }} />
+      {target !== undefined && <b style={{ left: at(target) }} aria-hidden />}
+    </span>
+  )
+}
+
+/* ---------- Menus and fields ---------- */
+/** « More ▾ »: a ghost button with its label and a chevron, never an icon-only chevron (matrix §9). `label` names what it holds. */
+export function MoreMenu({ items, label = 'More', align = 'end', size = 'sm', ...rest }: { items: MenuItem[]; label?: ReactNode; align?: 'start' | 'end' | 'center'; size?: 'xs' | 'sm' | 'md'; 'aria-label'?: string }) {
+  return <Menu align={align} items={items} trigger={<Btn size={size} variant="ghost" aria-label={rest['aria-label']}>{label}<ChevronDown size={12} aria-hidden /></Btn>} />
+}
+
+/** One value out of several (matrix §3): a button that says the value, a menu with the current one ticked. Never a native select. */
+export function Select<T extends string>({ value, options, onChange, label, placeholder, block, id, invalid, align = 'start' }: {
+  value: T | null; options: readonly { value: T; label: ReactNode; hint?: ReactNode }[]; onChange: (v: T) => void; label: string
+  placeholder?: ReactNode; block?: boolean; id?: string; invalid?: boolean; align?: 'start' | 'end'
+}) {
+  const cur = options.find(o => o.value === value)
+  return (
+    <Menu align={align} items={options.map(o => ({ label: o.label, hint: o.hint, checked: o.value === value, onSelect: () => onChange(o.value) }))} trigger={
+      <button type="button" id={id} className={`select-btn ${block ? 'block' : ''} ${invalid ? 'invalid' : ''}`} aria-label={id ? undefined : label} aria-invalid={invalid || undefined}>
+        <span className={cur ? 'select-v' : 'select-ph'}>{cur?.label ?? placeholder ?? label}</span><ChevronDown size={14} aria-hidden />
+      </button>
+    } />
+  )
+}
+
+/** A labelled field: label, control, then its error or its hint (matrix §8). Pass the control's `id`. */
+export function Field({ id, label, error, hint, children }: { id: string; label: ReactNode; error?: string; hint?: ReactNode; children: ReactNode }) {
+  return (
+    <div className="field">
+      <label htmlFor={id}>{label}</label>
+      {children}
+      {error ? <p id={`${id}-err`} className="field-error" role="alert">{error}</p> : hint ? <p className="hint">{hint}</p> : null}
+    </div>
+  )
+}
+
+export function SearchField({ value, onChange, placeholder = 'Search', label }: { value: string; onChange: (v: string) => void; placeholder?: string; label?: string }) {
+  return (
+    <label className="search-field">
+      <Search size={14} aria-hidden />
+      <input className="input" type="search" value={value} placeholder={placeholder} aria-label={label ?? placeholder} onChange={e => onChange(e.target.value)} />
+    </label>
+  )
+}
+
+/** Several independent on/off criteria (matrix §3): chips, each pressed or not. */
+export function Toggles<T extends string>({ values, onChange, items, label }: { values: readonly T[]; onChange: (v: T[]) => void; items: { value: T; label: ReactNode; count?: number }[]; label: string }) {
+  return (
+    <div className="filters" role="group" aria-label={label}>
+      {items.map(it => {
+        const on = values.includes(it.value)
+        return (
+          <button key={it.value} type="button" className="filter" aria-pressed={on} onClick={() => onChange(on ? values.filter(v => v !== it.value) : [...values, it.value])}>
+            {on && <Check size={12} aria-hidden />}{it.label}{it.count !== undefined && <span className="count">{it.count}</span>}
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
+/** Picking one of several visual options (a framing, a template, a preset): cards that are radios (matrix §18). */
+export function RadioCards<T extends string>({ name, value, options, onChange, label, layout = 'grid' }: {
+  name: string; value: T | null; options: readonly { value: T; label: ReactNode; desc?: ReactNode; media?: ReactNode; disabled?: boolean }[]
+  onChange: (v: T) => void; label: string; layout?: 'grid' | 'list'
+}) {
+  return (
+    <div className={`radio-cards ${layout}`} role="radiogroup" aria-label={label}>
+      {options.map(o => (
+        <label key={o.value} className="radio-card">
+          <input type="radio" name={name} value={o.value} checked={value === o.value} disabled={o.disabled} onChange={() => onChange(o.value)} />
+          {o.media && <span className="radio-card-media">{o.media}</span>}
+          <span className="radio-card-text"><b>{o.label}</b>{o.desc && <span>{o.desc}</span>}</span>
+        </label>
+      ))}
+    </div>
+  )
+}
+
+/** An option of a decision (matrix §18): its key, its label, « Recommended », an arrow. Bind the key wherever `kbd` shows. */
+export function Choice({ children, onClick, rec, kbd, lead, disabled }: { children: ReactNode; onClick: () => void; rec?: boolean; kbd?: string; lead?: ReactNode; disabled?: boolean }) {
+  return (
+    <button type="button" className={`choice ${rec ? 'rec' : ''}`} onClick={onClick} disabled={disabled} aria-keyshortcuts={kbd}>
+      {lead}{kbd && <Kbd>{kbd}</Kbd>}
+      <span className="choice-label">{children}</span>
+      {rec && <span className="rec-tag"><Star size={12} aria-hidden />Recommended</span>}
+      <ArrowRight size={16} className="go" aria-hidden />
+    </button>
+  )
+}
+
+/** The Agorapulse wordmark (§10 Identity): live text, the logo's own colours. In a collapsed rail only the « a » stays. */
+export const Wordmark = () => (
+  <span className="wordmark" aria-label="Agorapulse v2">
+    <span className="wm-agora">a<span className="hide-collapsed">gora</span></span><span className="wm-pulse hide-collapsed">pulse</span><span className="v2 hide-collapsed" aria-hidden>v2</span>
+  </span>
+)
+
+export { Status, stop, plural } from './List'
