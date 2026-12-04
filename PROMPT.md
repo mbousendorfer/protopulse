@@ -301,32 +301,40 @@ Onglets : **Reports** · **Explore** · **Audience** · **ROI** · **Anomalies**
 
 ### 6.5 Listening — Echo
 
-Onglets : **Competitors** · **Mentions** · **Creators** · **Trends** · **Searches**. Les badges veulent dire « needs you » :
-événements sans riposte, mentions non vues qui demandent un humain, créateurs à fit sans suite.
+En tête : `PageHead` Listening, le brief d'Echo (sa phrase + mentions 7 jours, sentiment, part de voix), puis **Needs you**
+(la pile), puis les onglets **Mentions** · **Competitors** · **Watching** · **Done**. Le badge du rail compte les cartes de
+la pile (les mentions à répondre comptent pour une carte-lot).
 
-- **Needs you** (arrivée) : les mentions à répondre forment **une seule ligne-lot** en tête (« 36 mentions waiting for a reply », à risque / négatives, « Ask Nova to reply to 36 » · « Read them ») ; « Read them » ouvre le filtre Mentions avec sélection. Un lot n'agit jamais sur des lignes cachées sous « Show more ».
-
-- **Gérer les concurrents** (« Manage competitors ») : site (lien réel), comptes par réseau, date de suivi, nombre
-  d'événements ; ajouter (plafond du garde-fou), modifier, pause, retirer. Un concurrent ajouté est « lu » en 10 min
-  (30 derniers jours) : ligne au Benchmark, fiche, part de voix, puis un premier événement dans l'heure.
-- **Competitors · Events** : fil des événements (seedés et nés des concurrents ajoutés), page d'événement avec preuve,
-  impact, lecture d'Echo et ripostes qui agissent : contre-post d'Atlas (Suggest verrouillé), brief Sage, email aux
-  ventes selon le cran, Nova, leçon, rien. Régler un événement ici retire toutes ses cartes du Desk.
-- **Competitors · Benchmark** : sélecteur de réseau (`?net=`). « All networks » : tableau comparatif, part de voix
-  recalculée parmi les marques suivies (somme 100), top posts, leçons. Par réseau : Fernway (chiffres d'Iris, posts
-  réels d'Atlas sur 7 jours) et les concurrents classés par taux d'engagement, meilleur post de chacun, lecture d'Echo,
-  « Atlas tests their format ».
-- **Mentions** : barre de sentiment, filtres sentiment / produit / tag, à risque, masquées ; non vues en gras (ouvrir =
-  vu, « Mark N as seen ») ; sélection multiple (Nova reply, Hide, Hand to Atlas, Tag, corriger le sentiment), panneau
-  de détail, export CSV. **Manage tags…** : tags éditables avec règle (produit, presse, créateur, concurrent, mots),
-  appliquée à tout le flux avec Undo.
-- **Creators** : auteurs de 5 000 personnes ou plus, audience, sentiment, concurrents qu'ils citent, verdict d'Echo
-  (fit = positif, ≥ 10k, pas signé ailleurs) ; fiche ; Shortlist, « Propose a collab » (DM de Nova sur le Desk).
-- **Trends** : tendances avec croissance, réseaux, adéquation, exemples ; Hand to Atlas.
-- **Searches** : table (slots « N of 15 »), une nouvelle recherche collecte ~10 min puis affiche son volume. Chaque
-  recherche ouvre sa page : lecture d'Echo (ce qui domine sur 24 h, le mot partagé par les plaintes, la voix la plus
-  forte, les réponses en attente), quatre chiffres nommés, son propre fil. Mots-clés : tous les mots d'un mot-clé,
-  n'importe quel mot-clé, moins les exclusions.
+- **Needs you** (pile, une carte à la fois) : le pic négatif urgent, les mouvements de concurrents (riposte recommandée
+  en primaire, les autres dans « Other moves ▾ », Dismiss avec Undo, Open), les mentions à répondre en **une seule
+  carte-lot** (« 36 mentions waiting for a reply », « Ask Nova to reply to 36 » ou « Read them »), les créateurs à fit,
+  les tendances à fort fit, et les décisions qui étaient sur les onglets : l'offre « Read “X” as Y from now on? » (Add to
+  Playbook), les concurrents suggérés par Echo (Start watching, plafond respecté, Dismiss avec Undo) et ses leçons
+  (Test it, Dismiss avec Undo, Proof). Un lot n'agit jamais sur des lignes cachées sous « Show more ».
+- **Mentions** : une barre — filtres d'état avec compteurs (All, sentiments, At risk, Hidden) à gauche ; à droite la
+  recherche (`Select` : chaque recherche avec son volume, « Manage searches… »), « N moving » ou « About this search »
+  (mots-clés, volume, part négative, lecture d'Echo), « Talked about » (sujets de la recherche), produit ou tag, et
+  More (Export this search…, Export CSV, Manage tags…, Echo's alert rules). Le fil vient juste dessous : non vues en
+  gras (ouvrir = vu, « Mark N as seen »), sentiment en pastille avec icône, « At risk » en statut, Ask Nova to reply /
+  Hand to Atlas / Hide / Like / Repost dans le More de la ligne ; sélection multiple (Nova reply, Hide, Hand to Atlas,
+  Tag, sentiment) ; panneau de détail (Ask, sentiment corrigeable, tags).
+- **Searches** et **Mention tags** : deux panneaux de réglages (`Sheet`) ouverts depuis Mentions. Recherches : slots
+  « N of 15 », New search → formulaire en ligne en haut de la liste, interrupteur pause, Open / Edit / Delete (Undo)
+  dans More ; une nouvelle recherche collecte ~10 min puis affiche son volume. Tags : ajout en ligne, règle (produit,
+  presse, créateur, concurrent, mots) appliquée à tout le flux avec Undo, suppression avec Undo.
+- **Competitors** : filtre réseau (`?net=`), « Manage competitors », More › Echo's lessons (l'historique des leçons,
+  Reopen). « All networks » : une carte par concurrent (dernier mouvement, part de voix et tendance, sentiment), puis
+  « Side by side » replié (« Compare in a table ») et « Their top posts » replié. Par réseau : la lecture d'Echo
+  (« Atlas tests their format »), le classement par taux d'engagement, le meilleur post de chacun.
+- **Manage competitors** (`?manage=1`, l'ancienne route `/competitors/manage` y mène) : panneau de réglages ; site,
+  comptes, date de suivi, événements ; Add a competitor → formulaire en ligne (plafond du garde-fou), interrupteur
+  pause, Open profile / Edit / Remove (Undo, sans confirmation) dans More. Un concurrent ajouté est « lu » en 10 min.
+- **Page d'événement** (`/competitors/:id`) et **fiche concurrent** (`/competitors/profile/:id`) : pages objet, sans
+  onglets ; `PageHead` avec retour « Competitors », avatar, méta et statut (impact, « Needs a move »). Événement : la
+  preuve, l'impact et la lecture d'Echo dans une carte (le même contenu que son « Why? » dans la pile), les ripostes en
+  `Choice` (Suggest verrouillé expliqué par « Why Suggest »). Fiche : « Answer their … » en primaire, positionnement en
+  popover, Against you (4 chiffres nommés, eux / vous), part de voix 6 semaines, sentiment, événements, top posts repliés.
+- **Watching** / **Done** : créateurs et tendances qu'Echo suit sans demander ; ce qui a été décidé (Reopen).
 - **Pic négatif** (⇧D) : 27 vraies mentions entrent dans le flux ; le garde-fou lève la carte Urgent avec trois coups
   qui agissent (pause d'Atlas + déclaration chez Claire, une carte de réponses Nova pour les 27, surveiller 2 h puis
   rendre compte). Pas de Crisis room.
