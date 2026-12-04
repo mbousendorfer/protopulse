@@ -1,9 +1,11 @@
 // Tracks in clip time: video segments on the filmstrip, captions, B-roll, music. Playhead and trim handles move with the pointer.
 import { useLayoutEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent } from 'react'
 import { BROLL, MUSIC, mediaUrl, type Source } from '../../data/video'
-import { captionLines, toClipTime, toSourceTime, type Clip } from './model'
+import { uid } from '../../app/core'
+import { MoreMenu } from '../../ui'
+import { captionLines, extend, toClipTime, toSourceTime, type Clip } from './model'
 import type { Playback } from './Player'
-import { fmt } from './parts'
+import { brollIdeas, fmt } from './parts'
 
 const TILE = 71 // px per 2 s on the 40 px-high filmstrip (160×90 tiles)
 /** Below this, a caption line is a few pixels wide and unreadable: on a phone the timeline scrolls instead of fitting. */
@@ -73,12 +75,23 @@ export default function Timeline({ clip, source, pb, onEdit }: { clip: Clip; sou
   const blocks = segs.map(g => { const b = { x: px(acc), w: px(g.e - g.s), s: g.s }; acc += g.e - g.s; return b })
   const ticks = Array.from({ length: Math.floor(total / 5) + 1 }, (_, k) => k * 5)
   const music = clip.brand.music && MUSIC.find(m => m.id === clip.brand.music)
+  const idea = clip.broll.length ? undefined : brollIdeas(clip, tr)[0]
+  // Trim by whole sentences, the same moves as the links around the transcript: one place for the clip's length.
+  const before = tr.sentences.some(x => x.e <= clip.start + 0.01)
+  const after = tr.sentences.some(x => x.s >= clip.end - 0.01)
+  const trimItems = [
+    { label: 'Start one sentence earlier', disabled: !before, onSelect: () => onEdit(extend(clip, tr, 'start', -1)) },
+    { label: 'Start one sentence later', onSelect: () => onEdit(extend(clip, tr, 'start', 1)) },
+    { label: 'End one sentence sooner', onSelect: () => onEdit(extend(clip, tr, 'end', -1)) },
+    { label: 'End one sentence later', disabled: !after, onSelect: () => onEdit(extend(clip, tr, 'end', 1)) },
+  ]
 
   return (
     <section className="timeline" aria-label="Timeline">
       <div className="tl-bar">
         <span className="mono t-sm">{fmt(t)} / {fmt(total)}</span>
         <span className="muted t-sm">{segs.length - 1 > 0 ? `${segs.length - 1} cut${segs.length > 2 ? 's' : ''}` : 'No cuts'}</span>
+        <MoreMenu label="Trim" size="xs" align="start" items={trimItems} />
         <span className="spacer" />
         <label className="row tight t-sm muted">Zoom<input type="range" min={6} max={Math.max(40, fit * 2)} value={zoom} onChange={e => setZoom(+e.target.value)} aria-label="Timeline zoom" /></label>
       </div>
@@ -104,7 +117,7 @@ export default function Timeline({ clip, source, pb, onEdit }: { clip: Clip; sou
               {lines.map((l, k) => <span key={k} className={`tl-cap ${t >= l.s && t < l.e ? 'on' : ''}`} style={{ left: px(l.s), width: Math.max(4, px(l.e - l.s)) }} title={l.words.map(w => w.text).join(' ')}>{l.words.map(w => w.text).join(' ')}</span>)}
             </div>
             <div className="tl-track" aria-label="B-roll">
-              {!clip.broll.length && <span className="tl-empty">No B-roll yet. Juno suggests shots in Brand.</span>}
+              {!clip.broll.length && <span className="tl-empty">No B-roll yet.{idea && <button type="button" className="link-btn" onClick={() => onEdit({ broll: [{ id: uid('br'), asset: idea.a.id, at: idea.w.s, dur: 3 }] })}>Add {idea.a.label.toLowerCase()} on “{idea.w.w.replace(/[.,!?]$/, '')}”</button>}</span>}
               {clip.broll.map(b => (
                 <button key={b.id} className="tl-broll" style={{ left: px(toClipTime(segs, b.at)) + (moving?.id === b.id ? moving.dx : 0), width: px(b.dur) }} onPointerDown={moveBroll(b.id)}
                   aria-label={`${BROLL.find(x => x.id === b.asset)?.label} at ${fmt(toClipTime(segs, b.at))}. Drag to move.`}>

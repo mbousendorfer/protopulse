@@ -3,10 +3,17 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ArrowRight, Play } from 'lucide-react'
 import { useStore } from '../../app/store'
-import { Net } from '../../ui'
+import { Net, Pill } from '../../ui'
 import Photo from '../../ui/Photo'
-import { TRANSCRIPT, mediaUrl, type Source } from '../../data/video'
-import { SWATCH, display, duration, keptSegments, rescore, type CapLine, type Captions, type Clip } from './model'
+import { BROLL, TRANSCRIPT, mediaUrl, type Source } from '../../data/video'
+import { SWATCH, display, duration, keptSegments, keptWords, rescore, type CapLine, type Captions, type Clip, type Transcript } from './model'
+
+/** The B-roll shots that fit a word said in the clip and aren't on it yet: offered in Brand and on the empty B-roll lane. */
+export function brollIdeas(c: Clip, tr: Transcript) {
+  const kept = keptWords(c, tr)
+  const used = new Set(c.broll.map(x => x.asset))
+  return BROLL.filter(a => !used.has(a.id)).flatMap(a => { const w = kept.find(k => a.match.test(k.w)); return w ? [{ a, w }] : [] })
+}
 
 /** A scene to draw while the poster loads, or when it's missing. */
 const SCENE: Record<string, string> = { repair: 'workshop', gr20: 'rain', live: 'workshop' }
@@ -75,9 +82,10 @@ export function CaptionText({ c, line, active }: { c: Captions; line?: CapLine; 
   )
 }
 
-/** "Virality 87": the metric always named. */
-export function ScoreBadge({ value }: { value: number }) {
-  return <span className={`score-badge ${value >= 85 ? 'high' : value >= 70 ? 'mid' : 'low'}`}><span className="faint">Virality</span> <b className="num">{value}</b></span>
+/** "Virality 87": the metric always named. A `Pill` (ok when high); `media` = the dark badge laid over a thumbnail. */
+export function ScoreBadge({ value, media }: { value: number; media?: boolean }) {
+  if (media) return <span className="vc-score"><span className="score-badge">Virality <b className="num">{value}</b></span></span>
+  return <Pill tone={value >= 85 ? 'ok' : undefined}>Virality <b className="num">{value}</b></Pill>
 }
 
 /** A clip on a Desk card. */
