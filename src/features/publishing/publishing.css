@@ -74,18 +74,6 @@
 .mix li { display: flex; justify-content: space-between; color: var(--ink-2); }
 .mix b { color: var(--ink); font-weight: 500; }
 /* The week at a glance: seven columns, each post a picture-led chip (network, time); left-out posts are struck. */
-.plan-week { list-style: none; margin: var(--s5) 0 0; padding: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--s2); }
-.plan-week > li { display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: var(--s2); border-radius: var(--r-ctl); background: var(--sunk); }
-.plan-week-day { font-size: var(--t-sm); color: var(--ink-2); }
-.plan-week-day b { color: var(--ink); font-weight: 600; }
-.plan-week ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-.plan-chip { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.plan-chip-pic { display: grid; place-items: center; height: 44px; border-radius: var(--r-sm); overflow: hidden; background: var(--panel); border: 1px solid var(--line); }
-.plan-chip-pic > .photo { width: 100%; height: 100%; }
-.plan-chip-meta { display: flex; align-items: center; gap: 4px; font-size: var(--t-xs); color: var(--ink); min-width: 0; }
-.plan-chip.out .plan-chip-pic { opacity: 0.35; }
-.plan-chip.out .plan-chip-meta .mono { text-decoration: line-through; color: var(--ink-2); }
-.plan-chip-none { font-size: var(--t-xs); }
 .plan-cadence { list-style: none; margin: var(--s4) 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--s2) var(--s5); font-size: var(--t-sm); color: var(--ink-2); }
 .plan-cadence li { display: inline-flex; align-items: center; gap: 6px; }
 .plan-cadence b { color: var(--ink); font-weight: 600; }
@@ -100,20 +88,11 @@
 .plan-diff .rem { text-decoration: line-through; }
 .plan-diff .rem svg { color: var(--alert); }
 .plan-diff .chg svg { color: var(--caution); }
-.plan-list { padding: var(--s2) 0; }
 .plan-day + .plan-day { border-top: 1px solid var(--line); }
 .plan-day h3 { display: flex; align-items: baseline; gap: var(--s2); padding: var(--s3) var(--s4) var(--s1); font-size: var(--t-sm); font-weight: 600; color: var(--ink-2); }
 .plan-day-n { margin-left: auto; font-weight: 400; }
-.plan-day ul { list-style: none; margin: 0; padding: 0 0 var(--s2); }
-.plan-item { display: grid; grid-template-columns: 20px 76px minmax(0, 1fr) auto 48px; gap: var(--s3); align-items: start; padding: var(--s2) var(--s4); cursor: pointer; font-size: var(--t-sm); transition: background-color var(--fast) var(--ease); }
-.plan-item:hover { background: var(--row-hover); }
-.plan-item > .check { margin-top: 2px; }
-.plan-when { display: flex; align-items: center; gap: 6px; }
-.plan-what p { line-height: 1.4; color: var(--ink); }
-.plan-reason { display: block; margin-top: 2px; font-size: var(--t-xs); line-height: 1.4; color: var(--ink-2); }
-.plan-item.out .plan-what p { text-decoration: line-through; color: var(--ink-2); }
-.plan-item.out .plan-photo { opacity: 0.4; }
-.plan-photo { display: block; width: 48px; height: 48px; border-radius: var(--r-sm); overflow: hidden; }
+.plan-photo.out { opacity: 0.4; }
+.plan-photo { display: block; flex: none; width: 40px; height: 40px; border-radius: var(--r-sm); overflow: hidden; }
 
 /* ---------- Media ---------- */
 
@@ -256,17 +235,10 @@
 .pv-react { display: grid; place-items: center; width: 18px; height: 18px; margin-right: -4px; border: 1.5px solid var(--pv-bg); border-radius: 50%; color: var(--pv-on-color); }
 .pv-react:last-child { margin-right: 0; }
 
-.q-card .card-head { flex-wrap: wrap; gap: var(--s2); }
-.q-slot .select-btn { min-width: 128px; }
 .q-time { width: 112px; }
-.q-row { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: var(--s3); align-items: center; padding: 10px var(--s4); }
-.q-post { display: flex; align-items: center; gap: var(--s2); min-width: 0; padding: 0; background: none; border: 0; color: var(--ink); text-align: left; }
-/* The caption takes the room left and truncates, so statuses line up in one column instead of pushing the card wide. */
-.q-post .ellipsis { flex: 1; min-width: 0; }
-.q-post:hover .ellipsis { color: var(--action-ink); }
-.q-card { min-width: 0; }
-.q-foot { padding: var(--s3) var(--s4); border-top: 1px solid var(--line); }
-@media (max-width: 640px) { .q-row { grid-template-columns: minmax(0, 1fr); gap: var(--s1); } }
+.q-foot { align-items: center; flex-wrap: wrap; gap: var(--s2) var(--s3); padding: var(--s3) var(--s4); border-top: 1px solid var(--line); }
+.q-slots { padding: var(--s3); }
+.q-slot .select-btn { min-width: 128px; }
 .pub-filters { display: flex; flex-direction: column; gap: var(--s3); max-height: 60vh; overflow: auto; width: min(360px, calc(100vw - var(--s8))); padding: var(--s3); }
 .pub-filters fieldset { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--s1); min-width: 0; }
 .pub-filters .filters { flex-wrap: wrap; }
@@ -435,20 +407,7 @@
 }
 @media (max-width: 820px) {
   .cal-week { grid-template-columns: minmax(0, 1fr); }
-  .plan-item { grid-template-columns: 20px minmax(0, 1fr) 48px; row-gap: var(--s1); }
-  /* The week on a phone: seven narrow columns of pictures and network icons; the time is in each chip's title and in the list below. */
-  .plan-week { gap: 4px; }
-  .plan-week > li { padding: 4px; }
-  .plan-week-day { font-size: var(--t-xs); text-align: center; }
-  .plan-week-day b { display: block; }
-  .plan-chip-meta { justify-content: center; }
-  .plan-chip-meta .mono, .plan-chip-none { display: none; }
-  .plan-chip-pic { height: 32px; }
   .plan-decide { width: 100%; }
-  .plan-when { grid-column: 2; grid-row: 1; }
-  .plan-what { grid-column: 2; }
-  .plan-item > .pill { grid-column: 2; justify-self: start; }
-  .plan-photo { grid-column: 3; grid-row: 1 / span 3; }
   /* A phone reads the week as an agenda: one day after another, no column chrome; an empty day takes one line. */
   .cal-week { gap: var(--s4); }
   .cal-day { min-height: 0; padding: 0; border: 0; background: transparent; }
@@ -646,8 +605,13 @@ button.dq-name { padding: 0; border: 0; background: none; font: inherit; font-we
 
 /* ---------- Topics from Echo (the last section of Ideas) ---------- */
 .pub-topics { margin-top: var(--s4); scroll-margin-top: calc(var(--topbar) + var(--s4)); }
-.q-reserve { padding: 0 var(--s4); }
 
 /* Two versions of a post, on the Desk card */
 .pair-rows { list-style: none; margin: var(--s2) 0 0; padding: 0; display: grid; gap: var(--s3); }
 
+
+/* Drafts: one list, a head per category. */
+.pub-draft-group { font-weight: 600; }
+.pub-draft-group .link-btn { color: var(--ink); font-weight: 600; }
+.pub-draft-empty { padding: var(--s2) var(--s4); border-bottom: 1px solid var(--line); }
+.pub-struck { text-decoration: line-through; color: var(--ink-2); }

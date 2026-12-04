@@ -24,13 +24,13 @@ const ICON: Partial<Record<PostStatus, typeof Pause>> = { needs: CircleAlert, fa
 export const PostPill = ({ status }: { status: PostStatus }) => <Pill tone={postTone(status)}>{STATUS_LABEL[status]}</Pill>
 
 /** One row of a post list: lead (select box, check or network), the words as the open link, one `Meta` line, status, actions. */
-export function PostRow({ lead, text, onOpen, meta, status, acts, struck }: {
-  lead: ReactNode; text: ReactNode; onOpen?: () => void; meta: ReactNode[]; status?: ReactNode; acts?: ReactNode; struck?: boolean
+export function PostRow({ lead, text, line, onOpen, meta, status, acts, struck }: {
+  lead: ReactNode; text: ReactNode; line?: ReactNode; onOpen?: () => void; meta: ReactNode[]; status?: ReactNode; acts?: ReactNode; struck?: boolean
 }) {
   return (
     <DecisionRow lead={lead}
       title={onOpen ? <button type="button" className="link-title" onClick={onOpen}>{text}</button> : <span className={struck ? 'pub-struck' : undefined}>{text}</span>}
-      detail={<Meta items={meta} />}
+      line={line} detail={<Meta items={meta} />}
       acts={<>{status}{acts}</>} />
   )
 }

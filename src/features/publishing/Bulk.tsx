@@ -165,7 +165,7 @@ function LabelsEdit({ p }: { p: Post }) {
   return (
     <span className="pub-labels">
       {(p.labels ?? []).map(l => (
-        <span key={l} className="chip">{l}<Btn size="xs" variant="ghost" icon aria-label={`Remove the label ${l}`} onClick={() => d({ type: 'publishing/labels', ids: [p.id], remove: [l] })}><X size={12} /></Btn></span>
+        <Btn key={l} size="xs" aria-label={`Remove the label ${l}`} onClick={() => d({ type: 'publishing/labels', ids: [p.id], remove: [l] })}>{l}<X size={12} aria-hidden /></Btn>
       ))}
       {typing
         ? <form onSubmit={e => { e.preventDefault(); add(v) }}><input autoFocus className="input" aria-label="New label" value={v} onChange={e => setV(e.target.value)} onBlur={() => (v.trim() ? add(v) : setTyping(false))} placeholder="New label" /></form>
