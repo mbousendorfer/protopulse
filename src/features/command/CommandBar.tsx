@@ -13,7 +13,7 @@ import { intentDef } from '../../app/agents-registry'
 import type { BarAnswer } from '../../app/agent-module'
 import { AGENTS, agentName } from '../../data/agents'
 import { EXAMPLES, ownerOf, parse, type Intent } from '../../data/command'
-import { Btn, Kbd, Mark, Menu, Suggests, Thinking } from '../../ui'
+import { Btn, Kbd, Mark, Menu, Pill, Suggests, Thinking } from '../../ui'
 import { SocialAvatar } from '../../ui/SocialAvatar'
 import './command.css'
 
@@ -103,7 +103,8 @@ export default function CommandBar({ open, onOpenChange }: { open: boolean; onOp
                   <Command.Item value="new post write compose" onSelect={() => go('/publishing/new')} className="cmdk-item"><PenLine size={14} />New post</Command.Item>
                   <Command.Item value="new campaign brief strategy" onSelect={() => go('/strategy/new')} className="cmdk-item"><Target size={14} />New campaign brief</Command.Item>
                   <Command.Item value="keyboard shortcuts help" onSelect={() => { close(); setTimeout(() => document.body.dispatchEvent(new KeyboardEvent('keydown', { key: '?', bubbles: true })), 50) }} className="cmdk-item"><Keyboard size={14} />Keyboard shortcuts<span className="hint">?</span></Command.Item>
-                  {s.agents.map(a => (
+                  {/* Pausing an agent and its profile: found by typing (« pause atlas », « nova »), not listed at rest. */}
+                  {q.trim() && s.agents.map(a => (
                     <Command.Item key={a.id} value={`${a.status === 'on' ? 'pause' : 'resume'} ${a.name}`} className="cmdk-item"
                       onSelect={() => { d({ type: 'core/agentStatus', agent: a.id, status: a.status === 'on' ? 'paused' : 'on' }); close() }}>
                       {a.status === 'on' ? <Pause size={14} /> : <Play size={14} />}{a.status === 'on' ? 'Pause' : 'Resume'} {a.name}<span className="hint">{a.dept}</span>
@@ -112,7 +113,7 @@ export default function CommandBar({ open, onOpenChange }: { open: boolean; onOp
                 </Command.Group>
                 <Command.Group heading="Go to">
                   {PAGES.map(p => <Command.Item key={p.to} value={`go ${p.label}`} keywords={p.keywords} onSelect={() => go(p.to)} className="cmdk-item"><ArrowRight size={14} />{p.label}</Command.Item>)}
-                  {AGENTS.map(a => <Command.Item key={a.id} value={`agent profile ${a.name} ${a.dept}`} onSelect={() => go(`/agents/${a.id}`)} className="cmdk-item"><Mark agent={a.id} />{a.name}’s profile<span className="hint">{a.dept}</span></Command.Item>)}
+                  {q.trim() && AGENTS.map(a => <Command.Item key={a.id} value={`agent profile ${a.name} ${a.dept}`} onSelect={() => go(`/agents/${a.id}`)} className="cmdk-item"><Mark agent={a.id} />{a.name}’s profile<span className="hint">{a.dept}</span></Command.Item>)}
                 </Command.Group>
               </Command.List>
             )}
@@ -130,7 +131,7 @@ function AnswerView({ run, agentName: name, onReroute }: { run: Run; agentName: 
       <div className="cmdk-q"><SocialAvatar name="Sam Rivera" size={24} /><p>{run.query}</p></div>
       <div className="cmdk-route mono">
         <span className="faint">Routed to</span>
-        <Menu align="start" trigger={<button className="route-btn"><Mark agent={run.agent} />{name}<ChevronDown size={12} /></button>}
+        <Menu align="start" trigger={<Btn size="xs" className="route-btn"><Mark agent={run.agent} />{name}<ChevronDown size={12} /></Btn>}
           items={[{ heading: 'Send to another agent' }, ...AGENTS.filter(a => a.id !== run.agent).map(a => ({ label: `${a.name} · ${a.dept}`, icon: <Mark agent={a.id} />, onSelect: () => onReroute(a.id) }))]} />
         {ownerOf(run.intent.kind) !== run.agent && <span className="faint">· not {name}’s usual job</span>}
       </div>
@@ -189,7 +190,7 @@ function answerFor(i: Intent, s: State, d: (a: Action) => void, go: (to: string)
         text: open.length
           ? `${open.length} card${open.length > 1 ? 's' : ''} need you${urgent.length ? `, ${urgent.length} urgent: ${urgent.map(h => h.title).join('; ')}` : ''}. ${claire ? `${claire} more wait on Claire.` : ''} In Focus mode that’s about ${Math.max(2, Math.round(open.length * 0.4))} minutes.`
           : 'Nothing needs you right now. Your agents have it from here.',
-        visual: open.length ? <ul className="cmdk-list-mini">{open.slice(0, 5).map(h => <li key={h.id}><Mark agent={h.agent} /><span className="ellipsis">{h.title}</span>{h.urgency === 'urgent' && <span className="pill alert">Urgent</span>}</li>)}</ul> : undefined,
+        visual: open.length ? <ul className="cmdk-list-mini">{open.slice(0, 5).map(h => <li key={h.id}><Mark agent={h.agent} /><span className="ellipsis">{h.title}</span>{h.urgency === 'urgent' && <Pill tone="alert">Urgent</Pill>}</li>)}</ul> : undefined,
         ctas: open.length ? [{ label: 'Process in Focus', icon: <Focus size={14} />, primary: true, run: () => go('/focus') }, { label: 'Open the Desk', run: () => go('/') }] : [],
       }
     }
