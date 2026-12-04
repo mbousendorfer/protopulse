@@ -1,22 +1,24 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { CalendarCheck, FolderInput, Zap, CalendarClock, Check, ChevronDown, Copy, Hand, ImageUp, MoreHorizontal, Pencil, Play, Plus, Recycle, RotateCw, Tag, Trash2, TriangleAlert, UserRound, X } from 'lucide-react'
-import type { AgentId, Decision, Flagged, Network } from '../../app/types'
+import { CalendarCheck, ChartLine, FolderInput, Zap, CalendarClock, Check, ChevronDown, Copy, Hand, ImageUp, MoreHorizontal, Pencil, Play, Plus, Recycle, RotateCw, Tag, Trash2, TriangleAlert, UserRound, X } from 'lucide-react'
+import type { AgentId, Decision, Flagged, Handoff, Network } from '../../app/types'
 import { useNow, useStore } from '../../app/store'
 import { DAY, ago, hhmm } from '../../app/time'
 import { NETWORK_LABEL, agentName } from '../../data/agents'
-import { PUBLISH_NETWORKS, type Post, type PostStatus } from '../../data/publishing'
-import { Btn, Mark, Menu, Modal, Net, Pill, Seg, Sheet, Tip, type MenuItem } from '../../ui'
+import { PUBLISH_NETWORKS, type Post } from '../../data/publishing'
+import { Btn, BtnLink, Choice, Empty, Field, Mark, Menu, Modal, Net, RadioCards, Seg, Select, Sheet, Tip, Toggles, type MenuItem } from '../../ui'
 import { Ask, Metrics, ObjectBody, Props, Section, Timeline, Who, type By, type Line } from '../../ui/ObjectPanel'
 import { BulkBar, type Selection } from '../../ui/Selection'
 import { SocialAvatar } from '../../ui/SocialAvatar'
-import { Why } from '../../ui/More'
+import { InfoPop, Why } from '../../ui/More'
+import { useHandoffTray } from '../../ui/Decisions'
+import { PostPill } from './PostRow'
 import { NetworkPreview, SLOT } from './Previews'
 import type { BulkOp } from './slice'
 import { RETRY_OPTIONS, failureCardOf, type Retry } from './failures'
 import { FORMAT_LABEL } from './formats'
 import { perfOf } from './perf'
-import { STATUS_LABEL, knownLabels } from './labels'
+import { NOBODY, knownLabels } from './labels'
 import { actorOf, cantPublishNow, cardOfPost, waitsFor } from './approvals'
 import { ROSTER, type Assignee } from '../../data/inbox'
 import { UNCATEGORIZED, categoriesOf } from './drafts'
@@ -38,9 +40,9 @@ export function useOpenPost() {
   return (id: string) => { const q = new URLSearchParams(loc.search); q.set('post', id); nav(`${loc.pathname}?${q}`) }
 }
 
-type Dialog = { kind: 'reschedule' | 'duplicate' | 'delete' | 'label' | 'assign' | 'move'; ids: string[] } | null
+type Dialog = { kind: 'reschedule' | 'duplicate' | 'label' | 'assign' | 'move'; ids: string[] } | null
 
-/** Reschedule, duplicate and delete dialogs, shared by the bulk bar and the preview panel. */
+/** Reschedule, duplicate, label, assign and move dialogs, shared by the bulk bar and the preview panel. Delete has none: the dock's Undo takes it back (matrix §7). */
 function Dialogs({ dialog, onClose, onDone }: { dialog: Dialog; onClose: () => void; onDone?: () => void }) {
   const { s, d } = useStore()
   const [mode, setMode] = useState<'shift' | 'date'>('shift')
@@ -63,11 +65,9 @@ function Dialogs({ dialog, onClose, onDone }: { dialog: Dialog; onClose: () => v
     return (
       <Modal open onOpenChange={o => !o && close()} title={`Label ${noun}`}
         footer={<><span className="spacer" /><Btn variant="ghost" onClick={close}>Cancel</Btn><Btn variant="primary" disabled={!add.length} onClick={() => { d({ type: 'publishing/labels', ids: dialog.ids, add }); close(); onDone?.() }}><Tag size={14} />Add {add.length > 1 ? `${add.length} labels` : 'label'}</Btn></>}>
-        <div className="pub-filters">
-          {knownLabels(s).map(l => (
-            <label key={l} className="row tight pub-filter-opt"><input type="checkbox" className="check" checked={picked.includes(l)} onChange={() => setPicked(x => (x.includes(l) ? x.filter(y => y !== l) : [...x, l]))} />{l}</label>
-          ))}
-          <div className="field"><label htmlFor="new-label">New label</label><input id="new-label" className="input" value={fresh} onChange={e => setFresh(e.target.value)} placeholder="Black Friday" /></div>
+        <div className="stack">
+          <Toggles label="Labels" values={picked} onChange={setPicked} items={knownLabels(s).map(l => ({ value: l, label: l }))} />
+          <Field id="new-label" label="New label"><input id="new-label" className="input" value={fresh} onChange={e => setFresh(e.target.value)} placeholder="Black Friday" /></Field>
         </div>
       </Modal>
     )
@@ -77,11 +77,12 @@ function Dialogs({ dialog, onClose, onDone }: { dialog: Dialog; onClose: () => v
     return (
       <Modal open onOpenChange={o => !o && onClose()} title={`Move ${noun} to a category`}
         footer={<><span className="spacer" /><Btn variant="ghost" onClick={onClose}>Cancel</Btn><Btn variant="primary" disabled={!fresh.trim()} onClick={() => move(fresh)}><FolderInput size={14} />Move to “{fresh.trim() || 'new category'}”</Btn></>}>
-        <ul className="pub-dlg-list">
-          {categoriesOf(s).map(c => <li key={c}><Btn variant="ghost" onClick={() => move(c)}><FolderInput size={14} />{c}</Btn></li>)}
-          <li><Btn variant="ghost" onClick={() => move(undefined)}><FolderInput size={14} />{UNCATEGORIZED}</Btn></li>
-        </ul>
-        <div className="field"><label htmlFor="new-cat">New category</label><input id="new-cat" className="input" value={fresh} onChange={e => setFresh(e.target.value)} placeholder="Black Friday" /></div>
+        <div className="stack">
+          <div className="options">
+            {[...categoriesOf(s), UNCATEGORIZED].map(c => <Choice key={c} lead={<FolderInput size={14} aria-hidden />} onClick={() => move(c === UNCATEGORIZED ? undefined : c)}>{c}</Choice>)}
+          </div>
+          <Field id="new-cat" label="New category"><input id="new-cat" className="input" value={fresh} onChange={e => setFresh(e.target.value)} placeholder="Black Friday" /></Field>
+        </div>
       </Modal>
     )
   }
@@ -91,26 +92,17 @@ function Dialogs({ dialog, onClose, onDone }: { dialog: Dialog; onClose: () => v
       <Modal open onOpenChange={o => !o && onClose()} title={`Assign ${noun}`}
         footer={<><span className="spacer" /><Btn variant="ghost" onClick={onClose}>Cancel</Btn><Btn variant="ghost" onClick={() => assign(undefined)}>Unassign</Btn></>}>
         <p className="muted">Who owns {n > 1 ? 'them' : 'it'} next. It shows on the post and in Filters › Assigned to.</p>
-        <ul className="pub-dlg-list">{(Object.keys(ROSTER) as Assignee[]).map(k => (
-          <li key={k}><Btn variant="ghost" onClick={() => assign(k)}><UserRound size={14} />{ROSTER[k].name}<span className="muted t-sm">{ROSTER[k].role}</span></Btn></li>
-        ))}</ul>
+        <div className="options">{(Object.keys(ROSTER) as Assignee[]).map(k => (
+          <Choice key={k} lead={<UserRound size={14} aria-hidden />} onClick={() => assign(k)}>{ROSTER[k].name}<span className="muted t-sm"> · {ROSTER[k].role}</span></Choice>
+        ))}</div>
       </Modal>
     )
   }
-  if (dialog.kind === 'delete') return (
-    <Modal open onOpenChange={o => !o && onClose()} title={`Delete ${noun}?`}
-      footer={<><span className="spacer" /><Btn variant="ghost" onClick={onClose}>Cancel</Btn><Btn variant="danger" onClick={() => run('delete')}><Trash2 size={14} />Delete {noun}</Btn></>}>
-      <p className="muted">They leave the calendar now. You can undo for 10 seconds.</p>
-      <ul className="pub-dlg-list">{posts.slice(0, 5).map(p => <li key={p.id}><Net n={p.network} /><span className="ellipsis">{p.text}</span></li>)}{n > 5 && <li className="faint">and {n - 5} more</li>}</ul>
-    </Modal>
-  )
   if (dialog.kind === 'duplicate') return (
     <Modal open onOpenChange={o => !o && onClose()} title={`Duplicate ${noun}`}
       footer={<><span className="spacer" /><Btn variant="ghost" onClick={onClose}>Cancel</Btn><Btn variant="primary" onClick={() => run('duplicate', { network: net })}><Copy size={14} />Duplicate to {NETWORK_LABEL[net]}</Btn></>}>
       <p className="muted">Copies land in Drafts for {NETWORK_LABEL[net]}, same slot.</p>
-      <div className="pub-net-pick" role="radiogroup" aria-label="Network">
-        {PUBLISH_NETWORKS.map(x => <button key={x} role="radio" aria-checked={net === x} className={`filter ${net === x ? 'on' : ''}`} aria-pressed={net === x} onClick={() => setNet(x)}><Net n={x} />{NETWORK_LABEL[x]}</button>)}
-      </div>
+      <RadioCards name="pub-dup-net" label="Network" layout="list" value={net} onChange={setNet} options={PUBLISH_NETWORKS.map(x => ({ value: x, label: NETWORK_LABEL[x], media: <Net n={x} /> }))} />
     </Modal>
   )
   return (
@@ -120,18 +112,13 @@ function Dialogs({ dialog, onClose, onDone }: { dialog: Dialog; onClose: () => v
       <div className="stack">
         <Seg name="resched" label="How" value={mode} onChange={setMode} options={[{ value: 'shift', label: 'Shift by days' }, { value: 'date', label: 'Pick a date and time' }]} />
         {mode === 'shift' ? (
-          <div className="field">
-            <label htmlFor="pub-shift">Days (negative = earlier)</label>
+          <Field id="pub-shift" label="Days (negative = earlier)" hint="Each post keeps its time of day. Published posts don’t move.">
             <input id="pub-shift" type="number" className="input w-120" value={days} min={-14} max={30} onChange={e => setDays(+e.target.value || 0)} />
-            <span className="hint">Each post keeps its time of day. Published posts don’t move.</span>
-          </div>
+          </Field>
         ) : (
-          <div className="field">
-            <label htmlFor="pub-dt">New date and time</label>
-            <input id="pub-dt" type="datetime-local" className="input w-240" value={dt} onChange={e => setDt(e.target.value)} />
-            {dt && new Date(dt).getTime() < now ? <span className="hint" role="alert">That slot is in the past. Pick today or later.</span>
-              : n > 1 && <span className="hint">All {n} posts go to this exact slot.</span>}
-          </div>
+          <Field id="pub-dt" label="New date and time" error={dt && new Date(dt).getTime() < now ? 'That slot is in the past. Pick today or later.' : undefined} hint={n > 1 ? `All ${n} posts go to this exact slot.` : undefined}>
+            <input id="pub-dt" type="datetime-local" className="input w-240" value={dt} onChange={e => setDt(e.target.value)} aria-invalid={!!dt && new Date(dt).getTime() < now} />
+          </Field>
         )}
       </div>
     </Modal>
@@ -161,7 +148,7 @@ export function PostsBulk({ sel, posts, drafts }: { sel: Selection; posts: Post[
         { label: 'Assign', icon: <UserRound size={14} />, onRun: () => setDialog({ kind: 'assign', ids }) },
         ...(approverOf(s).status === 'active' ? [{ label: 'Ask Claire', icon: <UserRound size={14} />, onRun: () => { d({ type: 'publishing/bulk', ids, op: 'claire' }); sel.clear() } }] : []),
         { label: 'Duplicate', icon: <Copy size={14} />, onRun: () => setDialog({ kind: 'duplicate', ids }) },
-        { label: 'Delete', icon: <Trash2 size={14} />, danger: true, onRun: () => setDialog({ kind: 'delete', ids }) },
+        { label: 'Delete', icon: <Trash2 size={14} />, danger: true, onRun: () => { d({ type: 'publishing/bulk', ids, op: 'delete' }); sel.clear() } },
       ]} />
       <Dialogs dialog={dialog} onClose={() => setDialog(null)} onDone={sel.clear} />
     </>
@@ -200,7 +187,12 @@ const until = (t: number, now: number) => {
   return d === 1 ? 'tomorrow' : `in ${d} days`
 }
 const flat = (parts: Flagged[]) => parts.map(x => (typeof x === 'string' ? x : x.text)).join('')
-const TONE: Record<PostStatus, 'alert' | 'caution' | 'ok' | undefined> = { needs: 'caution', paused: 'caution', failed: 'alert', published: 'ok', unapproved: undefined, scheduled: undefined, draft: undefined }
+
+/** The Ask of a post whose decision is a Desk card: the Desk's own tray (Atlas suggests, the other options), as on its Needs-you card. */
+function TrayAsk({ h, agents, title, children }: { h: Handoff; agents?: By[]; title: ReactNode; children?: ReactNode }) {
+  const tray = useHandoffTray(h)
+  return <Ask agents={agents} title={title}>{children}<div className="obj-ask-acts">{tray.main}{tray.alt}</div></Ask>
+}
 const APPROVAL: Record<NonNullable<Post['approval']>['state'], string> = { pending: 'Waiting on Claire', approved: 'Approved by Claire', changes: 'Claire asked for changes', declined: 'Declined by Claire' }
 
 /**
@@ -229,14 +221,21 @@ export function PostPreview() {
   const account = p && accountOf(p)
   const kind = p ? FORMAT_LABEL[p.format ?? 'post'].toLowerCase() : ''
 
+  // A published post's results lead somewhere: a second run (Recycle, or its idea already in Ideas), Insights.
+  const perf0 = p?.status === 'published' ? perfOf(s, p) : undefined
+  const idea0 = perf0?.worth ? s.publishing.ideas.find(i => i.key === `recycle-${p!.id}`) : undefined
   const more: MenuItem[] = p ? [
+    ...(perf0?.worth ? [idea0
+      ? { label: 'In Ideas: review it', icon: <Recycle size={14} />, onSelect: () => nav(`/publishing/ideas/${idea0.id}`) }
+      : { label: 'Recycle it', icon: <Recycle size={14} />, desc: 'Atlas writes a fresh take for Ideas', onSelect: () => d({ type: 'publishing/recycle', id: p.id }) }] : []),
+    ...(p.status === 'published' && !loc.pathname.startsWith('/insights') ? [{ label: 'See in Insights', icon: <ChartLine size={14} />, onSelect: () => nav('/insights/explore') }, 'sep' as const] : perf0?.worth ? ['sep' as const] : []),
     ...(p.status !== 'published' ? [{ label: 'Reschedule', icon: <CalendarClock size={14} />, onSelect: () => setDialog({ kind: 'reschedule', ids: [p.id] }) }] : []),
     ...(['scheduled', 'draft', 'needs'].includes(p.status) ? [cantPublishNow(s, p)
       ? { label: 'Publish now', icon: <Zap size={14} />, desc: `Not yet: ${cantPublishNow(s, p)}`, disabled: true, onSelect: () => {} }
       : { label: 'Publish now', icon: <Zap size={14} />, onSelect: () => d({ type: 'publishing/publishNow', ids: [p.id] }) }] : []),
     { label: 'Duplicate', icon: <Copy size={14} />, onSelect: () => setDialog({ kind: 'duplicate', ids: [p.id] }) },
     'sep',
-    { label: 'Delete', danger: true, icon: <Trash2 size={14} />, onSelect: () => setDialog({ kind: 'delete', ids: [p.id] }) },
+    { label: 'Delete', danger: true, icon: <Trash2 size={14} />, onSelect: () => { d({ type: 'publishing/bulk', ids: [p.id], op: 'delete' }); close() } },
   ] : []
 
   return (
@@ -245,7 +244,7 @@ export function PostPreview() {
         head={account && <SocialAvatar name={account.name} network={p!.network} org size={40} />}
         title={p && account ? `${account.name} · ${net} ${kind}` : 'Post not found'}
         meta={p ? [shortWhen(p.at), `${p.pillar} pillar`] : undefined}
-        status={p && <Pill tone={TONE[p.status]}>{STATUS_LABEL[p.status]}</Pill>}
+        status={p && <PostPill status={p.status} />}
         nav={p ? { noun: 'post', prev: at > 0 ? () => go(order[at - 1]) : undefined, next: at < order.length - 1 ? () => go(order[at + 1]) : undefined } : undefined}
         tools={p && <>
           {p.status !== 'published' && <Tip label="Edit post"><Btn variant="ghost" icon size="sm" aria-label="Edit post" onClick={() => nav(`/publishing/post/${p.id}`, { state: { from: loc.pathname + loc.search } })}><Pencil size={16} /></Btn></Tip>}
@@ -261,7 +260,7 @@ export function PostPreview() {
           const approveAlone = () => d({ type: 'publishing/bulk', ids: [p.id], op: 'approve' })
 
           // The Ask: what this post waits for from Sam, why, and the one thing that moves it. Nothing when it waits for no one.
-          let ask: { agents?: By[]; title: string; body?: ReactNode; acts?: ReactNode } | null = null
+          let ask: { agents?: By[]; title: string; body?: ReactNode; acts?: ReactNode; tray?: Handoff } | null = null
           if (p.status === 'failed') {
             const fail = failureCardOf(s, p.id)
             const retry = (mode: Retry) => {
@@ -271,6 +270,8 @@ export function PostPreview() {
             ask = {
               agents: ['atlas'], title: p.failure ? `${net} refused it at ${hhmm(p.failure.at)}` : 'Publishing failed',
               body: <p>{p.failure?.text ?? p.note}{fail?.why && <> <Why agent="atlas" title="Why it failed">{fail.why}</Why></>}</p>,
+              // The same tray as its Needs-you card; without a card (Atlas retries alone), the three ways out as buttons.
+              tray: fail,
               acts: <>
                 <Btn variant="primary" onClick={() => retry('fix')}><RotateCw size={14} />{RETRY_OPTIONS[0].label}</Btn>
                 <Btn onClick={() => retry('nolink')}>{RETRY_OPTIONS[1].label}</Btn>
@@ -319,8 +320,7 @@ export function PostPreview() {
                 </form>
               )
             } else if (card.options?.length) {
-              const best = Math.max(0, card.options.findIndex(o => o.recommended))
-              acts = card.options.map((o, i) => <Btn key={o.label} variant={i === best ? 'primary' : undefined} onClick={() => resolve({ kind: 'option', index: i, option: o.label })}>{o.label}</Btn>)
+              acts = undefined
             } else {
               acts = <>
                 <Btn variant="primary" onClick={() => resolve({ kind: 'approve' })}><Check size={14} />Approve and schedule</Btn>
@@ -340,12 +340,14 @@ export function PostPreview() {
                 {last?.from === 'agent' && card.thread!.some(m => m.from === 'you') && <p aria-live="polite"><b>{agentName(card.agent)}:</b> {last.text}</p>}
               </>,
               acts,
+              // Options of a Desk card: the Desk's own tray (the field keeps its local form: it fills the preview live).
+              tray: card.options?.length && !card.field ? card : undefined,
             }
           } else if (p.status === 'needs') {
             ask = {
               agents: ['atlas'], title: p.waiting === 'visual' ? 'Atlas needs a visual' : 'Atlas needs your approval', body: p.note && <p>{p.note}</p>,
               acts: p.waiting === 'visual'
-                ? <Link className="btn primary" to={`/publishing/media?for=${p.id}`}><ImageUp size={14} />Upload it in Media</Link>
+                ? <BtnLink variant="primary" to={`/publishing/media?for=${p.id}`}><ImageUp size={14} />Upload it in Media</BtnLink>
                 : <><Btn variant="primary" onClick={approveAlone}><Check size={14} />Approve and schedule</Btn>{edit}</>,
             }
           } else if (p.status === 'draft' && waitsFor(s, p)) {
@@ -380,11 +382,10 @@ export function PostPreview() {
           const approval = p.approval?.forced ? (p.approval.state === 'approved' ? `Approved by you, without Claire, ${shortWhen(p.approval.at)}` : `Rejected by you, ${shortWhen(p.approval.at)}`)
             : p.approval ? `${APPROVAL[p.approval.state]}${p.approval.state === 'pending' ? ` since ${hhmm(p.approval.at)}` : `, ${shortWhen(p.approval.at)}`}`
             : card?.kind === 'approval' || (p.status === 'needs' && !card?.field && p.waiting !== 'visual') ? 'Waiting on you' : 'Not needed'
-          const idea = perf?.worth && s.publishing.ideas.find(i => i.key === `recycle-${p.id}`)
 
           return (
             <div className="obj-panel">
-              {ask && <Ask agents={ask.agents} title={ask.title} actions={ask.acts}>{ask.body}</Ask>}
+              {ask && (ask.tray ? <TrayAsk h={ask.tray} agents={ask.agents} title={ask.title}>{ask.body}</TrayAsk> : <Ask agents={ask.agents} title={ask.title} actions={ask.acts}>{ask.body}</Ask>)}
               <ObjectBody
                 main={<>
                   <NetworkPreview network={p.network} who={account} aspect={clipAspect(s, p)} text={shown} fill={typed ? [typed] : []} media={pending?.media ?? p.media} words={[]} stats={p.stats} status={p.status} at={p.at} format={p.format} firstComment={commentOf(p)} />
@@ -402,11 +403,7 @@ export function PostPreview() {
                         <p className="obj-note"><Mark agent="atlas" /><span><b>Atlas:</b> {perf.reading}</span></p>
                       </> : p.stats
                         ? <Metrics items={[{ label: 'Reach', value: p.stats.reach.toLocaleString('en-GB') }, { label: 'Engagement rate', value: `${p.stats.er}%` }]} />
-                        : <p className="muted t-sm">No results yet.</p>}
-                      {(perf?.worth || p.stats || perf) && <div className="obj-ask-acts">
-                        {perf?.worth && (idea ? <Link className="btn" to={`/publishing/ideas/${idea.id}`}>In Ideas: review it</Link> : <Btn variant="primary" onClick={() => d({ type: 'publishing/recycle', id: p.id })}><Recycle size={14} />Recycle it</Btn>)}
-                        {!loc.pathname.startsWith("/insights") && <Link className="btn ghost" to="/insights/explore">See in Insights</Link>}
-                      </div>}
+                        : <Empty inline title="No results yet." />}
                     </Section>
                   )}
                   <Props rows={[
@@ -416,14 +413,20 @@ export function PostPreview() {
                     { label: 'Pillar', value: p.pillar },
                     { label: 'Campaign', value: p.campaign && (p.campaignId ? <Link to={`/strategy/campaigns/${p.campaignId}`}>{p.campaign}</Link> : p.campaign) },
                     queue && { label: 'Queue', value: <Link to="/publishing/queues">{queue.name}</Link> },
-                    { label: 'Written by', value: <><Who by={p.author === 'atlas' ? 'atlas' : 'you'} /><span>{p.author === 'atlas' ? 'Atlas' : 'You'}</span></> },
-                    { label: 'Approval', value: approval },
-                    { label: 'Assigned to', value: <Menu align="start" trigger={<Btn size="xs" variant="ghost">{p.assignee ? ROSTER[p.assignee].name : 'Nobody'}<ChevronDown size={12} /></Btn>}
-                      items={[{ label: 'Nobody', onSelect: () => d({ type: 'publishing/assign', ids: [p.id] }) }, ...(Object.keys(ROSTER) as Assignee[]).map(k => ({ label: ROSTER[k].name, hint: ROSTER[k].role, onSelect: () => d({ type: 'publishing/assign', ids: [p.id], to: k }) }))]} /> },
-                    p.link && { label: 'Link', value: <span className="pd-link"><span className="mono">{shownLink(p.link)}</span>{p.link.utm && <span className="muted t-xs"> → {p.link.url}?{query(p.link)}</span>}</span> },
+                    { label: 'Assigned to', value: <Select label="Assigned to" value={p.assignee ?? NOBODY} onChange={v => d({ type: 'publishing/assign', ids: [p.id], to: v === NOBODY ? undefined : v as Assignee })}
+                      options={[{ value: NOBODY, label: 'Nobody' }, ...(Object.keys(ROSTER) as Assignee[]).map(k => ({ value: k, label: ROSTER[k].name, hint: ROSTER[k].role }))]} /> },
+                    p.link && { label: 'Link', value: <span className="pd-link mono">{shownLink(p.link)}</span> },
                     p.firstComment && { label: 'First comment', value: p.firstComment },
                     { label: 'Labels', value: p.labels?.length ? <LabelsEdit p={p} /> : undefined, empty: <LabelsEdit p={p} /> },
                   ]} />
+                  {/* Who wrote it, where approval stands, the link's tracking: one click away (matrix §13, a popover inside a sheet). */}
+                  <InfoPop label="More info">
+                    <dl className="obj-props">
+                      <div><dt>Written by</dt><dd><Who by={p.author === 'atlas' ? 'atlas' : 'you'} /><span>{p.author === 'atlas' ? 'Atlas' : 'You'}</span></dd></div>
+                      <div><dt>Approval</dt><dd>{approval}</dd></div>
+                      {p.link?.utm && <div><dt>Link tracking</dt><dd className="pd-link">{p.link.url}?{query(p.link)}</dd></div>}
+                    </dl>
+                  </InfoPop>
                   <Timeline lines={lines} empty="No activity recorded on this post yet." composer={{ placeholder: 'Comment for the team or Atlas…', onSend: text => d({ type: 'publishing/comment', id: p.id, text }) }} />
                 </>}
               />
@@ -431,7 +434,7 @@ export function PostPreview() {
           )
         })()}
       </Sheet>
-      <Dialogs dialog={dialog} onClose={() => setDialog(null)} onDone={() => dialog?.kind === 'delete' && close()} />
+      <Dialogs dialog={dialog} onClose={() => setDialog(null)} />
     </>
   )
 }
