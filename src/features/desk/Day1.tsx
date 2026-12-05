@@ -7,6 +7,7 @@ import { Btn, Meter, Pill, SectionHead, TopicIcon } from '../../ui'
 import type { AgentId } from '../../app/types'
 import { ConnectModal } from '../onboarding/Connect'
 import { WelcomeHead } from './widgets'
+import { InfoPop } from '../../ui/More'
 import { checklist, firstBriefAt, type CheckItem } from '../onboarding/day1'
 
 /** Day 1 replaces the morning brief until the first one is written: who started, and when the brief lands. */
@@ -72,6 +73,8 @@ function Step({ i, n, next }: { i: CheckItem; n: number; next: boolean }) {
         {/* Only the next step says what it takes and what it unlocks; the others are one line. */}
         {next && <p className="muted">{i.detail}</p>}
         {next && i.unlocks && <p className="desk-step-unlocks"><b>Then:</b> {i.unlocks}</p>}
+        {/* The other open steps keep what they take and unlock one click away. */}
+        {!next && !i.done && <span><InfoPop label="More info"><p>{i.detail}</p>{i.unlocks && <p className="desk-step-unlocks"><b>Then:</b> {i.unlocks}</p>}</InfoPop></span>}
       </div>
       <div className="desk-step-act">
         {i.done ? <Pill tone="ok">Done</Pill>

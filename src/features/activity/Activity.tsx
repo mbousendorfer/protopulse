@@ -105,7 +105,8 @@ export default function Activity() {
                       {l.rule && <p><span className="faint">Playbook rule:</span> {l.rule}</p>}
                       {l.detail && <div className="beforeafter"><div><span className="faint">Before</span><p>{l.detail.before}</p></div><div><span className="faint">After</span><p>{l.detail.after}</p></div></div>}
                       {/* Undo on the row already says it's reversible; only say so when it isn't. */}
-                      {!canUndo(l) && l.status !== 'undone' && <p className="faint">{l.undoUntil ? 'The undo window has closed.' : 'This action can’t be undone.'}</p>}
+                      {!canUndo(l) && l.status !== 'undone' ? <p className="faint">{l.undoUntil ? 'The undo window has closed.' : 'This action can’t be undone.'}</p>
+                        : !l.reason && !l.rule && !l.detail && <p className="faint">{canUndo(l) ? `Reversible for ${left(l.undoUntil!, now)}.` : 'You undid this action.'}</p>}
                     </div>
                   )}
                 </li>
