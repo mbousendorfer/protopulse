@@ -8,7 +8,6 @@
 .slip { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; color: var(--ink-2); font-size: var(--t-sm); }
 .slip b { color: var(--ink); font-weight: 600; }
 .slip .chain { display: inline-flex; gap: var(--s1); }
-.handoff-title { font-size: var(--t-lg); font-weight: 600; line-height: 1.35; }
 .handoff-ctx { color: var(--ink-2); margin-top: 2px; }
 .preview { margin-top: var(--s3); }
 .preview .by { font-size: var(--t-sm); color: var(--ink-3); margin-bottom: 4px; }
@@ -17,8 +16,7 @@
 .well.agent-tint { background: var(--sunk); border-color: var(--line); }
 .preview .by.agent-label, .preview .agent-label { color: var(--agent-ink); font-weight: 600; }
 .preview .attach { display: flex; align-items: center; gap: 6px; margin-top: 8px; font-size: var(--t-sm); color: var(--ink-2); padding: 6px 10px; border-radius: 999px; background: var(--lift-2); width: fit-content; }
-.preview.metric { display: flex; align-items: center; justify-content: space-between; gap: var(--s4); }
-.preview.metric b { font-size: var(--t-2xl); font-weight: 600; letter-spacing: -0.02em; }
+.preview.desk-metric { display: flex; align-items: center; justify-content: space-between; gap: var(--s4); flex-wrap: wrap; }
 .post-prev { display: flex; gap: var(--s3); align-items: flex-start; }
 .post-prev img { width: 64px; height: 80px; object-fit: cover; border-radius: var(--r-ctl); flex: none; outline: 1px solid var(--photo-edge); outline-offset: -1px; }
 .plan-lines { margin-top: 6px; display: flex; flex-direction: column; gap: 4px; color: var(--ink-2); }
@@ -62,7 +60,6 @@
 .ev-who:hover { color: var(--action-ink); text-decoration: underline; }
 .ev-quote { color: var(--ink); margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ev-side { justify-self: end; text-align: right; }
-.ev-side .ib-wait { font-size: var(--t-sm); }
 .ev-note { font-size: var(--t-sm); font-weight: 600; color: var(--ink); white-space: nowrap; }
 .ev-label { font-size: var(--t-sm); color: var(--ink-2); margin-bottom: var(--s2); }
 .ev-fact { display: flex; gap: var(--s2); align-items: flex-start; color: var(--ink); }
