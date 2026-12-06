@@ -611,7 +611,7 @@ function ConversationPanel({ c, labels, onClose, onSaveReply, onPost, prev, next
   const noting2 = mode === 'note' || !canReply
   const why = c.trigger ? <Why agent="nova" title="Why Nova escalated" rules={c.rules} facts={escalationFacts(c, fanOf(s, c))} /> : undefined
   // Actions stay visible (matrix §1): done, assign, label, sentiment, like, hide are on the strip; ⋯ keeps what is rare
-  // (< 400 a day: ban, note, unlike) or irreversible (delete), and the private reply, which has no event of its own.
+  // (< 400 a day: ban, note, unlike; like when moderation takes its place) or irreversible (delete), and the private reply, which has no event of its own.
   // On spam or a negative message, moderation comes forward and Like steps back (assumption: no data per item type).
   const mod = canModerate(c)
   const spamCtx = mod && (isSpam(c) || c.sentiment === 'negative')
@@ -621,7 +621,7 @@ function ConversationPanel({ c, labels, onClose, onSaveReply, onPost, prev, next
   const banItem: MenuItem = { label: banned ? `Unban ${c.author}` : `Ban ${c.author}`, desc: banned ? undefined : 'Hides all, now and later', danger: !banned, icon: <Ban size={14} />, onSelect: () => modOne(banned ? 'unban' : 'ban') }
   const more: MenuItem[] = [
     ...(teammate ? [{ label: note ? `Edit the note for ${ROSTER[teammate].short}` : `Add a note for ${ROSTER[teammate].short}`, icon: <StickyNote size={14} />, onSelect: () => setNoteEdit(note?.text ?? '') }] : []),
-    ...(!showLike && c.liked ? [{ label: 'Unlike', icon: <Heart size={14} />, onSelect: () => modOne('unlike') }] : []),
+    ...(!showLike ? [{ label: c.liked ? 'Unlike' : 'Like', icon: <Heart size={14} fill={c.liked ? 'currentColor' : 'none'} />, onSelect: () => modOne(c.liked ? 'unlike' : 'like') }] : []),
     ...(c.type !== 'dm' && c.type !== 'review' ? [{ label: 'Reply in private', desc: 'Nova drafts the DM', icon: <Mail size={14} />, onSelect: () => { d({ type: 'inbox/private', id: c.id }); nav(`/inbox/${c.id}-dm`) } }] : []),
     'sep',
     ...(mod ? [
