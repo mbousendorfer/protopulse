@@ -247,7 +247,7 @@ function Lists() {
             </button></li>
           ))}
         </ul>
-        <div className="adv-list-foot">
+        <div className="sl-foot">
           <Pop open={addOpen} onOpenChange={setAddOpen} align="start" trigger={<Btn size="sm" variant="ghost"><Plus size={14} />New list</Btn>}>
             <form className="stack" onSubmit={e => { e.preventDefault(); add() }}>
               <Field id="adv-new-list" label="List name" error={taken ? 'A list already has this name.' : undefined}>

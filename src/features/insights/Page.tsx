@@ -312,7 +312,7 @@ function ReportView() {
         {!readOnly && shared?.reply && <div className="claire-seen"><Mark agent="claire" /><p><b>Claire:</b> “{shared.reply}”</p></div>}
         {r.sections.map((sec, i) => (
           <section key={`${sec.heading}-${i}`}>
-            <div className="row nowrap in-sec-head"><h2>{sec.heading}{sec.scope && <span className="faint"> · {sec.scope}</span>}</h2>{studio && <><span className="spacer" /><SectionTools r={r} i={i} sec={sec} /></>}</div>
+            <div className="row in-sec-head"><h2>{sec.heading}{sec.scope && <span className="faint"> · {sec.scope}</span>}</h2>{studio && <><span className="spacer" /><SectionTools r={r} i={i} sec={sec} /></>}</div>
             {sec.paras.map((p, i) => <p key={i}><CitedText parts={p} /></p>)}
             {sec.chart === 'reach' && (r.recipe ? <ReachChart {...sectionRecipe(r.recipe, sec.kind ?? 'summary')} />
               : <div className="report-chart"><LineChart label="Daily reach, last 14 days" labels={dayLabels(14)} series={[{ name: 'Reach (k)', data: DAILY_REACH.slice(-14), color: 'var(--a-iris)' }]} h={160} format={v => `${Math.round(v)}k`} /></div>)}
@@ -339,7 +339,7 @@ function ReportView() {
               <input id="ask-iris" className="input grow" placeholder="Why did TikTok drop?" value={q} onChange={e => setQ(e.target.value)} />
               <Btn type="submit" disabled={!q.trim()}>Ask</Btn>
             </form>
-            {!follow.length && <div className="row tight">{ASK_SUGGEST.map(x => <Btn key={x} size="xs" onClick={() => ask(x)}>{x}</Btn>)}</div>}
+            <div className="row tight">{ASK_SUGGEST.map(x => <Btn key={x} size="xs" onClick={() => ask(x)}>{x}</Btn>)}</div>
           </section>
         )}
       </article>

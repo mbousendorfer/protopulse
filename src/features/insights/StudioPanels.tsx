@@ -1,12 +1,12 @@
 // Report Studio, the agentic way: ask Iris for a report, then change it section by section.
 import { useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ArrowDown, ArrowUp, ChevronDown, Copy, Link2, MoreHorizontal, Pencil, Plus, Trash2 } from 'lucide-react'
+import { ArrowDown, ArrowUp, BookmarkPlus, CalendarClock, Check, ChevronDown, Copy, Link2, MoreHorizontal, Pencil, Plus, Trash2 } from 'lucide-react'
 import { useStore } from '../../app/store'
 import { uid } from '../../app/core'
 import type { Schedule, ScheduleEdit } from './slice'
 import type { Recipe, Report, ReportSection, SectionKind } from '../../data/insights'
-import { Btn, Field, Menu, Modal, MoreMenu, Net, type MenuItem } from '../../ui'
+import { Btn, Field, Menu, Modal, MoreMenu, Net, Tip, type MenuItem } from '../../ui'
 import { downloadFile, toCSV } from './alerts'
 import { DEFAULT_SECTIONS, EDIT_HELP, reportCsv, SECTION_LABEL, enrich, parseEdits, parseManage, parseRecipe, type Manage } from './studio'
 import { NETWORK_LABEL } from '../../data/agents'
@@ -40,20 +40,17 @@ export function StudioAsk() {
   )
 }
 
-/** One menu per section of a report Sam asked for: move, shorten or drop it. Shown on hover or focus of its heading. */
+/** Move, shorten or drop one section of a report Sam asked for: tertiary tools on its heading, always in view (matrix §1). */
 export function SectionTools({ r, i, sec }: { r: Report; i: number; sec: ReportSection }) {
   const { d } = useStore()
   const run = (op: 'up' | 'down' | 'remove' | 'shorter' | 'longer', said: string) => d({ type: 'insights/studioEdit', id: r.id, ops: [{ op, i }], said })
   const name = `“${sec.heading}”`
   return (
-    <span className="in-sec-tools">
-      <Menu align="end" trigger={<Btn size="xs" variant="ghost" icon aria-label={`Change ${sec.heading}`}><MoreHorizontal size={14} /></Btn>} items={[
-        { label: 'Move up', icon: <ArrowUp size={14} />, disabled: i === 0, onSelect: () => run('up', `moved ${name} up`) },
-        { label: 'Move down', icon: <ArrowDown size={14} />, disabled: i === r.sections.length - 1, onSelect: () => run('down', `moved ${name} down`) },
-        ...(sec.kind ? [{ label: sec.short ? 'Make it longer' : 'Make it shorter', onSelect: () => run(sec.short ? 'longer' : 'shorter', `${sec.short ? 'expanded' : 'shortened'} ${name}`) }] : []),
-        'sep',
-        { label: 'Remove', danger: true, icon: <Trash2 size={14} />, onSelect: () => run('remove', `removed ${name}`) },
-      ]} />
+    <span className="row tight in-sec-tools">
+      <Tip label="Move up"><Btn size="xs" variant="ghost" icon aria-label={`Move ${sec.heading} up`} disabled={i === 0} onClick={() => run('up', `moved ${name} up`)}><ArrowUp size={12} /></Btn></Tip>
+      <Tip label="Move down"><Btn size="xs" variant="ghost" icon aria-label={`Move ${sec.heading} down`} disabled={i === r.sections.length - 1} onClick={() => run('down', `moved ${name} down`)}><ArrowDown size={12} /></Btn></Tip>
+      {sec.kind && <Btn size="xs" variant="ghost" onClick={() => run(sec.short ? 'longer' : 'shorter', `${sec.short ? 'expanded' : 'shortened'} ${name}`)}>{sec.short ? 'Longer' : 'Shorter'}</Btn>}
+      <Tip label="Remove the section (Undo in the dock)"><Btn size="xs" variant="ghost" icon aria-label={`Remove ${sec.heading}`} onClick={() => run('remove', `removed ${name}`)}><Trash2 size={12} /></Btn></Tip>
     </span>
   )
 }
@@ -113,8 +110,9 @@ export function ScheduleMenu({ sc }: { sc: Schedule }) {
 }
 
 /**
- * The report's header actions (matrix §2, §9): « Download ▾ » (PDF, .md, .csv), the page's one action, then one ⋯ for everything else on the
- * object: copy the read-only link, schedule it, save it as a template, rename, duplicate, delete.
+ * The report's header actions (matrix §1, §2): every action in view — « Download ▾ » (PDF, .md, .csv), Schedule ▾,
+ * Save as template, Copy link, the page's one primary — and one ⋯ for the object actions it already held before
+ * (rename, duplicate, duplicate for one network, delete).
  */
 export function ReportActions({ r, editable, mdName, markdown, primary }: { r: Report; editable: boolean; mdName: string; markdown: () => string; primary?: ReactNode }) {
   const { s, d } = useStore()
@@ -130,27 +128,13 @@ export function ReportActions({ r, editable, mdName, markdown, primary }: { r: R
   const copy = () => { navigator.clipboard?.writeText(link).catch(() => undefined); setCopied(true); window.setTimeout(() => setCopied(false), 4000) }
   // The menu closes first, so the printed page doesn't carry it.
   const print = () => { d({ type: 'insights/export', title: r.title }); window.setTimeout(() => window.print(), 80) }
-
   const items: MenuItem[] = [
-    { label: 'Copy read-only link', icon: <Link2 size={14} />, onSelect: copy },
-    ...(r.recipe ? [
-      'sep' as const, { heading: 'Schedule' },
-      ...(scheduled.length
-        ? [{ label: `Scheduled ${scheduled.map(x => `${EVERY[x.every]} for ${x.to === 'claire' ? 'Claire' : 'you'}`).join(' and ')}`, desc: 'Change it in Insights › Reports › Scheduled', disabled: true, onSelect: () => undefined }]
-        : [{ label: 'Every Monday, to Claire', onSelect: () => plan('week', 'claire') }, { label: 'Every month, to Claire', onSelect: () => plan('month', 'claire') }, { label: 'Every Monday, to me', onSelect: () => plan('week', 'sam') }]),
-      'sep' as const,
-      saved ? { label: `Saved as the template “${saved.name}”`, desc: `Ask for it in ⌘K or Chat: “Iris, the ${saved.name} report”`, disabled: true, onSelect: () => undefined }
-        : { label: 'Save as template…', onSelect: () => { setName(r.recipe?.audience === 'claire' ? `${r.title.split(' · ')[0].replace(' report', '')} for Claire` : r.title.split(' · ')[0]); setDialog('template') } },
-    ] : []),
-    ...(editable ? [
-      'sep' as const,
-      { label: 'Rename…', icon: <Pencil size={14} />, onSelect: () => { setName(r.title); setDialog('rename') } },
-      { label: 'Duplicate', icon: <Copy size={14} />, onSelect: () => manage({ op: 'copy', networks: [] }) },
-      { heading: 'Duplicate for one network' },
-      ...others.map(n => ({ label: NETWORK_LABEL[n], icon: <Net n={n} />, onSelect: () => manage({ op: 'copy', networks: [n] }) })),
-      'sep' as const,
-      { label: 'Delete', danger: true, icon: <Trash2 size={14} />, onSelect: () => manage({ op: 'delete' }) },
-    ] : []),
+    { label: 'Rename…', icon: <Pencil size={14} />, onSelect: () => { setName(r.title); setDialog('rename') } },
+    { label: 'Duplicate', icon: <Copy size={14} />, onSelect: () => manage({ op: 'copy', networks: [] }) },
+    { heading: 'Duplicate for one network' },
+    ...others.map(n => ({ label: NETWORK_LABEL[n], icon: <Net n={n} />, onSelect: () => manage({ op: 'copy', networks: [n] }) })),
+    'sep',
+    { label: 'Delete', danger: true, icon: <Trash2 size={14} />, onSelect: () => manage({ op: 'delete' }) },
   ]
   const submit = () => {
     if (!name.trim()) return
@@ -160,14 +144,24 @@ export function ReportActions({ r, editable, mdName, markdown, primary }: { r: R
   }
 
   return <>
-    {copied && <span className="t-sm muted" role="status">Link copied</span>}
     <MoreMenu label="Download" size="md" items={[
       { label: 'PDF', desc: 'The report alone, printed', onSelect: print },
       { label: 'Markdown (.md)', onSelect: () => { downloadFile(mdName, markdown(), 'text/markdown'); d({ type: 'insights/export', title: r.title }) } },
       { label: 'Data (.csv)', onSelect: () => { d({ type: 'insights/export', title: `${r.title} (data)` }); downloadFile(`${r.title.replace(/[^\w-]+/g, '-').toLowerCase()}.csv`, toCSV(reportCsv(r))) } },
     ]} />
+    {r.recipe && (scheduled.length
+      ? <span className="t-sm muted" title="Change it in Insights › Reports › Scheduled">Scheduled {scheduled.map(x => `${EVERY[x.every]} for ${x.to === 'claire' ? 'Claire' : 'you'}`).join(' and ')}</span>
+      : <MoreMenu label={<><CalendarClock size={14} aria-hidden />Schedule</>} size="md" aria-label="Schedule this report" items={[
+        { label: 'Every Monday, to Claire', onSelect: () => plan('week', 'claire') },
+        { label: 'Every month, to Claire', onSelect: () => plan('month', 'claire') },
+        { label: 'Every Monday, to me', onSelect: () => plan('week', 'sam') },
+      ]} />)}
+    {r.recipe && (saved
+      ? <span className="t-sm muted" title={`Ask for it in ⌘K or Chat: “Iris, the ${saved.name} report”`}>Template “{saved.name}”</span>
+      : <Btn variant="ghost" onClick={() => { setName(r.recipe?.audience === 'claire' ? `${r.title.split(' · ')[0].replace(' report', '')} for Claire` : r.title.split(' · ')[0]); setDialog('template') }}><BookmarkPlus size={14} aria-hidden />Save as template</Btn>)}
+    <Btn variant="ghost" onClick={copy}>{copied ? <><Check size={14} aria-hidden />Link copied</> : <><Link2 size={14} aria-hidden />Copy link</>}</Btn>
     {primary}
-    <Menu align="end" trigger={<Btn variant="ghost" icon aria-label="Report actions"><MoreHorizontal size={16} /></Btn>} items={items} />
+    {editable && <Menu align="end" trigger={<Btn variant="ghost" icon aria-label="More report actions"><MoreHorizontal size={16} /></Btn>} items={items} />}
     <Modal open={dialog !== null} onOpenChange={o => !o && setDialog(null)} title={dialog === 'rename' ? 'Rename report' : 'Save as template'}
       footer={<><span className="spacer" /><Btn variant="ghost" onClick={() => setDialog(null)}>Cancel</Btn><Btn variant="primary" className="blue" disabled={!name.trim()} onClick={submit}>{dialog === 'rename' ? 'Rename' : 'Save template'}</Btn></>}>
       <form onSubmit={e => { e.preventDefault(); submit() }}>

@@ -14,7 +14,8 @@
 .adv-list-btn:hover { background: var(--row-hover); }
 .adv-list-btn.current { background: var(--signal-wash); }
 .adv-list-btn:focus-visible { outline: 2px solid var(--signal); outline-offset: -2px; }
-.adv-list-foot { padding: var(--s2) var(--s4); border-top: 1px solid var(--line); }
+/* Copied from strategy.css (only advocacy uses it): lot F drops its copy. */
+.sl-foot { padding: var(--s2) var(--s4); border-top: 1px solid var(--line); }
 .adv-rank { font-weight: 600; }
 .adv-part { display: flex; align-items: center; gap: var(--s2); min-width: 120px; }
 .adv-part .meter { flex: 1; }

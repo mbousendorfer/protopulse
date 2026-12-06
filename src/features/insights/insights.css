@@ -17,12 +17,8 @@
 .qa .a { display: flex; gap: var(--s2); color: var(--ink-2); }
 .qa .a p { margin: 0; font-size: var(--t-md); }
 .in-sec-head { align-items: baseline; }
-/* A section's tools: one ⋯, shown on hover or focus where there is a pointer; always there on touch. */
+/* A section's tools: tertiary buttons on its heading, always in view (matrix §1). */
 .in-sec-tools { flex-shrink: 0; }
-@media (hover: hover) {
-  .in-sec-head .in-sec-tools { opacity: 0; transition: opacity var(--fast) var(--ease); }
-  .in-sec-head:hover .in-sec-tools, .in-sec-head:focus-within .in-sec-tools, .in-sec-tools:has([data-state='open']) { opacity: 1; }
-}
 .in-studio-edit { margin-top: var(--s4); padding-top: var(--s4); border-top: 1px solid var(--line); }
 .in-studio-ask .input { min-width: 0; }
 .in-follow { margin-top: var(--s6); padding-top: var(--s4); border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: var(--s3); }
