@@ -150,7 +150,6 @@ function Calendar() {
   const [networks, setNetworks] = useState<Network[]>([])
   const [filters, setFilters] = useState<CalFilters>({})
   const [over, setOver] = useState<number | null>(null)
-  const nav = useNavigate()
   const base = s.publishing.posts.filter(p => (!networks.length || networks.includes(p.network)) && passes(p, filters)).sort((a, b) => a.at - b.at)
   const todayStart = new Date(new Date(now).setHours(0, 0, 0, 0)).getTime()
 
@@ -201,7 +200,7 @@ function Calendar() {
         </div>
         <div className="row tight cal-tools">
           <CalendarFilters value={filters} onChange={setFilters} networks={networks} onNetworks={setNetworks} />
-          <MoreMenu items={[{ label: 'Queues', icon: <ListOrdered size={14} />, desc: 'Recurring slots Atlas keeps filled', onSelect: () => nav('/publishing/queues') }]} />
+          <BtnLink to="/publishing/queues" variant="ghost" size="sm" title="Recurring slots Atlas keeps filled"><ListOrdered size={14} aria-hidden />Queues</BtnLink>
         </div>
       </div>
 

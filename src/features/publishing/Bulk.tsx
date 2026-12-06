@@ -225,10 +225,6 @@ export function PostPreview() {
   const perf0 = p?.status === 'published' ? perfOf(s, p) : undefined
   const idea0 = perf0?.worth ? s.publishing.ideas.find(i => i.key === `recycle-${p!.id}`) : undefined
   const more: MenuItem[] = p ? [
-    ...(perf0?.worth ? [idea0
-      ? { label: 'In Ideas: review it', icon: <Recycle size={14} />, onSelect: () => nav(`/publishing/ideas/${idea0.id}`) }
-      : { label: 'Recycle it', icon: <Recycle size={14} />, desc: 'Atlas writes a fresh take for Ideas', onSelect: () => d({ type: 'publishing/recycle', id: p.id }) }] : []),
-    ...(p.status === 'published' && !loc.pathname.startsWith('/insights') ? [{ label: 'See in Insights', icon: <ChartLine size={14} />, onSelect: () => nav('/insights/explore') }, 'sep' as const] : perf0?.worth ? ['sep' as const] : []),
     ...(p.status !== 'published' ? [{ label: 'Reschedule', icon: <CalendarClock size={14} />, onSelect: () => setDialog({ kind: 'reschedule', ids: [p.id] }) }] : []),
     ...(['scheduled', 'draft', 'needs'].includes(p.status) ? [cantPublishNow(s, p)
       ? { label: 'Publish now', icon: <Zap size={14} />, desc: `Not yet: ${cantPublishNow(s, p)}`, disabled: true, onSelect: () => {} }
@@ -404,6 +400,12 @@ export function PostPreview() {
                       </> : p.stats
                         ? <Metrics items={[{ label: 'Reach', value: p.stats.reach.toLocaleString('en-GB') }, { label: 'Engagement rate', value: `${p.stats.er}%` }]} />
                         : <Empty inline title="No results yet." />}
+                      {/* The results' own next steps stay in sight: a second run, then Insights. */}
+                      <div className="row tight">
+                        {perf0?.worth && (idea0 ? <BtnLink to={`/publishing/ideas/${idea0.id}`}>In Ideas: review it</BtnLink>
+                          : <Btn className="suggested" title="Atlas writes a fresh take for Ideas" onClick={() => d({ type: 'publishing/recycle', id: p.id })}><Recycle size={14} />Recycle it</Btn>)}
+                        {!loc.pathname.startsWith('/insights') && <BtnLink variant="ghost" to="/insights/explore"><ChartLine size={14} />See in Insights</BtnLink>}
+                      </div>
                     </Section>
                   )}
                   <Props rows={[
