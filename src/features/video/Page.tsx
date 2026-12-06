@@ -1,11 +1,11 @@
 import { useState, type MouseEvent, type ReactNode } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
-import { ArrowUpRight, ChevronDown, Clock, Plus, Settings2 } from 'lucide-react'
+import { ArrowUpRight, Clock, Plus, Settings2 } from 'lucide-react'
 import { useNow, useStore } from '../../app/store'
 import type { State } from '../../app/state'
 import { DAY, hhmm } from '../../app/time'
 import { TRANSCRIPT, type Source } from '../../data/video'
-import { Btn, Empty, Filters, Menu, Net, PageHead, Pill, Sheet, Tabs, type MenuItem } from '../../ui'
+import { Btn, Empty, Filters, Meta, MoreMenu, Net, PageHead, Pill, Pop, SectionHead, Select, Sheet, Tabs, type MenuItem } from '../../ui'
 import { Spark } from '../../ui/charts'
 import { InfoPop, Why } from '../../ui/More'
 import { AgentBrief, NeedCard, NeedsStack } from '../../ui/AgentPage'
@@ -13,7 +13,7 @@ import { netAverage } from '../insights/metrics'
 import { LANG_LABEL, NETWORK_FIT, captionSlips, winnerOf, type Clip } from './model'
 import { ClipThumb, ScoreBadge, SourceThumb, clipScore } from './parts'
 import { flopOf, holdReason, recutOf, unreleased, vetClips, videoNeeds, WEEKLY_QUOTA } from './slice'
-import Sources, { SourceCard, SourceDetail, Watching } from './Sources'
+import Sources, { AddVideo, SourceCard, SourceDetail, Watching } from './Sources'
 import BrandKit, { KitPreview } from './BrandKit'
 import Editor from './Editor'
 import './video.css'
@@ -28,16 +28,25 @@ export const DISMISS_REASONS = ['Off-brand', 'Weak moment', 'Already covered', '
  */
 export default function VideoPage() {
   const nav = useNavigate()
+  const loc = useLocation()
   const rest = (useParams()['*'] ?? '').split('/')
+  const [adding, setAdding] = useState(false)
   if (rest[0] === 'clips' && rest[1]) return <Editor key={rest[1]} id={rest[1]} />
   if (rest[0] === 'brand') return <Navigate to="/video/settings" replace />
+  // A source video is an object page (matrix §2): its own head with the way back, no module chrome.
+  if (rest[0] === 'sources' && rest[1]) return <div className="page video-page"><SourceDetail id={rest[1]} /></div>
   const tab: Tab = rest[0] === 'sources' ? 'sources' : 'clips'
+  // « Upload instead » elsewhere comes here with `?add`: the add form opens from the head's button.
+  const asked = new URLSearchParams(loc.search).has('add')
+  const setAdd = (o: boolean) => { setAdding(o); if (!o && asked) nav(loc.pathname, { replace: true }) }
 
   return (
     <div className="page video-page">
       <PageHead agent="juno" title="Video" lede="Juno cuts your videos into clips; you review, Atlas schedules.">
         <Btn variant="ghost" onClick={() => nav('/video/settings')}><Settings2 size={14} />Settings</Btn>
-        <Btn variant="primary" onClick={() => nav('/video/sources#add')}><Plus size={14} />Add a video</Btn>
+        <Pop open={adding || asked} onOpenChange={setAdd} className="vd-add-pop" trigger={<Btn variant="primary" className="blue"><Plus size={14} />Add a video</Btn>}>
+          <AddVideo onDone={() => setAdd(false)} />
+        </Pop>
       </PageHead>
       <Brief />
       <Needs />
@@ -46,11 +55,14 @@ export default function VideoPage() {
         { value: 'sources', label: 'Sources' },
       ]} />
       {tab === 'clips' && <Clips />}
-      {tab === 'sources' && (rest[1] ? <SourceDetail id={rest[1]} /> : <Sources />)}
+      {tab === 'sources' && <Sources onAdd={() => setAdd(true)} />}
       <Sheet open={rest[0] === 'settings'} onOpenChange={o => !o && nav('/video')} title="Video settings">
         <div className="stack lg">
-          <div className="kit-top"><KitPreview /><Watching /></div>
-          <BrandKit />
+          <Watching />
+          <section className="stack" aria-labelledby="kit-h">
+            <SectionHead id="kit-h" title="Brand kit" />
+            <div className="vd-kit-top"><KitPreview /><BrandKit /></div>
+          </section>
         </div>
       </Sheet>
     </div>
@@ -59,17 +71,19 @@ export default function VideoPage() {
 
 /* ---------- Pieces shared by the cards ---------- */
 
-const notNowItems = (c: Clip, d: ReturnType<typeof useStore>['d']): MenuItem[] => [
-  { label: 'Snooze till tomorrow 08:00', onSelect: () => d({ type: 'video/snooze', ids: [c.id] }) },
-  'sep', { heading: 'Dismiss: why?' },
-  ...DISMISS_REASONS.map(r => ({ label: r, onSelect: () => d({ type: 'video/dismiss', id: c.id, reason: r }) })),
-]
-
-function NotNow({ c, size }: { c: Clip; size?: 'sm' }) {
+/**
+ * The same two decisions for a clip everywhere (pile card, editor), both visible: dismiss with a reason (your answer) and
+ * snooze till tomorrow (later). `part` splits them into the tray's groups (matrix §18); in the editor's header both sit
+ * left of Send, Dismiss outermost.
+ */
+export function ClipSkip({ c, size = 'sm', part }: { c: Clip; size?: 'sm' | 'md'; part?: 'answer' | 'later' }) {
   const { d } = useStore()
-  return <Menu align="end" trigger={<Btn size={size} variant="ghost" onClick={e => e.stopPropagation()}>Not now<ChevronDown size={12} /></Btn>} items={notNowItems(c, d)} />
+  const items: MenuItem[] = [{ heading: 'Why?' }, ...DISMISS_REASONS.map(r => ({ label: r, onSelect: () => d({ type: 'video/dismiss', id: c.id, reason: r }) }))]
+  return <>
+    {part !== 'later' && <MoreMenu label="Dismiss" size={size} items={items} />}
+    {part !== 'answer' && <Btn size={size} onClick={() => d({ type: 'video/snooze', ids: [c.id] })}><Clock size={14} aria-hidden />Snooze till tomorrow</Btn>}
+  </>
 }
-export { NotNow as ClipNotNow }
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
 const isInteractive = (e: MouseEvent) => !!(e.target as Element).closest('a, button, input, label, [role="menu"]')
@@ -90,7 +104,7 @@ function leftToCheck(c: Clip, src: Source) {
  * One clip as a vertical tile (matrix §15 « clip → thumbnail grid »): the frame large with its length and Virality badge,
  * the hook in two lines, networks and a status only when it isn't the filter's own, then the card's actions in its foot.
  */
-function ClipCard({ c, src, now, status, acts }: { c: Clip; src: Source; now: number; status?: ReactNode; acts: ReactNode }) {
+function ClipCard({ c, src, now, acts, info }: { c: Clip; src: Source; now: number; acts?: ReactNode; info?: ReactNode[] }) {
   const nav = useNavigate()
   const dubs = c.audio.dubs.filter(l => c.status !== 'ready' || !c.audio.review?.includes(l))
   const todo = c.status === 'ready' ? leftToCheck(c, src) : []
@@ -98,19 +112,20 @@ function ClipCard({ c, src, now, status, acts }: { c: Clip; src: Source; now: nu
     <li className={`card hoverable vc-card ${now - c.arrivedAt < 120_000 ? 'arrive' : ''}`} onClick={e => { if (!isInteractive(e)) nav(`/video/clips/${c.id}`) }}>
       <div className="vc-frame">
         <ClipThumb clip={c} source={src} size="fill" />
-        <span className="vc-score"><ScoreBadge value={clipScore(c, src).total} /></span>
+        <ScoreBadge media value={clipScore(c, src).total} />
       </div>
       <div className="vc-body">
         <p className="vc-hook"><Link to={`/video/clips/${c.id}`} title={c.title}>“{c.hook}”</Link></p>
-        <p className="vc-meta">
-          <span className="row tight nowrap">{c.post.networks.map(n => <Net key={n} n={n} size={14} />)}</span>
-          {dubs.length > 0 && <span title={dubs.map(l => LANG_LABEL[l]).join(', ')}>{dubs.map(l => l.toUpperCase()).join(' ')}</span>}
-          {c.edited && <span>Edited</span>}
-          {todo.length > 0 && <InfoPop label={`${todo.length} to check`}>{todo.join(' · ')}</InfoPop>}
-        </p>
-        {status}
+        <Meta items={[
+          <span className="row tight nowrap">{c.post.networks.map(n => <Net key={n} n={n} size={14} />)}</span>,
+          dubs.length > 0 && <span aria-label={dubs.map(l => LANG_LABEL[l]).join(', ')}>{dubs.map(l => l.toUpperCase()).join(' ')}</span>,
+          c.edited && 'Edited',
+          todo.length > 0 && <InfoPop label={`${todo.length} to check`}>{todo.join(' · ')}</InfoPop>,
+        ]} />
+        {info && <Meta items={info} />}
       </div>
-      <section className="decide compact vc-acts" aria-label="Your decision"><div className="decide-main">{acts}</div></section>
+      {/* The tray only when the tile has something to decide: information stays plain information. */}
+      {acts ? <section className="decide compact vc-acts" aria-label="Your decision"><div className="decide-main">{acts}</div></section> : <span className="vc-foot" aria-hidden />}
     </li>
   )
 }
@@ -176,20 +191,23 @@ function proofOf(c: Clip): ReactNode {
 }
 
 function Needs() {
-  const { s, d } = useStore()
+  const { s } = useStore()
   const { sources, flops } = videoNeeds(s)
   const { go, rest, nextWeek } = readyQueue(s)
-  const clip = (c: Clip) => ({ key: c.id, card: <NeedClip c={c} later={nextWeek.has(c.id)} /> })
+  const batch = go.length > 1 ? go.map(c => c.id) : undefined
+  const clip = (c: Clip) => ({ key: c.id, card: <NeedClip c={c} later={nextWeek.has(c.id)} batch={batch?.includes(c.id) ? batch : undefined} /> })
   const flop = (c: Clip) => ({ key: c.id, card: <NeedClip c={c} flop /> })
   const source = (x: Source) => ({ key: x.id, card: <NeedSource x={x} /> })
   // Juno's first pick leads, then the one-gesture cards (new videos, flops), then the other clips.
   const items = [...go.slice(0, 1).map(clip), ...sources.map(source), ...flops.map(flop), ...go.slice(1).map(clip), ...rest.map(clip)]
-  return <NeedsStack items={items} empty="Nothing needs you. New clips land here as Juno cuts them."
-    action={go.length > 1 && <Btn size="sm" onClick={() => d({ type: 'video/send', ids: go.map(c => c.id) })}>Send {go.length} to Atlas</Btn>} />
+  return <NeedsStack items={items} empty="Nothing needs you. New clips land here as Juno cuts them." />
 }
 
-/** One clip of Needs you: the frame beside its hook and proof, why Juno stopped, and the decision in the tray. */
-function NeedClip({ c, later, flop }: { c: Clip; later?: boolean; flop?: boolean }) {
+/**
+ * One clip of Needs you: the frame beside its hook, proof and Virality, why Juno stopped, and the decision in the tray.
+ * `batch`: Juno would send several clips this week, so sending them all is her suggestion and this one alone the other.
+ */
+function NeedClip({ c, later, flop, batch }: { c: Clip; later?: boolean; flop?: boolean; batch?: string[] }) {
   const { s, d } = useStore()
   const nav = useNavigate()
   const src = s.video.sources.find(x => x.id === c.source)!
@@ -206,7 +224,6 @@ function NeedClip({ c, later, flop }: { c: Clip; later?: boolean; flop?: boolean
       meta={<>
         <span className="row tight nowrap">{c.post.networks.map(n => <Net key={n} n={n} size={16} />)}</span>
         <span>From {src.title}</span>
-        <ScoreBadge value={clipScore(c, src).total} />
         {todo.length > 0 && <InfoPop label={`${todo.length} to check`}>{todo.join(' · ')}</InfoPop>}
       </>}
       why={f ? <><Pill tone="caution">Below usual</Pill>{Math.round(f.share * 100)}% of your {NETWORK_FIT[f.net] ?? f.net} average views. Juno recuts it with the product first.</>
@@ -217,20 +234,23 @@ function NeedClip({ c, later, flop }: { c: Clip; later?: boolean; flop?: boolean
       main={f ? <Btn variant="primary" onClick={() => d({ type: 'video/recut', id: c.id })}>Recut</Btn>
         : held ? (who ? <Btn variant="primary" onClick={() => d({ type: 'video/release', person: who, signed: true })}>Release signed</Btn>
           : <Btn variant="primary" onClick={open}>Change the length</Btn>)
+        : batch ? <>
+          <Btn variant="primary" onClick={() => d({ type: 'video/send', ids: batch })}>Send {batch.length} to Atlas</Btn>
+          <Btn onClick={() => d({ type: 'video/send', ids: [c.id] })}>Send this one</Btn>
+        </>
         : <Btn variant="primary" onClick={() => d({ type: 'video/send', ids: [c.id] })}>{later ? 'Send now' : 'Send to Atlas'}</Btn>}
       // Edit is always there: it stays out of Juno's suggestions. Your answers, Dismiss last; Snooze in its own group (matrix §18).
       alt={flop ? (f || who ? review : undefined) : <>
         {(f || who || !held) && review}
-        <Menu align="start" trigger={<Btn size="sm">Dismiss<ChevronDown size={12} /></Btn>} items={[
-          { heading: 'Why?' }, ...DISMISS_REASONS.map(r => ({ label: r, onSelect: () => d({ type: 'video/dismiss', id: c.id, reason: r }) })),
-        ]} />
+        <ClipSkip c={c} part="answer" />
       </>}
-      later={!flop && <Btn size="sm" onClick={() => d({ type: 'video/snooze', ids: [c.id] })}><Clock size={14} aria-hidden />Snooze till tomorrow</Btn>}>
+      later={!flop && <ClipSkip c={c} part="later" />}>
       <div className="vn-clip">
         <Link to={`/video/clips/${c.id}`} className="vn-frame" tabIndex={-1} aria-hidden><ClipThumb clip={c} source={src} size="fill" /></Link>
         <div className="vn-text">
           <p className="vn-hook">“{c.hook}”</p>
           {proof && <p className="vn-proof">{proof}</p>}
+          <span className="self-start"><ScoreBadge value={clipScore(c, src).total} /></span>
         </div>
       </div>
     </NeedCard>
@@ -250,7 +270,7 @@ function NeedSource({ x }: { x: Source }) {
       agent="juno"
       main={failed ? <Btn variant="primary" onClick={() => d({ type: 'video/retry', id: x.id })}>Retry</Btn>
         : <Btn variant="primary" onClick={() => d({ type: 'video/start', id: x.id })}>Make clips</Btn>}
-      alt={failed ? <Btn size="sm" onClick={() => nav('/video/sources#add')}>Upload instead</Btn> : undefined}
+      alt={failed ? <Btn size="sm" onClick={() => nav('/video/sources?add')}>Upload instead</Btn> : undefined}
       open={<Btn size="sm" variant="ghost" onClick={() => nav(`/video/sources/${x.id}`)}><ArrowUpRight size={14} aria-hidden />Open</Btn>}>
       <Link to={`/video/sources/${x.id}`} className="vn-poster" tabIndex={-1} aria-hidden><SourceThumb source={x} /></Link>
     </NeedCard>
@@ -283,8 +303,7 @@ function Clips() {
   const show = shown.includes(pick) ? pick : shown[0]
 
   const stop = (f: () => void) => (e: MouseEvent) => { e.stopPropagation(); f() }
-  const card = (c: Clip, acts: ReactNode) => <ClipCard key={c.id} c={c} src={srcOf(c)} now={now} acts={acts} />
-  const source = only === 'all' ? 'All videos' : s.video.sources.find(x => x.id === only)?.title ?? 'All videos'
+  const card = (c: Clip, acts?: ReactNode, info?: ReactNode[]) => <ClipCard key={c.id} c={c} src={srcOf(c)} now={now} acts={acts} info={info} />
   const pickSource = (v: string) => { setOnly(v); nav(v === 'all' ? '/video' : `/video?source=${v}`, { replace: true }) }
 
   const grid = show === 'trial' ? by('trial').map(c => card(c, <>
@@ -298,25 +317,24 @@ function Clips() {
     : show === 'sent' ? by('sent').map(c => {
         const posts = (c.posts ?? []).map(id => s.publishing.posts.find(p => p.id === id)).filter(Boolean)
         const first = posts[0]
-        return card(c, <Link className="link-btn t-sm" to="/publishing/calendar">{first ? `Scheduled ${new Date(first.at).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric' })} ${hhmm(first.at)}${posts.length > 1 ? ` +${posts.length - 1}` : ''}` : 'In the calendar'}</Link>)
+        return card(c, undefined, [<Link className="link-btn t-sm" to="/publishing/calendar">{first ? `Scheduled ${new Date(first.at).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric' })} ${hhmm(first.at)}${posts.length > 1 ? ` +${posts.length - 1}` : ''}` : 'In the calendar'}</Link>])
       })
     : show === 'published' ? published.map(c => {
         const recut = recutOf(s, c)
-        return card(c, <>
-          {c.stats ? <span className="t-sm vc-views"><b className="num">{k1(c.stats.views)}</b> views · {c.stats.er}% engagement{c.stats.retention !== undefined && <> · {c.stats.retention}% retention</>}</span> : <Pill>Published</Pill>}
-          {recut && <Link className="link-btn t-sm" to={`/video/clips/${recut.id}`}>{recut.status === 'ready' ? 'New cut to review' : 'New cut sent'}</Link>}
-        </>)
+        return card(c, undefined, [
+          ...(c.stats ? [<><b className="num">{k1(c.stats.views)}</b> views</>, `${c.stats.er}% engagement`, c.stats.retention !== undefined && `${c.stats.retention}% retention`] : [<Pill>Published</Pill>]),
+          recut && <Link className="link-btn t-sm" to={`/video/clips/${recut.id}`}>{recut.status === 'ready' ? 'New cut to review' : 'New cut sent'}</Link>,
+        ])
       })
     : []
 
   return (
     <div>
       {shown.length > 0 && (
-        <div className="vq-bar">
+        <div className="sl-bar">
           <Filters label="Show" value={show} onChange={setShow} items={shown.map(k => ({ value: k, label: SHOW_LABEL[k], count: counts[k] }))} />
           {withClips.length > 1 && (
-            <Menu align="end" trigger={<Btn size="sm" variant="ghost">{source}<ChevronDown size={12} /></Btn>}
-              items={[{ label: 'All videos', onSelect: () => pickSource('all') }, ...withClips.map(x => ({ label: x.title, onSelect: () => pickSource(x.id) }))]} />
+            <Select label="Video" align="end" value={only} onChange={pickSource} options={[{ value: 'all', label: 'All videos' }, ...withClips.map(x => ({ value: x.id, label: x.title }))]} />
           )}
         </div>
       )}

@@ -305,32 +305,41 @@ En tête : brief d'Iris, puis la pile **Needs you** (anomalies ouvertes, puis se
 
 ### 6.5 Listening — Echo
 
-Onglets : **Competitors** · **Mentions** · **Creators** · **Trends** · **Searches**. Les badges veulent dire « needs you » :
-événements sans riposte, mentions non vues qui demandent un humain, créateurs à fit sans suite.
+En tête : `PageHead` Listening, le brief d'Echo (sa phrase + mentions 7 jours, sentiment, part de voix), puis **Needs you**
+(la pile), puis les onglets **Mentions** · **Competitors** · **Watching** · **Done**. Le badge du rail compte les cartes de
+la pile (les mentions à répondre comptent pour une carte-lot).
 
-- **Needs you** (arrivée) : les mentions à répondre forment **une seule ligne-lot** en tête (« 36 mentions waiting for a reply », à risque / négatives, « Ask Nova to reply to 36 » · « Read them ») ; « Read them » ouvre le filtre Mentions avec sélection. Un lot n'agit jamais sur des lignes cachées sous « Show more ».
-
-- **Gérer les concurrents** (« Manage competitors ») : site (lien réel), comptes par réseau, date de suivi, nombre
-  d'événements ; ajouter (plafond du garde-fou), modifier, pause, retirer. Un concurrent ajouté est « lu » en 10 min
-  (30 derniers jours) : ligne au Benchmark, fiche, part de voix, puis un premier événement dans l'heure.
-- **Competitors · Events** : fil des événements (seedés et nés des concurrents ajoutés), page d'événement avec preuve,
-  impact, lecture d'Echo et ripostes qui agissent : contre-post d'Atlas (Suggest verrouillé), brief Sage, email aux
-  ventes selon le cran, Nova, leçon, rien. Régler un événement ici retire toutes ses cartes du Desk.
-- **Competitors · Benchmark** : sélecteur de réseau (`?net=`). « All networks » : tableau comparatif, part de voix
-  recalculée parmi les marques suivies (somme 100), top posts, leçons. Par réseau : Fernway (chiffres d'Iris, posts
-  réels d'Atlas sur 7 jours) et les concurrents classés par taux d'engagement, meilleur post de chacun, lecture d'Echo,
-  « Atlas tests their format ».
-- **Mentions** : barre de sentiment, filtres sentiment / produit / tag, à risque, masquées ; non vues en gras (ouvrir =
-  vu, « Mark N as seen ») ; sélection multiple (Nova reply, Hide, Hand to Atlas, Tag, corriger le sentiment), panneau
-  de détail, export CSV. **Manage tags…** : tags éditables avec règle (produit, presse, créateur, concurrent, mots),
-  appliquée à tout le flux avec Undo.
-- **Creators** : auteurs de 5 000 personnes ou plus, audience, sentiment, concurrents qu'ils citent, verdict d'Echo
-  (fit = positif, ≥ 10k, pas signé ailleurs) ; fiche ; Shortlist, « Propose a collab » (DM de Nova sur le Desk).
-- **Trends** : tendances avec croissance, réseaux, adéquation, exemples ; Hand to Atlas.
-- **Searches** : table (slots « N of 15 »), une nouvelle recherche collecte ~10 min puis affiche son volume. Chaque
-  recherche ouvre sa page : lecture d'Echo (ce qui domine sur 24 h, le mot partagé par les plaintes, la voix la plus
-  forte, les réponses en attente), quatre chiffres nommés, son propre fil. Mots-clés : tous les mots d'un mot-clé,
-  n'importe quel mot-clé, moins les exclusions.
+- **Needs you** (pile, une carte à la fois) : le pic négatif urgent, les mouvements de concurrents (riposte recommandée
+  en primaire, les autres en boutons visibles à côté, Dismiss avec Undo, Open), les mentions à répondre en **une seule
+  carte-lot** (« 36 mentions waiting for a reply », « Ask Nova to reply to 36 » ou « Read them »), les créateurs à fit,
+  les tendances à fort fit, et les décisions qui étaient sur les onglets : l'offre « Read “X” as Y from now on? » (Add to
+  Playbook), les concurrents suggérés par Echo (Start watching, plafond respecté, Dismiss avec Undo) et ses leçons
+  (Test it, Dismiss avec Undo, Proof). Un lot n'agit jamais sur des lignes cachées sous « Show more ».
+- **Mentions** : une barre — filtres d'état avec compteurs (All, sentiments, At risk, Hidden) à gauche ; à droite la
+  recherche (`Select` : chaque recherche avec son volume, « Manage searches… »), « N moving » ou « About this search »
+  (mots-clés, volume, part négative, lecture d'Echo), « Talked about » (sujets de la recherche), produit ou tag, et
+  « Export search » visible quand une recherche est choisie, More (Manage tags…, Echo's alert rules). Le fil vient juste
+  dessous : en tête « Mark N as seen » et « Export CSV » visibles ; non vues en gras (ouvrir = vu), sentiment en pastille
+  avec icône, « At risk » en statut, **Reply** (Nova) visible sur la ligne, ou **Hand to Atlas** quand Nova ne peut pas
+  répondre ; Open / l'autre réponse / Hide / Like / Repost dans le More de la ligne ; sélection multiple (Nova reply, Hide, Hand to Atlas,
+  Tag, sentiment) ; panneau de détail (Ask, sentiment corrigeable, tags).
+- **Searches** et **Mention tags** : deux panneaux de réglages (`Sheet`) ouverts depuis Mentions. Recherches : slots
+  « N of 15 », New search → formulaire en ligne en haut de la liste, interrupteur pause, Edit visible, Delete (Undo)
+  dans More ; une nouvelle recherche collecte ~10 min puis affiche son volume. Tags : ajout en ligne, règle (produit,
+  presse, créateur, concurrent, mots) appliquée à tout le flux avec Undo, suppression avec Undo.
+- **Competitors** : filtre réseau (`?net=`), « Manage competitors », More › Echo's lessons (l'historique des leçons,
+  Reopen). « All networks » : une carte par concurrent (dernier mouvement, part de voix et tendance, sentiment), puis
+  « Side by side » replié (« Compare in a table ») et « Their top posts » replié. Par réseau : la lecture d'Echo
+  (« Atlas tests their format »), le classement par taux d'engagement, le meilleur post de chacun.
+- **Manage competitors** (`?manage=1`, l'ancienne route `/competitors/manage` y mène) : panneau de réglages ; site,
+  comptes, date de suivi, événements ; Add a competitor → formulaire en ligne (plafond du garde-fou), interrupteur
+  pause, Profile et Edit visibles, Remove (Undo, sans confirmation) dans More. Un concurrent ajouté est « lu » en 10 min.
+- **Page d'événement** (`/competitors/:id`) et **fiche concurrent** (`/competitors/profile/:id`) : pages objet, sans
+  onglets ; `PageHead` avec retour « Competitors », avatar, méta et statut (impact, « Needs a move »). Événement : la
+  preuve, l'impact et la lecture d'Echo dans une carte (le même contenu que son « Why? » dans la pile), les ripostes en
+  `Choice` (Suggest verrouillé expliqué par « Why Suggest »). Fiche : « Answer their … » en primaire, positionnement en
+  popover, Against you (4 chiffres nommés, eux / vous), part de voix 6 semaines, sentiment, événements, top posts repliés.
+- **Watching** / **Done** : créateurs et tendances qu'Echo suit sans demander ; ce qui a été décidé (Reopen).
 - **Pic négatif** (⇧D) : 27 vraies mentions entrent dans le flux ; le garde-fou lève la carte Urgent avec trois coups
   qui agissent (pause d'Atlas + déclaration chez Claire, une carte de réponses Nova pour les 27, surveiller 2 h puis
   rendre compte). Pas de Crisis room.
@@ -339,14 +348,16 @@ Onglets : **Competitors** · **Mentions** · **Creators** · **Trends** · **Sea
 
 ### 6.6 Strategy — Sage
 
-Onglets : **Campaigns** · **Pillars and cadence**.
+Onglets : **Campaigns** · **Advocates** · **Pillars and cadence** (masqués sur une campagne, un kit ou un nouveau brief).
 
 - **Campaigns** : en tête, **Moments ahead** (Black Friday sans remise, première neige, dernière date de commande, première rando de l'année : raison chiffrée, piliers, idées pour Atlas, *Add to the calendar* / *Not this year*), puis les campagnes avec statut (`Plan to review` · `Live` · `Done`), objectif, progression, dates. Données : **Trail Week** live (24 nov – 7 déc, ralentit après un départ à 128 %), **Repair Friday** terminée avec bilan d'Iris, **Gift guide that lasts** à valider.
 - **New campaign brief** : champ libre + *More details (optional)* (produit, date de lancement, objectif et unité, budget, audience, réseaux cochés depuis la cadence). Sage réfléchit (« Reading your last 3 launches · Checking pillars and cadence · Splitting the work between agents ») et, si l'objectif chiffré ou la date manquent, pose la question (trois réponses en un clic, saisie libre, *Let Sage decide*). Un brief venu d'un autre agent ne pose pas de question : la campagne affiche « Sage assumed ».
   - **Plan** : gabarit selon l'objectif (pré-commandes, commandes, revenu, inscriptions, demandes, abonnés), angles du produit, accroche de la saison, réseaux tirés de la cadence, un pilier par post ; objectif et KPI, messages, audience, frise des phases, posts par phase, *Who does what*, risques, budget.
   - **Approve campaign** (désactivé avec la raison au-delà de 2 campagnes live) · **Request changes** (v2 qui applique chaque demande de la note et la liste au diff) · **Discard**.
-- **Campagne live** : progression et « % of trajectory », courbe plan vs réel qui avance avec les jours, ajustements de Sage (Apply / Reject, Undo au journal), **Campaign label** (posts d'Atlas, conversations de Nova), lien vers le calendrier. À la fin, **Recap by Sage, with Iris’s numbers** (objectif, réseau qui a porté, ajustements, coût par résultat) et une leçon en proposition.
-- **Pillars and cadence** : parts réelles sur 30 jours calculées depuis les posts d'Atlas, cible, écart ; *Edit pillars* (parts et descriptions, contrôle de Sage) ; cadence par semaine (7 derniers jours calculés, cibles à steppers journalisées) ; propositions de Sage (Apply / Reject, Undo).
+- **Page d'une campagne** (objet, matrice §2/§16) : `PageHead` avec « ← Campaigns », nom, statut, période · posts · version, le brief en citation ; pas d'onglets du module. En revue, un bloc *Ask* sous l'en-tête porte la décision et ses raisons : objectif, budget, réseaux, blocage éventuel, diff de la version, *Approve campaign* sous « Sage suggests », puis *Request changes* et *Discard* (tertiaire, Undo du dock, 10 min), visibles ensemble. Puis trois onglets : **Plan** (progression, ajustements, recap, posts par phase ; le Campaign label à côté) · **Who does what** (une colonne par agent qui a des tâches, glisser ou *Move ▾* vers n'importe quel agent) · **Brief** (objectif, KPI, budget, audience, messages, risques).
+- **Campagne live** : progression et « % of trajectory » (une seule règle pour la carte et la page : hors 85–120 % = caution), courbe plan vs réel qui avance avec les jours, ajustements de Sage (Apply sous « Sage suggests » / Reject, Undo au journal), **Campaign label** (posts d'Atlas, conversations de Nova), lien vers le calendrier. À la fin, **Recap by Sage, with Iris’s numbers** (premier paragraphe visible, le reste en *More info*, lien vers le rapport) et une leçon en proposition.
+- **Onglet Campaigns, en plus** : *New campaign brief* (bouton bleu, onglets Campaigns et Pillars) ; les moments au-delà de 3 semaines sont listés sous « Coming up N » avec les mêmes verbes que dans Needs you (*Add to the calendar* / *Not this year*).
+- **Pillars and cadence** : parts réelles sur 30 jours calculées depuis les posts d'Atlas, cible, écart ; description d'un pilier au clic sur son nom ; *Edit pillars* (parts et descriptions, contrôle de Sage) ; cadence par semaine (7 derniers jours calculés, cibles à steppers journalisées) ; propositions de Sage décidées listées sous « Sage’s proposals you decided N » (Apply / Reject dans Needs you, Undo).
 
 ### 6.7 Agents
 
@@ -457,10 +468,10 @@ Pattern standard du marché (Hootsuite Wisdom, Sprout Trellis, Ask Vista, Emplif
 Inspirations : Opus Clip (score de viralité, ClipAnything, auto-reframe, templates de sous-titres, B-roll, brand kit), ElevenLabs (doublage dans la même voix, Voice Isolator, overdub), Remotion (un clip est une composition : tout ce qui est à l'écran au temps t se calcule à partir du clip), Descript (on édite la vidéo en éditant le texte).
 
 - **Médias réels** : 3 vidéos MP4 (footage libre de droits + voix off générée), transcript horodaté au mot, pistes `clean` (studio sound) et doublages FR/DE/ES/IT dans la même voix, posters et bandes de vignettes. Régénérés par `scripts/media/build.mjs`. Le live « Repair Friday » est affiché 52 min avec chapitres ; le fichier ne contient que les chapitres retenus.
-- **Onglets** `/video` (Clips) · `/video/sources` · `/video/brand`. Phrase de Juno en tête.
-- **Clips** : Ready to review (ligne : couverture du clip et durée, hook, « Virality 87 », preuve chiffrée, réseaux, langues (FR DE), vidéo d'origine, et ce que Juno laisse à Sam : « 1 caption to fix », « Framing to check », « 2 language versions to review », « Held: Hugo is on screen without a signed release » ; Review, Send to Atlas, Not now ▾ avec raisons), Being made (phase et progression), On trial (résultats à l'heure dite), Later, Sent to Atlas (créneau), Published (vues, engagement, rétention, chiffres d'Iris ; « Did worse than usual: 14% of your TikTok average views » et « Recut, product first » ou le lien vers la nouvelle coupe). Un clip qui a gagné son essai le dit (« 61% still watching at 3 s »). Sélection et « Send N to Atlas » avec un Undo. Filtre par vidéo.
-- **Sources** : chaîne surveillée (switchs « Clip new uploads » et « Clip recorded lives and webinars »), Paste a link (validation, un lien privé échoue avec la raison et Retry ; le prototype ne peut pas ouvrir de lien : un échantillon est utilisé et l'écran le dit), Upload a file (fichier réel lu dans le navigateur pour la session ; le transcript est un échantillon et l'écran le dit). Fiche vidéo : lecteur, « n of 5 clips sent this week », transcript avec les moments choisis et leur score, chapitres, **Find clips about…** (sujet, longueur, nombre → nouveaux clips, chacun avec ses preuves : le moment, la tendance d'Echo qui recoupe, le clip publié le plus vu du pilier), **People on screen** (Hugo, autorisation signée ou non).
-- **Éditeur pleine page** `/video/clips/:id` : transcript à gauche (mots cliquables, Delete / Restore, Fix spelling pour les sous-titres seulement, mots mal entendus soulignés avec « Fix it », Change the words verrouillé et confirmé par Sam, Remove fillers, Remove pauses, Start earlier / End later), lecteur au centre avec un **sélecteur de version** (All · TikTok · Reels · Shorts · LinkedIn feed · Facebook : 9:16, 4:5, 1:1, 16:9, hauteur des sous-titres, zones de sécurité propres à chaque app, « Juno's version »), inspecteur à droite (Captions : 5 templates, police, taille, position, mots par ligne, couleur, emoji, capitales, langue, export `.srt` réel · Layout : note de cadrage selon le cran, Auto-track, Fill, Fit, Split, position du sujet · Brand : logo, barre de progression, carte hook, carte de fin, B-roll suggéré sur les mots, musique et ducking · Audio : studio sound avec « Hear the original », doublages (Listen, Approve en Draft), mots re-voisés · Post : motif de retenue et « Release is signed », score et raisons avec « Track record », « Why this moment » sourcé et clip comparable, hooks, **Hook trial** (ce que Juno testerait et pourquoi, « Trial 2 hooks first », essai en cours avec Stop, résultat par hook et « Use the winning hook »), **Cover** (3 cadres, texte, titre YouTube), légende par réseau avec la vérification Playbook, durée et version hors spec par réseau, label et campagne de Sage, créneaux d'Atlas), timeline en bas (vidéo, sous-titres, B-roll déplaçable, musique, poignées de trim calées sur les mots, zoom), **Ask Juno** ancré (Shorter, Start with…, Remove the ums, Punchier captions, Pick a better cover, French version ; refus franc pour changer les mots de quelqu'un). Undo/Redo ⌘Z.
+- **Onglets** `/video` (Clips) · `/video/sources` ; **Settings** ouvre un panneau `/video/settings` (chaîne surveillée, Brand kit avec aperçu ; `/video/brand` y redirige). « Add a video » (bleu) ouvre un popover (lien ou fichier) ; `?add` l'ouvre depuis ailleurs. Phrase de Juno en tête.
+- **Clips** : Ready to review, une carte par clip (couverture, durée et badge « Virality 87 » posé sur l'image, hook, preuve chiffrée, une ligne de méta : réseaux, langues, Edited, « N to check » qui détaille caption / cadrage / versions ; « Held: Hugo… » en pastille). Actions visibles : Review, Back tomorrow, Dismiss ▾ (raison) ; s'il y a plusieurs clips prêts, le principal est « Send N to Atlas » (avec Undo) et « Send this one » en second. Being made (phase et progression), On trial, Later, Sent to Atlas (créneau, lien calendrier), Published (vues, engagement, rétention ; « Did worse than usual… » et « Recut, product first » ou le lien vers la nouvelle coupe). Barre de filtres standard avec le filtre « Video ▾ ».
+- **Sources** : grille des vidéos (méta et jauge), vide → « Add a video ». Ajout : Video link (validation, un lien privé échoue avec la raison et Retry ; le prototype ne peut pas ouvrir de lien : un échantillon est utilisé et l'écran le dit) ou Upload a file (fichier réel lu pour la session, transcript échantillon). Fiche vidéo `/video/sources/:id` : en-tête standard (retour Videos, statut, méta « Sent this week: n of 5 », « Sample transcript »), **People on screen** sous le lecteur (Hugo, autorisation signée ou non, « Release is signed », pastille « 1 unsigned »), Make clips / Retry en actions d'en-tête, lecteur, transcript avec les moments choisis, bande de clips (« Held » si retenu), chapitres, **Find clips about…** (sujet, longueur, nombre → nouveaux clips avec leurs preuves).
+- **Éditeur pleine page** `/video/clips/:id` : en-tête standard (retour Clips, titre éditable en place, un statut, méta « From … », « Virality N » qui ouvre le détail du score et son track record, chiffres ; actions Back tomorrow, Dismiss ▾, Send to Atlas, Recut pour un flop, Open the calendar une fois envoyé). Un clip retenu affiche sous l'en-tête une bande « Not going out: … » avec « Hugo’s release is signed ». Transcript à gauche (mots cliquables, Delete / Restore, Fix spelling pour les sous-titres seulement, Change the words saisi puis confirmé par Sam (Re-voice), Remove fillers, Remove pauses, Start earlier / End later avec la phrase, Start one sentence later / End one sentence sooner), lecteur au centre avec le **sélecteur de version** (All · TikTok · Reels · Shorts · LinkedIn feed · Facebook), format 9:16 / 4:5 / 1:1 / 16:9, zones de sécurité, Undo/Redo ⌘Z ⇧⌘Z, et sous le lecteur la note de la version choisie avec « Back to Juno’s version », inspecteur à droite en 5 onglets (+ Results une fois publié : vues, temps moyen, complétion, « All the numbers », où les gens partent, « Recut from ») : **Captions** (mots mal entendus avec « Fix it » en tête, 5 templates, police, position, mots par ligne, couleur, langue, taille, emoji, capitales, export `.srt` réel) · **Layout** (note de cadrage, Framing : Auto-track, Fill, Fit, Split, position du sujet, plans suivis ; Brand : logo, barre de progression, carte de fin, B-roll suggéré sur les mots) · **Hook** (hooks, le sien, carte hook, **Hook trial** : ce que Juno testerait et pourquoi, « Trial 2 hooks first », Stop, « Use the winning hook » ; **Cover** : 3 cadres, texte, titre YouTube) · **Audio** (studio sound avec « Hear the original », musique et ducking, doublages Listen / Approve, mots re-voisés) · **Post** (réseaux et version hors spec, légende par réseau avec la vérification Playbook, créneaux d'Atlas, détails : Virality et raisons, « Why this moment? » sourcé et clip comparable, label, campagne de Sage). Timeline en bas (vidéo, sous-titres, B-roll déplaçable ou proposé sur la piste vide, musique, poignées de trim calées sur les mots, zoom). **Ask Juno** ancré : champ, Send et les demandes toutes prêtes visibles sous le champ (Shorter, Start with…, Remove the ums, Punchier captions, Pick a better cover, French version) ; refus franc pour changer les mots de quelqu'un.
 - **Desk** : carte « N clips from … are ready » (Juno → Atlas) dont l'approbation envoie les clips au calendrier ; carte « Fix … in N captions » en Draft ; Good news réelle quand un clip publié dépasse 1,5× la moyenne de son réseau ; « … won the hook trial » (Draft) ; « Add “Open clip hooks on a number” to the Playbook? » (Worth a look, une fois) ; « Post a new cut of … ? » (Draft). Undo d'une décision du Desk retire aussi les posts, les corrections, le hook gagnant ou la règle.
 
 ## 7. Proactivité simulée

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { ArrowLeft, ArrowRight, ArrowUpRight, CalendarPlus, Check, ChevronDown, ChevronRight, ClipboardCheck, Lock, Megaphone, Minus, Pencil, Plus, Send, SlidersHorizontal, Trash2 } from 'lucide-react'
+import { type LucideIcon, ArrowRight, ArrowUpRight, CalendarPlus, Check, ChevronDown, ChevronRight, ClipboardCheck, Lock, Megaphone, Minus, Pencil, Plus, Send, SlidersHorizontal, Trash2 } from 'lucide-react'
 import type { AgentId, Handoff, Network } from '../../app/types'
 import { useNow, useStore } from '../../app/store'
 import { uid } from '../../app/core'
@@ -9,17 +9,18 @@ import { AGENTS, NETWORK_LABEL } from '../../data/agents'
 import { GOAL_UNITS, MOMENT_LEAD, PRODUCT_NAMES, readBrief, readGoal, readLaunch, type BriefGap, type BriefInput, type Adjustment, type Campaign, type CampaignStatus, type GoalUnit, type Moment, type Pillar, type Proposal } from '../../data/strategy'
 import { PUBLISH_NETWORKS } from '../../data/publishing'
 import { accountLastWeek, dayLabels, labelStats, labelWords, lastWeekOf, launchBlock, mixOf, pillarCheck, pillarStatus, slotOf, strategyNeeds, targetsOf } from './slice'
-import { Btn, Empty, Mark, Menu, Modal, Net, PageHead, Pill, Suggests, Tabs, Thinking } from '../../ui'
+import { Btn, BtnLink, Choice, Empty, Field, Mark, Meta, Meter, Metrics, MoreMenu, Net, PageHead, Pill, SectionHead, Select, Suggests, Tabs, Thinking, Tip, Toggles, TopicIcon, plural } from '../../ui'
 import { Reopen } from '../../ui/Feedback'
 import { DecisionRow, useHandoffTray } from '../../ui/Decisions'
+import { Ask, Props, type Prop } from '../../ui/ObjectPanel'
 import { PreviewBlock } from '../desk/parts'
 import { AgentBrief, NeedCard, NeedsStack, type BriefStat } from '../../ui/AgentPage'
 import { gist } from '../../ui/gist'
 import { LineChart } from '../../ui/charts'
-import { Why } from '../../ui/More'
+import { InfoPop, MoreInfo, Why } from '../../ui/More'
 import './strategy.css'
 import Advocates from '../advocacy/Advocates'
-import { KitList, KitView } from '../advocacy/Kits'
+import { KitView } from '../advocacy/Kits'
 import { audienceOf, listNames } from '../advocacy/campaigns'
 import type { Kit } from '../../data/advocacy'
 
@@ -36,22 +37,25 @@ const fmtRange = (a: number, b: number) => {
 /** “Reason. Move.” → [move, reason]. One sentence stays whole. */
 const moveFirst = (t: string): [string, string] => { const p = t.split(/(?<=\.)\s+/); return p.length > 1 ? [p[p.length - 1], p.slice(0, -1).join(' ').replace(/\.$/, '')] : [t, ''] }
 const fmtGoal = (c: Campaign, v: number) => (c.goal.label.includes('€') ? `€${v.toLocaleString('en-GB')}` : v.toLocaleString('en-GB'))
+const cap = (t: string) => t[0].toUpperCase() + t.slice(1)
 
 export default function StrategyPage() {
   const loc = useLocation()
   const nav = useNavigate()
-  const seg = loc.pathname.split('/')[2] ?? ''
+  const [, , seg = '', sub] = loc.pathname.split('/')
   const tab = seg === 'pillars' ? 'pillars' : seg === 'advocates' ? 'advocates' : 'campaigns'
-  // Brief and Needs you sit on the tab landings; a campaign, a kit or a new brief has the page to itself.
-  const landing = seg === '' || seg === 'pillars' || seg === 'advocates' || (seg === 'campaigns' && !loc.pathname.split('/')[3])
+  // An object (a campaign, a kit) or the new brief has the page to itself: its own PageHead with « ← Campaigns », no module tabs.
+  const object = seg === 'new' || seg === 'advocacy' || (seg === 'campaigns' && !!sub)
   return (
     <div className="page strategy">
-      <PageHead agent="sage" title="Strategy">
-        {/* Only on the lists: on the brief it would point to itself, in a campaign it would compete with Approve. */}
-        {(seg === '' || seg === 'pillars') && <Btn variant="primary" onClick={() => nav('/strategy/new')}><Plus size={14} />New campaign brief</Btn>}
-      </PageHead>
-      {landing && <SageDay />}
-      {seg !== 'new' && <Tabs value={tab} onChange={v => nav(v === 'campaigns' ? '/strategy' : `/strategy/${v}`)} items={[{ value: 'campaigns', label: 'Campaigns' }, { value: 'advocates', label: 'Advocates' }, { value: 'pillars', label: 'Pillars and cadence' }]} />}
+      {!object && <>
+        <PageHead agent="sage" title="Strategy">
+          {/* A routine list CTA (blue), tied to the Campaigns tab: on Pillars it would compete with Edit pillars. */}
+          {(tab === 'campaigns' || tab === 'pillars') && <Btn variant="primary" className="blue" onClick={() => nav('/strategy/new')}><Plus size={14} />New campaign brief</Btn>}
+        </PageHead>
+        <SageDay />
+        <Tabs value={tab} onChange={v => nav(v === 'campaigns' ? '/strategy' : `/strategy/${v}`)} items={[{ value: 'campaigns', label: 'Campaigns' }, { value: 'advocates', label: 'Advocates' }, { value: 'pillars', label: 'Pillars and cadence' }]} />
+      </>}
       <Routes>
         <Route index element={<Campaigns />} />
         <Route path="campaigns" element={<Campaigns />} />
@@ -67,36 +71,32 @@ export default function StrategyPage() {
   )
 }
 
-/* ---------- Campaigns landing: the campaigns as cards, advocacy, what's coming (matrix §15) ---------- */
+/* ---------- Pace: one rule for the brief, the campaign cards and the campaign ---------- */
+const expectedOf = (c: Campaign) => c.planned[Math.min(c.planned.length - 1, c.actual.length - 1)] ?? 0
 const trajectoryOf = (c: Campaign) => {
-  const expected = c.planned[Math.min(c.planned.length - 1, c.actual.length - 1)] ?? 0
+  const expected = expectedOf(c)
   return c.status === 'live' && expected > 0 ? Math.round((c.goal.current / expected) * 100) : undefined
 }
-const offTrack = (traj?: number) => traj !== undefined && (traj < 85 || traj > 120)
+/** A live campaign within 85–120 % of its plan is on plan; outside, either way, it's off (caution, never red or green). */
+function paceOf(c: Campaign) {
+  const pct = trajectoryOf(c)
+  if (pct === undefined) return undefined
+  return { pct, off: pct < 85 || pct > 120, word: pct < 85 ? 'behind plan' : pct > 120 ? 'ahead of plan' : 'on plan' }
+}
+const PacePill = ({ c }: { c: Campaign }) => {
+  const p = paceOf(c)
+  return p ? <Pill tone={p.off ? 'caution' : 'ok'}>{p.pct}% of trajectory</Pill> : null
+}
 const unitOf = (c: Campaign) => c.goal.label.replace(' (€)', '')
 const netsOf = (c: Campaign) => [...new Set(c.posts.map(p => p.network))]
 const dayOf = (c: Campaign, now: number) => Math.min(Math.ceil((c.end - c.start) / DAY), Math.max(1, Math.ceil((now - c.start) / DAY)))
+const lengthOf = (c: { start: number; end: number }) => Math.ceil((c.end - c.start) / DAY)
+const dayLine = (c: Campaign, now: number) => (now < c.start ? `Starts ${fmtDate(c.start)}` : `Day ${dayOf(c, now)} of ${lengthOf(c)}`)
 
 /** Progress toward the goal, with a tick where the plan expects it to be today. */
-function GoalBar({ c }: { c: Campaign }) {
-  const pct = Math.min(100, (c.goal.current / c.goal.target) * 100)
-  const expected = c.status === 'live' ? c.planned[Math.min(c.planned.length - 1, c.actual.length - 1)] : undefined
-  return (
-    <span className="goal-bar" role="img" aria-label={`${Math.round(pct)}% of goal`}>
-      <i style={{ width: `${pct}%` }} className={offTrack(trajectoryOf(c)) ? 'off' : ''} />
-      {expected !== undefined && <span className="target" style={{ left: `${Math.min(100, (expected / c.goal.target) * 100)}%` }} />}
-    </span>
-  )
-}
-
-/** One pillar: its share of posts against its target (the tick). */
-function PillarBar({ name, actual, target }: { name: string; actual: number; target: number }) {
-  return (
-    <div className="pbar" role="img" aria-label={`${name}: ${actual}% of posts, target ${target}%`}>
-      <i style={{ width: `${Math.min(100, actual * 2)}%` }} className={Math.abs(actual - target) > 5 ? 'off' : ''} />
-      <span className="target" style={{ left: `${Math.min(100, target * 2)}%` }} />
-    </div>
-  )
+function GoalMeter({ c }: { c: Campaign }) {
+  return <Meter value={c.goal.current} max={c.goal.target} target={c.status === 'live' && expectedOf(c) > 0 ? expectedOf(c) : undefined} tone={paceOf(c)?.off ? 'caution' : undefined}
+    label={`${c.name}: ${Math.round((c.goal.current / c.goal.target) * 100)}% of goal`} />
 }
 
 /** The first thing to look at, for Sage's sentence: the first card of Needs you. */
@@ -112,9 +112,8 @@ function SageDay() {
   const behind = pillars[0]
   const under = behind && behind.gap < -5
   const onTarget = pillars.filter(p => Math.abs(p.gap) <= 5).length
-  const traj = live && trajectoryOf(live)
-  const pace = traj === undefined ? 'live' : traj < 85 ? 'behind plan' : traj > 120 ? 'ahead of plan' : 'on plan'
-  const read = [live && `${live.name} is ${pace}`, under ? `${behind.name} is ${-behind.gap} pt under target` : 'every pillar is near its target'].filter(Boolean).join(', and ')
+  const pace = live && paceOf(live)
+  const read = [live && `${live.name} is ${pace ? pace.word : 'live'}`, under ? `${behind.name} is ${-behind.gap} pt under target` : 'every pillar is near its target'].filter(Boolean).join(', and ')
 
   // Needs you, in the order Sage would take them: Desk cards first (goal calls, changes), then plans, kits, live changes, dates, pillar proposals.
   const order: { first: First; key: string; card: ReactNode }[] = [
@@ -128,17 +127,16 @@ function SageDay() {
   ]
   const first = order[0]?.first
 
-  const days = live ? Math.ceil((live.end - live.start) / DAY) : 0
   const stats: BriefStat[] = [
     ...(live ? [
-      { label: live.name, value: fmtGoal(live, live.goal.current), unit: `of ${fmtGoal(live, live.goal.target)} ${unitOf(live)}`, sub: now < live.start ? `Starts ${fmtDate(live.start)}` : `Day ${dayOf(live, now)} of ${days}` },
-      { label: 'Trajectory', value: `${traj ?? 100}%`, unit: 'of plan', sub: pace[0].toUpperCase() + pace.slice(1) },
+      { label: live.name, value: fmtGoal(live, live.goal.current), unit: `of ${fmtGoal(live, live.goal.target)} ${unitOf(live)}`, sub: dayLine(live, now) },
+      { label: 'Trajectory', value: `${pace ? pace.pct : 100}%`, unit: 'of plan', sub: cap(pace ? pace.word : 'on plan') },
     ] : []),
     { label: 'Pillars on target', value: onTarget, unit: `of ${pillars.length}`, sub: under ? `${behind.name} ${-behind.gap} pt under` : 'All near target' },
   ]
   return <>
     <AgentBrief agent="sage" stats={stats}
-      say={<>{read[0].toUpperCase() + read.slice(1)}. {first ? <>First for you: <Link to={first.to}>{first.label}</Link>.</> : 'Nothing waits on you.'}</>} />
+      say={<>{cap(read)}. {first ? <>First for you: <Link to={first.to}>{first.label}</Link>.</> : 'Nothing waits on you.'}</>} />
     <NeedsStack items={order.map(({ key, card }) => ({ key, card }))} empty="Nothing needs you here. Sage watches your campaigns, your pillars and the dates ahead." />
   </>
 }
@@ -153,83 +151,80 @@ function Campaigns() {
   const later = s.strategy.moments.filter(m => !m.status && m.start - MOMENT_LEAD > now)
   return (
     <div className="stack lg">
-      <section className="stack" aria-labelledby="st-campaigns">
-        <h2 id="st-campaigns" className="section-title flush">Campaigns <span className="faint num">{campaigns.length}</span></h2>
+      <section aria-labelledby="st-campaigns">
+        <SectionHead id="st-campaigns" title="Campaigns" count={campaigns.length} />
         {campaigns.length
           ? <ul className="campaigns">{campaigns.map((c, i) => <li key={c.id} className={i === 0 && c.status === 'live' ? 'wide' : ''}><CampaignCard c={c} now={now} large={i === 0 && c.status === 'live'} /></li>)}</ul>
-          : <p className="muted">No campaign yet. <Link to="/strategy/new">Brief Sage</Link> to plan one.</p>}
+          : <Empty inline title="No campaign yet." body="Brief Sage and it drafts the plan." action={<BtnLink to="/strategy/new" size="sm" variant="ghost">Brief Sage</BtnLink>} />}
       </section>
 
-      <KitList />
-
+      {/* Dates further out than 3 weeks: Sage raises each one in Needs you when it's time; you can decide now. */}
       {later.length > 0 && (
-        <section className="stack" aria-labelledby="st-later">
-          <h2 id="st-later" className="section-title flush">Coming up <span className="faint num">{later.length}</span></h2>
-          <section className="card sl-list"><ul className="rows">{later.map(m => <MomentRow key={m.id} m={m} />)}</ul></section>
+        <section aria-labelledby="st-later">
+          <SectionHead id="st-later" title="Coming up" count={later.length} />
+          <div className="card sl-list"><ul className="rows">{later.map(m => <MomentRow key={m.id} m={m} />)}</ul></div>
         </section>
       )}
     </div>
   )
 }
 
-/** A campaign: status, networks, the goal and its bar, then dates and posts. The live one is large, with its curve. */
+/** A campaign: status, networks, the goal and its meter, then dates and posts. The live one is large, with its curve. */
 function CampaignCard({ c, now, large }: { c: Campaign; now: number; large?: boolean }) {
   const pct = Math.round((c.goal.current / c.goal.target) * 100)
-  const traj = trajectoryOf(c)
   const live = c.status === 'live'
-  const days = Math.ceil((c.end - c.start) / DAY)
+  const planned = c.status === 'review' || c.status === 'brief'
   return (
     <Link to={`/strategy/campaigns/${c.id}`} className={`card campaign-card ${large ? 'live' : ''}`}>
       <div className="campaign-main">
         <div className="row tight">
           <Pill tone={STATUS[c.status].tone} dot={live}>{STATUS[c.status].label}</Pill>
-          {offTrack(traj) && <Pill tone="caution">{traj}% of trajectory</Pill>}
+          {paceOf(c)?.off && <PacePill c={c} />}
           <span className="spacer" />
-          <span className="row tight nowrap campaign-nets">{netsOf(c).map(n => <Net key={n} n={n} size={16} />)}</span>
+          <span className="row tight nowrap">{netsOf(c).map(n => <Net16 key={n} n={n} />)}</span>
         </div>
         <h3>{c.name}</h3>
         {/* A plan has a goal, not progress yet. */}
-        {c.status === 'review' || c.status === 'brief'
-          ? <div className="campaign-goal"><span><span className="t-sm">Goal</span> <b className="num">{fmtGoal(c, c.goal.target)}</b> <span className="t-sm">{unitOf(c)}</span></span></div>
+        {planned
+          ? <Metrics items={[{ label: 'Goal', value: fmtGoal(c, c.goal.target), note: unitOf(c) }]} />
           : <>
-            <div className="campaign-goal">
-              <span><b className="num">{fmtGoal(c, c.goal.current)}</b> <span className="t-sm">of {fmtGoal(c, c.goal.target)} {unitOf(c)}</span></span>
-              <span className="num t-sm">{pct}%</span>
-            </div>
-            <GoalBar c={c} />
+            <Metrics size={large ? 'lg' : undefined} items={[{ label: cap(unitOf(c)), value: fmtGoal(c, c.goal.current), note: `of ${fmtGoal(c, c.goal.target)} · ${pct}% of goal` }]} />
+            <GoalMeter c={c} />
           </>}
-        <span className="t-sm campaign-meta">{fmtRange(c.start, c.end)}{live ? (now < c.start ? ` · starts ${fmtDate(c.start)}` : ` · day ${dayOf(c, now)} of ${days}`) : ''} · {c.posts.length} posts</span>
+        <Meta items={[fmtRange(c.start, c.end), live && dayLine(c, now), plural(c.posts.length, 'post')]} />
       </div>
       {large && c.planned.length > 1 && (
-        <div className="campaign-curve">
-          <LineChart label={`${c.name}: planned and actual ${unitOf(c)}`} labels={dayLabels(c)} h={150}
-            series={[{ name: 'Planned', data: c.planned, dashed: true, tone: 'faint' }, { name: 'Actual', data: c.actual, color: 'var(--a-sage)' }]} />
-        </div>
+        <LineChart label={`${c.name}: planned and actual ${unitOf(c)}`} labels={dayLabels(c)} h={150}
+          series={[{ name: 'Planned', data: c.planned, dashed: true, tone: 'faint' }, { name: 'Actual', data: c.actual, color: 'var(--a-sage)' }]} />
       )}
     </Link>
   )
 }
+const Net16 = ({ n }: { n: Network }) => <Net n={n} size={16} />
 
 /* ---------- Needs you: one NeedCard per item (agent page layout §3) ---------- */
-const Lead = ({ children }: { children: ReactNode }) => <span className="st-need-lead" aria-hidden>{children}</span>
-const Open = ({ to, children }: { to: string; children: ReactNode }) => <Link to={to} className="btn sm ghost"><ArrowUpRight size={14} aria-hidden />{children}</Link>
-/** Label → value pairs: enough of the thing to decide without opening it. */
-const Facts = ({ rows }: { rows: [ReactNode, ReactNode][] }) => (
-  <dl className="st-facts">{rows.map(([k, v], i) => <div key={i}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
-)
+/** The kind of item, on Sage's wash (matrix §10): the same lead on every card of the pile. */
+const Lead = ({ icon }: { icon: LucideIcon }) => <TopicIcon agent="sage" icon={icon} size={44} />
+const Open = ({ to, children }: { to: string; children: ReactNode }) => <BtnLink to={to} size="sm" variant="ghost"><ArrowUpRight size={14} aria-hidden />{children}</BtnLink>
+/** The agent's reason: its gist on the card, the whole of it behind « Why? » (matrix §13). */
+const Reason = ({ text, title, children, agent = 'sage' }: { text: string; title: string; children?: ReactNode; agent?: AgentId }) => {
+  const short = gist(text)
+  return <><span>{short}</span>{(children || short !== text) && <Why agent={agent} title={title}>{children ?? <p>{text}</p>}</Why>}</>
+}
 const startsOrEnds = (x: { start: number; end: number }, now: number) => (x.start > now ? `Starts ${fmtDate(x.start)}` : `Runs until ${fmtDate(x.end)}`)
 const Arrow = () => <ArrowRight size={12} className="st-arrow" aria-label="to" />
+const rowsOf = (rows: [ReactNode, ReactNode][]): Prop[] => rows.map(([label, value]) => ({ label, value }))
 
 /** A Sage Desk card, decided the same way as on the Desk (`core/resolve`): recommended option first, the others after « Or ». */
 function DeskNeed({ h }: { h: Handoff }) {
   const now = useNow()
   const { main, alt, later, open } = useHandoffTray(h, { primary: <><Check size={14} />Approve</> })
   return (
-    <NeedCard lead={<Mark agent="sage" size="lg" />}
+    <NeedCard lead={<TopicIcon agent={h.agent} kind={h.kind} topic={h.topic} size={44} />}
       title={<Link to={h.link ?? `/?card=${h.id}`}>{h.title}</Link>}
       meta={<><span>{h.topic}</span><span>Desk card</span><span>{ago(h.at, now)}</span></>}
       aside={h.urgency !== 'week' && <Pill tone="caution">Due today</Pill>}
-      why={h.why}
+      why={h.why && <Reason agent={h.agent} text={h.why} title="Why it needs you" />}
       main={main} alt={alt} later={later} open={open}>
       <p>{h.context}</p>
       {(h.preview?.type === 'plan' || h.preview?.type === 'evidence') && <PreviewBlock h={h} />}
@@ -237,51 +232,65 @@ function DeskNeed({ h }: { h: Handoff }) {
   )
 }
 
-/** A plan to approve: its goal and numbers on the card. Changes and Discard (with its confirmation) live on the plan. */
+/** A launch Sage can't make: said with the button it blocks, never folded (matrix §8). */
+const Blocked = ({ id, children }: { id?: string; children: ReactNode }) => <span id={id} className="st-blocked"><Pill tone="alert"><Lock size={12} aria-hidden />Can’t launch yet</Pill><span>{children}</span></span>
+
+/** A plan to approve: its goal and posts on the card. Budget, changes and Discard live on the plan. */
 function PlanNeed({ c }: { c: Campaign }) {
   const { s, d } = useStore()
   const now = useNow()
   const block = launchBlock(s, c)
   return (
-    <NeedCard agent="sage" lead={<Lead><ClipboardCheck size={20} /></Lead>}
+    <NeedCard agent="sage" lead={<Lead icon={ClipboardCheck} />}
       title={<Link to={`/strategy/campaigns/${c.id}`}>{c.name}</Link>}
       meta={<><span>Plan to review</span>{c.version > 1 && <span>Version {c.version}</span>}<span>{fmtRange(c.start, c.end)}</span></>}
       aside={<span>{startsOrEnds(c, now)}</span>}
-      why={block && <><Pill tone="caution"><Lock size={12} aria-hidden />Can’t launch yet</Pill>{block}</>}
+      why={block && <Blocked>{block}</Blocked>}
       main={<Btn variant="primary" disabled={!!block} onClick={() => d({ type: 'strategy/approve', id: c.id })}><Check size={14} />Approve campaign</Btn>}
       open={<Open to={`/strategy/campaigns/${c.id}`}>Open the plan</Open>}>
       <p className="st-brief">“{c.brief}”</p>
-      <Facts rows={[
+      <Props label="The plan" rows={rowsOf([
         ['Goal', <><b className="num">{fmtGoal(c, c.goal.target)}</b> {unitOf(c)}</>],
-        ['Posts', <span className="row tight"><b className="num">{c.posts.length}</b> in {c.phases.length} phases {netsOf(c).map(n => <Net key={n} n={n} size={16} />)}</span>],
-        ['Boost budget', <b className="num">€{c.budget.toLocaleString('en-GB')}</b>],
-        ...(c.diff?.length ? [[`New in version ${c.version}`, c.diff.map(x => x.text).join(' · ')] as [ReactNode, ReactNode]] : []),
-      ]} />
+        ['Posts', <><b className="num">{c.posts.length}</b> in {c.phases.length} phases {netsOf(c).map(n => <Net16 key={n} n={n} />)}</>],
+      ])} />
     </NeedCard>
   )
 }
 
-/** An advocacy kit ready to go: who gets it and what they share. The rest is on its page. */
+/** An advocacy kit ready to go: who gets it and what they share. The link and the rest are on its page. */
 function KitNeed({ k }: { k: Kit }) {
   const { s, d } = useStore()
   const now = useNow()
   const a = audienceOf(s, k)
   const left = a.busy.length + a.pending.length
   return (
-    <NeedCard agent="sage" lead={<Lead><Megaphone size={20} /></Lead>}
+    <NeedCard agent="sage" lead={<Lead icon={Megaphone} />}
       title={<Link to={`/strategy/advocacy/${k.id}`}>{k.name}</Link>}
       meta={<><span>Advocacy campaign</span><span>{k.topic}</span><span>{fmtRange(k.start, k.end)}</span></>}
       aside={<span>{startsOrEnds(k, now)}</span>}
-      why={k.why}
+      why={k.why && <Reason text={k.why} title="Why Sage prepared it" />}
       main={<Btn variant="primary" disabled={!a.to.length} onClick={() => d({ type: 'strategy/adv/start', id: k.id })}><Send size={14} />Approve and send</Btn>}
       open={<Open to={`/strategy/advocacy/${k.id}`}>Open the campaign</Open>}>
-      <Facts rows={[
+      <Props label="What goes out" rows={rowsOf([
         ['Advocates', <><b className="num">{a.to.length}</b> in {listNames(s, k)}{left ? ` · ${left} left out this time` : ''}</>],
-        ['Posts to share', <span className="row tight"><b className="num">{k.copies.length}</b> {k.copies.map(x => <Net key={x.network} n={x.network} size={16} />)}</span>],
-        ['Shares', k.url.split('?')[0]],
-      ]} />
+        ['Posts to share', <><b className="num">{k.copies.length}</b> {k.copies.map(x => <Net16 key={x.network} n={x.network} />)}</>],
+      ])} />
     </NeedCard>
   )
+}
+
+/** Before → after for one adjustment: each post, or the goal. What the decision needs, so it stays on the card. */
+function changesOf(c: Campaign, a: Adjustment): [ReactNode, ReactNode][] {
+  const rows: [ReactNode, ReactNode][] = (a.moves ?? []).flatMap(m => {
+    const p = c.posts.find(x => x.id === m.post)
+    if (!p) return []
+    // Only what changes: the network, or the post.
+    return [[fmtDate(slotOf(c, p)), m.network && m.network !== p.network
+      ? <span className="st-change">“{p.title}” · {NETWORK_LABEL[p.network]}<Arrow /><b>{NETWORK_LABEL[m.network]}</b></span>
+      : <span className="st-change">{NETWORK_LABEL[p.network]} · “{p.title}”<Arrow /><b>“{m.title ?? p.title}”</b></span>]] as [ReactNode, ReactNode][]
+  })
+  if (a.goal) rows.push(['Goal', <span className="st-change"><span className="num">{fmtGoal(c, c.goal.target)}</span><Arrow /><b className="num">{fmtGoal(c, a.goal)}</b> {unitOf(c)}</span>])
+  return rows
 }
 
 /** A change to a live campaign: each post before → after, or the goal before → after. */
@@ -289,48 +298,35 @@ function AdjustNeed({ c, a }: { c: Campaign; a: Adjustment }) {
   const { d } = useStore()
   const now = useNow()
   const [move, reason] = moveFirst(a.text)
-  const days = Math.ceil((c.end - c.start) / DAY)
-  const rows: [ReactNode, ReactNode][] = (a.moves ?? []).flatMap(m => {
-    const p = c.posts.find(x => x.id === m.post)
-    if (!p) return []
-    // Only what changes: the network, or the post.
-    return [[fmtDate(slotOf(c, p)), m.network && m.network !== p.network
-      ? <span className="st-change">“{p.title}” · {NETWORK_LABEL[p.network]}<Arrow /><b>{NETWORK_LABEL[m.network]}</b></span>
-      : <span className="st-change">{NETWORK_LABEL[p.network]} · “{p.title}”<Arrow /><b>“{m.title ?? p.title}”</b></span>]]
-  })
-  if (a.goal) rows.push(['Goal', <span className="st-change"><span className="num">{fmtGoal(c, c.goal.target)}</span><Arrow /><b className="num">{fmtGoal(c, a.goal)}</b> {unitOf(c)}</span>])
+  const rows = changesOf(c, a)
   return (
-    <NeedCard agent="sage" lead={<Lead><SlidersHorizontal size={20} /></Lead>}
+    <NeedCard agent="sage" lead={<Lead icon={SlidersHorizontal} />}
       title={<Link to={`/strategy/campaigns/${c.id}`}>{move.replace(/\.$/, '')}</Link>}
       meta={<><span>{c.name}</span><span>Live adjustment</span></>}
-      aside={<span>Day {dayOf(c, now)} of {days}</span>}
-      why={reason ? `${reason}.` : undefined}
+      aside={<span>{dayLine(c, now)}</span>}
+      why={reason ? <Reason text={`${reason}.`} title="Why Sage suggests it" /> : undefined}
       main={<Btn variant="primary" onClick={() => d({ type: 'strategy/adjust', id: c.id, adj: a.id, accept: true })}>Apply</Btn>}
       alt={<Btn size="sm" onClick={() => d({ type: 'strategy/adjust', id: c.id, adj: a.id, accept: false })}>Reject</Btn>}
       open={<Open to={`/strategy/campaigns/${c.id}`}>Open the campaign</Open>}>
-      {rows.length > 0 && <Facts rows={rows} />}
+      {rows.length > 0 && <Props label="What changes" rows={rowsOf(rows)} />}
     </NeedCard>
   )
 }
 
-/** A date worth planning for: when, the pillars, and the ideas Atlas would get. */
+/** A date worth planning for: when and the pillars on the card; Sage's reason, the source and Atlas's ideas behind « Why? ». */
 function MomentNeed({ m }: { m: Moment }) {
   const { d } = useStore()
   const now = useNow()
   const inDays = Math.max(0, Math.ceil((m.start - now) / DAY))
   return (
-    <NeedCard agent="sage" lead={<Lead><CalendarPlus size={20} /></Lead>}
+    <NeedCard agent="sage" lead={<Lead icon={CalendarPlus} />}
       title={m.name}
       meta={<><span>Calendar moment</span><span>{m.source}</span></>}
       aside={<span>{inDays ? `In ${inDays} day${inDays === 1 ? '' : 's'}` : 'Today'}</span>}
-      why={m.why}
+      why={<Reason text={m.why} title={`Why Sage raised ${m.name}`}><MomentWhy m={m} /></Reason>}
       main={<Btn variant="primary" onClick={() => d({ type: 'strategy/moment', id: m.id, add: true })}><CalendarPlus size={14} />Add to the calendar</Btn>}
       alt={<Btn size="sm" onClick={() => d({ type: 'strategy/moment', id: m.id, add: false })}>Not this year</Btn>}>
-      <Facts rows={[
-        ['When', fmtRange(m.start, m.end)],
-        ['Pillars', m.pillars.join(', ')],
-        ['Ideas for Atlas', <ul className="bullets">{m.ideas.map(i => <li key={i.title}>{i.title}</li>)}</ul>],
-      ]} />
+      <Props label="The date" rows={rowsOf([['When', fmtRange(m.start, m.end)], ['Pillars', m.pillars.join(', ')]])} />
     </NeedCard>
   )
 }
@@ -352,30 +348,33 @@ function ProposalNeed({ p }: { p: Proposal }) {
     }),
   ]
   return (
-    <NeedCard agent="sage" lead={<Lead><SlidersHorizontal size={20} /></Lead>}
+    <NeedCard agent="sage" lead={<Lead icon={SlidersHorizontal} />}
       title={<Link to="/strategy/pillars">{p.text}</Link>}
       meta={<><span>Pillars and cadence</span><span>Proposal</span></>}
-      why={p.why}
+      why={p.why && <Reason text={p.why} title="Why Sage proposes it" />}
       main={<Btn variant="primary" onClick={() => d({ type: 'strategy/proposal', id: p.id, accept: true })}>Apply</Btn>}
       alt={<Btn size="sm" onClick={() => d({ type: 'strategy/proposal', id: p.id, accept: false })}>Reject</Btn>}
       open={<Open to="/strategy/pillars">Open pillars and cadence</Open>}>
-      {rows.length > 0 && <Facts rows={rows} />}
+      {rows.length > 0 && <Props label="What changes" rows={rowsOf(rows)} />}
     </NeedCard>
   )
 }
 
-/** A moment further out, in « Coming up »: Sage raises it 3 weeks before; you can add it now. */
+/** A moment further out, in « Coming up »: Sage raises it 3 weeks before; the same two verbs as in Needs you. */
 function MomentRow({ m }: { m: Moment }) {
   const { d } = useStore()
   return (
-    <DecisionRow lead={<span className="sl-lead-icon" aria-hidden><CalendarPlus size={14} /></span>}
+    <DecisionRow lead={<TopicIcon agent="sage" icon={CalendarPlus} />}
       title={<>{m.name}<span className="sl-quote">{fmtRange(m.start, m.end)}</span></>}
       line={<>
         <span>Sage raises it {fmtDate(m.start - MOMENT_LEAD)}</span>
         <span className="sl-gist">{gist(m.why)}</span>
         <Why agent="sage" title={`Why Sage raised ${m.name}`}><MomentWhy m={m} /></Why>
       </>}
-      acts={<Btn size="sm" variant="ghost" onClick={() => d({ type: 'strategy/moment', id: m.id, add: true })}>Add it now</Btn>} />
+      acts={<>
+        <Btn size="sm" onClick={() => d({ type: 'strategy/moment', id: m.id, add: true })}><CalendarPlus size={14} />Add to the calendar</Btn>
+        <Btn size="sm" variant="ghost" onClick={() => d({ type: 'strategy/moment', id: m.id, add: false })}>Not this year</Btn>
+      </>} />
   )
 }
 
@@ -384,9 +383,9 @@ function MomentWhy({ m }: { m: Moment }) {
   return (
     <div className="stack">
       <p>{m.why}</p>
-      <p className="faint">Source: {m.source} · {fmtRange(m.start, m.end)} · {m.pillars.join(', ')}</p>
-      <div className="section-title flush">Ideas for Atlas</div>
-      <ul className="bullets">{m.ideas.map(i => <li key={i.title}>{i.title}</li>)}</ul>
+      <Meta items={[`Source: ${m.source}`, fmtRange(m.start, m.end), m.pillars.join(', ')]} />
+      <p><b>Ideas for Atlas</b></p>
+      <ul className="st-bullets">{m.ideas.map(i => <li key={i.title}>{i.title}</li>)}</ul>
     </div>
   )
 }
@@ -395,6 +394,7 @@ function MomentWhy({ m }: { m: Moment }) {
 const PHASES = ['Reading your last 3 launches', 'Checking pillars and cadence', 'Splitting the work between agents']
 const STEP_MS = 1100
 const UNIT_LABEL: Record<GoalUnit, string> = { 'pre-orders': 'pre-orders', orders: 'orders', 'sign-ups': 'sign-ups', requests: 'requests', 'new followers': 'new followers', 'revenue from social (€)': '€ revenue from social' }
+const EXAMPLES = ['Launch the new Storm Jacket on March 15, goal 300 pre-orders.', 'Repair Week in January: 1,000 repair requests.', 'Summit Bottle back-to-school push in September, 2,000 orders.']
 const isoDay = (t: number) => new Date(t).toLocaleDateString('en-CA')
 const fromIso = (v: string) => (v ? new Date(`${v}T09:00`).getTime() : undefined)
 
@@ -435,6 +435,7 @@ function NewBrief() {
   const [ask, setAsk] = useState<{ gap: BriefGap; input: BriefInput } | null>(null)
   const [answer, setAnswer] = useState('')
   const started = useRef(false)
+  const options = useRef<HTMLOListElement>(null)
 
   // Leaving the page while Sage is thinking cancels the plan: no campaign appears behind your back.
   const timers = useRef<number[]>([])
@@ -478,71 +479,76 @@ function NewBrief() {
 
   useEffect(() => { if (params.get('auto') === '1' && params.get('brief')) run(params.get('brief')!) }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const toggleNet = (n: Network) => setF(x => ({ ...x, networks: x.networks.includes(n) ? x.networks.filter(y => y !== n) : [...x.networks, n] }))
   const qa = ask && questionFor(ask.gap, ask.input.text, now)
   const typedValue = typed()
+  // Sage's question: the recommended answer takes the focus, and 1–3 pick an answer (not while typing your own).
+  useEffect(() => { if (ask) options.current?.querySelector<HTMLButtonElement>('.choice')?.focus() }, [ask])
+  useEffect(() => {
+    if (!qa) return
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target instanceof Element ? e.target : null
+      if (e.metaKey || e.ctrlKey || e.altKey || t?.closest('input, textarea, select, [contenteditable="true"], [role="dialog"], [role="menu"]')) return
+      const i = Number(e.key) - 1
+      if (Number.isInteger(i) && i >= 0 && i < qa.choices.length) { e.preventDefault(); reply(qa.choices[i].value) }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  })
 
   return (
     <div className="new-brief">
-      <Btn variant="ghost" size="sm" onClick={() => nav('/strategy')}><ArrowLeft size={14} />Campaigns</Btn>
+      <PageHead agent="sage" back={{ to: '/strategy', label: 'Campaigns' }} title="New campaign brief"
+        lede="Two or three lines are enough: what, when, and the one number that says it worked. Sage asks for what’s missing." />
       <section className="card pad-lg stack">
-        <div className="row tight"><Mark agent="sage" /><b>Brief Sage</b></div>
-        <p className="muted">Two or three lines are enough: what, when, and the one number that says it worked. Sage asks for what’s missing.</p>
         {phase < 0 ? (
           <form className="stack" onSubmit={e => { e.preventDefault(); run() }}>
-            <div className="field">
-              <label htmlFor="brief">Brief</label>
+            <Field id="brief" label="Brief">
               <textarea id="brief" className="textarea" rows={4} autoFocus value={brief} onChange={e => setBrief(e.target.value)} placeholder="Launch the new Storm Jacket on March 15, goal 300 pre-orders." />
+            </Field>
+            <div className="row tight">
+              <Btn size="sm" variant="ghost" aria-expanded={more} aria-controls="brief-more" onClick={() => setMore(o => !o)}>
+                {more ? <ChevronDown size={14} aria-hidden /> : <ChevronRight size={14} aria-hidden />}More details (optional)
+              </Btn>
             </div>
-            <button type="button" className="disclose" aria-expanded={more} aria-controls="brief-more" onClick={() => setMore(o => !o)}>
-              <ChevronRight size={14} aria-hidden />More details <span className="faint">(optional)</span>
-            </button>
-            {more && (
-              <div id="brief-more" className="brief-fields">
-                <div className="field">
-                  <span className="label" id="product-l">Product</span>
-                  <Menu align="start" trigger={<button type="button" className="select-btn" aria-labelledby="product-l">{f.product || 'Sage picks from the brief'}<ChevronDown size={14} /></button>}
-                    items={[{ label: 'Sage picks from the brief', onSelect: () => setF(x => ({ ...x, product: '' })) }, ...PRODUCT_NAMES.map(p => ({ label: p, onSelect: () => setF(x => ({ ...x, product: p })) }))]} />
+            {/* Example briefs: text links (they wrap at 375 px), each fills the brief. */}
+            <p className="muted t-sm" id="st-ex">Or start from an example:</p>
+            <ul className="st-examples t-sm" aria-labelledby="st-ex">
+              {EXAMPLES.map(x => <li key={x}><button type="button" className="link-btn" onClick={() => setBrief(x)}>{x}</button></li>)}
+            </ul>
+            <div id="brief-more" className="brief-fields" hidden={!more}>
+              <Field id="st-product" label="Product">
+                <Select id="st-product" label="Product" value={f.product} onChange={v => setF(x => ({ ...x, product: v }))}
+                  options={[{ value: '', label: 'Sage picks from the brief' }, ...PRODUCT_NAMES.map(p => ({ value: p, label: p }))]} />
+              </Field>
+              <Field id="launch" label="Launch date">
+                <input id="launch" type="date" className="input" value={f.launch} min={isoDay(now)} onChange={e => setF(x => ({ ...x, launch: e.target.value }))} />
+              </Field>
+              <Field id="target" label="Goal">
+                <div className="row tight nowrap">
+                  <input id="target" className="input goal-input" inputMode="numeric" placeholder="300" value={f.target} onChange={e => setF(x => ({ ...x, target: e.target.value.replace(/[^\d]/g, '') }))} />
+                  <Select label="Goal unit" value={f.unit} onChange={v => setF(x => ({ ...x, unit: v }))} options={GOAL_UNITS.map(u => ({ value: u, label: UNIT_LABEL[u] }))} />
                 </div>
-                <div className="field">
-                  <label htmlFor="launch">Launch date</label>
-                  <input id="launch" type="date" className="input" value={f.launch} min={isoDay(now)} onChange={e => setF(x => ({ ...x, launch: e.target.value }))} />
-                </div>
-                <div className="field">
-                  <label htmlFor="target">Goal</label>
-                  <div className="row tight nowrap">
-                    <input id="target" className="input goal-input" inputMode="numeric" placeholder="300" value={f.target} onChange={e => setF(x => ({ ...x, target: e.target.value.replace(/[^\d]/g, '') }))} />
-                    <Menu align="start" trigger={<button type="button" className="select-btn" aria-label="Goal unit">{UNIT_LABEL[f.unit]}<ChevronDown size={14} /></button>}
-                      items={GOAL_UNITS.map(u => ({ label: UNIT_LABEL[u], onSelect: () => setF(x => ({ ...x, unit: u })) }))} />
-                  </div>
-                </div>
-                <div className="field">
-                  <label htmlFor="budget">Boost budget</label>
-                  <input id="budget" className="input" inputMode="numeric" placeholder="€600" value={budget} onChange={e => setBudget(e.target.value.replace(/[^\d]/g, ''))} />
-                </div>
-                <div className="field span-2">
-                  <label htmlFor="audience">Audience</label>
+              </Field>
+              <Field id="budget" label="Boost budget">
+                <input id="budget" className="input" inputMode="numeric" placeholder="€600" value={budget} onChange={e => setBudget(e.target.value.replace(/[^\d]/g, ''))} />
+              </Field>
+              <div className="span-2">
+                <Field id="audience" label="Audience">
                   <input id="audience" className="input" placeholder="Sage picks it from the product and your followers" value={f.audience} onChange={e => setF(x => ({ ...x, audience: e.target.value }))} />
-                </div>
-                <div className="field span-2">
-                  <span className="label" id="nets-l">Networks</span>
-                  <div className="row tight" role="group" aria-labelledby="nets-l">
-                    {PUBLISH_NETWORKS.map(n => (
-                      <button key={n} type="button" className="filter net-toggle" aria-pressed={f.networks.includes(n)} aria-label={NETWORK_LABEL[n]} title={NETWORK_LABEL[n]} onClick={() => toggleNet(n)}><Net n={n} /></button>
-                    ))}
-                  </div>
-                </div>
+                </Field>
               </div>
-            )}
-            <div className="row">
-              <Btn variant="primary" type="submit" disabled={!brief.trim() || (more && !f.networks.length)}><ClipboardCheck size={14} />Build the plan</Btn>
-              <span className="faint">{more && !f.networks.length ? 'Pick at least one network.' : 'Sage drafts it. Nothing goes live until you approve.'}</span>
+              <div className="field span-2">
+                <span className="label">Networks</span>
+                <Toggles label="Networks" values={f.networks} onChange={v => setF(x => ({ ...x, networks: v }))}
+                  items={PUBLISH_NETWORKS.map(n => ({ value: n, label: <><span aria-hidden className="row"><Net16 n={n} /></span>{NETWORK_LABEL[n]}</> }))} />
+              </div>
             </div>
-            <div className="row tight examples">
-              <span className="faint">Try:</span>
-              {['Launch the new Storm Jacket on March 15, goal 300 pre-orders.', 'Repair Week in January: 1,000 repair requests.', 'Summit Bottle back-to-school push in September, 2,000 orders.'].map(x => (
-                <button key={x} type="button" className="filter" onClick={() => setBrief(x)}>{x}</button>
-              ))}
+            <div className="row">
+              <Btn variant="primary" type="submit" disabled={!brief.trim() || !f.networks.length}><ClipboardCheck size={14} />Build the plan</Btn>
+              {/* Said beside the button it disables, even with More details folded. */}
+              {f.networks.length
+                ? <span className="muted t-sm">Sage drafts it. Nothing goes live until you approve.</span>
+                : <span className="field-error" role="alert">Pick at least one network in More details.</span>}
             </div>
           </form>
         ) : (
@@ -556,12 +562,8 @@ function NewBrief() {
                   {i === 0 && qa && (
                     <form className="sage-ask" onSubmit={e => { e.preventDefault(); if (typedValue) reply(typedValue) }}>
                       <p className="row tight"><Mark agent="sage" /><b>{qa.q}</b></p>
-                      <ol className="options">
-                        {qa.choices.map((c, n) => (
-                          <li key={c.label}><button type="button" className={`choice ${n === 0 ? 'rec' : ''}`} autoFocus={n === 0} onClick={() => reply(c.value)}>
-                            <span className="kbd">{n + 1}</span><span className="choice-label">{c.label}</span><ArrowRight size={16} className="go" aria-hidden />
-                          </button></li>
-                        ))}
+                      <ol className="options" ref={options}>
+                        {qa.choices.map((c, n) => <li key={c.label}><Choice kbd={String(n + 1)} rec={n === 0} onClick={() => reply(c.value)}>{c.label}</Choice></li>)}
                       </ol>
                       <div className="row tight nowrap">
                         <label htmlFor="sage-answer" className="sr-only">Your answer</label>
@@ -583,7 +585,10 @@ function NewBrief() {
   )
 }
 
-/* ---------- Campaign ---------- */
+/* ---------- Campaign: PageHead (object) → Ask while the plan waits → Plan · Who does what · Brief ---------- */
+type CampaignTab = 'plan' | 'work' | 'brief'
+const DIFF = { added: { label: 'Added', icon: Plus }, removed: { label: 'Removed', icon: Minus }, changed: { label: 'Changed', icon: Pencil } } as const
+
 function CampaignView() {
   const { id } = useParams()
   const { s, d } = useStore()
@@ -591,138 +596,152 @@ function CampaignView() {
   const nav = useNavigate()
   const [changes, setChanges] = useState(false)
   const [note, setNote] = useState('')
-  const [discard, setDiscard] = useState(false)
-  const c = s.strategy.campaigns.find(x => x.id === id)
-  if (!c) return <Empty title="This campaign doesn’t exist" body="It may have been discarded." action={<Btn onClick={() => nav('/strategy')}>All campaigns</Btn>} />
-  const dayN = Math.max(1, Math.ceil((now - c.start) / DAY))
-  const days = Math.ceil((c.end - c.start) / DAY)
-  const pct = Math.round((c.goal.current / c.goal.target) * 100)
-  const expected = c.planned[Math.min(c.planned.length - 1, c.actual.length - 1)] ?? 0
-  const block = c.status === 'review' ? launchBlock(s, c) : undefined
+  const [tab, setTab] = useState<CampaignTab>('plan')
+  // Another campaign opens on its plan, with no form left open.
+  useEffect(() => { setTab('plan'); setChanges(false) }, [id])
+  const c =s.strategy.campaigns.find(x => x.id === id)
+  if (!c) return <>
+    <PageHead agent="sage" back={{ to: '/strategy', label: 'Campaigns' }} title="Campaign not found" />
+    <Empty title="This campaign doesn’t exist" body="It may have been discarded. Undo is in the journal for 10 minutes." action={<BtnLink to="/strategy" variant="primary" className="blue">All campaigns</BtnLink>} />
+  </>
+  const review = c.status === 'review'
+  const block = review ? launchBlock(s, c) : undefined
+  const discard = () => { d({ type: 'strategy/discard', id: c.id }); nav('/strategy') }
 
   return (
     <div className="stack lg">
-      <Btn variant="ghost" size="sm" onClick={() => nav('/strategy')} className="self-start"><ArrowLeft size={14} />Campaigns</Btn>
-      <header className="campaign-head">
-        <div>
-          <div className="row tight"><Pill tone={STATUS[c.status].tone} dot={c.status === 'live'}>{STATUS[c.status].label}</Pill><span className="mono faint">{fmtDate(c.start)} – {fmtDate(c.end)}{c.version > 1 ? ` · version ${c.version}` : ''}</span></div>
-          <h1>{c.name}</h1>
-          <p className="muted brief-quote">“{c.brief}”</p>
-          {c.assumptions && <p className="assumptions"><b>Sage assumed</b>{c.assumptions.map(x => <span key={x}>{x}</span>)}</p>}
-        </div>
-        {c.status === 'review' && (
-          <div className="row">
-            {/* In a page header the suggestion takes the primary's place on the right; your answers sit to its left, the refusal outermost (matrix §18). */}
-            <Btn variant="ghost" onClick={() => setDiscard(true)}><Trash2 size={14} />Discard</Btn>
-            <Btn onClick={() => setChanges(o => !o)}>Request changes</Btn>
-            <Suggests agent="sage"><Btn variant="primary" disabled={!!block} aria-describedby={block ? 'launch-block' : undefined} onClick={() => d({ type: 'strategy/approve', id: c.id })}><Check size={14} />Approve campaign</Btn></Suggests>
-          </div>
-        )}
-      </header>
+      <div>
+        <PageHead agent="sage" back={{ to: '/strategy', label: 'Campaigns' }} title={c.name}
+          status={<Pill tone={STATUS[c.status].tone} dot={c.status === 'live'}>{STATUS[c.status].label}</Pill>}
+          meta={[fmtRange(c.start, c.end), c.status === 'live' && dayLine(c, now), `${plural(c.posts.length, 'post')} in ${c.phases.length} phases`, c.version > 1 && `Version ${c.version}`]}
+          lede={<>“{c.brief}”{c.assumptions && <span className="st-assumed"><b>Sage assumed</b> {c.assumptions.join(' · ')}</span>}</>}>
+        </PageHead>
+      </div>
 
-      {block && <p id="launch-block" className="launch-block"><Lock size={14} aria-hidden />{block}</p>}
+      {review && (
+        // Sage is named once, by « Sage suggests » over Approve (matrix §13).
+        <Ask title={`Launch ${c.name} as planned?`}
+          actions={<Suggests agent="sage"><Btn variant="primary" disabled={!!block} aria-describedby={block ? 'st-block' : undefined} onClick={() => d({ type: 'strategy/approve', id: c.id })}><Check size={14} />Approve campaign</Btn></Suggests>}
+          // The plan's three decisions stay visible together: your answers after « Or », Discard last (undoes from the dock; matrix §18).
+          alt={<>
+            <Btn size="sm" aria-expanded={changes} aria-controls="st-changes" onClick={() => setChanges(o => !o)}>Request changes</Btn>
+            <Btn size="sm" onClick={discard}><Trash2 size={14} />Discard</Btn>
+          </>}>
+          {block && <p><Blocked id="st-block">{block}</Blocked></p>}
+          <Meta items={[<>Goal <b className="num">{fmtGoal(c, c.goal.target)}</b> {unitOf(c)}</>, <>Boost budget <b className="num">€{c.budget.toLocaleString('en-GB')}</b></>, <span className="row tight">{netsOf(c).map(n => <Net16 key={n} n={n} />)}</span>]} />
+          {c.diff && (
+            <div className="stack sm">
+              <p><b>What changed in version {c.version}</b></p>
+              <ul className="st-diff">{c.diff.map((x, i) => { const k = DIFF[x.kind]; return <li key={i}><k.icon size={14} aria-hidden /><span className="st-diff-kind">{k.label}</span><span>{x.text}</span></li> })}</ul>
+            </div>
+          )}
+        </Ask>
+      )}
 
-      {changes && c.status === 'review' && (
-        <form className="card pad stack" onSubmit={e => { e.preventDefault(); if (note.trim()) { d({ type: 'strategy/changes', id: c.id, feedback: note.trim() }); setNote(''); setChanges(false) } }}>
-          <label htmlFor="changes" className="side-label">What should Sage change?</label>
-          <textarea id="changes" className="textarea" rows={3} autoFocus value={note} onChange={e => setNote(e.target.value)} placeholder="More TikTok, less budget, and no mention of price." />
-          <div className="row"><Btn variant="primary" type="submit" disabled={!note.trim()}>Send to Sage</Btn><Btn variant="ghost" onClick={() => setChanges(false)}>Cancel</Btn></div>
+      {changes && review && (
+        <form id="st-changes" className="card pad stack" onSubmit={e => { e.preventDefault(); if (note.trim()) { d({ type: 'strategy/changes', id: c.id, feedback: note.trim() }); setNote(''); setChanges(false) } }}>
+          <Field id="st-note" label="What should Sage change?" hint="Sage drafts the next version and lists each change.">
+            <textarea id="st-note" className="textarea" rows={3} autoFocus value={note} onChange={e => setNote(e.target.value)} placeholder="More TikTok, less budget, and no mention of price." />
+          </Field>
+          <div className="row"><Btn type="submit" disabled={!note.trim()}><Send size={14} />Send to Sage</Btn><Btn variant="ghost" onClick={() => setChanges(false)}>Cancel</Btn></div>
         </form>
       )}
 
-      {c.diff && c.status === 'review' && (
-        <section className="card pad diff">
-          <div className="section-title"><Mark agent="sage" />What changed in version {c.version}</div>
-          <ul>{c.diff.map((x, i) => <li key={i} className={x.kind}><span className="diff-kind">{x.kind === 'added' ? 'Added' : x.kind === 'removed' ? 'Removed' : 'Changed'}</span>{x.text}</li>)}</ul>
-        </section>
-      )}
-
-      {/* Work on the left (where it stands, what Sage changes, the posts), the brief it answers to on the right. */}
-      <div className="campaign-grid">
-        <div className="stack lg">
-          {c.status !== 'review' && (
-            <section className="card pad progress-card">
-              <div className="progress-top">
-                <div className="stat">
-                  <b className="num">{fmtGoal(c, c.goal.current)} <span className="faint">of {fmtGoal(c, c.goal.target)}</span></b>
-                  <span className="label">{c.goal.label.replace(' (€)', '')} · {pct}% of goal{c.status === 'live' ? ` · day ${Math.min(dayN, days)} of ${days}` : ''}</span>
-                </div>
-                {c.status === 'live' && expected > 0 && (
-                  <Pill tone={c.goal.current >= expected ? 'ok' : 'caution'}>{Math.round((c.goal.current / expected) * 100)}% of trajectory</Pill>
-                )}
-              </div>
-              <GoalBar c={c} />
-              <LineChart label="Plan versus actual" labels={dayLabels(c)} h={180}
-                series={[{ name: 'Planned', data: c.planned, dashed: true, tone: 'faint' }, { name: 'Actual', data: c.actual, color: 'var(--a-sage)' }]} />
-            </section>
-          )}
-
-          {c.status === 'live' && c.adjustments.length > 0 && (
-            <section className="card">
-              <div className="card-head"><h2 className="row tight"><Mark agent="sage" />Sage’s adjustments</h2></div>
-              <ul className="rows">
-                {c.adjustments.map(a => (
-                  <li key={a.id} className="adjust">
-                    <p>{a.text}</p>
-                    {a.status === 'proposed' ? (
-                      <div className="row nowrap">
-                        <div className="suggests-acts"><Btn size="sm" onClick={() => d({ type: 'strategy/adjust', id: c.id, adj: a.id, accept: true })}>Apply</Btn></div>
-                        <Btn size="sm" variant="ghost" onClick={() => d({ type: 'strategy/adjust', id: c.id, adj: a.id, accept: false })}>Reject</Btn>
-                      </div>
-                    ) : a.status === 'accepted' ? <Pill tone="ok">Applied</Pill> : <Reopen label="Rejected" onUndo={() => d({ type: 'strategy/reopen', id: c.id, adj: a.id })} />}
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
-
-          {c.recap && (
-            <section className="card pad recap">
-              <div className="section-title"><Mark agent={c.recapBy ?? 'iris'} />{c.recapBy === 'sage' ? 'Recap by Sage, with Iris’s numbers' : 'Recap by Iris'}</div>
-              {c.recap.map(p => <p key={p}>{p}</p>)}
-              {c.reportId && <Link to={`/insights/reports/${c.reportId}`} className="btn sm">Full recap</Link>}
-            </section>
-          )}
-
-          <PlanCard c={c} now={now} />
-        </div>
-
-        <aside className="stack lg">
-          <section className="card pad brief-card">
-            <div>
-              <div className="section-title">Goal</div>
-              <p className="goal-big"><b className="num">{fmtGoal(c, c.goal.target)}</b> {c.goal.label.replace(' (€)', '')}</p>
-              <ul className="bullets">{c.kpis.map(k => <li key={k}>{k}</li>)}</ul>
-              <p className="budget">Boost budget <b className="num">€{c.budget.toLocaleString('en-GB')}</b></p>
+      <div>
+        <Tabs value={tab} onChange={setTab} items={[{ value: 'plan', label: 'Plan' }, { value: 'work', label: 'Who does what', count: c.tasks.length }, { value: 'brief', label: 'Brief' }]} />
+        {tab === 'plan' && (review
+          ? <PlanCard c={c} now={now} />
+          : <div className="campaign-grid">
+            <div className="stack lg">
+              <Progress c={c} now={now} />
+              <Adjustments c={c} />
+              <Recap c={c} />
+              <PlanCard c={c} now={now} />
             </div>
-            <div>
-              <div className="section-title">Key messages</div>
-              <ul className="bullets">{c.messages.map(m => <li key={m}>{m}</li>)}</ul>
-            </div>
-            <div>
-              <div className="section-title">Audience</div>
-              <p className="muted">{c.audience}</p>
-            </div>
-            {c.risks.length > 0 && (
-              <div>
-                <div className="section-title">Risks Sage sees</div>
-                <ul className="bullets">{c.risks.map(r => <li key={r}>{r}</li>)}</ul>
-              </div>
-            )}
+            <aside className="stack lg"><LabelCard c={c} /></aside>
+          </div>)}
+        {tab === 'work' && (
+          <section className="card pad stack" aria-label="Who does what">
+            <p className="muted t-sm">Each agent’s tasks for this campaign. Drag a task to another agent, or use Move.</p>
+            <DelegateBoard c={c} />
           </section>
-          {c.status !== 'review' && <LabelCard c={c} />}
-        </aside>
+        )}
+        {tab === 'brief' && <BriefCard c={c} />}
       </div>
-
-      <section className="card pad">
-        <div className="section-title">Who does what <span className="faint">· drag a task to reassign it</span></div>
-        <DelegateBoard c={c} />
-      </section>
-
-      <Modal open={discard} onOpenChange={setDiscard} title={`Discard ${c.name}?`} footer={<><span className="spacer" /><Btn variant="ghost" onClick={() => setDiscard(false)}>Keep it</Btn><Btn variant="danger" onClick={() => { d({ type: 'strategy/discard', id: c.id }); nav('/strategy') }}>Discard plan</Btn></>}>
-        <p className="muted">The plan and its Desk card go away. You can undo it from the journal for 10 minutes.</p>
-      </Modal>
     </div>
+  )
+}
+
+/** Where a live or finished campaign stands: the goal named, its meter (tick = where the plan expects today), the curve. */
+function Progress({ c, now }: { c: Campaign; now: number }) {
+  const pct = Math.round((c.goal.current / c.goal.target) * 100)
+  return (
+    <section className="card pad stack" aria-label="Progress">
+      <div className="row between st-progress">
+        <Metrics items={[{ label: cap(unitOf(c)), value: `${fmtGoal(c, c.goal.current)} of ${fmtGoal(c, c.goal.target)}`, note: [`${pct}% of goal`, c.status === 'live' && dayLine(c, now)].filter(Boolean).join(' · ') }]} />
+        <PacePill c={c} />
+      </div>
+      <GoalMeter c={c} />
+      <LineChart label="Plan versus actual" labels={dayLabels(c)} h={180}
+        series={[{ name: 'Planned', data: c.planned, dashed: true, tone: 'faint' }, { name: 'Actual', data: c.actual, color: 'var(--a-sage)' }]} />
+    </section>
+  )
+}
+
+/** Sage's changes to a live campaign, decided like in Needs you: Apply under « Sage suggests », Reject beside it. */
+function Adjustments({ c }: { c: Campaign }) {
+  const { d } = useStore()
+  if (c.status !== 'live' || !c.adjustments.length) return null
+  return (
+    <section aria-labelledby="st-adj">
+      <SectionHead id="st-adj" title="Sage’s adjustments" count={c.adjustments.length} />
+      <div className="card sl-list">
+        <ul className="rows">
+          {c.adjustments.map(a => {
+            const [move, reason] = moveFirst(a.text)
+            return (
+              <DecisionRow key={a.id} lead={<TopicIcon agent="sage" icon={SlidersHorizontal} />} title={move} line={reason && <span className="sl-gist">{reason}.</span>}
+                acts={a.status === 'proposed' ? <>
+                  <Suggests agent="sage"><Btn size="sm" variant="primary" onClick={() => d({ type: 'strategy/adjust', id: c.id, adj: a.id, accept: true })}>Apply</Btn></Suggests>
+                  <Btn size="sm" variant="ghost" onClick={() => d({ type: 'strategy/adjust', id: c.id, adj: a.id, accept: false })}>Reject</Btn>
+                </> : a.status === 'accepted' ? <Pill tone="ok">Applied</Pill> : <Reopen label="Rejected" onUndo={() => d({ type: 'strategy/reopen', id: c.id, adj: a.id })} />} />
+            )
+          })}
+        </ul>
+      </div>
+    </section>
+  )
+}
+
+/** The recap of a finished campaign: its first paragraph, the rest one click away, and the full report. */
+function Recap({ c }: { c: Campaign }) {
+  if (!c.recap) return null
+  const by = c.recapBy ?? 'iris'
+  const title = by === 'sage' ? 'Recap by Sage, with Iris’s numbers' : 'Recap by Iris'
+  return (
+    <section className="card pad stack" aria-labelledby="st-recap">
+      <SectionHead id="st-recap" title={<span className="row tight"><Mark agent={by} />{title}</span>}
+        action={c.reportId && <BtnLink to={`/insights/reports/${c.reportId}`} size="sm" variant="ghost">Full recap</BtnLink>} />
+      <p className="st-recap">{c.recap[0]}</p>
+      {c.recap.length > 1 && <span><MoreInfo label="Read the whole recap" title={title}><div className="stack">{c.recap.map(p => <p key={p}>{p}</p>)}</div></MoreInfo></span>}
+    </section>
+  )
+}
+
+/** What the campaign answers to: goal, KPIs, budget, audience, messages, risks. */
+function BriefCard({ c }: { c: Campaign }) {
+  const list = (xs: string[]) => <ul className="st-bullets">{xs.map(x => <li key={x}>{x}</li>)}</ul>
+  return (
+    <section className="card pad">
+      <Props label="The brief Sage plans to" rows={[
+        { label: 'Goal', value: <span><b className="num">{fmtGoal(c, c.goal.target)}</b> {unitOf(c)}</span> },
+        { label: 'KPIs', value: list(c.kpis) },
+        { label: 'Boost budget', value: <b className="num">€{c.budget.toLocaleString('en-GB')}</b> },
+        { label: 'Audience', value: c.audience },
+        { label: 'Key messages', value: list(c.messages) },
+        c.risks.length > 0 && { label: 'Risks Sage sees', value: list(c.risks) },
+      ]} />
+    </section>
   )
 }
 
@@ -731,14 +750,13 @@ function LabelCard({ c }: { c: Campaign }) {
   const { s, d } = useStore()
   const st = labelStats(s, c)
   return (
-    <section className="card pad stack">
-      <div className="section-title flush">Campaign label <span className="faint">· shared by Atlas and Nova</span></div>
-      <p className="row tight"><Pill>{c.name}</Pill><span>{st.posts} post{st.posts === 1 ? '' : 's'} in Atlas’s calendar ({st.published} published) · {st.convs} conversation{st.convs === 1 ? '' : 's'} in the Inbox</span></p>
-      {st.latest && <p className="muted">Latest: {st.latest.author}, “{st.latest.text}”</p>}
+    <section className="card pad stack" aria-labelledby="st-label">
+      <SectionHead id="st-label" title="Campaign label" action={<BtnLink to={`/inbox?label=${encodeURIComponent(c.name)}`} size="sm" variant="ghost">Open in Inbox</BtnLink>} />
+      <Meta items={[`${plural(st.posts, 'post')} in Atlas’s calendar (${st.published} published)`, `${plural(st.convs, 'conversation')} in Nova’s Inbox`]} />
+      {st.latest && <p className="muted t-sm">Latest: {st.latest.author}, “{st.latest.text}”</p>}
       {st.rule
-        ? <p className="faint">Nova labels every new conversation that mentions {labelWords(c).map(w => `“${w}”`).join(', ')}.</p>
-        : <div className="row"><Btn size="sm" onClick={() => d({ type: 'strategy/label', id: c.id })}>Ask Nova to label conversations</Btn><span className="faint">Through an Inbox rule you can edit or undo.</span></div>}
-      <div className="row tight"><Link to="/publishing/calendar" className="btn sm ghost">Posts in the calendar</Link><Link to={`/inbox?label=${encodeURIComponent(c.name)}`} className="btn sm ghost">Conversations in the Inbox</Link></div>
+        ? <p className="muted t-sm">Nova labels every new conversation that mentions {labelWords(c).map(w => `“${w}”`).join(', ')}.</p>
+        : <div className="stack sm"><span><Btn size="sm" onClick={() => d({ type: 'strategy/label', id: c.id })}>Ask Nova to label conversations</Btn></span><span className="muted t-sm">Through an Inbox rule you can edit or undo.</span></div>}
     </section>
   )
 }
@@ -749,8 +767,8 @@ function PlanCard({ c, now }: { c: Campaign; now: number }) {
   return (
     <section className="card">
       <div className="card-head">
-        <h2>Plan <span className="faint num">{c.posts.length} posts</span></h2>
-        {live && <Link to="/publishing/calendar" className="btn sm ghost">See them in Atlas’s calendar</Link>}
+        <h2>Plan <span className="faint num">{plural(c.posts.length, 'post')}</span></h2>
+        {c.status !== 'review' && <BtnLink to="/publishing/calendar" size="sm" variant="ghost">See them in Atlas’s calendar</BtnLink>}
       </div>
       <div className="plan-phases">
         {c.phases.map(ph => {
@@ -758,21 +776,15 @@ function PlanCard({ c, now }: { c: Campaign; now: number }) {
           const current = live && now >= ph.start && now <= ph.end
           return (
             <section key={ph.name} className="phase" aria-label={`${ph.name}, ${fmtRange(ph.start, ph.end)}`}>
-              <div className="phase-head">
-                <h3>{ph.name}</h3>
-                <span className="mono faint">{fmtRange(ph.start, ph.end)}</span>
-                {current && <Pill dot>Now</Pill>}
-                <span className="spacer" />
-                <span className="faint">{posts.length} post{posts.length === 1 ? '' : 's'}</span>
-              </div>
-              <p className="muted phase-sum">{ph.summary}</p>
+              <SectionHead as="h3" title={ph.name} count={plural(posts.length, 'post')} action={current && <Pill dot>Now</Pill>} />
+              <Meta items={[fmtRange(ph.start, ph.end), ph.summary]} />
               {posts.length > 0 && (
                 <ul className="phase-posts">
                   {posts.map(p => (
                     <li key={p.id}>
                       <Net n={p.network} />
                       <span>{p.title}</span>
-                      <span className="mono faint">{fmtDate(c.base + p.day * DAY)}</span>
+                      <span className="muted t-sm">{fmtDate(c.base + p.day * DAY)}</span>
                       {p.published ? <Check size={14} className="ok" aria-label="Published" /> : <span aria-hidden />}
                     </li>
                   ))}
@@ -786,32 +798,33 @@ function PlanCard({ c, now }: { c: Campaign; now: number }) {
   )
 }
 
-/** Tasks in one column per agent. Drag between columns, or use the menu (keyboard). */
+const TASK: Record<'todo' | 'doing' | 'done', { label: string; tone?: 'ok'; dot?: boolean }> = { todo: { label: 'To do' }, doing: { label: 'In progress', dot: true }, done: { label: 'Done', tone: 'ok' } }
+
+/** Tasks in one column per agent who has some. Drag between columns, or Move (keyboard, and to an agent with no task yet). */
 function DelegateBoard({ c }: { c: Campaign }) {
   const { d } = useStore()
   const [over, setOver] = useState<AgentId | null>(null)
   const move = (task: string, agent: AgentId) => d({ type: 'strategy/reassign', id: c.id, task, agent })
   return (
     <div className="delegate">
-      {AGENTS.map(a => {
+      {AGENTS.filter(a => c.tasks.some(t => t.agent === a.id)).map(a => {
         const tasks = c.tasks.filter(t => t.agent === a.id)
         return (
           <div key={a.id} className={`dcol ${over === a.id ? 'over' : ''}`}
             onDragOver={e => { e.preventDefault(); setOver(a.id) }} onDragLeave={() => setOver(null)}
             onDrop={e => { e.preventDefault(); setOver(null); const t = e.dataTransfer.getData('text/plain'); if (t) move(t, a.id) }}>
-            <h3><Mark agent={a.id} />{a.name}<span className="faint num">{tasks.length}</span></h3>
+            <SectionHead as="h3" title={<span className="row tight"><Mark agent={a.id} />{a.name}</span>} count={tasks.length} />
             {tasks.map(t => (
               <div key={t.id} className="dtask" draggable onDragStart={e => e.dataTransfer.setData('text/plain', t.id)}>
                 <span>{t.label}</span>
                 <div className="row tight">
-                  <span className={`tstatus ${t.status}`}>{t.status === 'todo' ? 'To do' : t.status === 'doing' ? 'In progress' : 'Done'}</span>
+                  <Pill tone={TASK[t.status].tone} dot={TASK[t.status].dot}>{TASK[t.status].label}</Pill>
                   <span className="spacer" />
-                  <Menu trigger={<Btn size="xs" variant="ghost" aria-label={`Move “${t.label}”`}>Move</Btn>}
+                  <MoreMenu label="Move" size="xs" aria-label={`Move “${t.label}”`}
                     items={[{ heading: 'Move to' }, ...AGENTS.filter(x => x.id !== a.id).map(x => ({ label: x.name, icon: <Mark agent={x.id} />, onSelect: () => move(t.id, x.id) }))]} />
                 </div>
               </div>
             ))}
-            {!tasks.length && <div className="dempty">Drop a task here</div>}
           </div>
         )
       })}
@@ -843,11 +856,15 @@ function PillarEditor({ draft, onChange, onDone }: { draft: Pillar[]; onChange: 
             </tr>
           ))}
         </tbody>
-        <tfoot><tr><td colSpan={3}><Btn size="sm" variant="ghost" onClick={() => onChange([...draft, { id: uid('p'), name: '', desc: '', target: 0 }])}><Plus size={14} />Add a pillar</Btn></td></tr><tr><td>Total</td><td className={`r num ${check.total === 100 ? '' : 'warn'}`}>{check.total}%</td><td /></tr></tfoot>
+        <tfoot>
+          <tr><td colSpan={3}><Btn size="sm" variant="ghost" onClick={() => onChange([...draft, { id: uid('p'), name: '', desc: '', target: 0 }])}><Plus size={14} />Add a pillar</Btn></td></tr>
+          <tr><td>Total</td><td className="r num">{check.total === 100 ? '100%' : <Pill tone="caution">{check.total}%</Pill>}</td><td /></tr>
+        </tfoot>
       </table>
-      <div className="sage-check" aria-live="polite">
-        <Mark agent="sage" />
-        <p>{check.issues[0] ?? (check.impact.length ? `${check.impact.join('. ')}. Atlas plans to it from next week.` : 'Change a share or a description and I’ll check it.')}</p>
+      <div aria-live="polite">
+        <Ask agents={['sage']} title="Sage’s check">
+          <p>{check.issues[0] ?? (check.impact.length ? `${check.impact.join('. ')}. Atlas plans to it from next week.` : 'Change a share or a description and I’ll check it.')}</p>
+        </Ask>
       </div>
       <div className="row">
         <Btn variant="primary" type="submit" disabled={!check.ok}>Apply</Btn>
@@ -856,6 +873,7 @@ function PillarEditor({ draft, onChange, onDone }: { draft: Pillar[]; onChange: 
     </form>
   )
 }
+
 function Pillars() {
   const { s, d } = useStore()
   const [edit, setEdit] = useState<Pillar[] | null>(null)
@@ -867,72 +885,75 @@ function Pillars() {
   return (
     <div className="stack lg">
       <div className="grid-2 pillars-grid">
-        <section className={`card pad ${edit ? 'span-all' : ''}`}>
-          <div className="row between">
-            <div className="section-title flush">Editorial pillars <span className="faint">· share of posts, last 30 days</span></div>
-            {edit ? null : (
-              <div className="row tight">
-                <span className="row tight faint lock-note"><Lock size={14} />Sage suggests, you decide</span>
-                <Btn size="sm" onClick={() => setEdit(structuredClone(s.strategy.pillars))}><Pencil size={14} />Edit pillars</Btn>
+        <section className={`card pad ${edit ? 'span-all' : ''}`} aria-labelledby="st-pillars">
+          <SectionHead id="st-pillars" title="Editorial pillars" action={!edit && <span className="row tight">
+            <InfoPop label="Who decides?" align="end">Sage suggests changes to the pillars; you decide. Nothing changes until you apply it, and every change can be undone.</InfoPop>
+            <Btn size="sm" onClick={() => setEdit(structuredClone(s.strategy.pillars))}><Pencil size={14} />Edit pillars</Btn>
+          </span>} />
+          {edit
+            ? <PillarEditor draft={edit} onChange={setEdit} onDone={() => setEdit(null)} />
+            : <>
+              <p className="muted t-sm">Share of posts in the last 30 days, against each pillar’s target. A pillar’s name tells what it covers.</p>
+              <div className="pillars">
+                {s.strategy.pillars.map(p => {
+                  const actual = mix[p.name] ?? 0
+                  const off = actual - p.target
+                  return (
+                    <div key={p.id} className="pillar">
+                      <div className="row between">
+                        <InfoPop label={<b>{p.name}</b>}>{p.desc}</InfoPop>
+                        <span className="num">{actual}% <span className="muted">of posts · target {p.target}%</span></span>
+                      </div>
+                      <Meter value={actual} max={Math.max(50, actual, p.target)} target={p.target} tone={Math.abs(off) > 5 ? 'caution' : undefined} label={`${p.name}: ${actual}% of posts, target ${p.target}%`} />
+                      {Math.abs(off) > 5 && <span><Pill tone="caution">{Math.abs(off)} pt {off > 0 ? 'over' : 'under'} target</Pill></span>}
+                    </div>
+                  )
+                })}
               </div>
-            )}
-          </div>
-          {edit && <PillarEditor draft={edit} onChange={setEdit} onDone={() => setEdit(null)} />}
-          <div className="pillars" hidden={!!edit}>
-            {s.strategy.pillars.map(p => {
-              const actual = mix[p.name] ?? 0
-              const off = actual - p.target
-              return (
-                <div key={p.id} className="pillar">
-                  <div className="row between">
-                    <b>{p.name}</b>
-                    <span className="num">{actual}% <span className="faint">of posts · target {p.target}%</span></span>
-                  </div>
-                  <p className="faint">{p.desc}</p>
-                  <PillarBar name={p.name} actual={actual} target={p.target} />
-                  {Math.abs(off) > 5 && <span className="off-target">{Math.abs(off)} pt {off > 0 ? 'over' : 'under'} target</span>}
-                </div>
-              )
-            })}
-          </div>
+            </>}
         </section>
         <section className="card">
-          <div className="card-head"><h2>Cadence per week</h2><span className="faint">Atlas plans to these targets</span></div>
+          <div className="card-head"><h2>Cadence per week</h2><span className="muted t-sm">Atlas plans to these targets</span></div>
           <table className="table">
             <thead><tr><th>Network</th><th className="r">Last 7 days</th><th className="r">Target</th></tr></thead>
             <tbody>
-              {s.strategy.cadence.map(c => (
-                <tr key={c.network}>
-                  <td><span className="row tight nowrap"><Net n={c.network} size={20} />{NETWORK_LABEL[c.network]}</span></td>
-                  <td className="r">
-                    <span className="num">{week[c.network] ?? 0}</span>{(week[c.network] ?? 0) < c.target && <span className="off-target"> · {c.target - (week[c.network] ?? 0)} short</span>}
-                    {c.network === 'instagram' && repair > 0 && <span className="faint t-xs cad-incl">incl. {repair} on Fernway Repair</span>}
-                  </td>
-                  <td className="r">
-                    <span className="stepper">
-                      <Btn size="xs" variant="ghost" icon aria-label={`Lower ${NETWORK_LABEL[c.network]} target`} onClick={() => d({ type: 'strategy/cadence', network: c.network, target: c.target - 1 })}><Minus size={12} /></Btn>
-                      <b className="num">{c.target}</b>
-                      <Btn size="xs" variant="ghost" icon aria-label={`Raise ${NETWORK_LABEL[c.network]} target`} onClick={() => d({ type: 'strategy/cadence', network: c.network, target: c.target + 1 })}><Plus size={12} /></Btn>
-                    </span>
-                  </td>
-                </tr>
-              ))}
+              {s.strategy.cadence.map(c => {
+                const done = week[c.network] ?? 0
+                return (
+                  <tr key={c.network}>
+                    <td><span className="row tight nowrap"><Net n={c.network} size={20} />{NETWORK_LABEL[c.network]}</span></td>
+                    <td className="r">
+                      <span className="row tight nowrap st-cad-done"><span className="num">{done}</span>{done < c.target && <Pill tone="caution">{c.target - done} short</Pill>}</span>
+                      {c.network === 'instagram' && repair > 0 && <span className="muted t-xs st-cad-incl">incl. {repair} on Fernway Repair</span>}
+                    </td>
+                    <td className="r">
+                      {/* A stepper, not a Select: a 140 px menu trigger doesn't fit this table at 375 px. */}
+                      <span className="row tight nowrap st-cad-done">
+                        <Tip label="One less a week"><Btn size="xs" variant="ghost" icon aria-label={`Lower ${NETWORK_LABEL[c.network]} target`} disabled={c.target <= 0} onClick={() => d({ type: 'strategy/cadence', network: c.network, target: c.target - 1 })}><Minus size={12} /></Btn></Tip>
+                        <b className="num">{c.target}</b>
+                        <Tip label="One more a week"><Btn size="xs" variant="ghost" icon aria-label={`Raise ${NETWORK_LABEL[c.network]} target`} onClick={() => d({ type: 'strategy/cadence', network: c.network, target: c.target + 1 })}><Plus size={12} /></Btn></Tip>
+                      </span>
+                    </td>
+                  </tr>
+                )
+              })}
             </tbody>
           </table>
         </section>
       </div>
       {/* Open proposals are decided in Needs you, above the tabs; here, what you already decided, with its Undo. */}
-      {decided.length > 0 && <section className="stack" aria-labelledby="st-props">
-        <h2 id="st-props" className="section-title flush"><Mark agent="sage" />Sage’s proposals you decided</h2>
-        <section className="card sl-list">
-        <ul className="rows">
-          {decided.map(p => (
-            <DecisionRow key={p.id} lead={<Mark agent="sage" />} title={p.text}
-              line={<><span className="sl-gist">{gist(p.why)}</span>{gist(p.why) !== p.why && <Why agent="sage" title="Why Sage proposed it">{p.why}</Why>}</>}
-              acts={p.status === 'accepted' ? <Pill tone="ok">Applied</Pill> : <Reopen label="Rejected" onUndo={() => d({ type: 'strategy/reopen', id: p.id })} />} />
-          ))}
-        </ul>
-      </section></section>}
+      {decided.length > 0 && <section aria-labelledby="st-props">
+        <SectionHead id="st-props" title="Sage’s proposals you decided" count={decided.length} />
+        <div className="card sl-list">
+          <ul className="rows">
+            {decided.map(p => (
+              <DecisionRow key={p.id} lead={<TopicIcon agent="sage" icon={SlidersHorizontal} />} title={p.text}
+                line={<><span className="sl-gist">{gist(p.why)}</span>{gist(p.why) !== p.why && <Why agent="sage" title="Why Sage proposed it">{p.why}</Why>}</>}
+                acts={p.status === 'accepted' ? <Pill tone="ok">Applied</Pill> : <Reopen label="Rejected" onUndo={() => d({ type: 'strategy/reopen', id: p.id })} />} />
+            ))}
+          </ul>
+        </div>
+      </section>}
     </div>
   )
 }

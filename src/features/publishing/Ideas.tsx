@@ -158,7 +158,7 @@ function SeriesCard({ i, current, settled }: { i: Idea; current: boolean; settle
 /** An idea you just put away: its title and Undo, in place. */
 function Settled({ i }: { i: Idea }) {
   const { d } = useStore()
-  const label = i.status === 'dismissed' ? `Dismissed · ${i.dismissReason?.toLowerCase()}` : i.status === 'snoozed' ? 'Back tomorrow 08:00' : i.status === 'sent-to-sage' ? 'With Sage' : i.status === 'expired' ? 'Expired' : 'Scheduled'
+  const label = i.status === 'dismissed' ? `Dismissed · ${i.dismissReason?.toLowerCase()}` : i.status === 'snoozed' ? 'Snoozed till tomorrow 08:00' : i.status === 'sent-to-sage' ? 'With Sage' : i.status === 'expired' ? 'Expired' : 'Scheduled'
   return (
     <article className={`card idea-settled ${i.kind === 'series' ? 'wide' : ''}`}>
       <p className="idea-angle">{i.title}</p>
@@ -305,7 +305,7 @@ function IdeaPanel({ i, onClose }: { i: Idea; onClose: () => void }) {
   const media = mediaOf(i, draft?.media ?? i.media)
   const failing = draft ? checkPost({ text: draft.text, network: draft.network, media: draft.media, brief: draft.brief, words, rules: s.playbook.rules }).filter(c => !c.ok) : []
   const pick = (k: 'A' | 'B' | 'C') => variants!.find(v => v.key === k)!
-  const status = { scheduled: i.inPlan ? 'In next week’s plan' : 'Scheduled', snoozed: 'Back tomorrow 08:00', dismissed: 'Dismissed', 'sent-to-sage': 'With Sage', expired: 'Expired', new: 'New idea', ready: 'Ready' }[i.status]
+  const status = { scheduled: i.inPlan ? 'In next week’s plan' : 'Scheduled', snoozed: 'Snoozed till tomorrow 08:00', dismissed: 'Dismissed', 'sent-to-sage': 'With Sage', expired: 'Expired', new: 'New idea', ready: 'Ready' }[i.status]
   const shownNet = draft?.network ?? i.networks[0]
   const shownText = draft?.text ?? i.copy[shownNet] ?? Object.values(i.copy)[0] ?? ''
   const fmt = (draft?.format ?? (shownNet === 'instagram' ? i.format : undefined))

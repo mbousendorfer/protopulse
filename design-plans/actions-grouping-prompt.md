@@ -62,7 +62,7 @@ Aucun libellé de groupe affiché (pas de majuscules, pas de pastille) : les nom
   le refus en dernier. Le menu More garde les groupes : en-tête « {Agent} suggests » avec les autres options, un
   séparateur, tes réponses (Reject en dernier), un séparateur, Review on Desk.
 - *En-tête de page* (aligné à droite, matrice §2) : l'ordre se lit en miroir. La suggestion prend la place du primaire,
-  tout à droite ; tes réponses sont à sa gauche, le refus le plus à gauche (Plan, campagne, kit).
+  tout à droite ; tes réponses sont à sa gauche, le refus le plus à gauche (Plan, kit, en-tête de l'éditeur Video).
 
 ## 3. Primitives (lire avant tout)
 
@@ -106,7 +106,7 @@ pas une décision (constat 7, gardé exprès).
 | Listening, panneau créateur : Shortlist | sous « Echo suggests » | groupe Your answer | constat 8 |
 | Listening, règle de sentiment : Not now | ghost sous « Echo suggests » | « Reject », groupe Your answer | vocabulaire |
 | Lignes Desk (`CardActs`), menu More | options, Reject et Review on Desk mêlés | « {Agent} suggests » (options marquées) · tes réponses · Review on Desk | constat 6 ; rien ne quitte la vue |
-| Campagne à valider (en-tête) | Approve · Request changes · Discard | Discard · Request changes · Approve | constat 9, même ordre que Plan |
+| Campagne à valider (bloc Ask sous l'en-tête depuis #315) | Approve, puis Request changes et Discard sur la même ligne | « Sage suggests » Approve · Or Request changes, Discard | constat 9 |
 | Kit d'advocacy : Refuse | « Refuse » | « Reject » | vocabulaire |
 | Agents, carte d'autonomie : Not yet | ghost, seul sous un filet | « Or » + Not yet, groupe Your answer | — |
 | Agents, lignes d'autonomie | Not yet · Try for a week · Allow (sans marque) | Allow (marqué) · Try for a week · Not yet | constat 9, §18 « même ordre partout » |

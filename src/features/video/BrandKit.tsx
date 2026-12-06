@@ -1,27 +1,41 @@
+import type { ReactNode } from 'react'
 import { useStore } from '../../app/store'
 import { MUSIC, TEMPLATES, mediaUrl, type BrandKit as Kit } from '../../data/video'
-import { Seg, Switch } from '../../ui'
+import { Field, RadioCards, SectionHead, Seg, Switch } from '../../ui'
 import { LANG_LABEL, SWATCH, type Captions, type Lang, type Swatch } from './model'
 import { CaptionText } from './parts'
 
 const SAMPLE = { s: 0, e: 2, words: [{ text: 'Free', s: 0, e: 0.4, key: true }, { text: 'repairs', s: 0.4, e: 0.9, key: true }, { text: 'forever', s: 0.9, e: 1.4, key: false }] }
+
+/** The options and labels the brand kit and one clip share, so both read the same. */
+export const PER_LINE = ['1', '2', '3', '4', '6'].map(v => ({ value: v, label: v }))
+export const MUSIC_OPTIONS = [{ value: 'none', label: 'None' }, ...MUSIC.map(m => ({ value: m.id, label: m.label.split(' · ')[0] }))]
+export const LABEL = {
+  emoji: 'Emoji after key words', logo: 'Logo in the corner', progress: 'Progress bar',
+  intro: 'Hook card for the first 2 seconds', outro: 'End card',
+}
+
+/**
+ * A labelled group of controls that have no single input to point a label at (a Seg, swatches): the `Field` look
+ * (`.field`, label above) with the label naming the group.
+ */
+export function Group({ id, label, children }: { id: string; label: ReactNode; children: ReactNode }) {
+  return <div className="field" role="group" aria-labelledby={id}><span className="label" id={id}>{label}</span>{children}</div>
+}
 
 /** A still of a caption style on a dark frame. */
 export function CaptionSample({ c, label }: { c: Captions; label: string }) {
   return <span className="cap-sample" role="img" aria-label={label}><CaptionText c={{ ...c, y: 38, size: 15 }} line={SAMPLE} active={1} /></span>
 }
 
-/** Pick a caption template by seeing it. Radios, so the keyboard works. */
+/** Pick a caption template by seeing it (matrix §18: `RadioCards`). */
 export function TemplatePicker({ value, captions, onChange, name }: { value: Captions['template']; captions: Captions; onChange: (t: Captions['template']) => void; name: string }) {
   return (
-    <div className="tpl-grid" role="radiogroup" aria-label="Caption style">
-      {TEMPLATES.map(t => (
-        <label key={t.id} className={`tpl ${value === t.id ? 'on' : ''}`} title={t.note}>
-          <input type="radio" className="sr-only" name={name} checked={value === t.id} onChange={() => onChange(t.id)} />
-          <CaptionSample c={{ ...captions, template: t.id, upper: t.id === 'pop' || captions.upper }} label={`${t.label} captions`} />
-          <span className="tpl-name">{t.label}</span>
-        </label>
-      ))}
+    <div className="vd-tpl">
+      <RadioCards name={name} label="Caption style" value={value} onChange={onChange} options={TEMPLATES.map(t => ({
+        value: t.id, label: t.label, desc: t.note,
+        media: <CaptionSample c={{ ...captions, template: t.id, upper: t.id === 'pop' || captions.upper }} label={`${t.label} captions`} />,
+      }))} />
     </div>
   )
 }
@@ -52,7 +66,7 @@ export function KitPreview() {
       {src && <img src={mediaUrl(`${src.media}/poster.jpg`)} alt="" />}
       <CaptionText c={kit.captions} line={words} active={1} />
       {kit.brand.logo && <svg className="frame-logo" viewBox="0 0 90 20" aria-hidden><text x="0" y="15" fontSize="15" fontWeight="700" fill="currentColor">fernway</text></svg>}
-      {kit.brand.progress && <span className="frame-progress" style={{ width: '38%' }} />}
+      {kit.brand.progress && <span className="frame-progress" />}
     </span>
   )
 }
@@ -67,27 +81,27 @@ export default function BrandKit() {
   return (
     <div className="kit stack lg">
       <section className="stack" aria-labelledby="kit-cap">
-        <h2 id="kit-cap" className="section-title flush">Captions</h2>
+        <SectionHead as="h3" id="kit-cap" title="Captions" />
         <TemplatePicker name="kit-tpl" value={kit.captions.template} captions={kit.captions} onChange={template => cap({ template })} />
-        <div className="kit-row"><span>Highlight colour</span><SwatchPicker name="kit-swatch" value={kit.captions.color} onChange={color => cap({ color })} /></div>
-        <div className="kit-row"><span>Words per line</span><Seg name="kit-per" size="sm" label="Words per line" value={String(kit.captions.perLine)} onChange={v => cap({ perLine: +v })} options={['1', '2', '3', '4'].map(v => ({ value: v, label: v }))} /></div>
-        <Switch checked={kit.captions.emoji} onChange={emoji => cap({ emoji })} label="Add an emoji after key words" />
+        <Group id="kit-swatch-l" label="Highlight colour"><SwatchPicker name="kit-swatch" value={kit.captions.color} onChange={color => cap({ color })} /></Group>
+        <Group id="kit-per-l" label="Words per line"><Seg name="kit-per" size="sm" label="Words per line" value={String(kit.captions.perLine)} onChange={v => cap({ perLine: +v })} options={PER_LINE} /></Group>
+        <Switch checked={kit.captions.emoji} onChange={emoji => cap({ emoji })} label={LABEL.emoji} />
       </section>
       <section className="stack" aria-labelledby="kit-brand">
-        <h2 id="kit-brand" className="section-title flush">On every clip</h2>
-        <Switch checked={kit.brand.logo} onChange={logo => brand({ logo })} label="Fernway logo in the corner" />
-        <Switch checked={kit.brand.progress} onChange={progress => brand({ progress })} label="Progress bar" />
-        <Switch checked={kit.brand.intro} onChange={intro => brand({ intro })} label="Hook card for the first 2 seconds" />
-        <Switch checked={kit.brand.outro} onChange={outro => brand({ outro })} label="End card" />
-        <label className="field"><span className="label">End card text</span><input className="input" value={kit.outro} onChange={e => set({ outro: e.target.value })} /></label>
-        <div className="kit-row"><span>Music</span><Seg name="kit-music" size="sm" label="Music" value={kit.brand.music ?? 'none'} onChange={v => brand({ music: v === 'none' ? undefined : v })} options={[{ value: 'none', label: 'None' }, ...MUSIC.map(m => ({ value: m.id, label: m.label.split(' · ')[0] }))]} /></div>
+        <SectionHead as="h3" id="kit-brand" title="On every clip" />
+        <Switch checked={kit.brand.logo} onChange={logo => brand({ logo })} label={LABEL.logo} />
+        <Switch checked={kit.brand.progress} onChange={progress => brand({ progress })} label={LABEL.progress} />
+        <Switch checked={kit.brand.intro} onChange={intro => brand({ intro })} label={LABEL.intro} />
+        <Switch checked={kit.brand.outro} onChange={outro => brand({ outro })} label={LABEL.outro} />
+        <Field id="kit-outro" label="End card text"><input id="kit-outro" className="input" value={kit.outro} onChange={e => set({ outro: e.target.value })} /></Field>
+        <Group id="kit-music-l" label="Music"><Seg name="kit-music" size="sm" label="Music" value={kit.brand.music ?? 'none'} onChange={v => brand({ music: v === 'none' ? undefined : v })} options={MUSIC_OPTIONS} /></Group>
       </section>
       <section className="stack" aria-labelledby="kit-lang">
-        <h2 id="kit-lang" className="section-title flush">Language versions</h2>
+        <SectionHead as="h3" id="kit-lang" title="Language versions" />
         <p className="muted t-sm">Offered first in the editor, in the speaker’s voice.</p>
         <div className="row">
           {langs.map(l => (
-            <label key={l} className="check-row"><input type="checkbox" className="check" checked={kit.langs.includes(l)} onChange={e => set({ langs: e.target.checked ? [...kit.langs, l] : kit.langs.filter(x => x !== l) })} />{LANG_LABEL[l]}</label>
+            <label key={l} className="vd-check"><input type="checkbox" className="check" checked={kit.langs.includes(l)} onChange={e => set({ langs: e.target.checked ? [...kit.langs, l] : kit.langs.filter(x => x !== l) })} />{LANG_LABEL[l]}</label>
           ))}
         </div>
       </section>
