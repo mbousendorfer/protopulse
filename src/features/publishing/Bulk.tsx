@@ -192,7 +192,7 @@ const flat = (parts: Flagged[]) => parts.map(x => (typeof x === 'string' ? x : x
 /** The Ask of a post whose decision is a Desk card: the Desk's own tray (Atlas suggests, the other options), as on its Needs-you card. */
 function TrayAsk({ h, agents, title, children }: { h: Handoff; agents?: By[]; title: ReactNode; children?: ReactNode }) {
   const tray = useHandoffTray(h)
-  return <Ask agents={agents} title={title}>{children}<div className="obj-ask-acts">{tray.main}<ActGroups answer={tray.alt} later={tray.later} /></div></Ask>
+  return <Ask agents={agents} title={title}>{children}<div className="obj-ask-acts">{tray.main}{(tray.alt || tray.later) && <ActGroups answer={tray.alt} later={tray.later} />}</div></Ask>
 }
 const APPROVAL: Record<NonNullable<Post['approval']>['state'], string> = { pending: 'Waiting on Claire', approved: 'Approved by Claire', changes: 'Claire asked for changes', declined: 'Declined by Claire' }
 

@@ -303,8 +303,8 @@ H `agent-facts`, `how-play`, `record-key`, `onb-counts`, `mod-counters`. Bars: F
 
 **Canonical**
 - An agent's suggestion: `Suggests` (mark + « Nova suggests », then the suggested actions, the recommended one primary).
-  On a row, in a composer or a bar: `btn.suggested` **with** `<Mark>` first and `title="Suggested by {Agent}"`; a
-  `.suggested` without the mark is not allowed. A bare `.suggests-acts` only inside a container already signed with the
+  On a row, in a composer or a bar: `btn.suggested` **with** `<Mark>` first and `title="Suggested by {Agent}"`, unless it sits
+  in a line already signed by the agent (below). A bare `.suggests-acts` only inside a container already signed with the
   agent's mark and name (`.ed-flag`, `.ed-drop`, « Echo's read », « Sage's adjustments »).
 - **Action groups** (Matt, 06/12; `design-plans/actions-grouping-prompt.md`). Wherever a decision waits, four groups in
   this order: (1) **{Agent} suggests**; (2) **Your answer** after « Or »: other answers, the refusal last; (3) **Later**:

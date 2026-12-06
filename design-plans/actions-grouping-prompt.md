@@ -15,7 +15,7 @@ changeait d'un module à l'autre. Pour une même carte Desk, Sam n'avait pas les
 | 2 | Le différé et le refus n'avaient pas de mot à eux. Pour différer : Snooze, Snooze a week, Back tomorrow. Pour refuser : Reject, Decline, Dismiss, Not this year, Mark handled. Pour aller voir : Open, Review on Desk, Review. | Cohérence (N4), langage (N2) | 3 | Strategy `Decline` ×3, Video `Back tomorrow` / `Review` |
 | 3 | La ligne « Or » mélangeait trois sortes de gestes au même poids : répondre autrement, remettre à plus tard, aller ailleurs. Sur le Desk, Skip tombait seul sur une troisième ligne. | Minimalisme (N8), reconnaissance (N6) | 2 | captures Desk / Insights avant |
 | 4 | L'orange (= IA) servait aussi à des gestes de Sam seul : Inbox « Take over » et « Reply » sans brouillon de Nova. | Cohérence (N4) | 2 | `NeedConvCard` |
-| 5 | Quatre boutons `.suggested` n'avaient pas la marque de l'agent et se lisaient comme des boutons ordinaires. | Visibilité (N1) | 2 | QueuesTab:62, Bulk:406, Composer:331 / 511 |
+| 5 | Deux boutons `.suggested` hors de toute ligne signée n'avaient pas la marque de l'agent et se lisaient comme des boutons ordinaires. | Visibilité (N1) | 2 | QueuesTab:62, Bulk:406 (Composer:331 / 511 sont dans une ligne signée : pas un défaut) |
 | 6 | `CardActs` (lignes) range les autres options de l'agent dans More, sans marque, avec Reject et Review on Desk. | Reconnaissance (N6) | 2 | `src/ui/Decisions.tsx` · traité au lot 2 |
 | 7 | Navigation de la pile : Skip est dans le plateau sur le Desk et sous la carte ailleurs (Previous · Skip). | Cohérence (N4) | 1 | `NeedsStack` · gardé, voir §4 |
 
@@ -50,7 +50,7 @@ Aucun libellé de groupe affiché (pas de majuscules, pas de pastille) : les nom
 **Signer une suggestion :**
 - Bloc : `Suggests` (marque + « Nova suggests »).
 - Bouton seul sur une ligne, dans un composer, dans une barre : `.btn.suggested` **avec** `<Mark agent=…/>` en tête et
-  `title="Suggested by {Agent}"`. Un `.suggested` sans marque est interdit.
+  `title="Suggested by {Agent}"`, sauf s'il est dans une ligne déjà signée (voir plus bas).
 - Une rangée `.suggests-acts` sans tête n'est permise que dans un conteneur déjà signé par la marque et le nom de
   l'agent (`.ed-flag`, `.ed-drop`, « Echo's read », « Sage's adjustments »).
 - Dans une ligne déjà signée (`.cmp-atlas-says`, `.ed-flag`), le bouton `.suggested` ne répète pas la marque.
@@ -91,7 +91,7 @@ Aucun libellé de groupe affiché (pas de majuscules, pas de pastille) : les nom
 | Video, clip : Back tomorrow | ligne « Or » | « Snooze till tomorrow », groupe Later | vocabulaire |
 | Video, clip : Review | ligne « Or » | « Edit » (ouvre l'éditeur), même place | vocabulaire |
 | Strategy : Decline ×3 | ligne « Or » | « Reject », même place | vocabulaire |
-| Publishing Queues « Ask Atlas to fill », Bulk « Recycle it », Composer « Use Fernway Repair » / « Use {best time} » | `.suggested` sans marque | marque d'Atlas en tête | signature |
+| Publishing Queues « Ask Atlas to fill », Bulk « Recycle it » | `.suggested` sans marque | marque d'Atlas en tête | signature |
 
 Aucune action ne passe de visible à caché. La pile garde Previous · Skip sous la carte : c'est la navigation de la pile,
 pas une décision (constat 7, gardé exprès).
@@ -110,7 +110,6 @@ pas une décision (constat 7, gardé exprès).
 | Kit d'advocacy : Refuse | « Refuse » | « Reject » | vocabulaire |
 | Agents, carte d'autonomie : Not yet | ghost, seul sous un filet | « Or » + Not yet, groupe Your answer | — |
 | Agents, lignes d'autonomie | Not yet · Try for a week · Allow (sans marque) | Allow (marqué) · Try for a week · Not yet | constat 9, §18 « même ordre partout » |
-| Composer : « Use Fernway Repair », « Use {best time} » | marque ajoutée au lot 1 | marque retirée : la ligne `.cmp-atlas-says` est déjà signée | règle de signature |
 
 ## 5. Suite (à faire)
 
