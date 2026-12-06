@@ -51,7 +51,7 @@ export default function StrategyPage() {
       {!object && <>
         <PageHead agent="sage" title="Strategy">
           {/* A routine list CTA (blue), tied to the Campaigns tab: on Pillars it would compete with Edit pillars. */}
-          {tab === 'campaigns' && <Btn variant="primary" className="blue" onClick={() => nav('/strategy/new')}><Plus size={14} />New campaign brief</Btn>}
+          {(tab === 'campaigns' || tab === 'pillars') && <Btn variant="primary" className="blue" onClick={() => nav('/strategy/new')}><Plus size={14} />New campaign brief</Btn>}
         </PageHead>
         <SageDay />
         <Tabs value={tab} onChange={v => nav(v === 'campaigns' ? '/strategy' : `/strategy/${v}`)} items={[{ value: 'campaigns', label: 'Campaigns' }, { value: 'advocates', label: 'Advocates' }, { value: 'pillars', label: 'Pillars and cadence' }]} />
