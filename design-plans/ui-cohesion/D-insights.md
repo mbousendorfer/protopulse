@@ -3,6 +3,13 @@
 Modules: `src/features/insights`, `src/features/advocacy` (owner of `/strategy/advocates` and the advocacy kits).
 Preview: `protopulse-iris` (5183). Audit: `audit/D-insights.md` (14 surfaces, 71 capabilities).
 
+## Revision 2026-12-06: actions stay visible (matrix §1)
+The reversed rule overrides every line below that puts an action into ⋯, a popover, « More » or « Not now ▾ ». An action stays visible unless the data says it's rare or it's destructive. The PR carries the table: action | before | after | evidence. Information (hints, explanations, secondary figures) may still fold. Specifically:
+- Report page: Share and « Download ▾ » stay visible. The ⋯ keeps only rare or destructive object actions (Delete, Duplicate…). Any other action stays visible.
+- Section tools: no longer hover-only. Show them as tertiary buttons on the section head, or put them in ⋯ with stated evidence that they're rare.
+- Kit page: Refuse stays visible (already planned), and so does « Approve and send ».
+- .sl-foot: copy the rule from strategy.css into advocacy.css (as planned), so lot F's final pass can delete its copy.
+
 ## Refontes
 
 **1. Report page: one header, one action, one menu** (matrix §2, §9).
