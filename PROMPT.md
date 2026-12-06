@@ -277,7 +277,7 @@ Une liste de posts (Drafts, Queues, Plan review, Topics) est une seule forme de 
     3. **Ask Atlas for changes**, ancré en bas comme une barre de chat : la dernière réponse d'Atlas en bulle (y compris un refus franc : « I can't mention the Ridge 40L: it isn't announced »), le champ libre sur une seule ligne avec, à côté, un menu **Quick changes** (les angles et « 3 variants ») : au repos la barre tient en une ligne pour que le post reste visible ; la règle Playbook proposée après deux réorientations identiques apparaît là ; historique replié.
   - les idées « trou du calendrier » ne proposent jamais deux fois le même post et leur pourquoi est chiffré (posts prévus ce jour-là, retard sur la cadence de la semaine, pilier sous la cible, meilleur créneau).
   - le badge de l'onglet compte les idées prêtes à relire, pas le total.
-  - la carte d'idée : la preuve en tête de sa ligne Meta (réseaux, pilier, créneau, fraîcheur), puis l'action suggérée d'Atlas et **Not now ▾** ; la règle Playbook proposée vit sur la carte Settled ou dans le volet, jamais sur la carte ouverte.
+  - la carte d'idée : la preuve en tête de sa ligne Meta (réseaux, pilier, créneau, fraîcheur), puis l'action suggérée d'Atlas et **Not now ▾** ; la règle Playbook proposée reste visible sur la carte, et dans le volet.
   - **Topics** (Rising with Echo) ferme la page Ideas, en liste : Use it (passe à Atlas) · Ignore · Restore, filtrée par état ; `?show=topics` y descend.
 - Les cases vides recommandées du calendrier montrent l'idée « gap » d'Atlas (« Idea from Atlas · Review the idea »), ou « Ask Atlas for an idea » qui en crée une.
 
