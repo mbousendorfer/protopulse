@@ -9,7 +9,7 @@ import { useNow, useStore } from '../../app/store'
 import { ago, DAY, hhmm, left } from '../../app/time'
 import { NETWORK_LABEL } from '../../data/agents'
 import { assignNoteOf, CONTACTS, hiddenOf, isSpam, ROSTER, TEAMMATES, withTeam, type HiddenBy, type Assignee, type ConvStatus, type ConvType, type Conversation, type Sentiment } from '../../data/inbox'
-import { Btn, BtnLink, Empty, Filters as StateFilters, FlagText, Kbd, Mark, Menu, Meta, MoreMenu, Net, PageHead, Pill, Pop, SearchField, SectionHead, Select, Seg, Suggests, Switch, Tabs, Tip, Toggles, type MenuItem } from '../../ui'
+import { Btn, BtnLink, Empty, Filters as StateFilters, FlagText, Kbd, Mark, Menu, Meta, Net, PageHead, Pill, Pop, SearchField, SectionHead, Select, Seg, Suggests, Switch, Tabs, Tip, Toggles, type MenuItem } from '../../ui'
 import { Ask, Metrics, Props, Section, Who } from '../../ui/ObjectPanel'
 import { CountBadge, InlineConfirm } from '../../ui/Feedback'
 import { SocialAvatar } from '../../ui/SocialAvatar'
@@ -415,7 +415,7 @@ function ConvRow({ c, view, sort, intent, sel, current, now }: { c: Conversation
         <p className="ib-meta-line">
           <Link to={`/inbox/${c.id}`} className="ib-need-who" onClick={e => e.stopPropagation()}>{c.author}</Link>
           <Kind t={c.type} />
-          {c.sentiment === 'negative' && <Mood s="negative" />}
+          {c.sentiment === 'negative' && <MoodPick c={c} />}
         </p>
         <p className="ib-need-quote">{lastText(c)}</p>
         {need === 'claire' && team ? <ReplyLine by="Claire Dubois"><ClaireLine c={c} /></ReplyLine>
@@ -437,6 +437,18 @@ function ConvRow({ c, view, sort, intent, sel, current, now }: { c: Conversation
 }
 
 /** Existing labels, then « New label… » that turns the button into a field in place (a menu can't hold a text field). */
+/** The sentiment, changed in one click wherever it is shown (matrix §1: 4.6k a day). Clicks stay off the row under it. */
+function MoodPick({ c, btn }: { c: Conversation; btn?: boolean }) {
+  const { d } = useStore()
+  return (
+    <span className="ib-mood-pick" onClick={e => e.stopPropagation()}>
+      <Menu align="start" items={(Object.keys(SENT) as Sentiment[]).map(x => ({ label: <Mood s={x} />, checked: c.sentiment === x, onSelect: () => d({ type: 'inbox/bulk', ids: [c.id], op: 'sentiment', value: x }) }))} trigger={
+        btn ? <Btn size="sm" variant="ghost" aria-label={`Sentiment: ${SENT[c.sentiment]}. Change`}><Mood s={c.sentiment} /><ChevronDown size={12} aria-hidden /></Btn>
+          : <button type="button" className="ib-mood-btn" aria-label={`Sentiment: ${SENT[c.sentiment]}. Change`}><Mood s={c.sentiment} /><ChevronDown size={12} aria-hidden /></button>} />
+    </span>
+  )
+}
+
 function LabelPicker({ labels, onPick, size = 'sm', text = 'Label' }: { labels: string[]; onPick: (l: string) => void; size?: 'xs' | 'sm'; text?: string }) {
   const [name, setName] = useState<string | null>(null)
   if (name !== null) return (
@@ -471,7 +483,7 @@ function NeedConvCard({ c, onOpen }: { c: Conversation; onOpen: (edit?: boolean)
     <NeedCard
       lead={<SocialAvatar name={c.author} network={c.network} size={48} />}
       title={<Link to={`/inbox/${c.id}`}>{c.author}</Link>}
-      meta={<><Kind t={c.type} /><Mood s={c.sentiment} /><span>{ago(c.at, now)}</span></>}
+      meta={<><Kind t={c.type} /><MoodPick c={c} /><span>{ago(c.at, now)}</span></>}
       aside={<WaitTag c={c} />}
       why={need === 'call' ? <><Pill tone="alert">Your call</Pill>{reasonOf(c)}
           <Why agent="nova" title="Why Nova escalated" rules={c.rules} facts={escalationFacts(c, fanOf(s, c))}>{!c.trigger && <p>{c.note}</p>}</Why></>
@@ -598,20 +610,27 @@ function ConversationPanel({ c, labels, onClose, onSaveReply, onPost, prev, next
   }
   const noting2 = mode === 'note' || !canReply
   const why = c.trigger ? <Why agent="nova" title="Why Nova escalated" rules={c.rules} facts={escalationFacts(c, fanOf(s, c))} /> : undefined
-  // One Moderate menu (matrix §16): like, private reply, hide, spam, ban, delete; and the note for the teammate.
-  const moderate: MenuItem[] = [
-    ...(teammate ? [{ label: note ? `Edit the note for ${ROSTER[teammate].short}` : `Add a note for ${ROSTER[teammate].short}`, icon: <StickyNote size={14} />, onSelect: () => setNoteEdit(note?.text ?? '') }, 'sep' as const] : []),
-    { label: c.liked ? 'Unlike' : 'Like', icon: <Heart size={14} fill={c.liked ? 'currentColor' : 'none'} />, onSelect: () => modOne(c.liked ? 'unlike' : 'like') },
+  // Actions stay visible (matrix §1): done, assign, label, sentiment, like, hide are on the strip; ⋯ keeps what is rare
+  // (< 400 a day: ban, note, unlike) or irreversible (delete), and the private reply, which has no event of its own.
+  // On spam or a negative message, moderation comes forward and Like steps back (assumption: no data per item type).
+  const mod = canModerate(c)
+  const spamCtx = mod && (isSpam(c) || c.sentiment === 'negative')
+  const showLike = !spamCtx
+  const showBan = spamCtx && isSpam(c)
+  const showSpam = spamCtx && !isSpam(c)
+  const banItem: MenuItem = { label: banned ? `Unban ${c.author}` : `Ban ${c.author}`, desc: banned ? undefined : 'Hides all, now and later', danger: !banned, icon: <Ban size={14} />, onSelect: () => modOne(banned ? 'unban' : 'ban') }
+  const more: MenuItem[] = [
+    ...(teammate ? [{ label: note ? `Edit the note for ${ROSTER[teammate].short}` : `Add a note for ${ROSTER[teammate].short}`, icon: <StickyNote size={14} />, onSelect: () => setNoteEdit(note?.text ?? '') }] : []),
+    ...(!showLike && c.liked ? [{ label: 'Unlike', icon: <Heart size={14} />, onSelect: () => modOne('unlike') }] : []),
     ...(c.type !== 'dm' && c.type !== 'review' ? [{ label: 'Reply in private', desc: 'Nova drafts the DM', icon: <Mail size={14} />, onSelect: () => { d({ type: 'inbox/private', id: c.id }); nav(`/inbox/${c.id}-dm`) } }] : []),
     'sep',
-    ...(canModerate(c) ? [
-      c.status === 'hidden' ? { label: 'Unhide', icon: <Eye size={14} />, onSelect: () => d({ type: 'inbox/hide', id: c.id, hidden: false }) }
-        : { label: 'Hide', desc: 'From your public page', icon: <EyeOff size={14} />, onSelect: () => d({ type: 'inbox/hide', id: c.id, hidden: true }) },
-      { label: 'Report as spam', desc: 'Hides it, Nova learns', danger: true, icon: <OctagonAlert size={14} />, onSelect: () => modOne('spam') },
-      { label: banned ? `Unban ${c.author}` : `Ban ${c.author}`, desc: banned ? undefined : 'Hides all, now and later', danger: !banned, icon: <Ban size={14} />, onSelect: () => modOne(banned ? 'unban' : 'ban') },
+    ...(mod ? [
+      ...(!showSpam && !isSpam(c) ? [{ label: 'Report as spam', desc: 'Hides it, Nova learns', danger: true, icon: <OctagonAlert size={14} />, onSelect: () => modOne('spam') }] : []),
+      ...(!showBan ? [banItem] : []),
       ...(!c.removed ? [{ label: 'Delete…', desc: 'Can’t be undone', danger: true, icon: <Trash2 size={14} />, onSelect: () => setDeleting(true) }] : []),
     ] : [{ label: REVIEWS_STAY, disabled: true, onSelect: () => {} }]),
   ]
+  const reviewedBy = c.reviewedBy === 'nova' ? 'Nova' : c.reviewedBy === 'claire' ? 'Claire' : 'you'
   const assignee = c.assignee
   const halves = (parts: ReactNode, dm?: ReactNode) => <>
     {c.dm && <p className="ib-half"><MessageSquare size={14} aria-hidden />In public</p>}
@@ -630,18 +649,26 @@ function ConversationPanel({ c, labels, onClose, onSaveReply, onPost, prev, next
         <div className="sheet-tools">
           <Tip label={<>Previous conversation <Kbd>K</Kbd></>}><Btn variant="ghost" icon size="sm" aria-label="Previous conversation" aria-keyshortcuts="K ArrowUp" disabled={!prev} onClick={prev}><ChevronUp size={16} /></Btn></Tip>
           <Tip label={<>Next conversation <Kbd>J</Kbd></>}><Btn variant="ghost" icon size="sm" aria-label="Next conversation" aria-keyshortcuts="J ArrowDown" disabled={!next} onClick={next}><ChevronDown size={16} /></Btn></Tip>
-          <span className="sheet-tools-sep" aria-hidden />
-          <Menu align="end" items={assignItems(v => one({ op: 'assign', value: v }), claireOn(s))} trigger={
-            <Btn variant="ghost" icon size="sm" aria-label={assignee ? `Assigned to ${ROSTER[assignee].name}: change` : 'Assign'} title={assignee ? `Assigned to ${ROSTER[assignee].name}` : 'Assign'}>
-              {assignee ? <AssigneeFace who={assignee} size={16} /> : <UserRound size={16} />}
-            </Btn>} />
-          <Tip label={c.reviewed ? 'Mark not reviewed' : 'Mark reviewed'}>
-            <Btn variant="ghost" icon size="sm" className={c.reviewed ? 'ib-on' : ''} aria-pressed={!!c.reviewed} aria-label="Reviewed" onClick={() => one({ op: 'reviewed', value: !c.reviewed })}><CheckCheck size={16} /></Btn>
-          </Tip>
-          <Menu align="end" items={moderate} trigger={<Btn variant="ghost" icon size="sm" aria-label="Moderate and more" title="Moderate and more"><MoreHorizontal size={16} /></Btn>} />
           <Tip label={<>Close <Kbd>Esc</Kbd></>}><Btn variant="ghost" icon size="sm" aria-label="Close the conversation" onClick={onClose}><X size={16} /></Btn></Tip>
         </div>
       </header>
+      <div className="ib-panel-acts" role="toolbar" aria-label="Actions on this conversation">
+        <Tip label={c.reviewed ? 'Mark not reviewed' : 'Mark reviewed'}>
+          <Btn size="sm" variant="ghost" className={c.reviewed ? 'ib-on' : ''} aria-pressed={!!c.reviewed} onClick={() => one({ op: 'reviewed', value: !c.reviewed })}><CheckCheck size={14} />{c.reviewed ? `Reviewed by ${reviewedBy}` : 'Mark reviewed'}</Btn>
+        </Tip>
+        <Menu align="start" items={assignItems(v => one({ op: 'assign', value: v }), claireOn(s))} trigger={
+          <Btn size="sm" variant="ghost" aria-label={assignee ? `Assigned to ${ROSTER[assignee].name}: change` : 'Assign'}>{assignee ? <><AssigneeFace who={assignee} size={16} />{ROSTER[assignee].short}</> : <><UserRound size={14} />Assign</>}<ChevronDown size={12} aria-hidden /></Btn>} />
+        <MoodPick c={c} btn />
+        {!!c.labels?.length && <Toggles label="Labels: click one to remove it" values={c.labels} onChange={on => c.labels!.filter(l => !on.includes(l)).forEach(l => one({ op: 'unlabel', value: l }))} items={c.labels.map(l => ({ value: l, label: l }))} />}
+        <LabelPicker labels={labels.filter(l => !c.labels?.includes(l))} onPick={l => one({ op: 'label', value: l })} />
+        {showLike && <Btn size="sm" variant="ghost" className={c.liked ? 'ib-on' : ''} aria-pressed={!!c.liked} onClick={() => modOne(c.liked ? 'unlike' : 'like')}><Heart size={14} fill={c.liked ? 'currentColor' : 'none'} />{c.liked ? 'Liked' : 'Like'}</Btn>}
+        {mod && (c.status === 'hidden'
+          ? <Btn size="sm" variant="ghost" onClick={() => d({ type: 'inbox/hide', id: c.id, hidden: false })}><Eye size={14} />Unhide</Btn>
+          : <Btn size="sm" variant="ghost" onClick={() => d({ type: 'inbox/hide', id: c.id, hidden: true })}><EyeOff size={14} />Hide</Btn>)}
+        {showSpam && <Btn size="sm" variant="ghost" className="ib-danger" onClick={() => modOne('spam')}><OctagonAlert size={14} />Report as spam</Btn>}
+        {showBan && <Btn size="sm" variant="ghost" className={banned ? '' : 'ib-danger'} onClick={banItem.onSelect}><Ban size={14} />{banned ? 'Unban' : 'Ban'}</Btn>}
+        <Menu align="end" items={more} trigger={<Btn variant="ghost" icon size="sm" aria-label="More actions" title="More actions"><MoreHorizontal size={16} /></Btn>} />
+      </div>
 
       <div className="ib-panel-body" ref={body}>
         {deleting && (
@@ -661,10 +688,8 @@ function ConversationPanel({ c, labels, onClose, onSaveReply, onPost, prev, next
               </> : <>
                 <Btn variant="primary" onClick={() => one({ op: 'approve' })}><Send size={14} />{c.status === 'escalated' ? 'Send holding reply' : need === 'check' ? 'Send as is' : 'Send'}</Btn>
                 <Btn size="sm" onClick={() => { setText(draftPlain); setDmText(c.dm ?? ''); setEditing(true) }}>Edit</Btn>
-                <MoreMenu label="Not now" align="start" items={[
-                  { label: 'Take over', desc: 'Nova stays out', icon: <Hand size={14} />, onSelect: () => d({ type: 'inbox/takeover', id: c.id }) },
-                  ...(claireOn(s) ? [{ label: 'Ask Claire', icon: <UserRound size={14} />, onSelect: () => d({ type: 'inbox/claire', id: c.id }) }] : []),
-                ]} />
+                <Btn size="sm" variant="ghost" title="Nova stays out" onClick={() => d({ type: 'inbox/takeover', id: c.id })}><Hand size={14} />Take over</Btn>
+                {claireOn(s) && <Btn size="sm" variant="ghost" onClick={() => d({ type: 'inbox/claire', id: c.id })}><UserRound size={14} />Ask Claire</Btn>}
               </>}>
               {c.product && <ProductFound d={c.product} />}
               {halves(editing ? <textarea className="textarea" rows={c.dm ? 2 : 4} value={text} onChange={e => setText(e.target.value)} aria-label={c.dm ? 'Edit the public reply' : 'Edit Nova’s draft'} autoFocus />
@@ -702,7 +727,7 @@ function ConversationPanel({ c, labels, onClose, onSaveReply, onPost, prev, next
           { value: 'history', label: 'History', count: history.length },
         ]} />
 
-        {tab === 'history' ? <HistoryTab c={c} lines={history} /> : tab === 'contact' ? <ContactTab c={c} items={items} labels={labels} /> : <>
+        {tab === 'history' ? <HistoryTab c={c} lines={history} /> : tab === 'contact' ? <ContactTab c={c} items={items} /> : <>
           <div className="ib-thread">
             {c.post && <p className="ib-post"><span className="muted">On</span> <button type="button" className="link-btn" onClick={() => onPost(postKey(c)!)} title="See every comment on this post">{c.post}</button></p>}
             {c.stars && <div className="ib-stars" aria-label={`${c.stars} out of 5 stars`}>{'★'.repeat(c.stars)}<span>{'★'.repeat(5 - c.stars)}</span></div>}
@@ -739,7 +764,7 @@ function ConversationPanel({ c, labels, onClose, onSaveReply, onPost, prev, next
             {card?.claire?.reply && (
               <div className="ib-claire"><Mark agent="claire" /><div><b>Claire {card.claire.verdict === 'changes' ? 'asked for changes' : 'declined'}</b><p>“{card.claire.reply}”</p></div></div>
             )}
-            {c.status === 'hidden' && <Empty inline title="Hidden from your public page." body="Nobody else sees it." action={<Btn size="sm" onClick={() => d({ type: 'inbox/hide', id: c.id, hidden: false })}><Eye size={14} />Unhide</Btn>} />}
+            {c.status === 'hidden' && <Empty inline title="Hidden from your public page." body="Nobody else sees it. Unhide is in the actions above." />}
             {c.status === 'claire' && (c.trigger || !card?.claire?.reply) && (
               <section className="ib-held" aria-label="With Claire">
                 {c.trigger && <>
@@ -864,25 +889,13 @@ function PersonItems({ c, items }: { c: Conversation; items: Conversation[] }) {
  * The Contact tab: this conversation's properties (assignee, sentiment, labels, review) with their editors, then who the
  * person is (Nova's line, handles, named numbers, notes), what else they sent, and their Shopify orders.
  */
-function ContactTab({ c, items, labels }: { c: Conversation; items: Conversation[]; labels: string[] }) {
-  const { s, d } = useStore()
+function ContactTab({ c, items }: { c: Conversation; items: Conversation[] }) {
+  const { s } = useStore()
   const contact = CONTACTS.find(k => k.id === c.contact)
-  const one = (op: BulkOp) => d({ type: 'inbox/bulk', ids: [c.id], ...op })
   const spent = contact?.orders.reduce((a, o) => a + o.total, 0) ?? 0
   const handles = contact?.handles ?? []
   return (
     <div className="ib-tab-body">
-      <Props label="This conversation" rows={[
-        { label: 'Assigned to', value: <Select label="Assigned to" value={c.assignee ?? 'nobody'} onChange={v => one({ op: 'assign', value: v === 'nobody' ? undefined : v })}
-            options={[{ value: 'nobody', label: 'Nobody' }, { value: 'sam', label: 'Me' }, ...(claireOn(s) || c.assignee === 'claire' ? [{ value: 'claire' as const, label: 'Claire' }] : []), ...TEAMMATES.map(k => ({ value: k, label: ROSTER[k].short, hint: ROSTER[k].role.split(' · ')[0] }))]} /> },
-        { label: 'Sentiment', value: <Select label="Sentiment" value={c.sentiment} onChange={v => one({ op: 'sentiment', value: v })} options={(Object.keys(SENT) as Sentiment[]).map(x => ({ value: x, label: <Mood s={x} /> }))} /> },
-        { label: 'Labels', value: <>
-            {!!c.labels?.length && <Toggles label="Labels: click one to remove it" values={c.labels} onChange={on => c.labels!.filter(l => !on.includes(l)).forEach(l => one({ op: 'unlabel', value: l }))} items={c.labels.map(l => ({ value: l, label: l }))} />}
-            <LabelPicker size="xs" text="Add label" labels={labels.filter(l => !c.labels?.includes(l))} onPick={l => one({ op: 'label', value: l })} />
-          </> },
-        { label: 'Reviewed', value: c.reviewed ? `By ${c.reviewedBy === 'nova' ? 'Nova' : c.reviewedBy === 'claire' ? 'Claire' : 'you'}` : undefined,
-          empty: <Btn size="sm" variant="ghost" onClick={() => one({ op: 'reviewed', value: true })}><CheckCheck size={14} />Mark reviewed</Btn> },
-      ]} />
       <Section title={contact?.name ?? c.author}>
         <div className="ib-contact-who">
           {!!contact?.tags.length && <div className="row tight">{contact.tags.map(t => <Pill key={t} tone={t === 'At risk' ? 'caution' : undefined}>{t}</Pill>)}</div>}

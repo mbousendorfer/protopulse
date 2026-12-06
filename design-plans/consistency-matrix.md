@@ -91,8 +91,9 @@ H Toggles, Applies-to, `Pick`, ghost-Btn Menu as select, `.route-btn`, `.pb-sear
 **Canonical** — one row anatomy everywhere (`DecisionRow` / `.dec-row` in `.sl-list`): lead (select box ·
 `TopicIcon`, avatar or 40px thumb) · title (600, one line, ellipsis) · one `Meta` line (named key number, networks,
 short proof) · status `Pill` only if it differs from the filter (§14) + `Why` · actions right: one visible decision
-(`CardActs` for a Desk card), the rest in `MoreMenu`. Row actions visible on desktop at rest when they are the row's
-decision; standing actions (Open, Edit, Delete) appear on hover/focus or sit in More. Selected row = `--signal-wash`.
+(`CardActs` for a Desk card), the others visible at a lower weight; `MoreMenu` only for what §1 allows (rare or
+irreversible). Row actions visible on desktop at rest when they are the row's decision; frequent standing actions
+appear on hover/focus, rare or irreversible ones (Delete) may sit in More. Selected row = `--signal-wash`.
 Min height 52 (one line) / 68 (two lines), rows divided by `--line` (`.rows`).
 - Records with comparable fields (advocates, rules, accounts, pillars) = `.table` (E1), header `t-sm` ink-2.
 
@@ -220,11 +221,12 @@ E `.sl-lead-icon` (→ `TopicIcon`); H 96px `profile-mark`.
 2. **Same object or same decision = same container**; independent things are separated by space before a border.
    No nested cards.
 3. **Same role, same place**: page actions right of the header; filters under the header (or tabs); row actions
-   right, standing ones on hover; sheet footer Cancel then the action, right; an object's standing actions in its
-   header tools (‹ › · main icon action · ⋯ · ✕).
+   right, standing ones on hover; sheet footer Cancel then the action, right; an object's navigation in its header
+   tools (‹ › · ✕), its standing actions visible next to it or in a strip under it, ⋯ only for what §1 allows.
 4. **Text levels** (§13): visible / popover / Why panel. Nothing is deleted, it changes level.
-5. **Simplify = fold, merge, popover, More, tab. Never delete** a capability: every row of a lot's `capabilities`
-   stays reachable in at most one more click (shortcuts and ⌘K included). A keyboard-only action gets a visible
+5. **Simplify = align, group, remove duplicates, tighten copy, lower the weight (§1). Never delete or hide** a
+   capability: an action moves into ⋯, a popover or a menu only with §1's written reason, and every row of a lot's
+   `capabilities` stays reachable (shortcuts and ⌘K included). A keyboard-only action gets a visible
    control or a menu item.
 6. **One h1 per page**, the content starts within the first screen at 1280×800: at most 3 bands (header, brief, needs)
    above a module's main list.
@@ -262,10 +264,11 @@ status on the row, never a banner or a group. One cause blocking several rows: i
 campaigns with a goal `Meter`, competitors with their signal, reports with a chart, agents with mark and state, clips as
 frames, the calendar as a grid, mentions as a feed). Each module opens on a short overview: `AgentBrief` (the agent's
 sentence + at most 3 named `Metric`s), then `NeedsStack`, then the module's tabs. The most important object is set apart
-(first, larger, or a status); the rest are calmer. A second overview band under the brief is not allowed (D Advocates
-`.ov`, A brief second row): fold into the brief or the tab's `SectionHead`.
-- An object card carries **one** decision at rest (the agent's suggestion as primary or `btn.suggested`) and « Not now ▾ »
-  / `MoreMenu`; the full tray is in its sheet. (C Ideas: 30 equal buttons → 1 + More per card.)
+(first, larger, or a status); the rest are calmer. A second band of overview facts under the brief goes into the brief
+or the tab's `SectionHead` (D Advocates `.ov`); a band of actions is never removed to save room (§1).
+- An object card shows its decisions as buttons (§1): the agent's suggestion primary (or `btn.suggested`), the other
+  decisions secondary or tertiary, never folded into « Not now ▾ »; only rare or irreversible ones go in a menu, with
+  §1's reason. Many equal buttons are fixed by weight and grouping, not by hiding (C Ideas).
 
 ## 16. Object panel (sheet of one object)
 
@@ -275,8 +278,10 @@ reason, the control, one orange primary naming its result; the decision tray is 
 Desk card); `ObjectBody` = the object (preview) | aside (`Props` Details with a core set + « None », `Metrics` Results
 named, `Timeline` Activity with comment box). No footer. Object pages that are routes (campaign, event, competitor,
 report, clip editor) use the same order: `PageHead` (object) → Ask → body | aside.
-- Inbox's conversation panel (`aside.ib-panel`) is rebuilt on these pieces: header tools hold Assign / Mark reviewed /
-  ⋯ (moderation in one menu), the draft and its tray right under the header, contact facts as `Props` in the Contact
+- Inbox's conversation panel (`aside.ib-panel`) is rebuilt on these pieces: header tools hold ‹ › and ✕; a strip under
+  the header keeps the standing actions visible (Mark reviewed, Assign, sentiment, labels, Like, Hide; on spam or a
+  negative message Report as spam / Ban instead of Like), ⋯ holds ban, note, unlike, private reply, delete (§1); the
+  draft and its tray (Send, Edit, Take over, Ask Claire as buttons) right under it, contact facts as `Props` in the Contact
   tab, History as `Timeline`.
 
 ## 17. Metrics and charts
