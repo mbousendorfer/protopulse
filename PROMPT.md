@@ -219,13 +219,13 @@ Ce que chaque cran fait vraiment (code : `src/features/video/`, registre `agent.
 
 L'écran où Sam passe ses 10 minutes du matin. Disposition **liste + détail** : on voit toute la journée à gauche, on traite une chose à la fois à droite.
 
-**Brief du matin** (rédigé par Iris, en haut, repliable en une ligne après « Got it ») : « Good morning, Sam. » avec une illustration du moment (montagne et lac, aube / jour / soir), 2-3 phrases rédigées sur la nuit, des compteurs **nommés en texte** (Handled alone · Need you · With Claire · Undone by you) et des lignes « Needs you / Done » avec une action chacune. Le **Shift board** (24 h d'activité des agents, une ligne colorée par agent) est repliable sous le brief.
+**Brief du matin** = l'en-tête de la page (un seul `h1`, toujours là) : « Good morning, Sam. » avec une illustration du moment (montagne et lac, aube / jour / soir), puis **une ligne de faits nommés en texte**, chacun un lien vers son module (Since 18:40 yesterday · Handled alone 257 · Reach · 7 days 412k +8.1% · Share of voice 31% +2 pts), et en dernier « **Latest actions · Undo** », qui ouvre le panneau de la nuit : l'équipe (la ligne de chaque agent), le **Shift board** (24 h d'activité, une ligne colorée par agent) et les dernières actions avec Undo. **Focus** (F) est l'action de l'en-tête, à droite. Jour 1 : même en-tête, « Welcome aboard, Sam. », Team started · First morning brief tomorrow · What they did, puis la checklist (une ligne compacte par étape, seule la suivante ouverte, repliable).
 
-**Liste « Your day »** (colonne de gauche), en **trois onglets toujours visibles avec leur compteur** (Needs you · Worth a look · Good news), pour que les signaux et les bonnes nouvelles ne soient jamais cachés sous une longue liste de décisions ; changer d'onglet ouvre son premier élément :
+**Liste « Your day »** : une carte liste + détail, avec **un en-tête de liste sur toute sa largeur** : les états en `Filters` avec leur compteur (Needs you · Worth a look · Good news toujours visibles quand ils ont quelque chose, puis Waiting on Claire · Later · Done), à droite le filtre agent (`Select`, le compte de chacun ou « Paused »), « Urgent only » (avec son compte) et « Clear », puis la progression (« 2 of 34 handled · oldest 4h » avec sa jauge). Changer d'état ouvre son premier élément :
 - **Needs you** : les décisions, triées par urgence ; la première est ouverte dans le panneau à l'arrivée (jamais de seconde carte de décision au-dessus de la liste). Les remontées semblables sont regroupées en **lots** (voir plus bas).
 - **Worth a look** : signaux à lire sans décision obligatoire (anomalies, concurrents, tendances).
 - **Good news** : ce qui a marché, avec une action utile (« Add to the weekly report », « Make a similar post »).
-- Dans l'onglet Needs you, en bas : **Waiting on Claire**, **Later** (reportés, « Back at 14:00 ») et **Done** (coche + ce qui a été fait, cliquable pour revoir ou annuler).
+- **Waiting on Claire**, **Later** (reportés, « Back at 14:00 ») et **Done** (coche + ce qui a été fait, cliquable pour revoir ou annuler : « Reply sent · Undo », comme une ligne écartée).
 - Chaque ligne : icône teintée du type (couleur de l'agent), titre, ligne de contexte, pastille d'urgence. Filtre par agent dans un menu compact.
 
 **Colonnes à la hauteur de leur contenu** : liste de 400 px (titres sur deux lignes) plafonnée à la hauteur d'écran avec son propre défilement, panneau collé en haut ; Desk limité à 1320 px de large. **Panneau de détail** (une remontée à la fois, « 3 of 12 », avec en bas une seule ligne discrète « Next : <titre> → » vers la suivante du même onglet) :
@@ -233,7 +233,7 @@ L'écran où Sam passe ses 10 minutes du matin. Disposition **liste + détail** 
 - Titre, contexte, aperçu selon le type (message + brouillon dans la couleur de l'agent, post avec aperçu réseau, mini-graphe, options numérotées avec une **Recommended**, champ à compléter, preuves pour une demande d'autonomie).
 - **Sources** citées sous le brouillon (« Order #48213 · Shopify », « Exchange limit €150 · Playbook »). Sur les infos manquantes : « Atlas won’t guess. Tell it once and it goes into the Playbook facts » — la réponse devient un fait du Playbook.
 - « Why you’re seeing this », règles du Playbook appliquées, confiance.
-- Pied : « Nothing goes out until you confirm » + Snooze, Ask Claire, Open, Discuss, et l'action principale.
+- Pied (le plateau de décision, comme partout) : ce que l'agent suggère sous son nom (l'action principale, la recommandée d'abord), puis Edit et Reject, et « **Not now ▾** » (Snooze…, Ask Claire, Skip, et Reject… quand la carte n'a pas de bouton Reject). **Open** et **Discuss** (avec le nombre de messages) sont des outils dans l'en-tête de la carte. Dans un lot, la carte d'une ligne ouverte décide en secondaire : la principale reste celle du lot.
 - Raccourcis : ↑/↓ ou J/K pour naviguer, **A** approuver (ou l'option recommandée), **E** éditer (⌘↵ valide l'édition), **R** puis 1-4 rejeter avec une raison, **S** puis 1-4 reporter, **C** demander à Claire, 1-9 choisir une option. Chaque décision passe automatiquement à l'élément suivant.
 
 **Lots** (valider un ensemble plutôt que des items), dès 2 éléments semblables :
@@ -244,9 +244,9 @@ L'écran où Sam passe ses 10 minutes du matin. Disposition **liste + détail** 
 
 **All clear** : quand plus rien n'est dans Needs you, une illustration (tente sous un ciel calme), « Nothing needs you right now. Your agents will tap you when something does. » et trois chiffres : traités par toi, ton temps passé, traités seuls par les agents. Worth a look et Good news restent accessibles.
 
-**Live et Team, en bas du Desk** (derniers éléments, côte à côte) : le fil des actions autonomes avec Undo et l'état de l'équipe. Ils restent secondaires par rapport à ce qui demande Sam. « Focus » est un bouton de l'en-tête de Your day.
+**Live et Team** : dans le panneau « Latest actions · Undo » de l'en-tête, le fil des actions autonomes (Undo · temps restant) et l'état de l'équipe. Ils restent secondaires par rapport à ce qui demande Sam.
 
-**Mode Focus** (F) : plein écran, uniquement les Needs you, une à la fois, mêmes raccourcis, J/K et Z (annuler la dernière décision). Fin de file = l'écran All clear.
+**Mode Focus** (F) : plein écran, uniquement les Needs you, une à la fois, mêmes raccourcis, J/K et Z (annuler la dernière décision). En-tête de page : ← Desk (Esc), « Focus », la progression, Undo. Fin de file = l'écran All clear.
 
 **Fil de discussion d'une remontée** (panneau latéral) : l'agent explique son raisonnement, Sam écrit (« why… », « make it shorter / warmer / more formal », « don’t… », « use … instead », « ask Claire »). Un « don’t… » devient une règle proposée « Add to Playbook », appliquée au brouillon.
 
@@ -365,7 +365,7 @@ Une seule entrée du rail, trois onglets : **Team** (`/agents`), **Shared rules*
 
 ### 6.8 Activity
 
-Journal complet des agents (pattern *agent-ledger*) : horodatage, agent, action, objet (lien), raison, règle appliquée, statut (`Done` · `Approved by you` · `Edited by you` · `Rejected` · `Undone` · `Redone`), Undo/Redo tant que c'est réversible, avec le temps restant. Filtres : agent, statut, réversible seulement, période. Groupement par jour. Une ligne s'ouvre sur le détail (avant/après, sources). Données : ~120 entrées sur 3 jours.
+Journal complet des agents (pattern *agent-ledger*) : horodatage, agent, action, objet (lien), raison, règle appliquée, statut (`Done` · `Approved by you` · `Edited by you` · `Rejected` · `Undone` · `Redone`), Undo/Redo tant que c'est réversible, avec le temps restant (« Undo · 9 min », bouton tertiaire), Open sur la ligne au survol. Filtres : agent, statut, réversible seulement, période. Groupement par jour (titre, compte, qui a travaillé). Une ligne s'ouvre sur le détail (raison, règle, avant/après) ; on n'y dit la réversibilité que quand elle n'existe plus. Données : ~120 entrées sur 3 jours.
 
 ### 6.9 Playbook (Agents › Shared rules)
 
@@ -443,6 +443,7 @@ Pattern standard du marché (Hootsuite Wisdom, Sprout Trellis, Ask Vista, Emplif
 - **Où** : une entrée **Chats** dans la barre latérale (liste des conversations, non lus, « New chat ») et un **tiroir** ouvrable depuis n'importe quelle page (bouton « Chat » dans la barre du haut). Le tiroir démarre la conversation avec le **contexte** de la page (« the Inbox · Broken strap on a 3-week-old Ridge 28L »). ⌘K reste pour les commandes rapides.
 - **À qui** : à l'équipe. Protopulse route vers le bon agent ; une **@mention** (« @Atlas ») choisit. Plusieurs agents peuvent répondre dans le même fil (Echo repère Peakline, Atlas propose un contre-post).
 - **Réponses en cartes riches**, toujours avec les sources : graphe d'Iris, brouillon de post avec réseau et créneau, réponse client avec l'avatar de l'auteur, liste d'éléments cliquables, règle proposée, brief de campagne.
+- **Le fil** : en-tête de page « Chats » avec « New chat » (bleu, action de liste), la conversation sous son titre avec « More ▾ » (Delete chat, défait depuis le dock). Le champ : « @ » à gauche (menu des agents), le nom de qui répondra à droite dès qu'on écrit. Les bulles et la carte de règle sont les mêmes que dans le fil d'une carte du Desk. Dans une bulle, l'action proposée porte la marque de l'agent dans le bouton (la bulle le nomme déjà).
 - **Agir avec validation** : rien ne part sans un clic dans le fil. Schedule (le post rejoint le calendrier), Send (la réponse part, la carte du Desk se règle), Add to Playbook, Build the campaign plan (ouvre Sage), Boost. Edit et Shorter sur les brouillons.
 - **Suivis proactifs** : un agent revient dans la conversation plus tard (« Early read on the post Atlas scheduled… boost it with €100 ? »), sans toast : la conversation passe en non lu.
 - Deux conversations existent au départ (« Why is TikTok down? », « Weekend sale post »). Un état vide propose des exemples de demandes.

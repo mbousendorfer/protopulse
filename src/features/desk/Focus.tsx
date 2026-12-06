@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ArrowLeft, Undo2 } from 'lucide-react'
+import { Undo2 } from 'lucide-react'
 import { useNow, useStore } from '../../app/store'
 import { groupOf } from '../../app/reducer'
-import { Btn } from '../../ui'
+import { Btn, PageHead } from '../../ui'
 import Detail from './Detail'
 import { AllClear, Progress, Row } from './Desk'
 import { byPriority, useHandoffActions } from './parts'
@@ -57,13 +57,12 @@ export default function Focus() {
 
   return (
     <div className="focus">
-      <header className="focus-top">
-        <Btn variant="ghost" onClick={() => nav('/')} kbd="Esc"><ArrowLeft size={14} />Desk</Btn>
-        <h1>Focus</h1>
-        <Progress done={handled} total={total.current} oldest={oldest} now={now} />
-        <span className="spacer" />
-        <Btn variant="ghost" onClick={undo} disabled={handled <= 0} kbd="Z"><Undo2 size={14} />Undo</Btn>
-      </header>
+      {/* The page head (matrix §2): back to the Desk (Esc), the session's progress, Undo (Z, ⌘Z): Focus has no dock. */}
+      <div className="focus-top">
+        <PageHead title="Focus" back={{ to: '/', label: 'Desk' }} meta={[<Progress key="p" done={handled} total={total.current} oldest={oldest} now={now} />]}>
+          <Btn variant="ghost" onClick={undo} disabled={handled <= 0} kbd="Z"><Undo2 size={14} aria-hidden />Undo</Btn>
+        </PageHead>
+      </div>
 
       {!h ? (
         <div className="focus-summary"><AllClear action={<Btn variant="primary" onClick={() => nav('/')}>Back to the Desk</Btn>} /></div>

@@ -1,12 +1,11 @@
-import { useNavigate } from 'react-router-dom'
-import { ArrowRight, Paperclip } from 'lucide-react'
+import { ArrowUpRight, Paperclip } from 'lucide-react'
 import type { ReactNode } from 'react'
 import type { Handoff, Kind, Preview } from '../../app/types'
 import { useStore } from '../../app/store'
 import { hhmm, DAY, MIN } from '../../app/time'
 import { now as appTime } from '../../app/core'
 import { agentName, NETWORK_LABEL } from '../../data/agents'
-import { Confidence, FlagText, Mark, Net, Pill } from '../../ui'
+import { BtnLink, Confidence, Delta, FlagText, Mark, Metric, Net, Pill } from '../../ui'
 import { Spark } from '../../ui/charts'
 import Photo from '../../ui/Photo'
 import { SocialAvatar } from '../../ui/SocialAvatar'
@@ -57,7 +56,6 @@ export function UrgencyPill({ h }: { h: Handoff }) {
 export const tint = (agent: string) => ({ ['--agent' as string]: `var(--a-${agent})`, ['--agent-wash' as string]: `var(--a-${agent}-wash)`, ['--agent-ink' as string]: `var(--a-${agent}-ink)` })
 
 export function PreviewBlock({ h, editing, draft, setDraft }: { h: Handoff; editing?: boolean; draft?: string; setDraft?: (v: string) => void }) {
-  const nav = useNavigate()
   const p = h.preview
   if (!p) return null
   if (p.type === 'reply') return (
@@ -85,11 +83,8 @@ export function PreviewBlock({ h, editing, draft, setDraft }: { h: Handoff; edit
     </div>
   )
   if (p.type === 'metric') return (
-    <div className="well preview metric">
-      <div>
-        <div className="faint t-xs">{p.label}</div>
-        <div className="row tight"><b className="num">{p.value}</b><span className={`delta ${p.down ? 'down' : 'up'}`}>{p.delta}</span></div>
-      </div>
+    <div className="well preview desk-metric">
+      <dl className="m-0"><Metric label={p.label} value={p.value} delta={<Delta v={p.delta} down={p.down} />} size="lg" /></dl>
       <Spark data={p.series} w={180} h={40} color={`var(--a-${h.agent})`} label={p.label} />
     </div>
   )
@@ -97,7 +92,7 @@ export function PreviewBlock({ h, editing, draft, setDraft }: { h: Handoff; edit
     <div className="well preview">
       <div className="row between">
         <b>{p.title}</b>
-        {h.link && <button className="link-btn row tight" onClick={() => nav(h.link!)}>Open <ArrowRight size={12} /></button>}
+        {h.link && <BtnLink size="sm" variant="ghost" to={h.link}><ArrowUpRight size={14} aria-hidden />Open</BtnLink>}
       </div>
       {p.items && <PlanItems items={p.items} />}
       {p.lines.length > 0 && <ul className="plan-lines">{p.lines.map(l => <li key={l}>{l}</li>)}</ul>}
