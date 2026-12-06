@@ -29,7 +29,7 @@ export default function ManageCompetitors({ open, onClose }: { open: boolean; on
           <p className="meta"><span className="num">{tracked} of {competitorCap(s)}</span>&nbsp;competitor slots in use&nbsp;<InfoPop label="How Echo watches">Echo checks their accounts every hour, and their website’s price and product pages. A new competitor is read over its last 30 days first: benchmark in about 10 minutes, first event within the hour.</InfoPop></p>
           {!edit && <Btn size="sm" variant="primary" className="blue" onClick={() => setEdit({ w: blank(), isNew: true })}><Plus size={14} />Add a competitor</Btn>}
         </div>
-        {edit && <EditCompetitor w={edit.w} isNew={edit.isNew} onClose={() => setEdit(null)} onSave={w => { d({ type: 'listening/watchSave', w }); setEdit(null) }} />}
+        {edit && <EditCompetitor key={edit.w.id} w={edit.w} isNew={edit.isNew} onClose={() => setEdit(null)} onSave={w => { d({ type: 'listening/watchSave', w }); setEdit(null) }} />}
         <ul className="rows ls-rows">
           {s.listening.watch.map((w, i) => {
             const events = eventsOf(s).filter(e => e.competitor === w.id).length

@@ -196,10 +196,9 @@ function reduceListeningRaw(s: State, a: ListeningAction): State {
       const next = { ...s, listening: { ...s.listening, watch: s.listening.watch.map(x => (x.id === a.id ? { ...x, tracking: !x.tracking } : x)) } }
       return pushLog(next, { agent: 'echo', text: w.tracking ? `Paused watching ${w.name}` : `Resumed watching ${w.name}`, status: 'done', reason: 'You changed the competitor list' })
     }
-    case 'listening/watchDelete': {
-      const w = s.listening.watch.find(x => x.id === a.id)!
-      return pushLog({ ...s, listening: { ...s.listening, watch: s.listening.watch.filter(x => x.id !== a.id) } }, { agent: 'echo', text: `Stopped watching ${w.name} and removed it`, status: 'done', reason: 'You changed the competitor list' })
-    }
+    // The journal line (and its Undo) comes from the core/do that wraps it in Manage competitors.
+    case 'listening/watchDelete':
+      return patch(s, { watch: s.listening.watch.filter(x => x.id !== a.id) })
     case 'listening/move': {
       const ev = eventsOf(s).find(e => e.id === a.event)
       const move = ev?.moves[a.index]

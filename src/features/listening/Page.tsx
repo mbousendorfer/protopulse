@@ -366,7 +366,6 @@ function Mentions() {
   ]))
   const open = feed.find(m => m.id === openId)
   const unseen = unseenNeeds(s, list)
-  const narrowLabel = product !== 'all' ? product : tag !== 'all' ? tag : 'Every product and tag'
   const sv = search && searchVolume(search, now, searchLive(s, search))
   const sc = search && moodCount(s, searchMentions(s, search))
   // The searches, the moving ones first: the menu says each one's volume, « N moving » says what moves.
@@ -398,11 +397,9 @@ function Mentions() {
             <Select label="Talked about" align="end" value={topic?.id ?? 'all'} onChange={v => setParam('topic', v === 'all' ? undefined : v)}
               options={[{ value: 'all', label: 'Every topic' }, ...trends.map(t => ({ value: t.id, label: t.name, hint: plural(t.ids.length, 'mention') }))]} />
           )}
-          <Menu align="end" trigger={<button type="button" className="select-btn" aria-label="Product or tag"><span className="select-v">{narrowLabel}</span><ChevronDown size={14} aria-hidden /></button>} items={[
-            { label: 'Every product and tag', checked: product === 'all' && tag === 'all', onSelect: () => { setProduct('all'); setTag('all') } },
-            ...(products.length ? [{ heading: 'Product' } as const, ...products.map(p => ({ label: p, checked: product === p, onSelect: () => { setProduct(p); setTag('all') } }))] : []),
-            { heading: 'Tag' }, ...TAGS.map(t => ({ label: t, checked: tag === t, onSelect: () => { setTag(t); setProduct('all') } })),
-          ]} />
+          <Select label="Product or tag" align="end" value={product !== 'all' ? `p:${product}` : tag !== 'all' ? `t:${tag}` : 'all'}
+            onChange={v => { if (v.startsWith('p:')) { setProduct(v.slice(2)); setTag('all') } else if (v.startsWith('t:')) { setTag(v.slice(2)); setProduct('all') } else { setProduct('all'); setTag('all') } }}
+            options={[{ value: 'all', label: 'Every product and tag' }, ...products.map(p => ({ value: `p:${p}`, label: p, hint: 'Product' })), ...TAGS.map(t => ({ value: `t:${t}`, label: t, hint: 'Tag' }))]} />
           <MoreMenu aria-label="More for Mentions" items={[
             ...(search ? [{ label: 'Export this search…', icon: <Download size={14} />, onSelect: () => setReporting(true) }] : []),
             { label: 'Export CSV', icon: <Download size={14} />, onSelect: exportCSV },
@@ -437,8 +434,8 @@ function Mentions() {
               const openIt = () => { setOpenId(m.id); d({ type: 'listening/seen', ids: [m.id] }) }
               const more: MenuItem[] = [
                 { label: 'Open', onSelect: openIt },
-                ...(!st && canReply(m) ? [{ label: 'Ask Nova to reply', icon: <MessageSquareReply size={14} />, onSelect: () => run('nova', {}, [m.id]) }] : []),
-                ...(!st ? [{ label: 'Hand to Atlas', icon: <Send size={14} />, onSelect: () => run('atlas', {}, [m.id]) }] : []),
+                ...(st !== 'replied' && st !== 'handed' && canReply(m) ? [{ label: 'Ask Nova to reply', icon: <MessageSquareReply size={14} />, onSelect: () => run('nova', {}, [m.id]) }] : []),
+                ...(st !== 'handed' && !s.handoffs.some(h => h.ref === `mention-post:${m.id}`) ? [{ label: 'Hand to Atlas', icon: <Send size={14} />, onSelect: () => run('atlas', {}, [m.id]) }] : []),
                 { label: hidden ? 'Unhide' : 'Hide', icon: hidden ? <Eye size={14} /> : <EyeOff size={14} />, onSelect: () => run(hidden ? 'unhide' : 'hide', {}, [m.id]) },
                 ...(m.network === 'X' ? [
                   { label: s.listening.liked?.[m.id] ? 'Unlike on X' : 'Like on X', onSelect: () => d({ type: 'listening/like', ids: [m.id], on: !s.listening.liked?.[m.id] }) },
@@ -573,7 +570,7 @@ function ManageSearches({ open, onClose, onPick }: { open: boolean; onClose: () 
           <p className="meta"><span className="num">{activeSearches(s)} of {searchCap(s)}</span>&nbsp;search slots in use&nbsp;<InfoPop label="How Echo searches">Echo checks every search every 15 minutes across social networks, news, blogs and forums. She raises a match on your Desk by her alert rules.</InfoPop></p>
           {!edit && <Btn size="sm" variant="primary" className="blue" onClick={() => setEdit(blank)} disabled={full} title={full ? `All ${searchCap(s)} slots are in use` : undefined}><Plus size={14} />New search</Btn>}
         </div>
-        {edit && <SearchForm search={edit} onClose={() => setEdit(null)} />}
+        {edit && <SearchForm key={edit.id || 'new'} search={edit} onClose={() => setEdit(null)} />}
         {s.listening.searches.length ? (
           <ul className="rows ls-rows">
             {s.listening.searches.map(x => {
@@ -581,13 +578,13 @@ function ManageSearches({ open, onClose, onPick }: { open: boolean; onClose: () 
               return (
                 <li key={x.id} className="ls-row">
                   <div className="ls-row-main">
-                    <button type="button" className="link-btn ls-row-name" disabled={x.paused} onClick={() => onPick(x.id)}>{x.name}</button>
+                    <button type="button" className="link-btn ls-row-name" disabled={x.paused} onClick={() => { setEdit(null); onPick(x.id) }}>{x.name}</button>
                     <Meta items={[x.keywords, x.exclude && `excluding ${x.exclude}`, x.paused ? 'Paused' : v.collecting ? undefined : `${plural(v.volume, 'mention')} in 7 days`]} />
                   </div>
                   {!x.paused && v.collecting && <Pill tone="caution" dot>Collecting · {Math.round(v.progress * 100)}%</Pill>}
                   <Switch checked={!x.paused} onChange={() => d({ type: 'listening/searchToggle', id: x.id })} label={`Track ${x.name}`} hideLabel />
                   <MoreMenu aria-label={`More for ${x.name}`} items={[
-                    { label: 'Open', disabled: x.paused, onSelect: () => onPick(x.id) },
+                    { label: 'Open', disabled: x.paused, onSelect: () => { setEdit(null); onPick(x.id) } },
                     { label: 'Edit', onSelect: () => setEdit(x) },
                     { label: 'Delete', icon: <Trash2 size={14} />, danger: true, onSelect: () => d({ type: 'core/do', agent: 'echo', do: { type: 'listening/searchDelete', id: x.id }, undo: [{ type: 'listening/searchSave', search: x }], text: `Deleted “${x.name}”. Echo stopped tracking it.` }) },
                   ]} />
@@ -679,7 +676,7 @@ function ManageTags({ open, onClose }: { open: boolean; onClose: () => void }) {
         <p className="meta">Echo applies a tag’s rule to every mention she files. Changing a rule tags the matching mentions at once; Undo is in the journal.</p>
         <form className="row nowrap ls-add" onSubmit={e => { e.preventDefault(); add() }}>
           <input className="input" value={name} onChange={e => setName(e.target.value)} placeholder="New tag name" aria-label="New tag name" />
-          <Btn size="sm" type="submit" disabled={!name.trim()}><Plus size={14} />Add</Btn>
+          <Btn size="sm" type="submit" disabled={!name.trim() || s.listening.tagDefs.some(t => t.name === name.trim())}><Plus size={14} />Add</Btn>
         </form>
         <ul className="rows ls-rows">
           {s.listening.tagDefs.map(t => (
