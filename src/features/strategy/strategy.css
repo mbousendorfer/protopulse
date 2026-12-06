@@ -21,7 +21,7 @@
 .campaign-head h1 { font-size: var(--t-2xl); font-weight: 600; letter-spacing: -0.02em; margin-top: var(--s1); }
 
 /* Campaign */
-.st-assumed { margin-top: calc(-1 * var(--s3)); }
+.st-assumed { display: block; margin-top: var(--s1); font-size: var(--t-sm); }
 .st-blocked { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--s1) var(--s2); }
 .st-diff { display: flex; flex-direction: column; gap: var(--s1); }
 .st-diff li { display: flex; gap: var(--s2); align-items: baseline; }

@@ -9,7 +9,7 @@ import { AGENTS, NETWORK_LABEL } from '../../data/agents'
 import { GOAL_UNITS, MOMENT_LEAD, PRODUCT_NAMES, readBrief, readGoal, readLaunch, type BriefGap, type BriefInput, type Adjustment, type Campaign, type CampaignStatus, type GoalUnit, type Moment, type Pillar, type Proposal } from '../../data/strategy'
 import { PUBLISH_NETWORKS } from '../../data/publishing'
 import { accountLastWeek, dayLabels, labelStats, labelWords, lastWeekOf, launchBlock, mixOf, pillarCheck, pillarStatus, slotOf, strategyNeeds, targetsOf } from './slice'
-import { Btn, BtnLink, Choice, Empty, Field, Mark, Meta, Meter, Metrics, MoreMenu, Net, PageHead, Pill, SectionHead, Select, Suggests, Tabs, Thinking, Toggles, TopicIcon, plural } from '../../ui'
+import { Btn, BtnLink, Choice, Empty, Field, Mark, Meta, Meter, Metrics, MoreMenu, Net, PageHead, Pill, SectionHead, Select, Suggests, Tabs, Thinking, Tip, Toggles, TopicIcon, plural } from '../../ui'
 import { Reopen } from '../../ui/Feedback'
 import { DecisionRow, useHandoffTray } from '../../ui/Decisions'
 import { Ask, Props, type Prop } from '../../ui/ObjectPanel'
@@ -95,7 +95,7 @@ const dayLine = (c: Campaign, now: number) => (now < c.start ? `Starts ${fmtDate
 
 /** Progress toward the goal, with a tick where the plan expects it to be today. */
 function GoalMeter({ c }: { c: Campaign }) {
-  return <Meter value={c.goal.current} max={c.goal.target} target={c.status === 'live' ? expectedOf(c) : undefined} tone={paceOf(c)?.off ? 'caution' : undefined}
+  return <Meter value={c.goal.current} max={c.goal.target} target={c.status === 'live' && expectedOf(c) > 0 ? expectedOf(c) : undefined} tone={paceOf(c)?.off ? 'caution' : undefined}
     label={`${c.name}: ${Math.round((c.goal.current / c.goal.target) * 100)}% of goal`} />
 }
 
@@ -210,10 +210,10 @@ const Net16 = ({ n }: { n: Network }) => <Net n={n} size={16} />
 /** The kind of item, on Sage's wash (matrix §10): the same lead on every card of the pile. */
 const Lead = ({ icon }: { icon: LucideIcon }) => <TopicIcon agent="sage" icon={icon} size={44} />
 const Open = ({ to, children }: { to: string; children: ReactNode }) => <BtnLink to={to} size="sm" variant="ghost"><ArrowUpRight size={14} aria-hidden />{children}</BtnLink>
-/** Sage's reason: its gist on the card, the whole of it behind « Why? » (matrix §13). */
-const Reason = ({ text, title, children }: { text: string; title: string; children?: ReactNode }) => {
+/** The agent's reason: its gist on the card, the whole of it behind « Why? » (matrix §13). */
+const Reason = ({ text, title, children, agent = 'sage' }: { text: string; title: string; children?: ReactNode; agent?: AgentId }) => {
   const short = gist(text)
-  return <><span>{short}</span>{(children || short !== text) && <Why agent="sage" title={title}>{children ?? <p>{text}</p>}</Why>}</>
+  return <><span>{short}</span>{(children || short !== text) && <Why agent={agent} title={title}>{children ?? <p>{text}</p>}</Why>}</>
 }
 const startsOrEnds = (x: { start: number; end: number }, now: number) => (x.start > now ? `Starts ${fmtDate(x.start)}` : `Runs until ${fmtDate(x.end)}`)
 const Arrow = () => <ArrowRight size={12} className="st-arrow" aria-label="to" />
@@ -228,7 +228,7 @@ function DeskNeed({ h }: { h: Handoff }) {
       title={<Link to={h.link ?? `/?card=${h.id}`}>{h.title}</Link>}
       meta={<><span>{h.topic}</span><span>Desk card</span><span>{ago(h.at, now)}</span></>}
       aside={h.urgency !== 'week' && <Pill tone="caution">Due today</Pill>}
-      why={h.why && <Reason text={h.why} title="Why Sage asks" />}
+      why={h.why && <Reason agent={h.agent} text={h.why} title="Why it needs you" />}
       main={main} alt={alt} open={open}>
       <p>{h.context}</p>
       {(h.preview?.type === 'plan' || h.preview?.type === 'evidence') && <PreviewBlock h={h} />}
@@ -541,12 +541,14 @@ function NewBrief() {
                 <span className="label">Networks</span>
                 <Toggles label="Networks" values={f.networks} onChange={v => setF(x => ({ ...x, networks: v }))}
                   items={PUBLISH_NETWORKS.map(n => ({ value: n, label: <><span aria-hidden className="row"><Net16 n={n} /></span>{NETWORK_LABEL[n]}</> }))} />
-                {!f.networks.length && <p className="field-error" role="alert">Pick at least one network.</p>}
               </div>
             </div>
             <div className="row">
               <Btn variant="primary" type="submit" disabled={!brief.trim() || !f.networks.length}><ClipboardCheck size={14} />Build the plan</Btn>
-              <span className="muted t-sm">Sage drafts it. Nothing goes live until you approve.</span>
+              {/* Said beside the button it disables, even with More details folded. */}
+              {f.networks.length
+                ? <span className="muted t-sm">Sage drafts it. Nothing goes live until you approve.</span>
+                : <span className="field-error" role="alert">Pick at least one network in More details.</span>}
             </div>
           </form>
         ) : (
@@ -612,13 +614,12 @@ function CampaignView() {
         <PageHead agent="sage" back={{ to: '/strategy', label: 'Campaigns' }} title={c.name}
           status={<Pill tone={STATUS[c.status].tone} dot={c.status === 'live'}>{STATUS[c.status].label}</Pill>}
           meta={[fmtRange(c.start, c.end), c.status === 'live' && dayLine(c, now), `${plural(c.posts.length, 'post')} in ${c.phases.length} phases`, c.version > 1 && `Version ${c.version}`]}
-          lede={`“${c.brief}”`}>
+          lede={<>“{c.brief}”{c.assumptions && <span className="st-assumed"><b>Sage assumed</b> {c.assumptions.join(' · ')}</span>}</>}>
           {review && <>
             <Btn aria-expanded={changes} aria-controls="st-changes" onClick={() => setChanges(o => !o)}>Request changes</Btn>
             <MoreMenu size="md" aria-label={`More for ${c.name}`} items={[{ label: 'Discard the plan', icon: <Trash2 size={14} />, danger: true, onSelect: discard }]} />
           </>}
         </PageHead>
-        {c.assumptions && <Meta className="st-assumed" items={[<b>Sage assumed</b>, ...c.assumptions]} />}
       </div>
 
       {review && (
@@ -928,9 +929,9 @@ function Pillars() {
                     <td className="r">
                       {/* A stepper, not a Select: a 140 px menu trigger doesn't fit this table at 375 px. */}
                       <span className="row tight nowrap st-cad-done">
-                        <Btn size="xs" variant="ghost" icon aria-label={`Lower ${NETWORK_LABEL[c.network]} target`} title="Lower the target" disabled={c.target <= 0} onClick={() => d({ type: 'strategy/cadence', network: c.network, target: c.target - 1 })}><Minus size={12} /></Btn>
+                        <Tip label="One less a week"><Btn size="xs" variant="ghost" icon aria-label={`Lower ${NETWORK_LABEL[c.network]} target`} disabled={c.target <= 0} onClick={() => d({ type: 'strategy/cadence', network: c.network, target: c.target - 1 })}><Minus size={12} /></Btn></Tip>
                         <b className="num">{c.target}</b>
-                        <Btn size="xs" variant="ghost" icon aria-label={`Raise ${NETWORK_LABEL[c.network]} target`} title="Raise the target" onClick={() => d({ type: 'strategy/cadence', network: c.network, target: c.target + 1 })}><Plus size={12} /></Btn>
+                        <Tip label="One more a week"><Btn size="xs" variant="ghost" icon aria-label={`Raise ${NETWORK_LABEL[c.network]} target`} onClick={() => d({ type: 'strategy/cadence', network: c.network, target: c.target + 1 })}><Plus size={12} /></Btn></Tip>
                       </span>
                     </td>
                   </tr>
