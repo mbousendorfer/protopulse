@@ -388,10 +388,10 @@ La mémoire de marque, visible et éditable (pattern *memory-panel*). « Playboo
 - Sections (contrôle segmenté, `?section=`) : **Rules** (do / don't, avec en texte les agents qui les appliquent et leur nombre d'utilisations sur 30 jours, filtre par agent) · **Facts** (produits, prix, politiques de retour et garantie, horaires du support : ce que Nova cite) · **Words** (interdits et préférés) · **Voice** (curseurs : warm ↔ neutral, playful ↔ serious, short ↔ detailed, avec un exemple de phrase qui change en direct). L'escalade a son propre onglet (§6.7) ; les piliers ne vivent que dans Strategy.
 - Chaque règle : texte, origine (« Added by you » · « Learned from your edit on Nov 18 » · « Onboarding »), agents concernés, utilisations, **Pause** et **Delete** avec Undo.
 - **Règles proposées** par les agents, repérées dans les corrections de Sam : « You removed emojis from 9 of my last 10 LinkedIn drafts. Make it a rule? » → Add · Dismiss.
-- Une seule barre : les sections à gauche ; à droite la recherche, le filtre par agent, « Add a rule » ou « Add a fact » et un menu **More** (« Check a message », « What's the Playbook? »).
+- Une seule barre : les sections à gauche ; à droite la recherche, le filtre par agent, « Add a rule » ou « Add a fact », « Check a message » et l'aide « What's the Playbook? ».
 - Les règles proposées passent en tête, sous « Proposed rules need you » (Add to Playbook · Dismiss, « Add all » s'il y en a plusieurs).
 - **Brand** : résumé, audiences, objectif, liens pour les lecteurs et langue, chaque retrait avec Undo ; les concurrents tiennent en une ligne qui renvoie à Listening.
-- Test en direct : « Check a message » (menu More), où Sam colle un texte et voit quelles règles il enfreint.
+- Test en direct : « Check a message », où Sam colle un texte et voit quelles règles il enfreint.
 
 ### 6.10 Barre de commande (⌘K)
 
@@ -409,7 +409,6 @@ La mémoire de marque, visible et éditable (pattern *memory-panel*). « Playboo
   10. « What did Nova do overnight? » → résumé filtré du journal.
   11. « Reply to Léa » → ouvre la conversation dans l'Inbox.
   12. « Show me negative mentions this week » → Listening filtré.
-- Au repos, la barre liste la navigation et les actions ; pauses et fiches d'agent n'apparaissent qu'en tapant (« pause atlas », « nova »).
 - Repli pour le reste : « I'm not sure what you mean. I can draft posts, answer questions about performance, check competitors or change how agents work. » avec 3 suggestions cliquables. Jamais de réponse inventée sur des données.
 - Réponses « streamées » mot à mot (simulé), avec une phase de réflexion courte.
 

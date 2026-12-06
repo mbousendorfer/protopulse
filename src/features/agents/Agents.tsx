@@ -26,8 +26,15 @@ export function AgentsLayout() {
   // A count on a tab means "needs you": autonomy requests on Team, rule proposals on Shared rules.
   const requests = autonomyRequests(s.handoffs).length
   const proposals = ruleProposals(s.handoffs).length
+  // At 375 the tab strip scrolls: bring the current tab into view.
+  useEffect(() => {
+    const t = document.querySelector<HTMLElement>('.ag-layout .tab.active'), strip = t?.parentElement
+    if (!t || !strip) return
+    const tr = t.getBoundingClientRect(), sr = strip.getBoundingClientRect()
+    strip.scrollLeft += tr.right > sr.right ? tr.right - sr.right : tr.left < sr.left ? tr.left - sr.left : 0
+  }, [section])
   return (
-    <div className="page">
+    <div className="page ag-layout">
       <PageHead title="Agents" />
       <Tabs value={section} onChange={v => nav(SECTION_PATH[v])} items={[
         { value: 'team', label: 'Team', count: requests || undefined },
@@ -132,7 +139,7 @@ export function AgentProfile() {
     <div className="page">
       {/* An object page (matrix §2): back to the team, the agent's mark (its signature plays once), one status, Pause where the card has it. */}
       <PageHead title={a.name} back={{ to: '/agents', label: 'Team' }} lead={<Mark agent={a.id} size="lg" signature />}
-        meta={[a.dept, a.role, a.status === 'on' ? `On shift · ${a.shift}` : null]}
+        meta={[a.dept]} lede={a.status === 'on' ? `${a.role} On shift: ${a.shift}.` : a.role}
         status={a.status === 'on' ? <Pill tone="ok" dot>Active</Pill> : <Pill tone="caution" dot>{pausedLabel(a)}</Pill>}>
         {a.status === 'on' ? <PauseMenu a={a} /> : <Btn variant="primary" onClick={() => d({ type: 'core/agentStatus', agent: a.id, status: 'on' })}><Play size={14} />Resume</Btn>}
       </PageHead>

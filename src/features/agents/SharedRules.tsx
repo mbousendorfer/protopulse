@@ -1,6 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { Ban, Check, MoreHorizontal, Plus, X } from 'lucide-react'
+import { Ban, Check, MoreHorizontal, Plus, Search, X } from 'lucide-react'
 import type { AgentId, Handoff, PlaybookRule } from '../../app/types'
 import { useStore } from '../../app/store'
 import { ago } from '../../app/time'
@@ -9,7 +9,7 @@ import { AGENTS, agentName } from '../../data/agents'
 import { ACTIONS, LANGUAGES, OBJECTIVES, checkMessage, validUrl, voiceSample, type Brand } from '../../data/playbook'
 import { brandOf } from '../playbook/slice'
 import { Props } from '../../ui/ObjectPanel'
-import { Btn, Empty, Field, Filters, Mark, Menu, Meta, MoreMenu, Pill, SearchField, SectionHead, Seg, Select, Sheet, Switch, Toggles } from '../../ui'
+import { Btn, Empty, Field, Filters, Mark, Menu, Meta, Pill, SearchField, SectionHead, Seg, Select, Sheet, Switch, Toggles } from '../../ui'
 import { AgentAvatar } from '../../ui/Avatar'
 import { DecisionRow } from '../../ui/Decisions'
 import { InfoPop, Why } from '../../ui/More'
@@ -31,7 +31,6 @@ export default function SharedRules() {
   const { s } = useStore()
   const [params, setParams] = useSearchParams()
   const [trying, setTrying] = useState(false)
-  const [about, setAbout] = useState(false)
   const [q, setQ] = useState('')
   const [adding, setAdding] = useState(false)
   const qs = params.get('section') as Section
@@ -56,10 +55,9 @@ export default function SharedRules() {
             <Select label="Agent" value={agent} options={AGENT_OPTIONS} onChange={v => set({ agent: v === 'all' ? null : v })} align="end" />
             {!adding && <Btn size="sm" onClick={() => setAdding(true)}><Plus size={14} />{section === 'facts' ? 'Add a fact' : 'Add a rule'}</Btn>}
           </>}
-          <MoreMenu items={[
-            { label: 'Check a message', desc: 'See which rules a reply or a caption breaks', onSelect: () => setTrying(true) },
-            { label: 'What’s the Playbook?', onSelect: () => setAbout(true) },
-          ]} />
+          {/* The page's own tool stays in view; the explanation is help, in an InfoPop. */}
+          <Btn size="sm" variant="ghost" onClick={() => setTrying(true)}><Search size={14} />Check a message</Btn>
+          <InfoPop label="What’s the Playbook?">Everything your agents know about Fernway and how it speaks: {s.playbook.rules.filter(r => r.kind !== 'fact').length} rules, {s.playbook.rules.filter(r => r.kind === 'fact').length} facts, {s.playbook.banned.length + s.playbook.preferred.length} words and one voice. Edit anything here and every agent picks it up at once. Rules agents propose wait at the top of Rules.</InfoPop>
         </div>
       </div>
       {section === 'rules' && <RuleList key="rules" items={s.playbook.rules.filter(r => r.kind === 'do' || r.kind === 'dont')} kinds agent={agent} q={q} adding={adding} setAdding={setAdding} />}
@@ -68,13 +66,6 @@ export default function SharedRules() {
       {section === 'voice' && <VoicePanel />}
       {section === 'brand' && <BrandPanel />}
       <TryMessage open={trying} onOpenChange={setTrying} />
-      <Sheet open={about} onOpenChange={setAbout} title="What’s the Playbook?">
-        <div className="stack">
-          <p>Everything your agents know about Fernway and how it speaks. Edit anything here and every agent picks it up at once.</p>
-          <Meta items={[`${s.playbook.rules.filter(r => r.kind !== 'fact').length} rules`, `${s.playbook.rules.filter(r => r.kind === 'fact').length} facts`, `${s.playbook.banned.length + s.playbook.preferred.length} words`, 'one voice']} />
-          <p className="muted">Agents propose rules they spot in your edits: they wait at the top of Rules until you add or dismiss them.</p>
-        </div>
-      </Sheet>
     </>
   )
 }

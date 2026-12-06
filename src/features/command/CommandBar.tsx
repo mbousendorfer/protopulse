@@ -103,8 +103,7 @@ export default function CommandBar({ open, onOpenChange }: { open: boolean; onOp
                   <Command.Item value="new post write compose" onSelect={() => go('/publishing/new')} className="cmdk-item"><PenLine size={14} />New post</Command.Item>
                   <Command.Item value="new campaign brief strategy" onSelect={() => go('/strategy/new')} className="cmdk-item"><Target size={14} />New campaign brief</Command.Item>
                   <Command.Item value="keyboard shortcuts help" onSelect={() => { close(); setTimeout(() => document.body.dispatchEvent(new KeyboardEvent('keydown', { key: '?', bubbles: true })), 50) }} className="cmdk-item"><Keyboard size={14} />Keyboard shortcuts<span className="hint">?</span></Command.Item>
-                  {/* Pausing an agent and its profile: found by typing (« pause atlas », « nova »), not listed at rest. */}
-                  {q.trim() && s.agents.map(a => (
+                  {s.agents.map(a => (
                     <Command.Item key={a.id} value={`${a.status === 'on' ? 'pause' : 'resume'} ${a.name}`} className="cmdk-item"
                       onSelect={() => { d({ type: 'core/agentStatus', agent: a.id, status: a.status === 'on' ? 'paused' : 'on' }); close() }}>
                       {a.status === 'on' ? <Pause size={14} /> : <Play size={14} />}{a.status === 'on' ? 'Pause' : 'Resume'} {a.name}<span className="hint">{a.dept}</span>
@@ -113,7 +112,7 @@ export default function CommandBar({ open, onOpenChange }: { open: boolean; onOp
                 </Command.Group>
                 <Command.Group heading="Go to">
                   {PAGES.map(p => <Command.Item key={p.to} value={`go ${p.label}`} keywords={p.keywords} onSelect={() => go(p.to)} className="cmdk-item"><ArrowRight size={14} />{p.label}</Command.Item>)}
-                  {q.trim() && AGENTS.map(a => <Command.Item key={a.id} value={`agent profile ${a.name} ${a.dept}`} onSelect={() => go(`/agents/${a.id}`)} className="cmdk-item"><Mark agent={a.id} />{a.name}’s profile<span className="hint">{a.dept}</span></Command.Item>)}
+                  {AGENTS.map(a => <Command.Item key={a.id} value={`agent profile ${a.name} ${a.dept}`} onSelect={() => go(`/agents/${a.id}`)} className="cmdk-item"><Mark agent={a.id} />{a.name}’s profile<span className="hint">{a.dept}</span></Command.Item>)}
                 </Command.Group>
               </Command.List>
             )}
