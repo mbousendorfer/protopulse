@@ -349,15 +349,14 @@ Onglets : **Campaigns** · **Pillars and cadence**.
 Une seule entrée du rail, trois onglets : **Team** (`/agents`), **Shared rules** (`/agents/rules`, §6.9) et **Escalation** (`/agents/escalation`). Le seul compteur d'onglet est celui de Shared rules : les règles proposées par les agents, qui attendent Sam. Les anciennes adresses `/playbook…` redirigent (`?tab=words|facts|voice` vers la section de Shared rules, `?tab=escalation` vers Escalation, `?tab=pillars` vers Strategy › Pillars).
 
 - **Équipe** (onglet Team) : 5 cartes. Monogramme, nom, département, statut, activité en cours, planning, **jauge d'autonomie** (combien d'actions en Act / Draft / Suggest), track record sur 30 jours (handled alone, escalated, approved unchanged %, undone), bouton Pause/Resume.
-- **Fiche agent** (`/agents/:id`, onglets Autonomy · Guardrails · Rules · Escalation · Alerts pour Iris et Echo · Track record · Activity) :
-  - **Autonomy** (pattern *autonomy-dial*) : un réglage global (**Cautious** / **Balanced** / **Autonomous**, **Custom** dès qu'une action est réglée à la main) qui déplace les actions non verrouillées selon leur risque, avec Undo ; une phrase explique le preset et une seule ligne donne le volume (« 275 of 303 messages a week run on their own »). En dessous, une liste dense, une ligne par action, groupée par risque (**Low risk** · **Medium risk** · **Always you**) : icône teintée à la couleur de l'agent, nom, et un contrôle segmenté **Suggest · Draft · Act** dont le cran choisi prend la couleur de l'agent. Le détail est à la demande (chevron) : l'exemple Fernway, ce que produit chacun des trois crans (le cran actuel teinté), le volume et le taux d'approbation sans modification. Après un changement, une ligne sous l'action dit ce qui se passe désormais. Les actions 🔒 sont dans **Always you**, sans contrôle, avec la raison.
+- **Fiche agent** (`/agents/:id`) : un en-tête de page (retour « Team », signature de l'agent, département, rôle, « On shift » et son planning, statut Active / Paused, menu Pause ou Resume), puis deux onglets, **How it works** et **Track record**.
+  - **How it works**, dans cet ordre : les demandes de l'agent (promotion, rétrogradation) quand il y en a ; la carte **Autonomy** ; **Guardrails** et **Escalation** côte à côte ; la carte **Playbook**.
+  - **Autonomy** (pattern *autonomy-dial*) : un réglage global (**Cautious** / **Balanced** / **Autonomous**, **Custom** dès qu'une action est réglée à la main) qui déplace les actions non verrouillées selon leur risque, avec Undo ; une phrase explique le preset et une seule ligne donne le volume (« 275 of 303 messages a week run on their own »). En dessous, une liste dense, une ligne par action, groupée par risque (**Low risk** · **Medium risk** · **Always you**) : icône teintée à la couleur de l'agent, nom, et un contrôle segmenté **Suggest · Draft · Act** dont le cran choisi prend la couleur de l'agent. Le détail est à la demande (chevron) : l'exemple Fernway, ce que produit chacun des trois crans (le cran actuel teinté), le volume et le taux d'approbation sans modification. Après un changement, une ligne sous l'action dit ce qui se passe désormais. Les actions 🔒 sont dans **Always you**, sans contrôle, avec la raison. L'historique (demandes passées, acceptées ou refusées, rétrogradations) se déplie au pied de la carte.
   - Effet immédiat et visible : passer une action en Act fait quitter le Desk aux remontées concernées, qui deviennent des entrées du journal (« Handled on its own after you switched to Act »).
-  - **Promotion history** : demandes passées, acceptées ou refusées, rétrogradations.
-  - **Guardrails** : éditables (plafonds, horaires, sujets toujours remontés).
-  - **Rules** : toutes les règles et tous les faits du Playbook que l'agent applique, chacun avec sa portée écrite (« Nova only », « Shared with Atlas », « Shared · all agents »), en pause, modifiables et supprimables sur place (Undo) ; modifier une règle partagée dit pour qui d'autre elle change. « Add a rule for Nova » ajoute une règle pour cet agent seul. Les règles proposées qui le concernent s'affichent en tête ; le compteur de l'onglet est leur nombre. Une ligne « Also follows the brand voice and words » mène à Shared rules.
+  - **Guardrails** : éditables (plafonds, horaires, sujets toujours remontés) ; « Add a guardrail » ouvre le formulaire.
   - **Escalation** : en lecture, les règles que l'agent surveille, avec « Edit in Escalation » (liste filtrée sur l'agent).
-  - **Track record** : graphe des 30 derniers jours, taux d'approbation sans modification par action, dernières annulations.
-  - **Recent activity** : les 20 dernières actions.
+  - **Playbook** : une ligne compte ses règles et faits, rappelle la voix et les mots partagés et les règles proposées, avec « Open in Shared rules ».
+  - **Track record** : « Day by day · last 30 days » (barres et légende chiffrée), puis les 10 dernières actions et « Full journal ».
 - **Alerts** (Iris et Echo) : règles éditables (métrique ou recherche, condition, seuil, vers le Desk ou Claire, actif ou non).
 - **Garde-fous** ajoutables, modifiables, supprimables. **Escalation** : règles structurées à partir de conditions prêtes à l'emploi (blessure ou sécurité, presse, menace juridique, créateur au-delà de N abonnés, remboursement au-delà de N €, plus de N mentions négatives par heure, mention d'un concurrent, dépense au-delà de N €, métrique en baisse de plus de N %), envoyées à Sam ou à Claire, activables et supprimables ; elles s'éditent à un seul endroit, l'onglet **Escalation** d'Agents : une liste filtrable par agent, où l'on choisit qui décide (You ou Claire), ajoute, active et supprime (Undo). La fiche agent et Settings › Approver la montrent en lecture avec un lien.
 - **Demandes de promotion** (pattern *permission-request*) : un agent qui le mérite remonte une carte **Promotion request** sur le Desk : « Nova wants to answer complaints on her own. You approved 46 of her last 50 complaint replies without changes. » Preuves dépliables (les 50 réponses, les 4 modifiées avec le diff). Choix : **Allow** · **Try for a week** (revient automatiquement en Draft après 7 jours, avec un bilan) · **Not yet**.
@@ -374,7 +373,10 @@ La mémoire de marque, visible et éditable (pattern *memory-panel*). « Playboo
 - Sections (contrôle segmenté, `?section=`) : **Rules** (do / don't, avec en texte les agents qui les appliquent et leur nombre d'utilisations sur 30 jours, filtre par agent) · **Facts** (produits, prix, politiques de retour et garantie, horaires du support : ce que Nova cite) · **Words** (interdits et préférés) · **Voice** (curseurs : warm ↔ neutral, playful ↔ serious, short ↔ detailed, avec un exemple de phrase qui change en direct). L'escalade a son propre onglet (§6.7) ; les piliers ne vivent que dans Strategy.
 - Chaque règle : texte, origine (« Added by you » · « Learned from your edit on Nov 18 » · « Onboarding »), agents concernés, utilisations, **Pause** et **Delete** avec Undo.
 - **Règles proposées** par les agents, repérées dans les corrections de Sam : « You removed emojis from 9 of my last 10 LinkedIn drafts. Make it a rule? » → Add · Dismiss.
-- Test en direct : un champ « Try a message » où Sam colle un texte et voit quelles règles il enfreint.
+- Une seule barre : les sections à gauche ; à droite la recherche, le filtre par agent, « Add a rule » ou « Add a fact » et un menu **More** (« Check a message », « What's the Playbook? »).
+- Les règles proposées passent en tête, sous « Proposed rules need you » (Add to Playbook · Dismiss, « Add all » s'il y en a plusieurs).
+- **Brand** : résumé, audiences, objectif, liens pour les lecteurs et langue, chaque retrait avec Undo ; les concurrents tiennent en une ligne qui renvoie à Listening.
+- Test en direct : « Check a message » (menu More), où Sam colle un texte et voit quelles règles il enfreint.
 
 ### 6.10 Barre de commande (⌘K)
 
@@ -392,6 +394,7 @@ La mémoire de marque, visible et éditable (pattern *memory-panel*). « Playboo
   10. « What did Nova do overnight? » → résumé filtré du journal.
   11. « Reply to Léa » → ouvre la conversation dans l'Inbox.
   12. « Show me negative mentions this week » → Listening filtré.
+- Au repos, la barre liste la navigation et les actions ; pauses et fiches d'agent n'apparaissent qu'en tapant (« pause atlas », « nova »).
 - Repli pour le reste : « I'm not sure what you mean. I can draft posts, answer questions about performance, check competitors or change how agents work. » avec 3 suggestions cliquables. Jamais de réponse inventée sur des données.
 - Réponses « streamées » mot à mot (simulé), avec une phase de réflexion courte.
 
@@ -432,7 +435,7 @@ Sur le Desk, jusqu'au premier brief : la carte « Welcome aboard, Sam. », où c
 
 ### 6.12 Settings
 
-Comptes connectés (état, dernière synchro, reconnecter) · notifications in-app (quels types déclenchent un toast) · profil de Sam · Claire comme valideuse : résumé en lecture des sujets qui lui vont, lien « Edit in Escalation » (§6.7). Rien de plus.
+Comptes connectés (état, dernière synchro ; « Reconnect » visible seulement si le compte a un problème, « Resync now » et « Remove » dans le menu ⋯, le retrait avec Undo et son impact écrit) · invitations en attente, chacune annulable avec Undo · thème · notifications in-app (quels types déclenchent un toast) · profil de Sam · Claire comme valideuse : résumé en lecture des sujets qui lui vont, lien « Edit in Escalation » (§6.7). Rien de plus.
 
 ---
 
