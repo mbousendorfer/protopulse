@@ -20,7 +20,7 @@ import { LineChart } from '../../ui/charts'
 import { InfoPop, MoreInfo, Why } from '../../ui/More'
 import './strategy.css'
 import Advocates from '../advocacy/Advocates'
-import { KitList, KitView } from '../advocacy/Kits'
+import { KitView } from '../advocacy/Kits'
 import { audienceOf, listNames } from '../advocacy/campaigns'
 import type { Kit } from '../../data/advocacy'
 
@@ -144,7 +144,6 @@ function SageDay() {
 function Campaigns() {
   const { s } = useStore()
   const now = useNow()
-  const [showLater, setShowLater] = useState(false)
   // Live first and large, then plans waiting, then what's done.
   const rank: Record<CampaignStatus, number> = { live: 0, brief: 1, review: 2, done: 3 }
   // Among live ones, the one running longest first (it's the one set large); the others newest first.
@@ -159,14 +158,11 @@ function Campaigns() {
           : <Empty inline title="No campaign yet." body="Brief Sage and it drafts the plan." action={<BtnLink to="/strategy/new" size="sm" variant="ghost">Brief Sage</BtnLink>} />}
       </section>
 
-      <KitList />
-
-      {/* Dates further out than 3 weeks: Sage raises each one in Needs you when it's time; they wait folded here. */}
+      {/* Dates further out than 3 weeks: Sage raises each one in Needs you when it's time; you can decide now. */}
       {later.length > 0 && (
         <section aria-labelledby="st-later">
-          <SectionHead id="st-later" title="Coming up" count={later.length}
-            action={<Btn size="sm" variant="ghost" aria-expanded={showLater} aria-controls="st-later-list" onClick={() => setShowLater(o => !o)}>{showLater ? <ChevronDown size={14} aria-hidden /> : <ChevronRight size={14} aria-hidden />}{showLater ? 'Hide' : 'Show'} the dates</Btn>} />
-          <div id="st-later-list" className="card sl-list" hidden={!showLater}><ul className="rows">{later.map(m => <MomentRow key={m.id} m={m} />)}</ul></div>
+          <SectionHead id="st-later" title="Coming up" count={later.length} />
+          <div className="card sl-list"><ul className="rows">{later.map(m => <MomentRow key={m.id} m={m} />)}</ul></div>
         </section>
       )}
     </div>
@@ -513,7 +509,10 @@ function NewBrief() {
               <Btn size="sm" variant="ghost" aria-expanded={more} aria-controls="brief-more" onClick={() => setMore(o => !o)}>
                 {more ? <ChevronDown size={14} aria-hidden /> : <ChevronRight size={14} aria-hidden />}More details (optional)
               </Btn>
-              <MoreMenu label="Try an example" align="start" items={EXAMPLES.map(x => ({ label: x, onSelect: () => setBrief(x) }))} />
+            </div>
+            <div className="row tight st-examples">
+              <span className="muted t-sm">Try</span>
+              {EXAMPLES.map(x => <Btn key={x} size="xs" variant="ghost" onClick={() => setBrief(x)}>{x}</Btn>)}
             </div>
             <div id="brief-more" className="brief-fields" hidden={!more}>
               <Field id="st-product" label="Product">
@@ -615,17 +614,20 @@ function CampaignView() {
           status={<Pill tone={STATUS[c.status].tone} dot={c.status === 'live'}>{STATUS[c.status].label}</Pill>}
           meta={[fmtRange(c.start, c.end), c.status === 'live' && dayLine(c, now), `${plural(c.posts.length, 'post')} in ${c.phases.length} phases`, c.version > 1 && `Version ${c.version}`]}
           lede={<>“{c.brief}”{c.assumptions && <span className="st-assumed"><b>Sage assumed</b> {c.assumptions.join(' · ')}</span>}</>}>
-          {review && <>
-            <Btn aria-expanded={changes} aria-controls="st-changes" onClick={() => setChanges(o => !o)}>Request changes</Btn>
-            <MoreMenu size="md" aria-label={`More for ${c.name}`} items={[{ label: 'Discard the plan', icon: <Trash2 size={14} />, danger: true, onSelect: discard }]} />
-          </>}
         </PageHead>
       </div>
 
       {review && (
         // Sage is named once, by « Sage suggests » over Approve (matrix §13).
         <Ask title={`Launch ${c.name} as planned?`}
-          actions={<Suggests agent="sage"><Btn variant="primary" disabled={!!block} aria-describedby={block ? 'st-block' : undefined} onClick={() => d({ type: 'strategy/approve', id: c.id })}><Check size={14} />Approve campaign</Btn></Suggests>}>
+          actions={<>
+            <Suggests agent="sage"><Btn variant="primary" disabled={!!block} aria-describedby={block ? 'st-block' : undefined} onClick={() => d({ type: 'strategy/approve', id: c.id })}><Check size={14} />Approve campaign</Btn></Suggests>
+            {/* The plan's three decisions stay visible together; Discard is tertiary and undoes from the dock. */}
+            <span className="row tight">
+              <Btn aria-expanded={changes} aria-controls="st-changes" onClick={() => setChanges(o => !o)}>Request changes</Btn>
+              <Btn variant="ghost" onClick={discard}><Trash2 size={14} />Discard</Btn>
+            </span>
+          </>}>
           {block && <p><Blocked id="st-block">{block}</Blocked></p>}
           <Meta items={[<>Goal <b className="num">{fmtGoal(c, c.goal.target)}</b> {unitOf(c)}</>, <>Boost budget <b className="num">€{c.budget.toLocaleString('en-GB')}</b></>, <span className="row tight">{netsOf(c).map(n => <Net16 key={n} n={n} />)}</span>]} />
           {c.diff && (
@@ -876,7 +878,6 @@ function PillarEditor({ draft, onChange, onDone }: { draft: Pillar[]; onChange: 
 function Pillars() {
   const { s, d } = useStore()
   const [edit, setEdit] = useState<Pillar[] | null>(null)
-  const [showDecided, setShowDecided] = useState(false)
   const now = useNow()
   const mix = mixOf(s, now)
   const week = lastWeekOf(s, now)
@@ -941,11 +942,10 @@ function Pillars() {
           </table>
         </section>
       </div>
-      {/* Open proposals are decided in Needs you, above the tabs; here, folded, what you already decided, with its Undo. */}
+      {/* Open proposals are decided in Needs you, above the tabs; here, what you already decided, with its Undo. */}
       {decided.length > 0 && <section aria-labelledby="st-props">
-        <SectionHead id="st-props" title="Sage’s proposals you decided" count={decided.length}
-          action={<Btn size="sm" variant="ghost" aria-expanded={showDecided} aria-controls="st-props-list" onClick={() => setShowDecided(o => !o)}>{showDecided ? <ChevronDown size={14} aria-hidden /> : <ChevronRight size={14} aria-hidden />}{showDecided ? 'Hide' : 'Show'} decided</Btn>} />
-        <div id="st-props-list" className="card sl-list" hidden={!showDecided}>
+        <SectionHead id="st-props" title="Sage’s proposals you decided" count={decided.length} />
+        <div className="card sl-list">
           <ul className="rows">
             {decided.map(p => (
               <DecisionRow key={p.id} lead={<TopicIcon agent="sage" icon={SlidersHorizontal} />} title={p.text}
