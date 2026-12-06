@@ -268,8 +268,7 @@
 .cal-day:hover .cal-addnote, .cal-addnote:focus-visible { opacity: 1; }
 @media (hover: none) { .cal-addnote { opacity: 1; } }
 .cal-noteform { display: flex; flex-direction: column; gap: 4px; }
-.cmp-link ul { display: flex; flex-direction: column; gap: 2px; margin-top: var(--s1); }
-.cmp-atlas-says.cmp-link { align-items: flex-start; flex-wrap: nowrap; }
+ul.cmp-link { display: flex; flex-direction: column; gap: 2px; margin: var(--s1) 0 0; padding: 0; list-style: none; }
 .cmp-link .mono { word-break: break-all; }
 .pv-first { margin: 0; padding: 8px 12px 12px; color: var(--pv-ink); }
 .pv-first b { font-weight: 600; }
@@ -524,7 +523,7 @@
 .idea-versions li { display: flex; gap: var(--s3); align-items: baseline; padding: var(--s2) 0; border-bottom: 1px solid var(--line); font-size: var(--t-sm); }
 .idea-versions li:last-child { border-bottom: 0; }
 .idea-versions .n { font-family: var(--mono); font-size: var(--t-xs); color: var(--ink-2); width: 24px; flex: none; }
-.block { display: block; }
+.pub-block { display: block; }
 
 @media (max-width: 640px) {
   .idea-variants, .idea-facts { grid-template-columns: minmax(0, 1fr); }

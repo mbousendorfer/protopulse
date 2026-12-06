@@ -429,7 +429,7 @@ function IdeaPanel({ i, onClose }: { i: Idea; onClose: () => void }) {
               {[...i.versions].reverse().map(v => (
                 <li key={v.n}>
                   <span className="n">v{v.n}</span>
-                  <span className="grow"><b>{v.label}</b> · {v.by === 'you' ? 'you' : 'Atlas'}, {ago(v.at, now)}{v.note && <span className="faint t-xs block">{v.note}</span>}</span>
+                  <span className="grow"><b>{v.label}</b> · {v.by === 'you' ? 'you' : 'Atlas'}, {ago(v.at, now)}{v.note && <span className="faint t-xs pub-block">{v.note}</span>}</span>
                   {v.n !== i.versions.length && open && <Btn size="xs" variant="ghost" onClick={() => { d({ type: 'publishing/ideaRestoreVersion', id: i.id, n: v.n }); setJustChanged(false) }}>Go back to this</Btn>}
                 </li>
               ))}
