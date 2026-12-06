@@ -24,6 +24,9 @@ export const REJECTED = 'rejected'
 export type Facet = 'status' | 'label' | 'campaign' | 'pillar' | 'author' | 'account' | 'assignee'
 export type CalFilters = Partial<Record<Facet, string[]>>
 export const STATUS_LABEL: Record<PostStatus, string> = { scheduled: 'Scheduled', published: 'Published', draft: 'Draft', needs: 'Needs you', failed: 'Failed', paused: 'Paused', unapproved: 'To approve' }
+/** A post's status → its Pill tone (matrix §6): the one map every view uses. Neutral when it asks nothing. */
+const POST_TONE: Record<PostStatus, 'alert' | 'caution' | 'ok' | undefined> = { needs: 'caution', paused: 'caution', failed: 'alert', published: 'ok', unapproved: undefined, scheduled: undefined, draft: undefined }
+export const postTone = (s: PostStatus) => POST_TONE[s]
 
 const value = (p: Post, f: Facet): string[] =>
   f === 'status' ? [p.status, ...(p.approval?.state === 'declined' || p.approval?.state === 'changes' ? [REJECTED] : [])] : f === 'label' ? (p.labels?.length ? p.labels : [NO_LABEL]) : f === 'campaign' ? [p.campaign ?? ''] : f === 'pillar' ? [p.pillar] : f === 'account' ? [p.account ?? p.network] : f === 'assignee' ? [p.assignee ?? NOBODY] : [p.author]
