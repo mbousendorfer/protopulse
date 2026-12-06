@@ -31,7 +31,7 @@ chips). Text links inside a sentence = `.link-btn`.
 - Keyboard hints: `kbd` prop (shown on hover/focus only), except where the screen is driven by the keyboard (the Desk
   tray, Focus): there every decision button shows its key. A `kbd` shown must be bound (no dead hint, §3.8).
 
-**Actions stay visible** (Matt, 05/12 — reverses « fold into ⋯ / Not now / More »; it overrides any plan line)
+**Actions stay visible** (Matt — reverses « fold into ⋯ / Not now / More »; it overrides any plan line)
 1. An action is visible by default. Moving it into ⋯, a popover or a menu needs a written reason: it is rare in the
    usage data (BigQuery `mart_product.catalog_track_events`, `avg_daily_rows` for the module's feature), or it is
    destructive or irreversible. Worked example, Inbox events per day: done 173k, reply 35k, label 17k, remove 15k,

@@ -78,8 +78,8 @@ export function Brief({ agent, urgentOnly, onNeed, onUrgent, onAgent }: {
       panel={{ label: 'Latest actions · Undo', title: `What your agents did since ${hhmm(since)} yesterday` }} />
     <section className="card desk-band" aria-label="Your morning in numbers">
       <Metrics size="lg" items={[
-        { label: 'Need you', value: <button type="button" className="desk-stat" onClick={onNeed} title="Show everything that needs you">{need || 'None'}</button> },
-        ...(urgent > 0 ? [{ label: 'Urgent', value: <button type="button" className="desk-stat alert" aria-pressed={urgentOnly} onClick={onUrgent} title="Show only what is urgent">{urgent}</button> }] : []),
+        { label: 'Need you', value: <button type="button" className="desk-stat" aria-label={`Need you: ${need}. Show everything that needs you`} onClick={onNeed} title="Show everything that needs you">{need || 'None'}</button> },
+        ...(urgent > 0 ? [{ label: 'Urgent', value: <button type="button" className="desk-stat alert" aria-label={`Urgent: ${urgent}. Show only what is urgent`} aria-pressed={urgentOnly} onClick={onUrgent} title="Show only what is urgent">{urgent}</button> }] : []),
         { label: 'Handled alone', value: <Link className="desk-stat" to="/agents/activity">{handled}</Link> },
         { label: <span className="desk-for-agent"><Mark agent="iris" />Reach · 7 days</span>, value: <Link className="desk-stat" to="/insights">{fmt.k(reach.value)}</Link>, delta: <Delta v={fmt.signed(dReach)} down={dReach < 0} /> },
         { label: <span className="desk-for-agent"><Mark agent="echo" />Share of voice</span>, value: <Link className="desk-stat" to="/listening">{shareOfVoice(s).fernway}%</Link>, delta: <Delta v={`${dSov > 0 ? '+' : ''}${dSov} pts`} down={dSov < 0} /> },
