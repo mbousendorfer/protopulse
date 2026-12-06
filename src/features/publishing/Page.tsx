@@ -6,7 +6,7 @@ import { useNow, useStore } from '../../app/store'
 import { DAY, T, hhmm } from '../../app/time'
 import { NETWORK_LABEL } from '../../data/agents'
 import { BEST_SLOT, PUBLISH_NETWORKS, type Post } from '../../data/publishing'
-import { Btn, BtnLink, Empty, Mark, MoreMenu, Net, PageHead, Pop, Seg, Sheet, Tabs, Toggles } from '../../ui'
+import { Btn, BtnLink, Empty, Mark, MoreMenu, Net, PageHead, Pop, Seg, Select, Sheet, Tabs, Toggles } from '../../ui'
 import { SelectAll, SelectBox, useSelection } from '../../ui/Selection'
 import { CountBadge } from '../../ui/Feedback'
 import { SocialAvatar } from '../../ui/SocialAvatar'
@@ -57,15 +57,12 @@ export default function PublishingPage() {
   return (
     <div className="page pub-page">
       <PageHead agent="atlas" title="Publishing" lede="Atlas writes the week’s posts; you approve the plan, not each post.">
-        {/* Standing actions, folded (matrix §2): reuse what did well, pause everything. One flat menu, headings, no flyout. */}
-        <MoreMenu size="md" items={[
-          ...([7, 30] as const).flatMap(days => [{ heading: `Reuse top posts, last ${days} days` },
-            ...(['reach', 'er', 'clicks'] as const).map(metric => ({ label: `By ${METRIC_LABEL[metric]}`, onSelect: () => d({ type: 'publishing/reuseTop', metric, days }) }))]),
-          'sep',
-          s.publishing.hold
-            ? { label: 'Resume publishing', icon: <Play size={14} />, onSelect: () => d({ type: 'publishing/resumeAll' }) }
-            : { label: 'Pause all publishing', icon: <Pause size={14} />, onSelect: () => d({ type: 'publishing/pauseAll' }) },
-        ]} />
+        {/* Standing actions, in view (matrix §1: no usage data says they are rare). The menu only picks the period and metric. */}
+        <MoreMenu size="md" label="Reuse top posts" items={([7, 30] as const).flatMap(days => [{ heading: `Last ${days} days` },
+          ...(['reach', 'er', 'clicks'] as const).map(metric => ({ label: `By ${METRIC_LABEL[metric]}`, onSelect: () => d({ type: 'publishing/reuseTop', metric, days }) }))])} />
+        {s.publishing.hold
+          ? <Btn variant="ghost" onClick={() => d({ type: 'publishing/resumeAll' })}><Play size={14} />Resume publishing</Btn>
+          : <Btn variant="ghost" onClick={() => d({ type: 'publishing/pauseAll' })}><Pause size={14} />Pause all</Btn>}
         <Btn variant="primary" onClick={() => nav('/publishing/new', { state: { from: loc.pathname + loc.search } })}><Plus size={14} />New post</Btn>
       </PageHead>
       <AtlasBrief />
@@ -199,7 +196,8 @@ function Calendar() {
           <Seg name="calview" label="Calendar view" size="sm" value={view} onChange={setView} options={[{ value: 'week', label: 'Week' }, { value: 'month', label: 'Month' }, { value: 'list', label: 'List' }]} />
         </div>
         <div className="row tight cal-tools">
-          <CalendarFilters value={filters} onChange={setFilters} networks={networks} onNetworks={setNetworks} />
+          <Select label="Network" value={networks[0] ?? 'all'} onChange={v => setNetworks(v === 'all' ? [] : [v as Network])} options={[{ value: 'all', label: 'All networks' }, ...PUBLISH_NETWORKS.map(x => ({ value: x, label: <span className="row tight"><Net n={x} size={14} />{NETWORK_LABEL[x]}</span> }))]} />
+          <CalendarFilters value={filters} onChange={setFilters} />
           <BtnLink to="/publishing/queues" variant="ghost" size="sm" title="Recurring slots Atlas keeps filled"><ListOrdered size={14} aria-hidden />Queues</BtnLink>
         </div>
       </div>
@@ -389,9 +387,9 @@ function DayNotes({ day, past, head, children }: { day: number; past: boolean; h
 }
 
 /** The calendar's one « Filters ▾ »: network, status, label, campaign, pillar, author, profile, assignee. Several choices in a facet = any of them. */
-function CalendarFilters({ value, onChange, networks, onNetworks }: { value: CalFilters; onChange: (f: CalFilters) => void; networks: Network[]; onNetworks: (n: Network[]) => void }) {
+function CalendarFilters({ value, onChange }: { value: CalFilters; onChange: (f: CalFilters) => void }) {
   const { s } = useStore()
-  const n = activeCount(value) + networks.length
+  const n = activeCount(value)
   const campaigns = [...new Set(s.publishing.posts.map(p => p.campaign).filter((c): c is string => !!c))]
   const facets: { key: Facet; label: string; options: { value: string; label: string }[] }[] = [
     { key: 'status', label: 'Status', options: [...(Object.keys(STATUS_LABEL) as (keyof typeof STATUS_LABEL)[]).map(k => ({ value: k, label: STATUS_LABEL[k] })), { value: REJECTED, label: 'Rejected' }] },
@@ -406,17 +404,13 @@ function CalendarFilters({ value, onChange, networks, onNetworks }: { value: Cal
   return (
     <Pop align="end" trigger={<button type="button" className="select-btn" aria-label={n ? `Filters, ${n} on` : 'Filters'}>Filters{n > 0 && <CountBadge n={n} />}<ChevronDown size={14} aria-hidden /></button>}>
       <div className="pub-filters">
-        <fieldset>
-          <legend className="label">Network</legend>
-          <Toggles label="Network" values={networks} onChange={onNetworks} items={PUBLISH_NETWORKS.map(x => ({ value: x, label: <span className="row tight"><Net n={x} size={14} />{NETWORK_LABEL[x]}</span> }))} />
-        </fieldset>
         {facets.filter(f => f.options.length).map(f => (
           <fieldset key={f.key}>
             <legend className="label">{f.label}</legend>
             <Toggles label={f.label} values={value[f.key] ?? []} onChange={v => toggle(f.key, v)} items={f.options} />
           </fieldset>
         ))}
-        <div className="row"><span className="spacer" /><Btn size="xs" variant="ghost" disabled={!n} onClick={() => { onChange({}); onNetworks([]) }}>Clear</Btn></div>
+        <div className="row"><span className="spacer" /><Btn size="xs" variant="ghost" disabled={!n} onClick={() => onChange({})}>Clear</Btn></div>
       </div>
     </Pop>
   )

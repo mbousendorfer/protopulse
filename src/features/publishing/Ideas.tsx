@@ -124,6 +124,7 @@ function IdeaCard({ i, current, now, settled }: { i: Idea; current: boolean; now
         ]} />
       </div>
       <Acts i={i} settled={settled} />
+      <RuleProposal i={i} />
     </article>
   )
 }

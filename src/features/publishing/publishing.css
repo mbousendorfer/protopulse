@@ -524,6 +524,8 @@ ul.cmp-link { display: flex; flex-direction: column; gap: 2px; margin: var(--s1)
 .idea-versions li:last-child { border-bottom: 0; }
 .idea-versions .n { font-family: var(--mono); font-size: var(--t-xs); color: var(--ink-2); width: 24px; flex: none; }
 .pub-block { display: block; }
+/* Legacy global alias kept for video/Editor.tsx until lot G migrates it; never on the Select button (`Select block`). */
+.block:not(.select-btn) { display: block; }
 
 @media (max-width: 640px) {
   .idea-variants, .idea-facts { grid-template-columns: minmax(0, 1fr); }

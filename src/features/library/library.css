@@ -1,7 +1,6 @@
 /* The media library. */
 .media-bar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--s2) var(--s3); }
 .media-find, .media-acts { flex-wrap: wrap; min-width: 0; }
-.media-filters { display: flex; flex-direction: column; gap: var(--s3); width: min(280px, calc(100vw - 2 * var(--s4))); }
 .media-count { align-items: center; }
 @media (max-width: 640px) { .media-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .media-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(144px, 1fr)); gap: var(--s4) var(--s3); margin: 0; padding: 0; list-style: none; }

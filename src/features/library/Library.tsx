@@ -1,12 +1,11 @@
 // The media library screen (Juno's). Rendered today in Publishing › Media.
 import { useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { CalendarX, ChevronDown, FolderInput, Tag as TagIcon, ChevronLeft, Folder as FolderIcon, FolderPlus, PenLine, SquarePen, Upload, X } from 'lucide-react'
+import { CalendarX, FolderInput, Tag as TagIcon, ChevronLeft, Folder as FolderIcon, FolderPlus, PenLine, SquarePen, Upload, X } from 'lucide-react'
 import { useNow, useStore } from '../../app/store'
 import { uid } from '../../app/core'
 import type { Media } from '../../data/library'
-import { Btn, BtnLink, Empty, Field, Mark, MoreMenu, Net, Pill, Pop, SearchField, SectionHead, Seg, Select, Sheet, Tip } from '../../ui'
-import { CountBadge } from '../../ui/Feedback'
+import { Btn, BtnLink, Empty, Mark, Net, Pill, SearchField, SectionHead, Seg, Select, Sheet, Tip } from '../../ui'
 import { InfoPop } from '../../ui/More'
 import { useOpenPost } from '../publishing/Bulk'
 import { STATUS_LABEL } from '../publishing/labels'
@@ -113,7 +112,6 @@ export default function MediaLibrary() {
   }
 
   // Narrowing: one « Filters ▾ » (type, creator, usage, tag), counted on its button.
-  const filterCount = [type !== 'all', creator !== 'all', usage !== 'all', tag !== 'All'].filter(Boolean).length
   const clearAll = () => { setType('all'); setCreator('all'); setUsage('all'); setTag('All'); setQ(''); setChecking(false) }
   // Juno's line: one sentence at a time, its action; the other things she noticed in « N more ▾ ».
   const juno: { text: ReactNode; act: ReactNode; more: string; run: () => void }[] = [
@@ -144,14 +142,11 @@ export default function MediaLibrary() {
       <div className="sl-bar media-bar">
         <div className="row tight media-find">
           <SearchField value={q} onChange={setQ} placeholder="Search media" />
-          <Pop align="start" trigger={<button type="button" className="select-btn" aria-label={filterCount ? `Filters, ${filterCount} on` : 'Filters'}>Filters{filterCount > 0 && <CountBadge n={filterCount} />}<ChevronDown size={14} aria-hidden /></button>}>
-            <div className="media-filters">
-              <Field id="mf-type" label="Type"><Select id="mf-type" label="Type" block value={type} onChange={setType} options={[{ value: 'all', label: 'All types' }, { value: 'photo', label: 'Photos' }, { value: 'video', label: 'Videos' }]} /></Field>
-              <Field id="mf-creator" label="Creator"><Select id="mf-creator" label="Creator" block value={creator} onChange={setCreator} options={[{ value: 'all', label: 'Anyone' }, ...creators.map(c => ({ value: c, label: c }))]} /></Field>
-              <Field id="mf-usage" label="Usage"><Select id="mf-usage" label="Usage" block value={usage} onChange={setUsage} options={[{ value: 'all', label: 'Used or not' }, { value: 'unused', label: 'Never used' }, { value: 'used', label: 'Used in a post' }]} /></Field>
-              <Field id="mf-tag" label="Tag"><Select id="mf-tag" label="Tag" block value={tag} onChange={setTag} options={tags.map(x => ({ value: x, label: x === 'All' ? 'Any tag' : x }))} /></Field>
-            </div>
-          </Pop>
+          {/* The four filters stay in view (matrix §1: no usage data says they are rare), as the DS Select. */}
+          <Select label="Type" value={type} onChange={setType} options={[{ value: 'all', label: 'All types' }, { value: 'photo', label: 'Photos' }, { value: 'video', label: 'Videos' }]} />
+          <Select label="Creator" value={creator} onChange={setCreator} options={[{ value: 'all', label: 'Any creator' }, ...creators.map(c => ({ value: c, label: c }))]} />
+          <Select label="Usage" value={usage} onChange={setUsage} options={[{ value: 'all', label: 'Used or not' }, { value: 'unused', label: 'Never used' }, { value: 'used', label: 'Used in a post' }]} />
+          <Select label="Tag" value={tag} onChange={setTag} options={tags.map(x => ({ value: x, label: x === 'All' ? 'Any tag' : x }))} />
           {flat && !checking && <Btn size="xs" variant="ghost" onClick={clearAll}>Clear</Btn>}
         </div>
         <div className="row tight media-acts">
@@ -162,11 +157,8 @@ export default function MediaLibrary() {
         </div>
       </div>
       {error && <p className="row tight t-sm" role="alert"><Pill tone="alert">Not uploaded</Pill>{error}</p>}
-      {juno.length > 0 && (
-        <p className="media-check t-sm"><Mark agent="juno" /><span>{juno[0].text}</span>{juno[0].act}
-          {juno.length > 1 && <MoreMenu label={`${juno.length - 1} more`} align="start" items={juno.slice(1).map(j => ({ label: j.more, onSelect: j.run }))} />}
-        </p>
-      )}
+      {/* Each thing Juno noticed keeps its own line and action (matrix §1). */}
+      {juno.map(j => <p key={j.more} className="media-check t-sm"><Mark agent="juno" /><span>{j.text}</span>{j.act}</p>)}
       {here && (
         <>
           <BtnLink to="/publishing/media" variant="ghost" size="sm" className="self-start" onClick={e => { e.preventDefault(); setFolder(null); setNaming(null) }}><ChevronLeft size={14} />All media</BtnLink>
