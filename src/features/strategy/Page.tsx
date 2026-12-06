@@ -510,10 +510,11 @@ function NewBrief() {
                 {more ? <ChevronDown size={14} aria-hidden /> : <ChevronRight size={14} aria-hidden />}More details (optional)
               </Btn>
             </div>
-            <div className="row tight st-examples">
-              <span className="muted t-sm">Try</span>
-              {EXAMPLES.map(x => <Btn key={x} size="xs" variant="ghost" onClick={() => setBrief(x)}>{x}</Btn>)}
-            </div>
+            {/* Example briefs: text links (they wrap at 375 px), each fills the brief. */}
+            <p className="muted t-sm" id="st-ex">Or start from an example:</p>
+            <ul className="st-examples t-sm" aria-labelledby="st-ex">
+              {EXAMPLES.map(x => <li key={x}><button type="button" className="link-btn" onClick={() => setBrief(x)}>{x}</button></li>)}
+            </ul>
             <div id="brief-more" className="brief-fields" hidden={!more}>
               <Field id="st-product" label="Product">
                 <Select id="st-product" label="Product" value={f.product} onChange={v => setF(x => ({ ...x, product: v }))}

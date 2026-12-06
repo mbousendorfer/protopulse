@@ -13,7 +13,8 @@
 .brief-fields[hidden] { display: none; }
 .brief-fields .span-2 { grid-column: 1 / -1; }
 .goal-input { width: 96px; }
-.st-examples { flex-wrap: wrap; }
+.st-examples { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s1); }
+.st-examples .link-btn { text-align: left; }
 @media (max-width: 640px) { .brief-fields { grid-template-columns: minmax(0, 1fr); } }
 
 /* Kit page header (advocacy/Kits.tsx, lot D): kept until it moves to PageHead. */
