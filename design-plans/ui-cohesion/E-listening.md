@@ -5,6 +5,13 @@ capabilities + 8 reach risks). The standard list CSS moved to `src/ui/list.css` 
 re-export shim — import `Status`, `stop`, `plural` from `src/ui` and delete the shim when nothing else imports it
 (lots D and F import from `src/ui` too).
 
+## Revision 2026-12-06: actions stay visible (matrix §1)
+The reversed rule overrides every line below that puts an action into ⋯, a popover, « More » or « Not now ▾ ». An action stays visible unless the data says it's rare or it's destructive. The PR carries the table: action | before | after | evidence. Information (hints, explanations, secondary figures) may still fold. Specifically:
+- Rows: Reply and « Hand to Atlas » STAY VISIBLE on the row (that's the feed's main job). Line 22 is cancelled. The row's More keeps only the rare actions.
+- Competitor card tray: the moves stay visible (primary + secondary), as on the Desk cards. No « More » for the frequent moves.
+- Manage rows: the switch and Edit stay visible. Delete goes to ⋯, with dock Undo.
+- Export may go to ⋯ only with evidence (BigQuery feature = listening) or a written assumption.
+
 ## Refontes
 
 **1. Mentions: the feed comes first, a search is one header** (matrix §3, §12.6).
