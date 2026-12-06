@@ -4,6 +4,12 @@ Module: `src/features/strategy` (the Strategy page shell, Campaigns, brief, camp
 (`src/features/advocacy`, `/strategy/advocates`, kits) are lot D's: don't edit them. Preview: `protopulse-sage`
 (5185). Audit: `audit/F-strategy.md` (6 surfaces in lot, 54 capabilities).
 
+## Revision 2026-12-06: actions stay visible (matrix §1)
+The reversed rule overrides every line below that puts an action into ⋯, a popover, « More » or « Not now ▾ ». An action stays visible unless the data says it's rare or it's destructive. The PR carries the table: action | before | after | evidence. Information (hints, explanations, secondary figures) may still fold. Specifically:
+- LabelCard: the links (open in the calendar, in Insights) stay visible as tertiary links. ⋯ only for rare ones.
+- Adjustments and campaign decisions: Approve / Request changes / Discard stay visible together (Discard tertiary).
+- KitList stays on Campaigns (as planned). The final pass removes it once lot D has merged.
+
 ## Refontes
 
 **1. Campaign view: one header, the decision with its reasons** (matrix §2, §16, §12.2).
