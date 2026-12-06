@@ -49,9 +49,18 @@ export function CardActs({ h, primary }: { h: Handoff; primary?: ReactNode }) {
   const resolve = (decision: Decision) => d({ type: 'core/resolve', id: h.id, decision })
   const opts = h.options ?? []
   const rec = Math.max(0, opts.findIndex(o => o.recommended))
+  // The menu keeps the tray's groups (matrix §18): the agent's other suggestions under its name, then your answers
+  // (« I'll handle it myself », Reject last), then where to go.
+  const others = opts.map((o, i) => ({ o, i })).filter(x => x.i !== rec)
+  const sugg = others.filter(x => !x.o.self)
+  const answers: MenuItem[] = [
+    ...others.filter(x => x.o.self).map(({ o, i }) => ({ label: o.label, onSelect: () => resolve({ kind: 'option', index: i, option: o.label }) })),
+    ...(!h.field && h.kind !== 'news' && h.kind !== 'promotion' ? [{ label: 'Reject', onSelect: () => resolve({ kind: 'reject', reason: 'Not now' }) }] : []),
+  ]
   const more: MenuItem[] = [
-    ...opts.map((o, i) => ({ o, i })).filter(x => x.i !== rec).map(({ o, i }) => ({ label: o.label, onSelect: () => resolve({ kind: 'option', index: i, option: o.label }) })),
-    ...(!opts.length && !h.field ? [{ label: 'Reject', onSelect: () => resolve({ kind: 'reject', reason: 'Not now' }) }] : []),
+    ...(sugg.length ? [{ heading: `${agentName(h.agent)} suggests` }, ...sugg.map(({ o, i }) => ({ label: o.label, icon: <Mark agent={h.agent} />, onSelect: () => resolve({ kind: 'option', index: i, option: o.label }) }))] : []),
+    ...(answers.length ? [...(sugg.length ? ['sep' as const] : []), ...answers] : []),
+    ...(sugg.length || answers.length ? ['sep' as const] : []),
     { label: 'Review on Desk', onSelect: () => nav(`/?card=${h.id}`) },
   ]
   const menu = <MoreMenu items={more} aria-label={`More for ${h.title}`} />

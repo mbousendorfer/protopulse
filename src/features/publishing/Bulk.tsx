@@ -257,7 +257,7 @@ export function PostPreview() {
           const approveAlone = () => d({ type: 'publishing/bulk', ids: [p.id], op: 'approve' })
 
           // The Ask: what this post waits for from Sam, why, and the one thing that moves it. Nothing when it waits for no one.
-          let ask: { agents?: By[]; title: string; body?: ReactNode; acts?: ReactNode; tray?: Handoff } | null = null
+          let ask: { agents?: By[]; title: string; body?: ReactNode; acts?: ReactNode; alt?: ReactNode; tray?: Handoff } | null = null
           if (p.status === 'failed') {
             const fail = failureCardOf(s, p.id)
             const retry = (mode: Retry) => {
@@ -308,6 +308,7 @@ export function PostPreview() {
             const chain: AgentId[] = card.chain?.length ? card.chain : [card.agent]
             const last = card.thread?.at(-1)
             let acts: ReactNode
+            let alt: ReactNode
             if (card.field) {
               acts = (
                 <form onSubmit={e => { e.preventDefault(); if (answer.trim()) { resolve({ kind: 'answer', text: answer.trim() }); setAnswer('') } }}>
@@ -319,13 +320,12 @@ export function PostPreview() {
             } else if (card.options?.length) {
               acts = undefined
             } else {
-              acts = <>
-                <Btn variant="primary" onClick={() => resolve({ kind: 'approve' })}><Check size={14} />Approve and schedule</Btn>
-                {pending && <Menu align="start" trigger={<Btn>Request changes<ChevronDown size={14} /></Btn>} items={[
-                  { heading: `Ask ${agentName(card.agent)} to rewrite it` },
-                  ...['Make it shorter', 'Make it warmer', 'Make it more formal'].map(text => ({ label: text, onSelect: () => d({ type: 'core/thread', id: card.id, text }) })),
-                ]} />}
-              </>
+              acts = <Btn variant="primary" onClick={() => resolve({ kind: 'approve' })}><Check size={14} />Approve and schedule</Btn>
+              // Asking for a rewrite is your answer, not Atlas's suggestion (matrix §18 « Action groups »).
+              alt = pending && <Menu align="start" trigger={<Btn size="sm">Request changes<ChevronDown size={14} /></Btn>} items={[
+                { heading: `Ask ${agentName(card.agent)} to rewrite it` },
+                ...['Make it shorter', 'Make it warmer', 'Make it more formal'].map(text => ({ label: text, onSelect: () => d({ type: 'core/thread', id: card.id, text }) })),
+              ]} />
             }
             ask = {
               agents: chain, title: card.kind === 'approval' ? `${agentName(card.agent)} needs your approval` : card.title,
@@ -336,7 +336,7 @@ export function PostPreview() {
                 </p>
                 {last?.from === 'agent' && card.thread!.some(m => m.from === 'you') && <p aria-live="polite"><b>{agentName(card.agent)}:</b> {last.text}</p>}
               </>,
-              acts,
+              acts, alt,
               // Options of a Desk card: the Desk's own tray (the field keeps its local form: it fills the preview live).
               tray: card.options?.length && !card.field ? card : undefined,
             }
@@ -345,7 +345,8 @@ export function PostPreview() {
               agents: ['atlas'], title: p.waiting === 'visual' ? 'Atlas needs a visual' : 'Atlas needs your approval', body: p.note && <p>{p.note}</p>,
               acts: p.waiting === 'visual'
                 ? <BtnLink variant="primary" to={`/publishing/media?for=${p.id}`}><ImageUp size={14} />Upload it in Media</BtnLink>
-                : <><Btn variant="primary" onClick={approveAlone}><Check size={14} />Approve and schedule</Btn>{edit}</>,
+                : <Btn variant="primary" onClick={approveAlone}><Check size={14} />Approve and schedule</Btn>,
+              alt: p.waiting !== 'visual' && edit,
             }
           } else if (p.status === 'draft' && waitsFor(s, p)) {
             ask = { title: 'This draft isn’t ready', body: <p>It still needs {waitsFor(s, p)} before it can be scheduled.</p>, acts: edit }
@@ -382,7 +383,7 @@ export function PostPreview() {
 
           return (
             <div className="obj-panel">
-              {ask && (ask.tray ? <TrayAsk h={ask.tray} agents={ask.agents} title={ask.title}>{ask.body}</TrayAsk> : <Ask agents={ask.agents} title={ask.title} actions={ask.acts}>{ask.body}</Ask>)}
+              {ask && (ask.tray ? <TrayAsk h={ask.tray} agents={ask.agents} title={ask.title}>{ask.body}</TrayAsk> : <Ask agents={ask.agents} title={ask.title} actions={ask.acts} alt={ask.alt}>{ask.body}</Ask>)}
               <ObjectBody
                 main={<>
                   <NetworkPreview network={p.network} who={account} aspect={clipAspect(s, p)} text={shown} fill={typed ? [typed] : []} media={pending?.media ?? p.media} words={[]} stats={p.stats} status={p.status} at={p.at} format={p.format} firstComment={commentOf(p)} />

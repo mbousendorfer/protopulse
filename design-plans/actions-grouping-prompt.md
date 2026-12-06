@@ -2,7 +2,7 @@
 
 À coller dans une session Claude Code à la racine de Protopulse. Il fait suite à `agent-suggestions-prompt.md` (#300) et
 à la règle « Actions stay visible » (matrice §1). Le premier lot (primitives + plateaux des pages départements) est livré
-par la PR qui ajoute ce fichier ; la suite (§5) reste à faire.
+par la PR qui ajoute ce fichier ; le lot 2 (lignes, panneaux d'objet, en-têtes, Agents, test) suit sur la même branche. Ce qui reste est en §5.
 
 ## 1. Audit (ux-heuristics, 06/12, plateaux de décision de 8 modules + grep des lignes et des panneaux)
 
@@ -16,12 +16,14 @@ changeait d'un module à l'autre. Pour une même carte Desk, Sam n'avait pas les
 | 3 | La ligne « Or » mélangeait trois sortes de gestes au même poids : répondre autrement, remettre à plus tard, aller ailleurs. Sur le Desk, Skip tombait seul sur une troisième ligne. | Minimalisme (N8), reconnaissance (N6) | 2 | captures Desk / Insights avant |
 | 4 | L'orange (= IA) servait aussi à des gestes de Sam seul : Inbox « Take over » et « Reply » sans brouillon de Nova. | Cohérence (N4) | 2 | `NeedConvCard` |
 | 5 | Quatre boutons `.suggested` n'avaient pas la marque de l'agent et se lisaient comme des boutons ordinaires. | Visibilité (N1) | 2 | QueuesTab:62, Bulk:406, Composer:331 / 511 |
-| 6 | `CardActs` (lignes) range les autres options de l'agent dans More, sans marque, avec Reject et Review on Desk. | Reconnaissance (N6) | 2 | `src/ui/Decisions.tsx` · **non traité ici, voir §5** |
+| 6 | `CardActs` (lignes) range les autres options de l'agent dans More, sans marque, avec Reject et Review on Desk. | Reconnaissance (N6) | 2 | `src/ui/Decisions.tsx` · traité au lot 2 |
 | 7 | Navigation de la pile : Skip est dans le plateau sur le Desk et sous la carte ailleurs (Previous · Skip). | Cohérence (N4) | 1 | `NeedsStack` · gardé, voir §4 |
 
-**Score après le premier lot : 8/10.** Restent les constats 6 et 7 et la passe hors plateaux (§5). Pour 10/10 : les
-groupes partout où une suggestion d'agent rencontre des actions permanentes (lignes, panneaux d'objet, Composer, Editor),
-plus un test qui vérifie l'ordre des groupes.
+| 8 | Le panneau d'objet (`Ask`) mettait **toutes** ses actions sous « Nova suggests », y compris Edit, Take over et Ask Claire. | Visibilité (N1), cohérence (N4) | 3 | Inbox, panneau de conversation · traité au lot 2 |
+| 9 | Les en-têtes de page n'avaient pas d'ordre commun : Plan = Reject · Request changes · Approve ; campagne = Approve · Request changes · Discard. Les lignes d'autonomie mettaient Allow en dernier, sans marque, à l'inverse de la carte. | Cohérence (N4) | 2 | Plan.tsx, strategy/Page.tsx, AgentDecisions.tsx · traité au lot 2 |
+
+**Score : 8/10 après le lot 1, 9/10 après le lot 2.** Reste le constat 7 (gardé exprès) et les rangées de §5. Pour 10/10 :
+ces rangées, puis un test utilisateur qui confirme que la séparation « Your answer | Later » se lit sans libellé.
 
 ## 2. La règle (matrice §18 « Action groups »)
 
@@ -51,13 +53,25 @@ Aucun libellé de groupe affiché (pas de majuscules, pas de pastille) : les nom
   `title="Suggested by {Agent}"`. Un `.suggested` sans marque est interdit.
 - Une rangée `.suggests-acts` sans tête n'est permise que dans un conteneur déjà signé par la marque et le nom de
   l'agent (`.ed-flag`, `.ed-drop`, « Echo's read », « Sage's adjustments »).
+- Dans une ligne déjà signée (`.cmp-atlas-says`, `.ed-flag`), le bouton `.suggested` ne répète pas la marque.
 - Orange = ce que l'agent a préparé. Un geste qui est à Sam seul (Reply, Take over sans brouillon) est le primaire bleu.
+
+**Selon la place :**
+- *Plateau, panneau d'objet* : les quatre groupes, de gauche à droite.
+- *Ligne de liste* (`CardActs`, lignes d'autonomie) : la suggestion d'abord, en bouton marqué, puis tes autres réponses,
+  le refus en dernier. Le menu More garde les groupes : en-tête « {Agent} suggests » avec les autres options, un
+  séparateur, tes réponses (Reject en dernier), un séparateur, Review on Desk.
+- *En-tête de page* (aligné à droite, matrice §2) : l'ordre se lit en miroir. La suggestion prend la place du primaire,
+  tout à droite ; tes réponses sont à sa gauche, le refus le plus à gauche (Plan, campagne, kit).
 
 ## 3. Primitives (lire avant tout)
 
 - `NeedCard` (`src/ui/AgentPage.tsx`) : `main` (le bloc `Suggests` quand `agent` est passé), `alt` (Your answer),
   `later` (Later), `open` (Go to).
 - `ActGroups` (même fichier) : la ligne des trois groupes, réutilisable hors `NeedCard` (panneau post : `TrayAsk`).
+- `Ask` (`src/ui/ObjectPanel.tsx`) : `actions` = la suggestion (sous le nom de l'agent), `alt` / `later` / `open` = les groupes.
+- `CardActs` (`src/ui/Decisions.tsx`) : menu More groupé comme ci-dessus.
+- Test : `src/ui/actionGroups.test.tsx` vérifie la signature et l'ordre des quatre groupes.
 - `useHandoffTray` (`src/ui/Decisions.tsx`) : renvoie `main`, `alt` (options « self » puis Reject), `later` (Snooze ▾ +
   Ask Claire si un approbateur est actif), `open`. Même `core/resolve`, `core/snooze`, `core/askClaire` que le Desk.
 - `SNOOZE` est passé dans `src/ui/Decisions.tsx` (réexporté par `desk/parts`).
@@ -82,17 +96,30 @@ Aucun libellé de groupe affiché (pas de majuscules, pas de pastille) : les nom
 Aucune action ne passe de visible à caché. La pile garde Previous · Skip sous la carte : c'est la navigation de la pile,
 pas une décision (constat 7, gardé exprès).
 
+## 4 bis. Lot 2 (livré)
+
+| Action | Avant | Après | Preuve |
+|---|---|---|---|
+| Inbox, panneau : Edit, Take over | sous « Nova suggests » (ghost pour Take over) | groupe Your answer, secondaires | constat 8 |
+| Inbox, panneau : Ask Claire | sous « Nova suggests » | groupe Later | constat 8 |
+| Panneau post : Edit (post à approuver), Request changes ▾ | à côté d'Approve, sous « Atlas suggests » | groupe Your answer | constat 8 |
+| Listening, panneau créateur : Shortlist | sous « Echo suggests » | groupe Your answer | constat 8 |
+| Listening, règle de sentiment : Not now | ghost sous « Echo suggests » | « Reject », groupe Your answer | vocabulaire |
+| Lignes Desk (`CardActs`), menu More | options, Reject et Review on Desk mêlés | « {Agent} suggests » (options marquées) · tes réponses · Review on Desk | constat 6 ; rien ne quitte la vue |
+| Campagne à valider (en-tête) | Approve · Request changes · Discard | Discard · Request changes · Approve | constat 9, même ordre que Plan |
+| Kit d'advocacy : Refuse | « Refuse » | « Reject » | vocabulaire |
+| Agents, carte d'autonomie : Not yet | ghost, seul sous un filet | « Or » + Not yet, groupe Your answer | — |
+| Agents, lignes d'autonomie | Not yet · Try for a week · Allow (sans marque) | Allow (marqué) · Try for a week · Not yet | constat 9, §18 « même ordre partout » |
+| Composer : « Use Fernway Repair », « Use {best time} » | marque ajoutée au lot 1 | marque retirée : la ligne `.cmp-atlas-says` est déjà signée | règle de signature |
+
 ## 5. Suite (à faire)
 
-Pour chaque zone ci-dessous, appliquer §2 avec les primitives de §3. Toucher les fichiers des features seulement là où
-un bouton est mal rangé.
-- **Lignes** : `CardActs` montre l'option recommandée (bouton marqué), puis les autres options dans More sous un
-  `{ heading: '{Agent} suggests' }`, un `'sep'`, Reject, un `'sep'`, Review on Desk. Ou mieux, si la ligne a la place :
-  la deuxième option visible (à mesurer à 1000 px).
-- **Panneaux d'objet** (`Ask` dans `ObjectPanel`) : `actions` → `ActGroups` quand le panneau porte des sorties permanentes.
-- **Composer, Editor, Ideas, Plan** : chaque rangée où une suggestion côtoie des actions permanentes suit l'ordre des groupes.
-- **Agents** (`AgentDecisions`, `FeaturedRequest`) : Allow primaire en premier, Not yet dans Your answer.
-- Un test (`src/ui/decisions.test.tsx`) qui rend `NeedCard` et vérifie l'ordre `suggests → answer → later → go`.
+- **Lignes** : mesurer à 1000 px si la deuxième option d'agent tient visible à côté de la recommandée dans `CardActs`.
+- **Editor (Video)** : les rangées d'outils (Remove fillers, Keep the pauses) côtoient des suggestions de Juno ; vérifier
+  l'ordre une fois l'éditeur rejoué avec un clip « ready ».
+- **Ideas** : la carte d'idée (`Acts`) et `RuleProposal` n'ont pas été rejouées dans le navigateur.
+- **Données** : la carte « 5 people to invite » a une option d'agent « Not now », en plus de Reject. C'est un refus : il
+  devrait devenir `self` ou disparaître des options (`src/data`).
 
 ## 6. Vérification
 

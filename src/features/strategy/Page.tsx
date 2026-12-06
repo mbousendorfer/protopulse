@@ -612,9 +612,10 @@ function CampaignView() {
         </div>
         {c.status === 'review' && (
           <div className="row">
-            <Suggests agent="sage"><Btn variant="primary" disabled={!!block} aria-describedby={block ? 'launch-block' : undefined} onClick={() => d({ type: 'strategy/approve', id: c.id })}><Check size={14} />Approve campaign</Btn></Suggests>
-            <Btn onClick={() => setChanges(o => !o)}>Request changes</Btn>
+            {/* In a page header the suggestion takes the primary's place on the right; your answers sit to its left, the refusal outermost (matrix §18). */}
             <Btn variant="ghost" onClick={() => setDiscard(true)}><Trash2 size={14} />Discard</Btn>
+            <Btn onClick={() => setChanges(o => !o)}>Request changes</Btn>
+            <Suggests agent="sage"><Btn variant="primary" disabled={!!block} aria-describedby={block ? 'launch-block' : undefined} onClick={() => d({ type: 'strategy/approve', id: c.id })}><Check size={14} />Approve campaign</Btn></Suggests>
           </div>
         )}
       </header>

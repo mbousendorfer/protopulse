@@ -585,10 +585,9 @@ function LearnAsk() {
   const n = relearned(s, c.word, c.sentiment).length
   return (
     <div className="mb-3">
-      <Ask agents={['echo']} title={`Read “${c.word}” as ${c.sentiment} from now on?`} actions={<>
-        <Btn variant="primary" onClick={() => d({ type: 'listening/learn', word: c.word, sentiment: c.sentiment })}>Add to Playbook</Btn>
-        <Btn variant="ghost" onClick={() => d({ type: 'listening/learnSkip', word: c.word })}>Not now</Btn>
-      </>}>
+      <Ask agents={['echo']} title={`Read “${c.word}” as ${c.sentiment} from now on?`}
+        actions={<Btn variant="primary" onClick={() => d({ type: 'listening/learn', word: c.word, sentiment: c.sentiment })}>Add to Playbook</Btn>}
+        alt={<Btn size="sm" onClick={() => d({ type: 'listening/learnSkip', word: c.word })}>Reject</Btn>}>
         <p>You corrected {c.ids.length} mentions with “{c.word}” to {c.sentiment}. A Playbook rule makes Echo read it that way{n ? `, starting with ${n} more mention${n > 1 ? 's' : ''}` : ''}.</p>
       </Ask>
     </div>

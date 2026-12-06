@@ -686,12 +686,13 @@ function ConversationPanel({ c, labels, onClose, onSaveReply, onPost, prev, next
               actions={editing ? <>
                 <Btn variant="primary" onClick={() => { d({ type: 'inbox/approve', id: c.id, text, dm: c.dm ? dmText : undefined }); setEditing(false) }}><Send size={14} />Send edited reply</Btn>
                 <Btn variant="ghost" onClick={() => setEditing(false)}>Cancel</Btn>
-              </> : <>
-                <Btn variant="primary" onClick={() => one({ op: 'approve' })}><Send size={14} />{c.status === 'escalated' ? 'Send holding reply' : need === 'check' ? 'Send as is' : 'Send'}</Btn>
+              </> : <Btn variant="primary" onClick={() => one({ op: 'approve' })}><Send size={14} />{c.status === 'escalated' ? 'Send holding reply' : need === 'check' ? 'Send as is' : 'Send'}</Btn>}
+              // Nova's draft is the suggestion; Edit and Take over are your answers, Ask Claire is for later (matrix §18).
+              alt={!editing && <>
                 <Btn size="sm" onClick={() => { setText(draftPlain); setDmText(c.dm ?? ''); setEditing(true) }}>Edit</Btn>
-                <Btn size="sm" variant="ghost" title="Nova stays out" onClick={() => d({ type: 'inbox/takeover', id: c.id })}><Hand size={14} />Take over</Btn>
-                {claireOn(s) && <Btn size="sm" variant="ghost" onClick={() => d({ type: 'inbox/claire', id: c.id })}><UserRound size={14} />Ask Claire</Btn>}
-              </>}>
+                <Btn size="sm" title="Nova stays out" onClick={() => d({ type: 'inbox/takeover', id: c.id })}><Hand size={14} />Take over</Btn>
+              </>}
+              later={!editing && claireOn(s) && <Btn size="sm" onClick={() => d({ type: 'inbox/claire', id: c.id })}><UserRound size={14} />Ask Claire</Btn>}>
               {c.product && <ProductFound d={c.product} />}
               {halves(editing ? <textarea className="textarea" rows={c.dm ? 2 : 4} value={text} onChange={e => setText(e.target.value)} aria-label={c.dm ? 'Edit the public reply' : 'Edit Nova’s draft'} autoFocus />
                   : <><p className="ib-draft-text ib-bubble nova"><FlagText parts={c.draft ?? []} /></p><English text={draftPlain} /></>,

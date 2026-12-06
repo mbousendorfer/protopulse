@@ -378,10 +378,9 @@ export function CreatorSheet({ c, onClose }: { c?: Creator; onClose: () => void 
       ]} />}>
       <div className="obj-panel">
         {decide && (
-          <Ask agents={['echo']} title={`Work with ${c.handle}?`} actions={<>
-            <Btn variant="primary" onClick={() => d({ type: 'listening/creator', handle: c.handle, op: 'propose' })}><MessageSquareReply size={14} />Propose a collab</Btn>
-            {!st && <Btn onClick={() => d({ type: 'listening/creator', handle: c.handle, op: 'list' })}>Shortlist</Btn>}
-          </>}>
+          <Ask agents={['echo']} title={`Work with ${c.handle}?`}
+            actions={<Btn variant="primary" onClick={() => d({ type: 'listening/creator', handle: c.handle, op: 'propose' })}><MessageSquareReply size={14} />Propose a collab</Btn>}
+            alt={!st && <Btn size="sm" onClick={() => d({ type: 'listening/creator', handle: c.handle, op: 'list' })}>Shortlist</Btn>}>
             <p>{gist(c.fitWhy)} <InfoPop label="Who counts">Positive about Fernway, not paid by a brand, and reaching {COLLAB_MIN_REACH.toLocaleString('en-GB')} people or more.</InfoPop></p>
           </Ask>
         )}

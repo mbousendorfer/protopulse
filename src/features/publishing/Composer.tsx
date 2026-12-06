@@ -328,7 +328,7 @@ export default function Composer({ open, onClose, post, initial }: { open: boole
                 : <ProfilePicker value={accounts} onChange={setAccounts} />}
             {suggestRepair && (
               <p className="cmp-atlas-says"><Mark agent="atlas" /><span>{ROUTE_REASON}</span>
-                <Btn size="xs" className="suggested" title="Suggested by Atlas" onClick={() => { setAccounts(a => a.map(x => (x === 'instagram' ? 'ig-repair' : x))); setScope('ig-repair') }}><Mark agent="atlas" />Use Fernway Repair</Btn></p>
+                <Btn size="xs" className="suggested" title="Suggested by Atlas" onClick={() => { setAccounts(a => a.map(x => (x === 'instagram' ? 'ig-repair' : x))); setScope('ig-repair') }}>Use Fernway Repair</Btn></p>
             )}
           </section>
 
@@ -508,7 +508,7 @@ export default function Composer({ open, onClose, post, initial }: { open: boole
                   ))}
                 </div>
                 <p className="cmp-atlas-says"><Mark agent="atlas" /><span>{sentences(comment)[0]}{sentences(comment).length > 1 && <> <Why agent="atlas" title="Atlas’s note"><p>{sentences(comment).slice(1).join(' ')}</p></Why></>}</span>
-                  {!comment.startsWith('Good slot') && bestAt > now && <Btn size="xs" className="suggested" title="Suggested by Atlas" onClick={() => setAt(bestAt)}><Mark agent="atlas" />Use {best.time}</Btn>}</p>
+                  {!comment.startsWith('Good slot') && bestAt > now && <Btn size="xs" className="suggested" title="Suggested by Atlas" onClick={() => setAt(bestAt)}>Use {best.time}</Btn>}</p>
                 {at < now && <p className="cmp-hint bad"><AlertTriangle size={14} aria-hidden />That time has passed. Pick one ahead.</p>}
               </>
             )}

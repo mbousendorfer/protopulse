@@ -314,6 +314,11 @@ H `agent-facts`, `how-play`, `record-key`, `onb-counts`, `mod-counters`. Bars: F
   Keep on Act, Noted, Not this year); **Snooze** to put off (« Snooze a week », or « Snooze ▾ » with the Desk's
   choices); **Open** the object, **Review on Desk** for the card; an editor opens from **Edit**, never « Review ».
 - A Desk card on a department page has the Desk's exits: Reject, Snooze and Ask Claire, not only the suggestion.
+- By place: tray and object panel (`Ask` with `alt` / `later` / `open`) = the four groups left to right; a list row =
+  the suggestion first as a marked button, then your answers, refusal last (`CardActs`' More menu keeps the groups: the
+  agent's other options under « {Agent} suggests », a separator, your answers, a separator, Review on Desk); a page
+  header reads mirrored (right-aligned, §2): the suggestion in the primary's place on the right, your answers to its
+  left, the refusal outermost. Inside a line already signed by the agent, a `.suggested` button doesn't repeat the mark.
 - Orange = what an agent prepared. A move that is Sam's alone (Reply, Take over with no draft) is the blue primary.
 - A Desk card anywhere: `CardActs` on a row, `useHandoffTray` in a card or sheet tray (`main` / `alt` / `open`).
   The Desk's own tray (Detail) is the same tray plus the Desk's tools: the suggestion on top, then Edit, Reject,
