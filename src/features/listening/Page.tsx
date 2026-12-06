@@ -465,7 +465,7 @@ function Mentions() {
                     </div>
                   </div>
                   <div className="ls-item-acts">
-                    {st === 'replied' ? <Pill tone="ok"><Check size={12} aria-hidden />{REPLIED}</Pill> : st === 'handed' ? <Pill>With Atlas</Pill>
+                    {st === 'replied' ? <Pill tone="ok"><Check size={12} aria-hidden />{REPLIED}</Pill> : st === 'handed' || s.handoffs.some(h => h.ref === `mention-post:${m.id}`) ? <Pill>With Atlas</Pill>
                       : canReply(m) ? <Btn size="sm" onClick={() => run('nova', {}, [m.id])} aria-label={`Ask Nova to reply to ${m.author}`}><MessageSquareReply size={14} aria-hidden />Reply</Btn>
                       : <Btn size="sm" onClick={() => run('atlas', {}, [m.id])} aria-label={`Hand ${m.author}’s mention to Atlas`}><Send size={14} aria-hidden />Hand to Atlas</Btn>}
                     <MoreMenu aria-label={`More for ${m.author}’s mention`} items={more} />
