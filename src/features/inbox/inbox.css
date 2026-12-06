@@ -1,4 +1,6 @@
 .ib-page { max-width: 1640px; }
+/* base .btn.ghost drops box-shadow and with it the focus ring (:focus-visible loses on specificity): put it back here. */
+.ib-page .btn.ghost:focus-visible { box-shadow: var(--focus); }
 .ib-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s4); align-items: start; }
 .ib-layout.has-current { grid-template-columns: minmax(0, 1fr) minmax(480px, 620px); }
 
@@ -70,7 +72,7 @@
   .ib-cell-status .ib-wait { flex-basis: auto; }
   /* The name on its own line, the context on the next, without a stray separator. */
   .ib-who > .ib-meta-line { flex-wrap: wrap; }
-  .ib-row .ib-need-who { flex-basis: 100%; }
+  .ib-row .ib-need-who { flex-basis: 100%; max-width: none; }
   .ib-row .ib-need-who + *::before { content: none; }
   /* The time only: who has it is in the conversation. */
   .ib-end-info > :not(.ib-cell-time) { display: none; }
@@ -114,6 +116,13 @@
 /* ---------- The conversation, docked next to the list (object-panel pieces, matrix §16) ---------- */
 .ib-panel { position: sticky; top: calc(var(--topbar) + var(--s4)); height: calc(100vh - var(--topbar) - var(--s8)); display: flex; flex-direction: column; min-width: 0; overflow: hidden; padding: 0; container: ib-panel / inline-size; animation: sheet-in var(--slow) var(--ease); }
 .ib-panel-head { flex: none; }
+/* The conversation's standing actions, one wrapping strip under its header (matrix §1: they stay visible). */
+.ib-panel-acts { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1); padding: var(--s2) var(--s4); border-bottom: 1px solid var(--line); }
+.ib-panel-acts > :last-child { margin-left: auto; }
+.btn.ghost.ib-danger { color: var(--alert-strong); }
+.ib-mood-pick { display: inline-flex; flex: none; }
+.ib-mood-btn { display: inline-flex; align-items: center; gap: 2px; padding: 0; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; border-radius: var(--r-sm); }
+.ib-mood-btn:hover .ib-mood { text-decoration: underline; text-underline-offset: 3px; }
 .ib-panel-head .sheet-title h2 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ib-panel-head .sheet-meta { margin: 0; }
 /* The panel is narrower than a sheet: the title takes its own line under the tools before it gets cramped. */
@@ -122,7 +131,7 @@
   .ib-panel-head .sheet-tools { margin-left: auto; }
   .ib-panel-head .sheet-title { order: 3; flex-basis: 100%; }
 }
-.ib-on { color: var(--ok-strong); }
+.btn.ghost.ib-on, .ib-on { color: var(--ok-strong); }
 .ib-panel-body { flex: 1; overflow-y: auto; display: flex; flex-direction: column; }
 .ib-panel-sec { padding: var(--s4) var(--s4) 0; }
 .ib-panel .tabs { margin: var(--s4) 0 0; padding: 0 var(--s3); flex: none; }
@@ -153,10 +162,6 @@
 .ib-msg .ib-msg-head b { font-weight: 600; color: var(--ink); }
 .ib-msg p { line-height: 1.5; }
 .ib-msg.undone p { text-decoration: line-through; color: var(--ink-2); }
-/* « Save as reply »: a standing action of a sent message, on hover or focus; always there on touch. */
-.ib-msg-act { opacity: 0; transition: opacity var(--fast) var(--ease); }
-.ib-msg:hover .ib-msg-act, .ib-msg:focus-within .ib-msg-act { opacity: 1; }
-@media (hover: none) { .ib-msg-act { opacity: 1; } }
 .ib-note { font-size: var(--t-sm); text-align: center; }
 .ib-note-msg { align-self: stretch; max-width: 100%; }
 .ib-note-msg .bubble { background: var(--caution-tint); border: 1px dashed var(--caution-edge); width: 100%; }

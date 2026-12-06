@@ -132,7 +132,8 @@ export default function Desk() {
 
   return (
     <div className="page today">
-      {s.phase === 'day1' && nowT < firstBriefAt(s.setup.startedAt ?? nowT) ? <Welcome /> : <Brief />}
+      {s.phase === 'day1' && nowT < firstBriefAt(s.setup.startedAt ?? nowT) ? <Welcome /> : <Brief agent={agent} urgentOnly={urgentOnly && show === 'need'} onAgent={pickAgent}
+        onNeed={() => { setUrgentOnly(false); pickAgent('all'); pickShow('need') }} onUrgent={() => { const on = !(urgentOnly && show === 'need'); pickShow('need'); setUrgentOnly(on) }} />}
       {s.phase === 'day1' && <Checklist />}
 
       <div className="review card" data-open={open}>
