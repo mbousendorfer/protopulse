@@ -4,6 +4,13 @@ Modules: `src/features/agents`, `playbook`, `command`, `settings`, `onboarding`,
 and `src/app/shell.css` (shell layout moved out of base.css in PR 0: yours now). Preview: `protopulse-trust` (5187).
 Audit: `audit/H-team-shell.md` (10 surfaces, 102 capabilities).
 
+## Revision 2026-12-06: actions stay visible (matrix §1)
+The reversed rule overrides every line below that puts an action into ⋯, a popover, « More » or « Not now ▾ ». An action stays visible unless the data says it's rare or it's destructive. The PR carries the table: action | before | after | evidence. Information (hints, explanations, secondary figures) may still fold. Specifically:
+- Shared rules: « Check a message » stays visible (main tool of the page). « What's the Playbook? » is help and may go into an `InfoPop`.
+- Settings: Resync may go to ⋯ with a written assumption (rare). Reconnect / Connect stay visible.
+- Agent profile: Pause stays visible in the head (as planned). The request actions (Allow / Try for a week / Decline) stay visible.
+- Row quick actions shown only on hover don't count as visible: show them on touch screens and to keyboard focus, and keep the frequent ones visible.
+
 ## Refontes
 
 **1. Same decision, same weight and order** (matrix §18). Autonomy request: Allow primary first, « Try for a week »

@@ -4,6 +4,13 @@ Module: `src/features/video`. Preview: `protopulse-juno` (5186). Audit: `audit/G
 capabilities). Media styling (player, frame text `.frame-` / `.cover-text` / `.cap-`, overlays on thumbnails) is an
 exception: keep it.
 
+## Revision 2026-12-06: actions stay visible (matrix §1)
+The reversed rule overrides every line below that puts an action into ⋯, a popover, « More » or « Not now ▾ ». An action stays visible unless the data says it's rare or it's destructive. The PR carries the table: action | before | after | evidence. Information (hints, explanations, secondary figures) may still fold. Specifically:
+- Clip and editor: no « Not now ▾ » / `ClipNotNow` container. The clip's decisions (Release signed, Recut, Send to Atlas, Snooze / Skip if they exist) stay visible, like the Desk tray (#309). Undo and redo stay visible in the transport bar.
+- Ask Juno: the presets stay visible as prompts (like the Chats prompts). Don't put them in a `Pop`.
+- `ed-results`: 3 `Metric`s visible, the remaining figures in a `Pop` (information, OK).
+- `.block`: publishing renamed its global `.block` to `.pub-block` and keeps a `.block` alias. Migrate Editor.tsx to your own class (`vd-…`) so the final pass can drop the alias.
+
 ## Refontes
 
 **1. Editor header** (matrix §2, §12.1) — 12 items at one weight today; held clip disables Send while its fix is a plain

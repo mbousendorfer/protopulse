@@ -1,37 +1,21 @@
-// Advocacy campaigns in Strategy: the row in Needs you, the list under Campaigns, and the campaign page.
+// Advocacy campaigns (kits): the list (Strategy › Campaigns and Advocates › Kits) and the campaign page.
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, Megaphone, Send } from 'lucide-react'
 import { useNow, useStore } from '../../app/store'
 import { ago } from '../../app/time'
 import type { Kit } from '../../data/advocacy'
-import { Btn, Empty, Filters, Mark, Menu, Modal, Net, Pill, Pop, Suggests, Tabs } from '../../ui'
-import { Metrics } from '../../ui/ObjectPanel'
+import { Btn, BtnLink, Empty, Field, Filters, Mark, Meta, Meter, Metrics, MoreMenu, Net, Pill, Pop, SectionHead, Suggests, Tabs } from '../../ui'
+import { InfoPop, MoreInfo } from '../../ui/More'
 import { SelectAll, SelectBox, BulkBar, useSelection } from '../../ui/Selection'
 import { SocialAvatar } from '../../ui/SocialAvatar'
 import { inactive, kitStats, toRemind } from './stats'
-import { DecisionRow } from '../../ui/Decisions'
-import { audienceLine, audienceOf, listNames } from './campaigns'
+import { audienceOf, listNames } from './campaigns'
 import './advocacy.css'
 
 const date = (t: number) => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
 const STATUS: Record<Kit['status'], { label: string; tone?: 'ok' | 'caution' }> = { draft: { label: 'Draft', tone: 'caution' }, active: { label: 'Active', tone: 'ok' }, archived: { label: 'Archived' } }
 const minutesLeft = (k: Kit, t: number) => Math.max(1, Math.ceil(((k.sendAt ?? t) - t) / 60_000))
-
-/** Needs you: a kit to send. Approve & send is the one decision; the rest is on its page. */
-export function KitRow({ k }: { k: Kit }) {
-  const { s, d } = useStore()
-  const a = audienceOf(s, k)
-  return (
-    <DecisionRow lead={<span className="sl-lead-icon" aria-hidden><Megaphone size={14} /></span>}
-      title={<><Link to={`/strategy/advocacy/${k.id}`}>{k.name}</Link><span className="sl-quote">Advocacy campaign</span></>}
-      line={<span className="sl-gist">To {listNames(s, k)} · {audienceLine(a)} · {k.copies.length} copies</span>}
-      acts={<>
-        <Btn size="sm" className="suggested" title="Suggested by Sage" disabled={!a.to.length} onClick={() => d({ type: 'strategy/adv/start', id: k.id })}><Mark agent="sage" />Approve and send</Btn>
-        <Link to={`/strategy/advocacy/${k.id}`} className="btn sm ghost">Open</Link>
-      </>} />
-  )
-}
 
 /** Strategy › Campaigns: the advocacy campaigns, by status (Agorapulse's Active / Draft / Archived). */
 export function KitList() {
@@ -48,16 +32,15 @@ export function KitList() {
   const prepare = () => { if (!about.trim()) return; d({ type: 'strategy/adv/prepare', input: { about } }); setAbout(''); setAsk(false) }
   return (
     <section className="stack" aria-labelledby="st-adv">
-      <div className="row between wrap">
-        <h2 id="st-adv" className="section-title flush">Advocacy campaigns <span className="faint num">{kits.length}</span></h2>
+      <SectionHead id="st-adv" title="Advocacy campaigns" count={kits.length} action={
         <Pop open={ask} onOpenChange={setAsk} trigger={<Btn size="sm" variant="ghost"><Megaphone size={14} />Ask Sage for one</Btn>}>
           <form className="stack" onSubmit={e => { e.preventDefault(); prepare() }}>
-            <label className="stack tight"><span className="t-sm">What should advocates share?</span>
-              <textarea className="textarea" rows={3} autoFocus value={about} onChange={e => setAbout(e.target.value)} placeholder="Our free repair programme: 1,200 bags fixed in 2025" /></label>
+            <Field id="kit-about" label="What should advocates share?">
+              <textarea id="kit-about" className="textarea" rows={3} autoFocus value={about} onChange={e => setAbout(e.target.value)} placeholder="Our free repair programme: 1,200 bags fixed in 2025" />
+            </Field>
             <span className="row"><span className="spacer" /><Btn size="sm" variant="primary" type="submit" disabled={!about.trim()}>Prepare it</Btn></span>
           </form>
-        </Pop>
-      </div>
+        </Pop>} />
       <Filters label="Status" value={show} onChange={setShow} items={items.filter(i => i.count || i.value === show)} />
       {rows.length ? (
         <section className="card sl-list"><ul className="rows">
@@ -65,15 +48,14 @@ export function KitList() {
             const { contacted, shares, visits } = kitStats(k)
             return (
               <li key={k.id}><Link to={`/strategy/advocacy/${k.id}`} className="kit-row">
-                <span className="kit-main"><b>{k.name}</b><span className="t-sm muted">{k.topic} · {listNames(s, k)} · {date(k.start)} – {date(k.end)}</span></span>
+                <span className="kit-main"><b>{k.name}</b><Meta items={[k.topic, listNames(s, k), `${date(k.start)} – ${date(k.end)}`]} /></span>
                 {k.status === 'active' && !k.sent && <Pill tone="caution">Sending in {minutesLeft(k, now)} min</Pill>}
-                {k.sent ? <span className="kit-nums t-sm"><span><b className="num">{contacted}</b> contacted</span><span><b className="num">{shares}</b> shares</span><span><b className="num">{visits}</b> visits</span></span>
-                  : <span className="t-sm muted">{audienceOf(s, k).to.length} advocates</span>}
+                <Meta className="kit-nums" items={k.sent ? [`${contacted} contacted`, `${shares} shares`, `${visits} visits`] : [`${audienceOf(s, k).to.length} advocates`]} />
               </Link></li>
             )
           })}
         </ul></section>
-      ) : <Empty title="No advocacy campaign here" body="Ask Sage for one, or wait for the next campaign: Sage prepares a kit when one goes live." />}
+      ) : <Empty inline title="No advocacy campaign here." body="Ask Sage for one, or wait for the next campaign: Sage prepares a kit when one goes live." />}
     </section>
   )
 }
@@ -84,9 +66,8 @@ export function KitView() {
   const { s, d } = useStore()
   const now = useNow()
   const nav = useNavigate()
-  const [del, setDel] = useState(false)
   const k = s.strategy.kits.find(x => x.id === id)
-  if (!k) return <Empty title="This advocacy campaign is gone" body="It may have been deleted. Undo is in the journal for 10 minutes." action={<Link to="/strategy" className="btn sm">Back to Campaigns</Link>} />
+  if (!k) return <Empty title="This advocacy campaign is gone" body="It may have been deleted. Undo is in the journal for 10 minutes." action={<BtnLink size="sm" to="/strategy">Back to Campaigns</BtnLink>} />
   const a = audienceOf(s, k)
   const linked = k.campaignId ? s.strategy.campaigns.find(c => c.id === k.campaignId) : undefined
   const post = k.postId ? s.publishing.posts.find(p => p.id === k.postId) : undefined
@@ -98,14 +79,15 @@ export function KitView() {
         <div>
           <Link to="/strategy" className="link-btn t-sm row tight"><ArrowLeft size={14} />Campaigns</Link>
           <h1 className="row tight">{k.name} <Pill tone={STATUS[k.status].tone}>{STATUS[k.status].label}</Pill></h1>
-          <p className="muted">{k.topic} · {date(k.start)} – {date(k.end)}{linked && <> · part of <Link to={`/strategy/campaigns/${linked.id}`}>{linked.name}</Link></>}</p>
+          <Meta items={[k.topic, `${date(k.start)} – ${date(k.end)}`, linked && <>part of <Link to={`/strategy/campaigns/${linked.id}`}>{linked.name}</Link></>]} />
+          <p className="kit-why">{k.status !== 'draft' && <Mark agent="sage" />}<span>{k.why}{k.status === 'draft' ? ' Emails go out 10 minutes after you approve; you can take it back until then.' : ''}</span></p>
         </div>
         {k.status === 'draft' && <span className="row tight">
+          {/* Refusing deletes the draft; nothing was sent, so its Undo is in the dock (matrix §7). */}
+          <Btn variant="ghost" onClick={() => { d({ type: 'strategy/adv/discard', id: k.id }); nav('/strategy') }}>Refuse</Btn>
           <Suggests agent="sage"><Btn variant="primary" disabled={!a.to.length} onClick={() => d({ type: 'strategy/adv/start', id: k.id })}><Send size={14} />Approve and send</Btn></Suggests>
-          <Menu trigger={<Btn variant="ghost">More ▾</Btn>} items={[{ label: <span className="danger-ink">Refuse</span>, onSelect: () => setDel(true) }]} />
         </span>}
       </div>
-      <p className="row tight"><Mark agent="sage" /><span>{k.why}{k.status === 'draft' ? ' Emails go out 10 minutes after you approve; you can take it back until then.' : ''}</span></p>
       {k.status === 'active' && !k.sent && <p className="row tight"><Pill tone="caution">{minutesLeft(k, now) > 60 ? `Sending ${date(k.sendAt!)}, with the post` : `Sending in ${minutesLeft(k, now)} min`}</Pill><span className="muted">Undo it from the journal until then. Once the emails leave, it can’t be taken back.</span></p>}
 
       {k.sent && <Tabs value={tab} onChange={v => nav(`/strategy/advocacy/${k.id}${v === 'overview' ? '' : `/${v}`}`)} items={[{ value: 'overview', label: 'Overview' }, { value: 'performance', label: 'Performance' }, { value: 'audience', label: 'Audience', count: kitStats(k).contacted }]} />}
@@ -113,7 +95,13 @@ export function KitView() {
       {k.sent && <section className="card pad" aria-label="Results"><Metrics items={overviewItems(k)} /></section>}
       <div className="grid-2">
         <section className="card pad stack" aria-label="Shared content">
-          <h2 className="section-title flush">Shared content</h2>
+          <SectionHead title="Shared content" action={<MoreInfo label="What advocates get" title="What advocates get">
+            <div className="stack">
+              <p className="t-sm muted">From Fernway · Subject: {k.name}: share it if you like it</p>
+              <p>Hi {to[0]?.name.split(' ')[0] ?? 'there'}, {k.about.replace(/\.$/, '')}. Here is a link and a few lines you can use as they are or in your own words. Nobody is paid to share, and nothing is expected.</p>
+              <p className="t-sm muted">Share buttons: {k.copies.map(c => c.network === 'x' ? 'X' : c.network === 'linkedin' ? 'LinkedIn' : 'Facebook').join(', ')} · link {k.url.split('?')[0]}</p>
+            </div>
+          </MoreInfo>} />
           {post && <div className="well stack tight"><span className="row tight t-sm"><Net n={post.network} /><Mark agent="atlas" />Atlas’s post · {post.status === 'published' ? `published ${date(post.at)}` : `goes out ${date(post.at)}`}</span><span>{post.text}</span></div>}
           <p className="t-sm">Link <span className="mono">{k.url}</span></p>
           <ul className="stack">
@@ -123,34 +111,17 @@ export function KitView() {
           </ul>
         </section>
         <section className="card pad stack" aria-label="Audience">
-          <div className="row between wrap">
-            <h2 className="section-title flush">Audience <span className="faint num">{to.length}</span></h2>
-            {k.status === 'draft' && <Menu trigger={<Btn size="sm" variant="ghost">Lists ▾</Btn>} items={s.strategy.lists.map(l => {
-              const on = k.lists.includes(l.id)
-              return { label: <>{on ? '✓ ' : ''}{l.name}</>, onSelect: () => d({ type: 'strategy/adv/kitLists', id: k.id, lists: on ? k.lists.filter(x => x !== l.id) : [...k.lists, l.id] }) }
-            })} />}
-          </div>
-          <p className="t-sm">{listNames(s, k)}</p>
-          {!k.sent && (a.busy.length > 0 || a.pending.length > 0) && <p className="t-sm muted">Left out: {[a.busy.length && `${people(a.busy).map(x => x.name.split(' ')[0]).join(', ')} (already got one this week, guardrail 1 a week)`, a.pending.length && `${a.pending.length} with a pending invitation`].filter(Boolean).join('; ')}.</p>}
+          <SectionHead title="Audience" count={to.length} action={k.status === 'draft' && <MoreMenu label="Lists" items={s.strategy.lists.map(l => {
+            const on = k.lists.includes(l.id)
+            return { label: l.name, checked: on, onSelect: () => d({ type: 'strategy/adv/kitLists', id: k.id, lists: on ? k.lists.filter(x => x !== l.id) : [...k.lists, l.id] }) }
+          })} />} />
+          <Meta items={[listNames(s, k), !k.sent && (a.busy.length > 0 || a.pending.length > 0) && <InfoPop key="out" label={`${a.busy.length + a.pending.length} left out`}>{[a.busy.length && `${people(a.busy).map(x => x.name.split(' ')[0]).join(', ')} (already got one this week, guardrail 1 a week)`, a.pending.length && `${a.pending.length} with a pending invitation`].filter(Boolean).join('; ')}.</InfoPop>]} />
           <p className="t-sm">{to.slice(0, 12).map(x => x.name).join(', ')}{to.length > 12 ? ` and ${to.length - 12} more` : ''}</p>
           {k.sent && <p className="t-sm muted">Sent {ago(k.sent, now)}.</p>}
         </section>
       </div>
 
-      <section className="card pad stack" aria-label="Email preview">
-        <h2 className="section-title flush">What advocates get</h2>
-        <div className="well stack">
-          <p className="t-sm muted">From Fernway · Subject: {k.name}: share it if you like it</p>
-          <p>Hi {to[0]?.name.split(' ')[0] ?? 'there'}, {k.about.replace(/\.$/, '')}. Here is a link and a few lines you can use as they are or in your own words. Nobody is paid to share, and nothing is expected.</p>
-          <p className="t-sm muted">Share buttons: {k.copies.map(c => c.network === 'x' ? 'X' : c.network === 'linkedin' ? 'LinkedIn' : 'Facebook').join(', ')} · link {k.url.split('?')[0]}</p>
-        </div>
-      </section>
-
       </>}
-      <Modal open={del} onOpenChange={setDel} title={`Refuse ${k.name}?`}
-        footer={<><span className="spacer" /><Btn variant="ghost" onClick={() => setDel(false)}>Keep it</Btn><Btn variant="danger" onClick={() => { d({ type: 'strategy/adv/discard', id: k.id }); setDel(false); nav('/strategy') }}>Refuse</Btn></>}>
-        <p className="muted">Sage deletes the draft. Nothing was sent; you can undo for 10 minutes.</p>
-      </Modal>
     </div>
   )
 }
@@ -178,22 +149,22 @@ function Performance({ k }: { k: Kit }) {
   return (
     <div className="grid-2">
       <section className="card pad stack" aria-label="Funnel">
-        <h2 className="section-title flush">Funnel</h2>
+        <SectionHead title="Funnel" />
         <ul className="stack kit-funnel">
           {steps.map(x => (
             <li key={x.label}><span className="row between t-sm"><span>{x.label}</span><span><b className="num">{x.n}</b> <span className="muted">{pct(x.n, st.contacted)}</span></span></span>
-              <span className="kit-bar" role="img" aria-label={`${x.label}: ${pct(x.n, st.contacted)} of contacted`}><i style={{ width: st.contacted ? `${(x.n / st.contacted) * 100}%` : 0 }} /></span></li>
+              <Meter value={x.n} max={st.contacted} label={`${x.label}: ${pct(x.n, st.contacted)} of contacted`} /></li>
           ))}
         </ul>
       </section>
       <section className="card pad stack" aria-label="Best advocate and networks">
-        <h2 className="section-title flush">Best advocate</h2>
+        <SectionHead title="Best advocate" />
         {best && st.best ? <p className="adv-who"><SocialAvatar name={best.name} size={32} /><span><b>{best.name}</b><span className="t-sm muted">{st.best.visits} visits from {st.best.shared?.length ?? 0} share{(st.best.shared?.length ?? 0) === 1 ? '' : 's'}</span></span></p>
-          : <p className="muted">Nobody has brought a visit yet.</p>}
-        <h2 className="section-title flush">By network</h2>
+          : <Empty inline title="Nobody has brought a visit yet." />}
+        <SectionHead title="By network" />
         {st.byNet.length ? <table className="table"><thead><tr><th>Network</th><th className="r">Shares</th><th className="r">Visits</th></tr></thead>
           <tbody>{st.byNet.map(x => <tr key={x.net}><td><span className="row tight"><Net n={x.net} />{NETL[x.net]}</span></td><td className="r num">{x.shares}</td><td className="r num">{x.visits}</td></tr>)}</tbody></table>
-          : <p className="muted">No share yet.</p>}
+          : <Empty inline title="No share yet." />}
       </section>
     </div>
   )

@@ -1,7 +1,7 @@
 .chats-page { max-width: 1240px; }
 .chats-grid { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: var(--s4); align-items: start; }
 .chats-list { padding: var(--s2); display: flex; flex-direction: column; gap: 2px; position: sticky; top: calc(var(--topbar) + var(--s4)); max-height: calc(100vh - var(--topbar) - var(--s8)); overflow-y: auto; }
-.chat-item { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 10px; border-radius: var(--r-ctl); color: var(--ink); }
+.chat-item { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--s2); align-items: center; padding: var(--s2) var(--s3); border-radius: var(--r-ctl); color: var(--ink); }
 .chat-item:hover { background: var(--row-hover); color: var(--ink); }
 .chat-item.active { background: var(--brand-soft); }
 .chat-item .txt { display: flex; flex-direction: column; min-width: 0; gap: 2px; }
@@ -10,8 +10,9 @@
 .chat-item .when { font-size: var(--t-xs); white-space: nowrap; align-self: start; }
 .chat-item .faces { display: inline-flex; gap: var(--s1); }
 .chats-main { display: flex; flex-direction: column; min-height: 640px; }
-.chats-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); padding: var(--s3) var(--s5); border-bottom: 1px solid var(--line); }
-.chats-head h2 { font-size: var(--t-lg); font-weight: 600; }
+.chats-head { padding: var(--s3) var(--s5); border-bottom: 1px solid var(--line); }
+.chats-head .section-head { margin: 0; flex-wrap: nowrap; }
+.chats-head .section-title { min-width: 0; }
 
 .chat { display: flex; flex-direction: column; flex: 1; min-height: 0; }
 /* In a sheet the chat fills the body, so the composer sits at the bottom, not under the last message. */
@@ -20,13 +21,13 @@
 .chat-msgs { flex: 1; display: flex; flex-direction: column; gap: var(--s4); padding: var(--s5); overflow-y: auto; }
 .chat.compact .chat-msgs { padding: var(--s2) 0 var(--s4); }
 .chat.compact .chat-context { padding: 0 0 var(--s2); }
-.msg-row { display: flex; gap: 10px; align-items: flex-start; animation: rise var(--base) var(--ease) both; }
+.msg-row { display: flex; gap: var(--s2); align-items: flex-start; animation: rise var(--base) var(--ease) both; }
 .msg-row.you { justify-content: flex-end; }
-.bubble { max-width: min(640px, 88%); border-radius: var(--r-card); padding: 10px 14px; }
+.bubble { max-width: min(640px, 88%); border-radius: var(--r-card); padding: var(--s2) var(--s3); }
 /* Your messages are content, not controls: a neutral fill, never the interactive blue. */
-.bubble.you { background: var(--lift-2); border-top-right-radius: 6px; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+.bubble.you { background: var(--lift-2); border-top-right-radius: var(--r-ctl); display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
 .bubble.you .mono { font-size: var(--t-xs); }
-.bubble.agent { background: var(--sunk); border-top-left-radius: 6px; flex: 1; }
+.bubble.agent { background: var(--sunk); border-top-left-radius: var(--r-ctl); flex: 1; }
 /* In dark, --sunk is the sheet's own colour: the agent's bubble takes one step up to stay a shape. */
 [data-theme='dark'] .bubble.agent { background: var(--lift); }
 .bubble .who { display: flex; align-items: baseline; gap: var(--s2); margin-bottom: 2px; }
@@ -36,41 +37,33 @@
 .ccard { margin-top: var(--s3); padding: var(--s3) var(--s4); border-radius: var(--r-ctl); background: var(--panel); border: 1px solid var(--line); display: flex; flex-direction: column; gap: var(--s2); }
 .ccard-bars { width: 200px; }
 .ccard.dim { opacity: 0.55; }
-.ccard .big { font-size: var(--t-2xl); font-weight: 700; letter-spacing: -0.02em; }
+.ccard .big { font-size: var(--t-2xl); font-weight: 600; letter-spacing: -0.02em; }
 .ccard .ctext { font-size: var(--t-md); }
 .ccard .quote { color: var(--ink-2); font-size: var(--t-sm); }
 .ccard .sources { font-size: var(--t-xs); }
 .ccard.list { padding: var(--s2) var(--s3); gap: 0; }
-.ccard.list li { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.ccard.list li { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; gap: var(--s2); align-items: center; padding: var(--s2) 0; border-top: 1px solid var(--line); }
 .ccard.list li:first-child { border-top: 0; }
 .ccard.list .txt { display: flex; flex-direction: column; min-width: 0; }
 .ccard.list .txt .faint { font-size: var(--t-sm); }
 .ccard .pill { align-self: flex-start; }
 
-.chat-empty { margin: auto; display: flex; flex-direction: column; align-items: center; gap: var(--s2); text-align: center; padding: var(--s8) var(--s4); }
-.chat-empty h3 { font-size: var(--t-xl); font-weight: 600; }
-.team-faces { display: inline-flex; gap: var(--s2); margin-bottom: var(--s2); }
-.chat-prompts { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; max-width: 620px; margin-top: var(--s3); }
+/* An empty chat: one muted line, then ready-made asks. */
+.chat-start { margin: auto; display: flex; flex-direction: column; align-items: center; gap: var(--s2); text-align: center; padding: var(--s8) var(--s4); }
+.chat-chips { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s2); justify-content: center; max-width: 620px; }
+.chat-composer .chat-chips { justify-content: flex-start; max-width: none; }
+.chat-chips .btn { height: auto; min-height: 26px; padding-block: var(--s1); white-space: normal; text-align: left; }
 
 .chat-composer { border-top: 1px solid var(--line); padding: var(--s3) var(--s5) var(--s4); display: flex; flex-direction: column; gap: var(--s2); background: var(--panel); position: sticky; bottom: 0; border-radius: 0 0 var(--r-card) var(--r-card); }
 .chat.compact .chat-composer { padding: var(--s3) 0 0; border-radius: 0; background: var(--deck); }
-.chat-mentions { display: flex; gap: 4px; flex-wrap: wrap; }
-.chat-mention { display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 9px 0 4px; border-radius: 999px; border: 1px solid var(--line-strong); background: var(--panel); color: var(--ink-2); font-size: var(--t-sm); font-weight: 500; }
-.chat-mention:hover { border-color: var(--line-loud); color: var(--ink); }
-.chat-mention.on { border-color: var(--signal-edge); background: var(--brand-soft); color: var(--ink); }
-.route-hint { display: inline-flex; align-items: center; gap: 6px; font-size: var(--t-sm); }
+/* @ · the field · who will answer · Send, on one row; the hint drops under the field when there is no room. */
+.chat-field { display: flex; align-items: flex-end; gap: var(--s2); flex-wrap: wrap; }
+.chat-field .textarea { flex: 1 1 180px; min-width: 0; }
+.chat-route { flex: none; display: inline-flex; align-items: center; gap: var(--s1); align-self: center; font-size: var(--t-sm); color: var(--ink-2); white-space: nowrap; }
+.chat-noface { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--lift); color: var(--ink-2); }
 
 @media (max-width: 900px) {
   .chats-grid { grid-template-columns: minmax(0, 1fr); }
   .chats-list { position: static; max-height: 260px; }
   .chat-msgs, .chat-composer { padding-left: var(--s3); padding-right: var(--s3); }
-}
-
-/* Prompt and suggestion chips keep their pill when the text runs to two lines. */
-.chat-prompts .filter, .chat-mentions .filter { height: auto; min-height: 28px; padding-block: 4px; white-space: normal; text-align: left; }
-/* On a phone the mention row scrolls sideways instead of stacking three rows above the field. */
-@media (max-width: 600px) {
-  .chat-mentions { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
-  .chat-mentions > * { flex: none; }
-  .chat-mentions .filter { white-space: nowrap; }
 }

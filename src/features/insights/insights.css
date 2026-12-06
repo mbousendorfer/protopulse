@@ -1,131 +1,78 @@
-.reports { display: flex; flex-direction: column; gap: var(--s4); }
-.reports > .sl-bar { margin-bottom: 0; }
+/* Reports landing: Ask Iris, what's scheduled, then the reports. */
+.reports { display: flex; flex-direction: column; gap: var(--s6); }
 
-.report-layout { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: var(--s5); align-items: start; }
-.report { padding: var(--s5) var(--s8) var(--s8); }
-.report-by { margin: var(--s4) 0 var(--s2); }
-.report h1 { font-size: var(--t-3xl); font-weight: 600; letter-spacing: -0.02em; }
-.report .lede { font-size: var(--t-xl); color: var(--ink-2); line-height: 1.5; margin: var(--s3) 0 var(--s6); max-width: 64ch; }
+/* A report: an object page (PageHead) and the text, read like an article. */
+.report { padding: var(--s6) var(--s8) var(--s8); }
+.report .lede { font-size: var(--t-xl); color: var(--ink-2); line-height: 1.5; margin: 0 0 var(--s6); max-width: 64ch; }
 .report section { margin-bottom: var(--s6); }
 .report h2 { font-size: var(--t-lg); font-weight: 600; margin-bottom: var(--s2); }
 .report p { font-size: var(--t-lg); line-height: 1.7; color: var(--ink-2); max-width: 68ch; margin-bottom: var(--s3); }
 .report-chart { margin: var(--s3) 0; padding: var(--s3); background: var(--sunk); border: 1px solid var(--line); border-radius: var(--r-ctl); }
 .cite { color: var(--ink); font-weight: 500; border-bottom: 1px dotted var(--ink-3); cursor: help; font-variant-numeric: tabular-nums; }
-.cite:hover, .cite:focus-visible { border-bottom-color: var(--ink); background: var(--lift); border-radius: 2px; }
-.hint-cite { font-size: var(--t-sm) !important; }
-.report-side { position: sticky; top: calc(var(--topbar) + var(--s6)); display: flex; flex-direction: column; gap: var(--s4); }
-.report-side .btn { align-self: flex-start; }
-.claire-seen { display: flex; gap: 10px; padding: 10px; border-radius: var(--r-ctl); background: var(--sunk); border: 1px solid var(--line); }
-.qa { display: flex; flex-direction: column; gap: 6px; padding-bottom: var(--s3); border-bottom: 1px solid var(--line); }
-.qa .q { font-weight: 500; }
-.qa .a { display: flex; gap: 8px; color: var(--ink-2); }
-
-.explore-bar { gap: var(--s4); }
-.kpi-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--s3); margin: 0; }
-/* Two full rows: audience (reach, engagement, followers, clicks) then community (replies, reply time, sentiment). */
-.kpi-grid > .kpi { grid-column: span 3; }
-.kpi-grid > .kpi:nth-child(n + 5) { grid-column: span 4; }
-@media (max-width: 900px) { .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .kpi-grid > .kpi, .kpi-grid > .kpi:nth-child(n + 5) { grid-column: auto; } .kpi-grid > .kpi:last-child:nth-child(odd) { grid-column: 1 / -1; } }
-.kpi { background: var(--panel); padding: var(--s4) var(--s5); display: flex; flex-direction: column; gap: 4px; border-radius: var(--r-card); box-shadow: var(--card-shadow); border: 1px solid var(--card-border); }
-.kpi dt { color: var(--ink-2); font-size: var(--t-sm); display: flex; align-items: center; gap: 8px; }
-.kpi-icon { width: 26px; height: 26px; border-radius: var(--r-ctl); display: inline-grid; place-items: center; background: var(--a-iris-wash); color: var(--a-iris-ink); flex: none; }
-.kpi dd { margin: 0; display: flex; align-items: baseline; gap: 8px; }
-.kpi b { font-size: var(--t-2xl); font-weight: 600; letter-spacing: -0.02em; }
-.kpi-prev { font-size: var(--t-xs); }
-.heat-note { margin-top: var(--s3); }
-.heat-note b { color: var(--ink); font-weight: 600; }
-.pillar-table { margin-top: var(--s3); }
-.pillar-er { display: flex; align-items: center; gap: var(--s2); min-width: 120px; }
-.pillar-er .track { flex: 1; height: 8px; border-radius: 4px; background: var(--lift); overflow: hidden; }
-.pillar-er .track i { display: block; height: 100%; border-radius: 4px; background: color-mix(in srgb, var(--a-iris) 55%, transparent); }
-.pillar-er b { width: 40px; text-align: right; font-weight: 500; color: var(--ink); }
-.pillar-table tr.best .track i { background: var(--a-iris); }
-.pillar-table tr.best td:first-child { color: var(--ink); font-weight: 600; }
-/* Narrow screens keep the numbers, drop the bar. */
-/* Narrow card (beside the heatmap below ~1200 px, or a phone): keep the numbers, drop the bar, let headers wrap. */
-.pillar-card { container-type: inline-size; }
-@container (max-width: 480px) { .pillar-er { min-width: 0; } .pillar-er .track { display: none; } .pillar-er b { width: auto; } .pillar-table { font-size: var(--t-sm); } .pillar-table th, .pillar-table td { white-space: normal; padding-left: 6px; padding-right: 6px; } .pillar-table :is(th, td):first-child { padding-left: 0; } .pillar-table :is(th, td):last-child { padding-right: 0; } .pillar-table td.num { white-space: nowrap; } }
-
-.anomaly-cause { display: flex; gap: 10px; color: var(--ink-2); }
-
-@media (max-width: 1100px) { .report-layout { grid-template-columns: minmax(0, 1fr); } .report-side { position: static; } }
+.cite:hover, .cite:focus-visible { border-bottom-color: var(--ink); background: var(--lift); border-radius: var(--r-sm); }
+.claire-seen { display: flex; gap: var(--s2); padding: var(--s3); margin-bottom: var(--s6); border-radius: var(--r-ctl); background: var(--sunk); border: 1px solid var(--line); }
+.claire-seen p { margin: 0; font-size: var(--t-md); }
+.qa { display: flex; flex-direction: column; gap: var(--s1); padding-bottom: var(--s3); margin-bottom: var(--s3); border-bottom: 1px solid var(--line); }
+.qa .q { font-weight: 500; color: var(--ink); margin: 0; }
+.qa .a { display: flex; gap: var(--s2); color: var(--ink-2); }
+.qa .a p { margin: 0; font-size: var(--t-md); }
+.in-sec-head { align-items: baseline; }
+/* A section's tools: tertiary buttons on its heading, always in view (matrix §1). */
+.in-sec-tools { flex-shrink: 0; }
+.in-studio-edit { margin-top: var(--s4); padding-top: var(--s4); border-top: 1px solid var(--line); }
+.in-studio-ask .input { min-width: 0; }
+.in-follow { margin-top: var(--s6); padding-top: var(--s4); border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: var(--s3); }
+.in-follow .row.tight { flex-wrap: wrap; }
 @media (max-width: 820px) { .report { padding: var(--s4); } }
 
-/* Explore: a custom range, and post rows that open the post's numbers. */
-.in-range .input { width: auto; }
+/* Download PDF prints the report alone: its title and meta, the text. */
+@media print {
+  .rail, .top, .tabs, .page-back, .page-head > .row, .in-studio-edit, .in-sec-tools, .in-follow, .menu, .action-dock { display: none !important; }
+  .app { display: block; }
+  .report { box-shadow: none; border: 0; }
+}
+
+/* Explore, Audience, ROI: one filter bar, then the numbers. */
+.explore-bar { gap: var(--s3); }
+.in-period .input { width: auto; }
+.in-kpis { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--s4); flex-wrap: wrap; }
+.heat-note { margin-top: var(--s3); }
+.heat-note b { color: var(--ink); font-weight: 600; }
+.pillar-er { display: flex; align-items: center; gap: var(--s2); min-width: 120px; }
+.pillar-er .meter { flex: 1; }
+.pillar-er b { width: 40px; text-align: right; font-weight: 500; color: var(--ink); }
+.pillar-table tr.best td:first-child { color: var(--ink); font-weight: 600; }
+/* Narrow card (beside the heatmap below ~1200 px, or a phone): keep the numbers, drop the bar, let headers wrap. */
+.pillar-card { container-type: inline-size; }
+@container (max-width: 480px) { .pillar-er { min-width: 0; } .pillar-er .meter { display: none; } .pillar-er b { width: auto; } .pillar-table { font-size: var(--t-sm); } .pillar-table th, .pillar-table td { white-space: normal; padding-left: var(--s1); padding-right: var(--s1); } .pillar-table :is(th, td):first-child { padding-left: 0; } .pillar-table :is(th, td):last-child { padding-right: 0; } .pillar-table td.num { white-space: nowrap; } }
+.in-suggest-fact { margin: 0; color: var(--ink); flex-basis: 100%; }
+
+/* Explore: post rows that open the post's numbers. */
 .in-posts tbody tr { cursor: pointer; }
 .in-post-open { background: none; border: 0; padding: 0; color: var(--ink); font: inherit; text-align: left; display: block; }
 .in-post-open:hover { text-decoration: underline; text-underline-offset: 3px; }
-.in-post-open:focus-visible { outline: none; box-shadow: var(--focus); border-radius: 4px; }
-/* Report Studio: ask Iris for a report, then change it section by section. */
-.in-studio-ask .input { min-width: 0; }
-.in-sec-head { align-items: baseline; }
-.in-sec-tools { flex-shrink: 0; }
-.in-studio-edit { margin-top: var(--s4); padding-top: var(--s4); border-top: 1px solid var(--line); }
-
-/* Download PDF prints the report alone. */
-@media print {
-  .rail, .top, .page-head, .tabs, .report-side, .in-studio-edit, .in-sec-tools, .report > .btn, .hint-cite { display: none !important; }
-  .report-layout { display: block; }
-  .report { box-shadow: none; border: 0; }
-}
+.in-post-open:focus-visible { outline: none; box-shadow: var(--focus); border-radius: var(--r-sm); }
 /* Post titles are long: the title takes its own line above its bar instead of being cut. */
 .roi-sold .hbars { gap: var(--s3); }
-.roi-sold .hbar { grid-template-columns: minmax(0, 1fr) 64px; row-gap: 4px; }
+.roi-sold .hbar { grid-template-columns: minmax(0, 1fr) 64px; row-gap: var(--s1); }
 .roi-sold .hbar > span:first-child { grid-column: 1 / -1; white-space: normal; overflow: visible; color: var(--ink); }
 
-/* Module overview (matrix §15). Insights now uses AgentBrief; Strategy still uses these. */
-.ov { padding: var(--s4) var(--s5); display: flex; flex-direction: column; gap: var(--s4); }
-.ov-read { display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap; color: var(--ink); font-size: var(--t-lg); font-weight: 500; }
-.ov-read .link-btn { margin-left: var(--s2); }
-.ov-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(220px, 360px); gap: var(--s5); align-items: end; }
-.ov-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; }
-.ov-kpi { display: flex; flex-direction: column; gap: 4px; padding: 0 var(--s4); border-left: 1px solid var(--line); min-width: 0; }
-.ov-kpi:first-child { padding-left: 0; border-left: 0; }
-.ov-kpi dt { color: var(--ink-2); font-size: var(--t-sm); }
-.ov-kpi dd { margin: 0; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
-.ov-kpi b { font-size: var(--t-2xl); font-weight: 600; letter-spacing: -0.02em; color: var(--ink); }
-.ov-chart { display: flex; flex-direction: column; gap: 4px; color: var(--ink-2); }
-@media (max-width: 1100px) { .ov-body { grid-template-columns: minmax(0, 1fr); } }
-/* A phone: the read, then the numbers on two rows; the chart is in Explore. */
-@media (max-width: 640px) {
-  .ov { padding: var(--s4); }
-  .ov-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: var(--s3); }
-  .ov-kpi:nth-child(odd) { padding-left: 0; border-left: 0; }
-  .ov-kpi b { font-size: var(--t-xl); }
-  .ov-chart { display: none; }
-}
-
-/* Reports landing: closed anomalies (when asked for) above the reports. */
-.reports { gap: var(--s6); }
-.in-sec { gap: var(--s4); }
-
-/* Reports: cards with their chart; the one to approve goes first and wider. */
+/* Reports: cards with their chart; the one to approve comes first with its status. */
 .in-report-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); gap: var(--s4); }
 .in-report-grid > li { display: flex; min-width: 0; }
-.in-report-grid > li.wide { grid-column: span 2; }
-@media (max-width: 640px) { .in-report-grid > li.wide { grid-column: auto; } }
-.in-report { flex: 1; min-width: 0; padding: var(--s4); display: flex; flex-direction: column; gap: var(--s2); color: var(--ink); transition: border-color var(--fast) var(--ease); }
+.in-report { flex: 1; min-width: 0; padding: var(--s4); display: flex; flex-direction: column; gap: var(--s2); color: var(--ink); }
 .in-report:hover { color: var(--ink); }
 .in-report h3 { font-size: var(--t-md); font-weight: 600; }
-.in-report.draft h3 { font-size: var(--t-xl); }
-.in-report > .t-sm:first-child, .in-report .row > .t-sm { color: var(--ink-2); }
-.in-sched-acts { margin-top: auto; padding-top: var(--s2); }
+.in-report .row > .t-sm { color: var(--ink-2); }
 
-/* Explore: daily reach beside its split by network; a bar behind a table's key number. */
+/* Explore: daily reach beside its split by network; a meter beside a table's key number. */
 .in-reach { display: grid; grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr); gap: var(--s4); align-items: stretch; }
 @media (max-width: 1100px) { .in-reach { grid-template-columns: minmax(0, 1fr); } }
 .in-databar { display: inline-flex; align-items: center; justify-content: flex-end; gap: var(--s2); }
-.in-databar .track { width: 56px; height: 6px; border-radius: 3px; background: var(--lift); overflow: hidden; }
+.in-databar .meter { width: 56px; min-width: 0; }
 .in-databar > .num { min-width: 7ch; text-align: right; }
-.in-databar .track i { display: block; height: 100%; border-radius: 3px; background: color-mix(in srgb, var(--a-iris) 70%, transparent); }
-@media (max-width: 640px) { .in-databar .track { display: none; } }
-
+@media (max-width: 640px) { .in-databar .meter { display: none; } }
 
 /* Needs you: an anomaly's card shows the metric, named, with its value, change and curve. */
 .in-need-fig { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--s5); align-items: end; }
-.in-need-fig dl { margin: 0; display: flex; flex-direction: column; gap: 2px; }
-.in-need-fig dt { font-size: var(--t-sm); color: var(--ink-2); }
-.in-need-fig dd { margin: 0; display: flex; align-items: baseline; gap: var(--s2); }
-.in-need-fig b { font-size: var(--t-2xl); font-weight: 600; letter-spacing: -0.02em; color: var(--ink); }
 @media (max-width: 640px) { .in-need-fig { grid-template-columns: minmax(0, 1fr); gap: var(--s3); } }

@@ -1,14 +1,14 @@
 // Listening › the shared agent layout (design-plans/agent-page-layout.md): Echo's brief, then Needs you (the NeedsStack
 // pile, one NeedCard per item). Creators and trends Echo doesn't push are « Watching »; what was decided is « Done ».
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { ArrowUpRight, Check, ChevronDown, Flame, MessageSquareReply, MoreHorizontal, TrendingUp } from 'lucide-react'
+import { ArrowUpRight, BookOpen, Check, Flame, Lightbulb, MessageSquareReply, MoreHorizontal, TrendingUp } from 'lucide-react'
 import { useNow, useStore } from '../../app/store'
 import type { State } from '../../app/state'
 import type { Handoff, Network } from '../../app/types'
 import { ago } from '../../app/time'
-import { type CompEvent, type Mention, type Trend } from '../../data/listening'
+import { type CompEvent, type Lesson, type Mention, type Sentiment, type Trend } from '../../data/listening'
 import { NETWORK_LABEL } from '../../data/agents'
-import { Btn, Delta, Empty, Mark, Menu, Pill, Sheet, type MenuItem } from '../../ui'
+import { Btn, BtnLink, Delta, Empty, Mark, Menu, Meta, Metrics, MoreMenu, Net, Pill, Sheet, Suggests, TopicIcon, plural } from '../../ui'
 import { Spark } from '../../ui/charts'
 import { AgentBrief, NeedCard, NeedsStack } from '../../ui/AgentPage'
 import { Ask, ObjectBody, Props, Timeline } from '../../ui/ObjectPanel'
@@ -18,14 +18,15 @@ import { SocialAvatar } from '../../ui/SocialAvatar'
 import { gist } from '../../ui/gist'
 import { InfoPop, Why } from '../../ui/More'
 import { canReply, MENTION_NET } from './slice'
-import { brandWeek, byStrength, echoWeekRead, moodCount, recent, shareOfVoice, sovTrend, WEEK, trendsOf, COLLAB_MIN_REACH, competitorName, competitorOf, creatorsOf, eventState, eventsOf, listeningNeeds, sentimentOf, watchedCount, type Creator } from './model'
-import { plural } from './list'
+import { brandWeek, byStrength, echoWeekRead, moodCount, recent, shareOfVoice, sovTrend, WEEK, trendsOf, COLLAB_MIN_REACH, competitorCap, competitorName, competitorOf, creatorsOf, eventState, eventsOf, listeningNeeds, relearned, sentimentOf, watchedCount, type Creator, type Suggestion } from './model'
+import { MOOD_ICON, SENT_LABEL, SENT_TONE } from './mood'
 
 export const IMPACT_TONE = { High: 'alert', Medium: 'caution', Low: undefined } as const
 
-/** A row's other answers, behind one ghost « More » (the layout's rule: one primary, the rest in the menu). */
-function More({ label, items }: { label: string; items: MenuItem[] }) {
-  return <Menu align="end" trigger={<Btn size="sm" variant="ghost" aria-label={`More for ${label}`}>More<ChevronDown size={12} /></Btn>} items={items} />
+/** Sentiment as a status (matrix §6): a Pill with its icon, positive ok, negative alert, the rest grey. */
+export function MoodPill({ mood, note }: { mood: Sentiment; note?: string }) {
+  const I = MOOD_ICON[mood]
+  return <Pill tone={SENT_TONE[mood]}><I size={12} aria-hidden />{SENT_LABEL[mood]}{note && ` · ${note}`}</Pill>
 }
 
 /** Creators and trends Echo watches without asking you, and what was already decided. */
@@ -75,15 +76,15 @@ export function EchoNeeds() {
     ...(needs.mentions.length > 1 ? [{ key: 'mentions', card: <MentionsCard ms={needs.mentions} /> }] : needs.mentions.map(m => ({ key: m.id, card: <MentionCard m={m} /> }))),
     ...needs.creators.map(c => ({ key: `c:${c.handle}`, card: <CreatorCard c={c} /> })),
     ...needs.trends.map(t => ({ key: `t:${t.id}`, card: <TrendCard t={t} /> })),
+    ...needs.learn.map(c => ({ key: `learn:${c.word}`, card: <LearnCard word={c.word} sentiment={c.sentiment} ids={c.ids} /> })),
+    ...needs.suggested.map(c => ({ key: `sg:${c.id}`, card: <SuggestCard c={c} /> })),
+    ...needs.lessons.map(l => ({ key: `ls:${l.id}`, card: <LessonCard l={l} /> })),
   ]
   return <NeedsStack items={items} empty={`Nothing needs you. Echo watches ${watchedCount(s)} competitors, your mentions and the trends around you.`} />
 }
 
 /** « Open » on the right of a card's tray: where the item lives in full. */
-function OpenAt({ to }: { to: string }) {
-  const nav = useNavigate()
-  return <Btn size="sm" variant="ghost" onClick={() => nav(to)}><ArrowUpRight size={14} aria-hidden />Open</Btn>
-}
+const openAt = (to: string, label = 'Open') => <BtnLink size="sm" variant="ghost" to={to}><ArrowUpRight size={14} aria-hidden />{label}</BtnLink>
 
 /** A few mentions as they were written: who, where, reach, when, then the words. */
 function Said({ ms }: { ms: Mention[] }) {
@@ -112,19 +113,15 @@ function UrgentCard({ h }: { h: Handoff }) {
   const loudest = s.listening.live.filter(m => m.id.startsWith('spike-')).sort((a, b) => b.reach - a.reach).slice(0, 2)
   return (
     <NeedCard
-      lead={<span className="sl-lead-icon urgent lg" aria-hidden><Flame size={20} /></span>}
+      lead={<TopicIcon agent="echo" icon={Flame} size={48} />}
       title={<Link to={h.link ?? '/listening/mentions'}>{h.title}</Link>}
       meta={<><span>{h.topic}</span><span>Mentions</span><span>{ago(h.at, now)}</span></>}
       aside={<Pill tone="alert">Urgent</Pill>}
       why={<>{gist(h.why)}<Why agent="echo" title="Why Echo stopped here"><p>{h.why}</p>{h.context && <p>{h.context}</p>}</Why></>}
       main={main} alt={alt}
-      open={<OpenAt to={h.link ?? '/listening/mentions'} />}>
+      open={openAt(h.link ?? '/listening/mentions')}>
       {metric
-        ? <div className="sl-figure">
-            <span className="sl-figure-k">{metric.label}</span>
-            <span className="sl-figure-v"><b className="num">{metric.value}</b><Delta v={metric.delta} down={metric.down} /></span>
-            <Spark data={metric.series} w={160} h={36} tone="alert" label={`${metric.label}, last hours`} />
-          </div>
+        ? <Metrics size="lg" items={[{ label: metric.label, value: metric.value, delta: <Delta v={metric.delta} down={metric.down} />, note: <Spark data={metric.series} w={160} h={36} tone="alert" label={`${metric.label}, last hours`} /> }]} />
         : <p>{h.context}</p>}
       {loudest.length > 0 && <Said ms={loudest} />}
     </NeedCard>
@@ -153,7 +150,7 @@ function EventCard({ e }: { e: CompEvent }) {
         {moves.slice(1).map(({ m, i }) => <Btn key={m.label} size="sm" onClick={() => pick(i)}><Mark agent={m.agent} />{m.label}</Btn>)}</>
         : <Btn variant="primary" onClick={dismiss}>Dismiss</Btn>}
       alt={rec && <Btn size="sm" onClick={dismiss}>Dismiss</Btn>}
-      open={<OpenAt to={`/listening/competitors/${e.id}`} />}>
+      open={openAt(`/listening/competitors/${e.id}`)}>
       <blockquote className="ls-quote">{e.proof.text}</blockquote>
       <p className="sl-proof-metric">{e.proof.metric}</p>
     </NeedCard>
@@ -172,7 +169,7 @@ function MentionsCard({ ms }: { ms: Mention[] }) {
   const first = [...ms].sort((a, b) => Number(!!b.risk) - Number(!!a.risk) || b.at - a.at).slice(0, 3)
   return (
     <NeedCard
-      lead={<span className="sl-lead-icon lg" aria-hidden><MessageSquareReply size={20} /></span>}
+      lead={<TopicIcon agent="echo" icon={MessageSquareReply} size={48} />}
       title={<Link to="/listening/mentions">{answerable.length === ms.length ? `${ms.length} mentions waiting for a reply` : `${ms.length} mentions need you`}</Link>}
       meta={<><span>Mentions</span><span>{nets.slice(0, 3).join(', ')}{nets.length > 3 ? ` and ${nets.length - 3} more` : ''}</span><span>newest {ago(ms[0].at, now)}</span></>}
       aside={risk > 0 ? <Pill tone="alert">{risk} at risk</Pill> : negative > 0 ? <Pill tone="caution">{negative} negative</Pill> : undefined}
@@ -182,7 +179,7 @@ function MentionsCard({ ms }: { ms: Mention[] }) {
       main={answerable.length > 0
         ? <Btn variant="primary" onClick={() => d({ type: 'listening/mentions', ids: answerable.map(m => m.id), op: 'nova' })}><MessageSquareReply size={14} />Ask Nova to reply to {answerable.length}</Btn>
         : <Btn variant="primary" onClick={() => nav('/listening/mentions')}>Read them</Btn>}
-      open={<OpenAt to="/listening/mentions" />}>
+      open={openAt('/listening/mentions')}>
       <Said ms={first} />
       {ms.length > first.length && <p className="sl-proof-metric">and {plural(ms.length - first.length, 'more mention')}</p>}
     </NeedCard>
@@ -211,7 +208,7 @@ function MentionCard({ m }: { m: Mention }) {
         <Btn size="sm" onClick={() => d({ type: 'listening/mentions', ids: [m.id], op: 'atlas' })}>Hand to Atlas</Btn>
         <Btn size="sm" onClick={() => d({ type: 'listening/mentions', ids: [m.id], op: 'hide' })}>Hide</Btn>
       </>}
-      open={<OpenAt to="/listening/mentions" />}>
+      open={openAt('/listening/mentions')}>
       <blockquote className="ls-quote">{m.text}</blockquote>
     </NeedCard>
   )
@@ -232,11 +229,8 @@ function CreatorCard({ c }: { c: Creator }) {
       agent="echo"
       main={<Btn variant="primary" onClick={() => d({ type: 'listening/creator', handle: c.handle, op: 'propose' })}><MessageSquareReply size={14} />Propose a collab</Btn>}
       alt={<Btn size="sm" onClick={() => { d({ type: 'core/do', agent: 'echo', do: { type: 'listening/creator', handle: c.handle, op: 'list' }, undo: [{ type: 'listening/creator', handle: c.handle, op: 'unlist' }], text: `Shortlisted ${c.handle}.` }) }}>Shortlist</Btn>}
-      open={<OpenAt to={at} />}>
-      <div className="sl-figure">
-        <span className="sl-figure-k">Reach</span>
-        <span className="sl-figure-v"><b className="num">{c.followers.toLocaleString('en-GB')}</b>followers · {plural(c.mentions.length, 'mention')} of Fernway</span>
-      </div>
+      open={openAt(at)}>
+      <Metrics items={[{ label: 'Reach', value: c.followers.toLocaleString('en-GB'), note: `followers · ${plural(c.mentions.length, 'mention')} of Fernway` }]} />
       {post && <blockquote className="ls-quote">{post.text}</blockquote>}
     </NeedCard>
   )
@@ -249,21 +243,73 @@ function TrendCard({ t }: { t: Trend }) {
   const dismiss = () => { d({ type: 'core/do', agent: 'echo', do: { type: 'listening/trend', id: t.id, hand: false }, undo: [{ type: 'listening/reopen', kind: 'trends', id: t.id }], text: `Dismissed “${t.name}”.` }) }
   return (
     <NeedCard
-      lead={<span className="sl-lead-icon lg" aria-hidden><TrendingUp size={20} /></span>}
+      lead={<TopicIcon agent="echo" icon={TrendingUp} size={48} />}
       title={at ? <Link to={at}>{t.name}</Link> : t.name}
       meta={<><span>Trend</span><span>{t.networks}</span>{t.search && <span>From “{s.listening.searches.find(x => x.id === t.search)?.name}”</span>}</>}
       aside={<Pill>{t.fit} fit</Pill>}
       why={t.fitWhy}
       agent="echo"
-      main={<Btn variant="primary" onClick={() => d({ type: 'listening/trend', id: t.id, hand: true })}><Mark agent="atlas" />Hand to Atlas</Btn>}
+      main={<Btn variant="primary" onClick={() => d({ type: 'listening/trend', id: t.id, hand: true })}>Hand to Atlas</Btn>}
       alt={<Btn size="sm" onClick={dismiss}>Dismiss</Btn>}
-      open={at && <OpenAt to={at} />}>
-      <div className="sl-figure">
-        <span className="sl-figure-k">Growth</span>
-        <span className="sl-figure-v"><b className="num">{t.growth}</b></span>
-      </div>
+      open={at && openAt(at)}>
+      <Metrics items={[{ label: 'Growth', value: t.growth }]} />
       <ul className="sl-examples">{t.examples.map(x => <li key={x}>{x}</li>)}</ul>
     </NeedCard>
+  )
+}
+
+/** The word Sam keeps correcting: Echo offers to read it that way from now on (a Playbook rule). */
+function LearnCard({ word, sentiment, ids }: { word: string; sentiment: Sentiment; ids: string[] }) {
+  const { s, d } = useStore()
+  const n = relearned(s, word, sentiment).length
+  return (
+    <NeedCard
+      lead={<TopicIcon agent="echo" icon={BookOpen} size={48} />}
+      title={`Read “${word}” as ${sentiment} from now on?`}
+      meta={<><span>Playbook rule</span><span>Mentions</span></>}
+      why={`You corrected ${plural(ids.length, 'mention')} with “${word}” to ${sentiment}${n ? `; the rule re-reads ${plural(n, 'more mention')}` : ''}.`}
+      agent="echo"
+      main={<Btn variant="primary" onClick={() => d({ type: 'listening/learn', word, sentiment })}>Add to Playbook</Btn>}
+      alt={<Btn size="sm" onClick={() => d({ type: 'listening/learnSkip', word })}>Not now</Btn>}
+      open={openAt('/listening/mentions')} />
+  )
+}
+
+/** A brand your audience compares you with: watching it takes one of the competitor slots, so it is Sam's call. */
+function SuggestCard({ c }: { c: Suggestion }) {
+  const { s, d } = useStore()
+  const full = watchedCount(s) >= competitorCap(s)
+  const skip = () => d({ type: 'core/do', agent: 'echo', do: { type: 'listening/suggestSkip', id: c.id }, undo: [{ type: 'listening/suggestSkip', id: c.id, back: true }], text: `Echo won’t suggest ${c.name} again.` })
+  return (
+    <NeedCard
+      lead={<SocialAvatar name={c.name} org size={48} />}
+      title={c.name}
+      meta={<><span>Suggested competitor</span><span className="row tight">{c.accounts.map(a => <Net key={a.network} n={a.network} size={14} />)}</span><span>{c.website}</span></>}
+      why={<>{c.why}{' '}<InfoPop label="What they say">{c.mentions.slice(0, 3).map(m => <p key={m.id}>{m.author}: “{m.text}”</p>)}</InfoPop></>}
+      agent="echo"
+      main={<Btn variant="primary" disabled={full} title={full ? `All ${competitorCap(s)} slots are in use` : undefined}
+        onClick={() => d({ type: 'listening/watchSave', w: { id: c.id, name: c.name, website: c.website, accounts: c.accounts, tracking: true, since: 0, custom: true } })}>Start watching</Btn>}
+      alt={<Btn size="sm" onClick={skip}>Dismiss</Btn>}
+      open={openAt('/listening/competitors?manage=1', 'Manage competitors')}>
+      {full && <p className="muted">All {competitorCap(s)} competitor slots are in use. Pause one to start watching another, or raise the cap in Echo’s guardrails.</p>}
+    </NeedCard>
+  )
+}
+
+/** What Echo learned from the rivals' best posts: Atlas tests it on one post, or Sam dismisses it. */
+function LessonCard({ l }: { l: Lesson }) {
+  const { d } = useStore()
+  const dismiss = () => d({ type: 'core/do', agent: 'echo', do: { type: 'listening/lesson', id: l.id, test: false }, undo: [{ type: 'listening/reopen', kind: 'lessons', id: l.id }], text: `Dismissed “${l.text}”.` })
+  return (
+    <NeedCard
+      lead={<TopicIcon agent="echo" icon={Lightbulb} size={48} />}
+      title={l.text}
+      meta={<><span>Lesson</span><span>From competitors’ top posts</span></>}
+      why={<>Idea: {l.idea}{' '}<InfoPop label="Proof">{l.evidence}</InfoPop></>}
+      agent="echo"
+      main={<Btn variant="primary" onClick={() => d({ type: 'listening/lesson', id: l.id, test: true })}>Test it</Btn>}
+      alt={<Btn size="sm" onClick={dismiss}>Dismiss</Btn>}
+      open={openAt('/listening/competitors?lessons=1', 'All lessons')} />
   )
 }
 
@@ -279,25 +325,34 @@ export function Followed({ show }: { show: 'watching' | 'done' }) {
   return <section className="card sl-list" aria-label={show === 'watching' ? 'Watching' : 'Done'}><ul className="rows">{rows}</ul></section>
 }
 
-/** Behind « Why? » on a competitor move: the proof, the impact in full, and Echo's read. */
-export function EventWhy({ e }: { e: CompEvent }) {
+/** One competitor event, the same on its page and behind « Why? »: the proof as they posted it, the impact, Echo's read. */
+export function EventBody({ e, impactPill = true }: { e: CompEvent; impactPill?: boolean }) {
   const { s } = useStore()
   const c = competitorOf(s, e.competitor)
   const handle = c?.handle ?? competitorName(s, e.competitor)
   return (
-    <div className="stack">
-      <p><b>{e.title}</b></p>
-      <section className="stack gap-2">
-        <div className="faint row tight"><SocialAvatar name={handle} network={e.proof.network} org size={24} />Proof · {NETWORK_LABEL[e.proof.network]} · {handle}</div>
+    <div className="stack ls-event-body">
+      <section className="stack gap-2" aria-label="Proof">
+        <Meta items={[<><SocialAvatar name={handle} network={e.proof.network} org size={24} />Proof</>, NETWORK_LABEL[e.proof.network], handle]} />
         <blockquote className="ls-quote">{e.proof.text}</blockquote>
-        <span className="num faint">{e.proof.metric}</span>
+        <p className="meta num">{e.proof.metric}</p>
       </section>
       <section className="stack gap-2">
-        <div className="section-title flush">Estimated impact <Pill tone={IMPACT_TONE[e.impact]}>{e.impact}</Pill></div>
+        <h3 className="section-title flush row tight">Estimated impact{impactPill && <Pill tone={IMPACT_TONE[e.impact]}>{e.impact}</Pill>}</h3>
         <p>{e.impactWhy}</p>
       </section>
-      <section className="echo-read"><Mark agent="echo" /><div><div className="section-title flush">Echo’s read</div><p>{e.read}</p></div></section>
-      <Link to={`/listening/competitors/${e.id}`} className="btn sm self-start">Open the event</Link>
+      <Suggests agent="echo" label="Echo’s read"><p className="ls-read">{e.read}</p></Suggests>
+    </div>
+  )
+}
+
+/** Behind « Why? » on a competitor move: the event in full and a way to its page. */
+export function EventWhy({ e }: { e: CompEvent }) {
+  return (
+    <div className="stack">
+      <p><b>{e.title}</b></p>
+      <EventBody e={e} />
+      <BtnLink size="sm" className="self-start" to={`/listening/competitors/${e.id}`}>Open the event</BtnLink>
     </div>
   )
 }
@@ -310,11 +365,13 @@ function EventDoneRow({ e }: { e: CompEvent }) {
     <DecisionRow lead={<SocialAvatar name={competitorName(s, e.competitor)} network={e.proof.network} org size={32} />}
       title={<Link to={`/listening/competitors/${e.id}`}>{e.title}</Link>}
       line={<><span className="sl-gist">{st.result}</span><span>{ago(e.at, now)}</span></>}
-      acts={s.listening.events[e.id]?.status === 'dismissed' ? <Reopen onUndo={() => d({ type: 'listening/reopen', kind: 'events', id: e.id })} /> : <Pill tone="ok"><Check size={12} />{st.status === 'handed' ? 'Handed over' : 'Handled'}</Pill>} />
+      acts={s.listening.events[e.id]?.status === 'dismissed' ? <Reopen onUndo={() => d({ type: 'listening/reopen', kind: 'events', id: e.id })} /> : <Pill tone="ok"><Check size={12} />{EVENT_DONE[st.status === 'handed' ? 'handed' : 'done']}</Pill>} />
   )
 }
 
-const CREATOR_STATUS = { listed: 'Shortlisted', proposed: 'DM on your Desk', contacted: 'Contacted' } as const
+/** One word per state, the same on the row, the card and the sheet. */
+export const EVENT_DONE = { handed: 'Handed over', done: 'Handled' } as const
+const CREATOR_STATUS = { listed: 'Shortlisted', proposed: 'Collab proposed', contacted: 'Contacted' } as const
 
 function CreatorRow({ c }: { c: Creator }) {
   const { s, d } = useStore()
@@ -322,7 +379,7 @@ function CreatorRow({ c }: { c: Creator }) {
   const st = s.listening.creators[c.handle]
   const open = () => { const p = new URLSearchParams(params); p.set('c', c.handle); setParams(p, { replace: true }) }
   const list = () => { d({ type: 'core/do', agent: 'echo', do: { type: 'listening/creator', handle: c.handle, op: 'list' }, undo: [{ type: 'listening/creator', handle: c.handle, op: 'unlist' }], text: `Shortlisted ${c.handle}.` }) }
-  const unlist = () => d({ type: 'listening/creator', handle: c.handle, op: 'unlist' })
+  const unlist = () => unlistOf(d, c.handle)
   const propose = () => d({ type: 'listening/creator', handle: c.handle, op: 'propose' })
   return (
     <DecisionRow lead={<SocialAvatar name={c.handle} network={MENTION_NET[c.network]} size={32} />}
@@ -335,9 +392,9 @@ function CreatorRow({ c }: { c: Creator }) {
       </>}
       acts={st && st !== 'listed' ? null : c.fit ? <>
           <Btn size="sm" onClick={propose}>Propose a collab</Btn>
-          <More label={c.handle} items={[st === 'listed' ? { label: 'Remove from shortlist', onSelect: unlist } : { label: 'Shortlist', onSelect: list }]} />
+          <MoreMenu aria-label={`More for ${c.handle}`} items={[st === 'listed' ? { label: 'Remove from shortlist', onSelect: unlist } : { label: 'Shortlist', onSelect: list }]} />
         </> : st === 'listed'
-          ? <More label={c.handle} items={[{ label: 'Remove from shortlist', onSelect: unlist }]} />
+          ? <MoreMenu aria-label={`More for ${c.handle}`} items={[{ label: 'Remove from shortlist', onSelect: unlist }]} />
           : <Btn size="sm" onClick={list}>Shortlist</Btn>} />
   )
 }
@@ -347,7 +404,7 @@ function TrendRow({ t }: { t: Trend }) {
   const st = s.listening.trends[t.id]
   const dismiss = () => { d({ type: 'core/do', agent: 'echo', do: { type: 'listening/trend', id: t.id, hand: false }, undo: [{ type: 'listening/reopen', kind: 'trends', id: t.id }], text: `Dismissed “${t.name}”.` }) }
   return (
-    <DecisionRow lead={<span className="sl-lead-icon" aria-hidden><TrendingUp size={14} /></span>}
+    <DecisionRow lead={<TopicIcon agent="echo" icon={TrendingUp} size={32} />}
       title={t.name}
       line={<>
         {t.fit !== 'High' && <Pill>{t.fit} fit</Pill>}
@@ -357,7 +414,7 @@ function TrendRow({ t }: { t: Trend }) {
       </>}
       acts={st === 'handed' ? <Pill><Check size={12} />With Atlas</Pill>
         : st === 'dismissed' ? <Reopen onUndo={() => d({ type: 'listening/reopen', kind: 'trends', id: t.id })} />
-        : <><Btn size="sm" onClick={() => d({ type: 'listening/trend', id: t.id, hand: true })}>Hand to Atlas</Btn><More label={t.name} items={[{ label: 'Dismiss', onSelect: dismiss }]} /></>} />
+        : <><Btn size="sm" onClick={() => d({ type: 'listening/trend', id: t.id, hand: true })}>Hand to Atlas</Btn><MoreMenu aria-label={`More for ${t.name}`} items={[{ label: 'Dismiss', onSelect: dismiss }]} /></>} />
   )
 }
 
@@ -372,9 +429,9 @@ export function CreatorSheet({ c, onClose }: { c?: Creator; onClose: () => void 
     <Sheet open onOpenChange={o => !o && onClose()}
       head={<SocialAvatar name={c.handle} network={net} size={40} />}
       title={c.handle} meta={[c.name, c.network, `${c.followers.toLocaleString('en-GB')} followers`]}
-      status={c.signed ? <Pill tone="caution">Signed with {c.signed}</Pill> : st === 'proposed' || st === 'contacted' ? <Pill tone="ok">Collab proposed</Pill> : st === 'listed' ? <Pill>Shortlisted</Pill> : undefined}
+      status={c.signed ? <Pill tone="caution">Signed with {c.signed}</Pill> : st ? <Pill tone={st === 'listed' ? undefined : 'ok'}>{CREATOR_STATUS[st]}</Pill> : undefined}
       tools={st === 'listed' && <Menu align="end" trigger={<Btn variant="ghost" icon size="sm" aria-label="More actions"><MoreHorizontal size={16} /></Btn>} items={[
-        { label: 'Remove from shortlist', onSelect: () => d({ type: 'listening/creator', handle: c.handle, op: 'unlist' }) },
+        { label: 'Remove from shortlist', onSelect: () => unlistOf(d, c.handle) },
       ]} />}>
       <div className="obj-panel">
         {decide && (
@@ -393,7 +450,7 @@ export function CreatorSheet({ c, onClose }: { c?: Creator; onClose: () => void 
           aside={<>
             <Props rows={[
               { label: 'Audience', value: <span className="num">{c.followers.toLocaleString('en-GB')} followers on {c.network}</span> },
-              { label: 'Sentiment', value: <span className={`ls-mood ${c.mood}`}>{c.mood[0].toUpperCase() + c.mood.slice(1)}</span> },
+              { label: 'Sentiment', value: <MoodPill mood={c.mood} /> },
               { label: 'Also mentions', value: c.also.length ? c.also.map(a => `${a.competitor} (${a.n})`).join(', ') : undefined },
               !decide && { label: 'Echo’s call', value: c.fitWhy },
             ]} />
@@ -403,4 +460,9 @@ export function CreatorSheet({ c, onClose }: { c?: Creator; onClose: () => void 
       </div>
     </Sheet>
   )
+}
+
+/** Taking a creator off the shortlist, with Undo (it used to be silent). */
+function unlistOf(d: ReturnType<typeof useStore>['d'], handle: string) {
+  d({ type: 'core/do', agent: 'echo', do: { type: 'listening/creator', handle, op: 'unlist' }, undo: [{ type: 'listening/creator', handle, op: 'list' }], text: `Removed ${handle} from the shortlist.` })
 }
