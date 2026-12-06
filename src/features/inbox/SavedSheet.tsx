@@ -1,7 +1,7 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { Pencil, Plus, Trash2 } from 'lucide-react'
 import { useStore } from '../../app/store'
-import { Btn, Sheet } from '../../ui'
+import { Btn, Field, Meta, SectionHead, Sheet } from '../../ui'
 import type { SavedReply } from './saved'
 
 /** The team's saved replies. `seed` opens the form prefilled (Save as reply from a sent message). */
@@ -13,22 +13,27 @@ export function SavedSheet({ open, onOpenChange, seed }: { open: boolean; onOpen
     <Sheet open={open} onOpenChange={o => { onOpenChange(o); if (!o) setEditing(null) }} title="Saved replies" wide>
       <div className="stack">
         <p className="muted"><code>{'{name}'}</code> becomes the customer’s first name.</p>
-        {form === 'new' && <SavedForm text={seed} onDone={() => { setEditing(null); if (seed !== undefined) onOpenChange(false) }} />}
-        <ul className="ib-rules" aria-label="Saved replies">
-          {s.inbox.saved.map((r, i) => form === r.id
-            ? <li key={r.id}><SavedForm reply={r} onDone={() => setEditing(null)} /></li>
-            : (
-              <li key={r.id} className="ib-rule">
-                <div className="grow">
-                  <p><b>{r.name}</b><span className="faint"> · used {r.uses} {r.uses === 1 ? 'time' : 'times'}{r.by === 'you' ? ' · saved by you' : ''}</span></p>
-                  <p className="muted">{r.text}</p>
-                </div>
-                <Btn size="xs" variant="ghost" onClick={() => setEditing(r.id)} aria-label={`Edit ${r.name}`}><Pencil size={12} />Edit</Btn>
-                <Btn size="xs" variant="ghost" icon onClick={() => d({ type: 'core/do', agent: 'nova', do: { type: 'inbox/savedDelete', id: r.id }, undo: [{ type: 'inbox/savedRestore', reply: r, index: i }], text: `Deleted the saved reply “${r.name}”`, link: '/inbox?saved=1' })} aria-label={`Delete ${r.name}`}><Trash2 size={12} /></Btn>
-              </li>
-            ))}
-        </ul>
-        {form !== 'new' && <Btn size="sm" className="self-start" onClick={() => setEditing('new')}><Plus size={14} />Add a saved reply</Btn>}
+        <section aria-label="Saved replies">
+          <SectionHead as="h3" title="Replies" count={s.inbox.saved.length} action={form !== 'new' && <Btn size="sm" onClick={() => setEditing('new')}><Plus size={14} />Add a saved reply</Btn>} />
+          <div className="stack">
+            {form === 'new' && <div className="ib-rule-form"><SavedForm text={seed} onDone={() => { setEditing(null); if (seed !== undefined) onOpenChange(false) }} /></div>}
+            <ul className="ib-rules" aria-label="Saved replies">
+              {s.inbox.saved.map((r, i) => form === r.id
+                ? <li key={r.id} className="ib-rule-form"><SavedForm reply={r} onDone={() => setEditing(null)} /></li>
+                : (
+                  <li key={r.id} className="ib-rule">
+                    <div className="grow">
+                      <p><b>{r.name}</b></p>
+                      <p>{r.text}</p>
+                      <Meta items={[`Used ${r.uses} ${r.uses === 1 ? 'time' : 'times'}`, r.by === 'you' && 'Saved by you']} />
+                    </div>
+                    <Btn size="xs" variant="ghost" onClick={() => setEditing(r.id)} aria-label={`Edit ${r.name}`}><Pencil size={12} />Edit</Btn>
+                    <Btn size="xs" variant="ghost" icon title="Delete" onClick={() => d({ type: 'core/do', agent: 'nova', do: { type: 'inbox/savedDelete', id: r.id }, undo: [{ type: 'inbox/savedRestore', reply: r, index: i }], text: `Deleted the saved reply “${r.name}”`, link: '/inbox?saved=1' })} aria-label={`Delete ${r.name}`}><Trash2 size={12} /></Btn>
+                  </li>
+                ))}
+            </ul>
+          </div>
+        </section>
       </div>
     </Sheet>
   )
@@ -38,6 +43,7 @@ function SavedForm({ reply, text: start, onDone }: { reply?: SavedReply; text?: 
   const { d } = useStore()
   const [name, setName] = useState(reply?.name ?? '')
   const [text, setText] = useState(reply?.text ?? start ?? '')
+  const id = useId()
   const ok = name.trim() && text.trim()
   const save = () => {
     if (!ok) return
@@ -45,12 +51,12 @@ function SavedForm({ reply, text: start, onDone }: { reply?: SavedReply; text?: 
     onDone()
   }
   return (
-    <form className="ib-rule-form stack" onSubmit={e => { e.preventDefault(); save() }} aria-label={reply ? `Edit ${reply.name}` : 'New saved reply'}>
-      <label className="stack"><span className="t-sm">Name</span><input className="input" autoFocus value={name} onChange={e => setName(e.target.value)} placeholder="Exchange" /></label>
-      <label className="stack"><span className="t-sm">Reply</span><textarea className="textarea" rows={3} value={text} onChange={e => setText(e.target.value)} placeholder="{name}, sorry about that…" /></label>
-      <div className="row">
-        <Btn size="sm" variant="primary" type="submit" disabled={!ok}>{reply ? 'Save' : 'Add the saved reply'}</Btn>
+    <form className="stack" onSubmit={e => { e.preventDefault(); save() }} aria-label={reply ? `Edit ${reply.name}` : 'New saved reply'}>
+      <Field id={`${id}-name`} label="Name"><input id={`${id}-name`} className="input" autoFocus value={name} onChange={e => setName(e.target.value)} placeholder="Exchange" /></Field>
+      <Field id={`${id}-text`} label="Reply"><textarea id={`${id}-text`} className="textarea" rows={3} value={text} onChange={e => setText(e.target.value)} placeholder="{name}, sorry about that…" /></Field>
+      <div className="row ib-form-foot">
         <Btn size="sm" variant="ghost" onClick={onDone}>Cancel</Btn>
+        <Btn size="sm" variant="primary" type="submit" disabled={!ok}>{reply ? 'Save' : 'Add the saved reply'}</Btn>
       </div>
     </form>
   )
