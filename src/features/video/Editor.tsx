@@ -57,6 +57,7 @@ function EditorBody({ clip, source }: { clip: Clip; source: Source }) {
   const view = pick !== 'all' && clip.post.networks.includes(pick) ? pick : 'all'
   const version = view === 'all' ? undefined : versionOf(clip, view)
   const shown = version ? { ...clip, aspect: version.aspect, captions: { ...clip.captions, y: version.y } } : clip
+  const setAspect = (aspect: Clip['aspect']) => (view === 'all' ? edit({ aspect }) : edit({ versions: { ...clip.versions, [view]: { ...versionOf(clip, view), aspect } } }))
 
   useEffect(() => { d({ type: 'video/open', id: clip.id }) }, [clip.id, d])
 
@@ -100,14 +101,17 @@ function EditorBody({ clip, source }: { clip: Clip; source: Source }) {
           <Btn icon variant="ghost" onClick={pb.toggle} aria-label={pb.playing ? 'Pause' : 'Play'} kbd="Space">{pb.playing ? <Pause size={18} /> : <Play size={18} />}</Btn>
           <span className="mono t-sm">{fmt(pb.t)} / {fmt(pb.total)}</span>
           <span className="spacer" />
+          <Seg name="aspect" size="sm" label="Format" value={shown.aspect} onChange={setAspect} options={[...ASPECTS]} />
+          <Switch checked={safe} onChange={setSafe} label="Safe zones" />
           {/* Undo and redo belong to the edits, so they sit with the frame, not with the send decision. */}
           <Tip label="Undo the last edit"><Btn variant="ghost" icon size="sm" disabled={!canUndo} onClick={() => d({ type: 'video/undo' })} aria-label="Undo" kbd="⌘Z"><Undo2 size={16} /></Btn></Tip>
           <Tip label="Redo"><Btn variant="ghost" icon size="sm" disabled={!canRedo} onClick={() => d({ type: 'video/redo' })} aria-label="Redo" kbd="⇧⌘Z"><Redo2 size={16} /></Btn></Tip>
         </div>
+        {view !== 'all' && <VersionBar clip={clip} n={view} edit={edit} />}
         {pb.elements}
       </section>
 
-      <Inspector clip={clip} pb={pb} edit={edit} score={score} view={view} safe={safe} setSafe={setSafe} />
+      <Inspector clip={clip} pb={pb} edit={edit} score={score} />
 
       <div className="ed-timeline"><Timeline clip={clip} source={source} pb={pb} onEdit={edit} /></div>
     </div>
@@ -316,9 +320,7 @@ function CommitRange({ value, min, max, step = 1, label, onCommit, format }: { v
   )
 }
 
-function Inspector({ clip, pb, edit, score, view, safe, setSafe }: {
-  clip: Clip; pb: Playback; edit: Edit; score: ReturnType<typeof rescore>; view: 'all' | Network; safe: boolean; setSafe: (v: boolean) => void
-}) {
+function Inspector({ clip, pb, edit, score }: { clip: Clip; pb: Playback; edit: Edit; score: ReturnType<typeof rescore> }) {
   const out = clip.status === 'published' && !!clip.stats
   const [tab, setTab] = useState<InspTab>(out ? 'results' : 'captions')
   return (
@@ -331,7 +333,7 @@ function Inspector({ clip, pb, edit, score, view, safe, setSafe }: {
       <div className="ed-insp-body">
         {tab === 'results' && out && <ResultsTab clip={clip} pb={pb} />}
         {tab === 'captions' && <CaptionsTab clip={clip} pb={pb} edit={edit} />}
-        {tab === 'layout' && <LayoutTab clip={clip} pb={pb} edit={edit} view={view} safe={safe} setSafe={setSafe} />}
+        {tab === 'layout' && <LayoutTab clip={clip} pb={pb} edit={edit} />}
         {tab === 'hook' && <HookTab clip={clip} edit={edit} />}
         {tab === 'audio' && <AudioTab clip={clip} pb={pb} edit={edit} />}
         {tab === 'post' && <PostTab clip={clip} edit={edit} score={score} dur={pb.total} />}
@@ -389,21 +391,13 @@ const FRAMES: { value: FrameMode; label: string; desc: string }[] = [
 ]
 const ASPECTS = [{ value: '9:16', label: '9:16' }, { value: '4:5', label: '4:5' }, { value: '1:1', label: '1:1' }, { value: '16:9', label: '16:9' }] as const
 
-/** How the picture sits in the frame, in one place: Juno's framing note, the format and safe zones, the framing itself. */
-function LayoutTab({ clip, pb, edit, view, safe, setSafe }: { clip: Clip; pb: Playback; edit: Edit; view: 'all' | Network; safe: boolean; setSafe: (v: boolean) => void }) {
+/** How the picture sits in the frame: Juno's framing note, the framing itself, the brand on screen. Format and safe zones stay under the player. */
+function LayoutTab({ clip, pb, edit }: { clip: Clip; pb: Playback; edit: Edit }) {
   const { s } = useStore()
   const shots = pb.tr.shots.filter(x => x.e > clip.start && x.s < clip.end)
-  const aspect = view === 'all' ? clip.aspect : versionOf(clip, view).aspect
-  const setAspect = (a: Clip['aspect']) => (view === 'all' ? edit({ aspect: a }) : edit({ versions: { ...clip.versions, [view]: { ...versionOf(clip, view), aspect: a } } }))
-  const name = view === 'all' ? undefined : NETWORK_FIT[view] ?? NETWORK_LABEL[view]
   return (
     <div className="stack">
       <FramingNote clip={clip} edit={edit} kit={s.video.kit.brand} />
-      <Group id="ed-aspect-l" label={name ? `Format of the ${name} version` : 'Format'}>
-        <Seg name="aspect" size="sm" label="Format" value={aspect} onChange={setAspect} options={[...ASPECTS]} />
-      </Group>
-      <Switch checked={safe} onChange={setSafe} label={name ? `${name} safe zones` : 'Safe zones'} />
-      {view !== 'all' && <VersionBar clip={clip} n={view} edit={edit} />}
       <SectionHead as="h3" title="Framing" />
       <RadioCards layout="list" name={`frame-${clip.id}`} label="Framing" value={clip.frame} onChange={frame => edit({ frame })} options={FRAMES} />
       {clip.frame !== 'fit' && (

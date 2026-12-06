@@ -163,7 +163,9 @@
 /* The clip's head is the shared PageHead; its title renames in place, sized to its text. */
 .ed-head { grid-area: head; display: flex; flex-direction: column; gap: var(--s2); min-width: 0; }
 .ed-head > .page-head { margin-bottom: 0; }
-.ed-title-input { field-sizing: content; box-sizing: content-box; max-width: calc(100% - 14px); min-width: 8ch; font: inherit; color: var(--ink); border: 1px solid transparent; background: none; border-radius: var(--r-sm); padding: 2px var(--s2) 2px 6px; margin-left: -6px; }
+/* A long title shrinks with the head (ellipsis) instead of pushing the page sideways on a phone. */
+.ed-head .who, .ed-head .page-title, .ed-head .page-title-row, .ed-head h1 { min-width: 0; }
+.ed-title-input { field-sizing: content; box-sizing: content-box; max-width: calc(100% - 14px); min-width: 8ch; text-overflow: ellipsis; font: inherit; color: var(--ink); border: 1px solid transparent; background: none; border-radius: var(--r-sm); padding: 2px var(--s2) 2px 6px; margin-left: -6px; }
 .ed-title-input:hover { border-color: var(--line); }
 .ed-title-input:focus { outline: none; border-color: var(--signal); box-shadow: 0 0 0 3px var(--signal-wash); }
 .ed-panes { display: none; }
