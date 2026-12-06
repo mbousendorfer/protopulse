@@ -310,7 +310,7 @@ En tête : `PageHead` Listening, le brief d'Echo (sa phrase + mentions 7 jours, 
 la pile (les mentions à répondre comptent pour une carte-lot).
 
 - **Needs you** (pile, une carte à la fois) : le pic négatif urgent, les mouvements de concurrents (riposte recommandée
-  en primaire, les autres dans « Other moves ▾ », Dismiss avec Undo, Open), les mentions à répondre en **une seule
+  en primaire, les autres en boutons visibles à côté, Dismiss avec Undo, Open), les mentions à répondre en **une seule
   carte-lot** (« 36 mentions waiting for a reply », « Ask Nova to reply to 36 » ou « Read them »), les créateurs à fit,
   les tendances à fort fit, et les décisions qui étaient sur les onglets : l'offre « Read “X” as Y from now on? » (Add to
   Playbook), les concurrents suggérés par Echo (Start watching, plafond respecté, Dismiss avec Undo) et ses leçons
@@ -318,12 +318,13 @@ la pile (les mentions à répondre comptent pour une carte-lot).
 - **Mentions** : une barre — filtres d'état avec compteurs (All, sentiments, At risk, Hidden) à gauche ; à droite la
   recherche (`Select` : chaque recherche avec son volume, « Manage searches… »), « N moving » ou « About this search »
   (mots-clés, volume, part négative, lecture d'Echo), « Talked about » (sujets de la recherche), produit ou tag, et
-  More (Export this search…, Export CSV, Manage tags…, Echo's alert rules). Le fil vient juste dessous : non vues en
-  gras (ouvrir = vu, « Mark N as seen »), sentiment en pastille avec icône, « At risk » en statut, Ask Nova to reply /
-  Hand to Atlas / Hide / Like / Repost dans le More de la ligne ; sélection multiple (Nova reply, Hide, Hand to Atlas,
+  « Export search » visible quand une recherche est choisie, More (Manage tags…, Echo's alert rules). Le fil vient juste
+  dessous : en tête « Mark N as seen » et « Export CSV » visibles ; non vues en gras (ouvrir = vu), sentiment en pastille
+  avec icône, « At risk » en statut, **Reply** (Nova) visible sur la ligne, ou **Hand to Atlas** quand Nova ne peut pas
+  répondre ; Open / l'autre réponse / Hide / Like / Repost dans le More de la ligne ; sélection multiple (Nova reply, Hide, Hand to Atlas,
   Tag, sentiment) ; panneau de détail (Ask, sentiment corrigeable, tags).
 - **Searches** et **Mention tags** : deux panneaux de réglages (`Sheet`) ouverts depuis Mentions. Recherches : slots
-  « N of 15 », New search → formulaire en ligne en haut de la liste, interrupteur pause, Open / Edit / Delete (Undo)
+  « N of 15 », New search → formulaire en ligne en haut de la liste, interrupteur pause, Edit visible, Delete (Undo)
   dans More ; une nouvelle recherche collecte ~10 min puis affiche son volume. Tags : ajout en ligne, règle (produit,
   presse, créateur, concurrent, mots) appliquée à tout le flux avec Undo, suppression avec Undo.
 - **Competitors** : filtre réseau (`?net=`), « Manage competitors », More › Echo's lessons (l'historique des leçons,
@@ -332,7 +333,7 @@ la pile (les mentions à répondre comptent pour une carte-lot).
   (« Atlas tests their format »), le classement par taux d'engagement, le meilleur post de chacun.
 - **Manage competitors** (`?manage=1`, l'ancienne route `/competitors/manage` y mène) : panneau de réglages ; site,
   comptes, date de suivi, événements ; Add a competitor → formulaire en ligne (plafond du garde-fou), interrupteur
-  pause, Open profile / Edit / Remove (Undo, sans confirmation) dans More. Un concurrent ajouté est « lu » en 10 min.
+  pause, Profile et Edit visibles, Remove (Undo, sans confirmation) dans More. Un concurrent ajouté est « lu » en 10 min.
 - **Page d'événement** (`/competitors/:id`) et **fiche concurrent** (`/competitors/profile/:id`) : pages objet, sans
   onglets ; `PageHead` avec retour « Competitors », avatar, méta et statut (impact, « Needs a move »). Événement : la
   preuve, l'impact et la lecture d'Echo dans une carte (le même contenu que son « Why? » dans la pile), les ripostes en
