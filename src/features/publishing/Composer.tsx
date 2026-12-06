@@ -7,7 +7,8 @@ import { DAY, hhmm } from '../../app/time'
 import { NETWORK_LABEL } from '../../data/agents'
 import { ROSTER, type Assignee } from '../../data/inbox'
 import { BEST_SLOT, type Pillar, type Post } from '../../data/publishing'
-import { Btn, Empty, Mark, Menu, Modal, Net, Pill, Pop, Seg, Sheet, Tabs, Thinking } from '../../ui'
+import { Btn, Empty, Field, Mark, Menu, Modal, Net, Pill, Pop, Seg, Select, Sheet, Tabs, Thinking } from '../../ui'
+import { PostPill } from './PostRow'
 import { Reopen } from '../../ui/Feedback'
 import Photo from '../../ui/Photo'
 import { NetworkPreview } from './Previews'
@@ -20,8 +21,8 @@ import { ROUTE_REASON, accountById, accountLabel } from './accounts'
 import { FIRST_COMMENT, FORMATS, FORMAT_LABEL, firstCommentFor, formatFor, type Format } from './formats'
 import { LINK_IN_COMMENT, PLAIN_ONLY, UTM_CONVENTION, captionOf, commentOf, query, shown, track } from './links'
 import { forLinkedIn, sentences, shorten } from './ideasModel'
-import { Why } from '../../ui/More'
-import { STATUS_LABEL, knownLabels, withLabels } from './labels'
+import { InfoPop, Why } from '../../ui/More'
+import { knownLabels, withLabels } from './labels'
 import { upcoming } from './queues'
 import { isQuiet, notesOn } from './notes'
 import { PRICED, pricingToClaire } from './approvals'
@@ -52,7 +53,6 @@ const L = (a: string) => accountLabel(accountById(a))
 const names = (as: string[]) => as.map(L).join(as.length > 2 ? ', ' : ' and ')
 const esc = (w: string) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 const tidy = (t: string) => t.replace(/[ \t]{2,}/g, ' ').replace(/\s([.,!?])/g, '$1').replace(/,+(?=[.!?]|$)/g, '').replace(/^\s*[,:;]?\s*/, '').replace(/^./, c => c.toUpperCase())
-const STATUS_TONE: Partial<Record<Post['status'], 'alert' | 'caution' | 'ok'>> = { failed: 'alert', needs: 'caution', paused: 'caution', published: 'ok' }
 const TZ = Intl.DateTimeFormat().resolvedOptions().timeZone
 /** The next time on `weekday` (0 = Monday) at `time`, after `from`. */
 const nextOn = (from: number, weekday: number, time: string) => {
@@ -289,7 +289,6 @@ export default function Composer({ open, onClose, post, initial }: { open: boole
     <Sheet open={open} onOpenChange={o => !o && close()} wide title={editing ? `Edit ${L(home!)} post` : 'New post'}
       head={<Mark agent="atlas" />}
       footer={<>
-        {editing && <Btn variant="ghost" className="danger" onClick={() => { d({ type: 'publishing/bulk', ids: [post!.id], op: 'delete' }); onClose() }}><Trash2 size={14} />Delete</Btn>}
         {status}
         <span className="spacer" />
         <Btn onClick={() => submit('draft')}>{editing && post?.status === 'scheduled' ? 'Move to drafts' : 'Save draft'}</Btn>
@@ -297,6 +296,8 @@ export default function Composer({ open, onClose, post, initial }: { open: boole
           ...(primaryKind !== 'claire' ? [{ label: 'Send for approval', hint: ROSTER.claire.short, icon: <Send size={14} />, onSelect: () => (problems.length ? submit('claire') : setAsking(true)) }] : []),
           ...(primaryKind !== 'now' && !inQueue ? [{ label: 'Publish now', icon: <Zap size={14} />, onSelect: () => { setWhen('now'); submit('now') } }] : []),
           { label: 'Add to next week’s plan', icon: <CalendarPlus size={14} />, onSelect: () => submit('plan') },
+          // Delete undoes from the dock, like the post panel's.
+          ...(editing ? ['sep' as const, { label: 'Delete', danger: true, icon: <Trash2 size={14} />, onSelect: () => { d({ type: 'publishing/bulk', ids: [post!.id], op: 'delete' }); onClose() } }] : []),
         ]} />
         <Btn variant="primary" onClick={runPrimary}>{PRIMARY[primaryKind]}</Btn>
       </>}>
@@ -306,7 +307,7 @@ export default function Composer({ open, onClose, post, initial }: { open: boole
       <div className="cmp" data-pane={pane}>
         <div className="cmp-edit">
           {post && (post.failure || post.note || post.status !== 'scheduled') && (
-            <p className="cmp-was"><Pill tone={STATUS_TONE[post.status]}>{STATUS_LABEL[post.status]}</Pill><span>{post.failure?.text ?? post.note ?? (post.author === 'atlas' ? 'Written by Atlas.' : 'Written by you.')}</span></p>
+            <p className="cmp-was"><PostPill status={post.status} /><span>{post.failure?.text ?? post.note ?? (post.author === 'atlas' ? 'Written by Atlas.' : 'Written by you.')}</span></p>
           )}
 
           <section className="cmp-sec" id="cmp-accounts" aria-labelledby="cmp-h-accounts">
@@ -320,14 +321,14 @@ export default function Composer({ open, onClose, post, initial }: { open: boole
               ? <p className="row tight"><Net n={post!.network} />{L(home!)}<span className="muted">· each profile’s post is edited on its own</span></p>
               : inQueue
                 ? <div className="row tight">
-                    <Menu align="start" trigger={<button type="button" className="select-btn" aria-label={`Queue: ${queue?.name ?? 'none'}`}>{queue && <Net n={queue.network} size={14} />}<span>{queue?.name ?? 'Pick a queue'}</span><ChevronDown size={14} /></button>}
-                      items={s.publishing.queues.map(q => ({ label: <span className="row tight"><Net n={q.network} size={14} />{q.name}</span>, hint: `${q.slots.length} slots a week`, onSelect: () => { setQueueId(q.id); setPillar(q.pillar) } }))} />
+                    <Select label="Queue" value={queueId ?? null} placeholder="Pick a queue" onChange={id => { setQueueId(id); setPillar(s.publishing.queues.find(q => q.id === id)!.pillar) }}
+                      options={s.publishing.queues.map(q => ({ value: q.id, label: <span className="row tight"><Net n={q.network} size={14} />{q.name}</span>, hint: `${q.slots.length} slots a week` }))} />
                     {queue && <span className="muted t-sm">Posts on {L(queue.network)}, {queue.pillar}</span>}
                   </div>
                 : <ProfilePicker value={accounts} onChange={setAccounts} />}
             {suggestRepair && (
               <p className="cmp-atlas-says"><Mark agent="atlas" /><span>{ROUTE_REASON}</span>
-                <span className="suggests-acts"><Btn size="xs" onClick={() => { setAccounts(a => a.map(x => (x === 'instagram' ? 'ig-repair' : x))); setScope('ig-repair') }}>Use Fernway Repair</Btn></span></p>
+                <Btn size="xs" className="suggested" title="Suggested by Atlas" onClick={() => { setAccounts(a => a.map(x => (x === 'instagram' ? 'ig-repair' : x))); setScope('ig-repair') }}>Use Fernway Repair</Btn></p>
             )}
           </section>
 
@@ -382,7 +383,10 @@ export default function Composer({ open, onClose, post, initial }: { open: boole
                 {captionBad.map(c => { const fix = fixOf(c); return (
                   <li key={c.label} className="bad"><AlertTriangle size={14} aria-hidden /><span>{c.label}</span>{fix && <Btn size="xs" variant="ghost" onClick={fix.run}>{fix.label}</Btn>}</li>
                 ) })}
-                {okLines.map(l => <li key={l} className="ok"><Check size={14} aria-hidden /><span>{l}</span></li>)}
+                {/* Passing checks fold into one line; each stays one click away. */}
+                {okLines.length > 0 && <li className="ok"><Check size={14} aria-hidden /><InfoPop label={captionBad.length ? `${okLines.length} other check${okLines.length > 1 ? 's' : ''} pass` : `All ${okLines.length} checks pass`}>
+                  <ul className="cmp-checks">{okLines.map(l => <li key={l} className="ok"><Check size={14} aria-hidden /><span>{l}</span></li>)}</ul>
+                </InfoPop></li>}
               </ul>
             )}
 
@@ -390,14 +394,13 @@ export default function Composer({ open, onClose, post, initial }: { open: boole
               <label htmlFor="cmp-link">Link <span className="muted">· optional</span></label>
               <input id="cmp-link" className="input" value={link} onChange={e => setLink(e.target.value)} placeholder="fernway.co/trail-week" />
               {link.trim() && targets.length > 0 && (
-                <div className="cmp-atlas-says cmp-link"><Mark agent="atlas" />
-                  <div>
-                    <p>Atlas tracks it: {UTM_CONVENTION}.</p>
-                    <ul>{targets.map(a => { const l = linkFor(a)!; return (
+                <p className="cmp-atlas-says"><Mark agent="atlas" /><span>Atlas tracks it on {names(targets)}.</span>
+                  <InfoPop label="How">
+                    <p>{UTM_CONVENTION}.</p>
+                    <ul className="cmp-link">{targets.map(a => { const l = linkFor(a)!; return (
                       <li key={a} className="row tight"><Net n={N(a)} size={14} /><span className="mono">{shown(l)}</span><span className="t-xs">{PLAIN_ONLY.includes(N(a)) ? `plain link: ${L(a)} refuses redirects` : LINK_IN_COMMENT.includes(N(a)) ? 'in the first comment: captions aren’t clickable' : query(l)}</span></li>
                     ) })}</ul>
-                  </div>
-                </div>
+                  </InfoPop></p>
               )}
               {cardOn && (
                 <div className="cmp-card" aria-label="Link preview on Facebook and LinkedIn">
@@ -505,7 +508,7 @@ export default function Composer({ open, onClose, post, initial }: { open: boole
                   ))}
                 </div>
                 <p className="cmp-atlas-says"><Mark agent="atlas" /><span>{sentences(comment)[0]}{sentences(comment).length > 1 && <> <Why agent="atlas" title="Atlas’s note"><p>{sentences(comment).slice(1).join(' ')}</p></Why></>}</span>
-                  {!comment.startsWith('Good slot') && bestAt > now && <span className="suggests-acts"><Btn size="xs" onClick={() => setAt(bestAt)}>Use {best.time}</Btn></span>}</p>
+                  {!comment.startsWith('Good slot') && bestAt > now && <Btn size="xs" className="suggested" title="Suggested by Atlas" onClick={() => setAt(bestAt)}>Use {best.time}</Btn>}</p>
                 {at < now && <p className="cmp-hint bad"><AlertTriangle size={14} aria-hidden />That time has passed. Pick one ahead.</p>}
               </>
             )}
@@ -533,15 +536,11 @@ export default function Composer({ open, onClose, post, initial }: { open: boole
                   </div>
                 </div>
                 <div className="row">
-                  <div className="field"><span className="label">Pillar</span>
-                    <Menu align="start" trigger={<button type="button" className="select-btn" aria-label={`Pillar: ${pillar}`}><span>{pillar}</span><ChevronDown size={14} /></button>}
-                      items={s.strategy.pillars.map(({ name: p }) => ({ label: p, onSelect: () => setPillar(p), icon: p === pillar ? <Check size={14} /> : undefined }))} /></div>
-                  <div className="field"><span className="label">Campaign</span>
-                    <Menu align="start" trigger={<button type="button" className="select-btn" aria-label={`Campaign: ${campaign ?? 'none'}`}><span>{campaign ?? 'None'}</span><ChevronDown size={14} /></button>}
-                      items={[{ label: 'None', onSelect: () => setCampaign(undefined) }, ...s.strategy.campaigns.map(c => ({ label: c.name, onSelect: () => setCampaign(c.name) }))]} /></div>
-                  <div className="field"><span className="label">Assign to</span>
-                    <Menu align="start" trigger={<button type="button" className="select-btn" aria-label={`Assign to: ${assignee ? ROSTER[assignee].name : 'nobody'}`}><span>{assignee ? ROSTER[assignee].name : 'Nobody'}</span><ChevronDown size={14} /></button>}
-                      items={[{ label: 'Nobody', onSelect: () => setAssignee(undefined) }, ...(Object.keys(ROSTER) as Assignee[]).map(k => ({ label: ROSTER[k].name, hint: ROSTER[k].role, onSelect: () => setAssignee(k) }))]} /></div>
+                  <Field id="cmp-pillar" label="Pillar"><Select id="cmp-pillar" label="Pillar" value={pillar} onChange={setPillar} options={s.strategy.pillars.map(({ name: p }) => ({ value: p, label: p }))} /></Field>
+                  <Field id="cmp-campaign" label="Campaign"><Select id="cmp-campaign" label="Campaign" value={campaign ?? ''} onChange={v => setCampaign(v || undefined)}
+                    options={[{ value: '', label: 'None' }, ...s.strategy.campaigns.map(c => ({ value: c.name, label: c.name }))]} /></Field>
+                  <Field id="cmp-assignee" label="Assign to"><Select<Assignee | ''> id="cmp-assignee" label="Assign to" value={assignee ?? ''} onChange={v => setAssignee(v || undefined)}
+                    options={[{ value: '', label: 'Nobody' }, ...(Object.keys(ROSTER) as Assignee[]).map(k => ({ value: k, label: ROSTER[k].name, hint: ROSTER[k].role }))]} /></Field>
                 </div>
               </div>
             </details>

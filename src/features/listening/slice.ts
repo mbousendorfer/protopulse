@@ -84,7 +84,7 @@ export type MentionOp = 'nova' | 'hide' | 'unhide' | 'tag' | 'sentiment' | 'atla
 
 export type ListeningAction =
   | { type: 'listening/move'; event: string; index: number }
-  | { type: 'listening/watchSave'; w: Watched }
+  | { type: 'listening/watchSave'; w: Watched; at?: number }
   | { type: 'listening/watchToggle'; id: string }
   | { type: 'listening/watchDelete'; id: string }
   | { type: 'listening/lesson'; id: string; test: boolean }
@@ -184,6 +184,8 @@ function reduceListeningRaw(s: State, a: ListeningAction): State {
     case 'listening/watchSave': {
       const exists = s.listening.watch.some(w => w.id === a.w.id)
       if (!exists && a.w.tracking && watchedCount(s) >= competitorCap(s)) return capped(s, `Echo already watches ${competitorCap(s)} competitors, your cap. Pause one first, or raise the cap in Echo’s guardrails.`)
+      // Undo of a removal brings the rival back where it was, with its date: no new backfill, no « Started watching ».
+      if (!exists && a.at !== undefined) return patch(s, { watch: [...s.listening.watch.slice(0, a.at), a.w, ...s.listening.watch.slice(a.at)] })
       const watch = exists ? s.listening.watch.map(w => (w.id === a.w.id ? a.w : w)) : [...s.listening.watch, { ...a.w, since: now(s) }]
       const next = { ...s, listening: { ...s.listening, watch } }
       return exists ? next : notify(pushLog(next, { agent: 'echo', text: `Started watching ${a.w.name} on ${a.w.accounts.length} account${a.w.accounts.length > 1 ? 's' : ''}`, status: 'done', reason: 'You added a competitor' }), `Echo is reading ${a.w.name}’s last 30 days. Benchmark in about 10 minutes, first events within the hour.`)
@@ -194,10 +196,9 @@ function reduceListeningRaw(s: State, a: ListeningAction): State {
       const next = { ...s, listening: { ...s.listening, watch: s.listening.watch.map(x => (x.id === a.id ? { ...x, tracking: !x.tracking } : x)) } }
       return pushLog(next, { agent: 'echo', text: w.tracking ? `Paused watching ${w.name}` : `Resumed watching ${w.name}`, status: 'done', reason: 'You changed the competitor list' })
     }
-    case 'listening/watchDelete': {
-      const w = s.listening.watch.find(x => x.id === a.id)!
-      return pushLog({ ...s, listening: { ...s.listening, watch: s.listening.watch.filter(x => x.id !== a.id) } }, { agent: 'echo', text: `Stopped watching ${w.name} and removed it`, status: 'done', reason: 'You changed the competitor list' })
-    }
+    // The journal line (and its Undo) comes from the core/do that wraps it in Manage competitors.
+    case 'listening/watchDelete':
+      return patch(s, { watch: s.listening.watch.filter(x => x.id !== a.id) })
     case 'listening/move': {
       const ev = eventsOf(s).find(e => e.id === a.event)
       const move = ev?.moves[a.index]

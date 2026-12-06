@@ -218,6 +218,17 @@ describe('Echo · a competitor you add', () => {
     expect(s.listening.events['e-c-wild'].status).toBe('done')
   })
 
+  it('removing a rival is undone from the dock: back in its place, same date, no new backfill', () => {
+    let s = s0()
+    const before = s.listening.watch
+    const at = 1
+    const w = before[at]
+    s = reducer(s, { type: 'core/do', agent: 'echo', do: { type: 'listening/watchDelete', id: w.id }, undo: [{ type: 'listening/watchSave', w, at }], text: `Stopped watching ${w.name}.` })
+    expect(s.listening.watch.some(x => x.id === w.id)).toBe(false)
+    s = reducer(s, { type: 'core/undo', id: s.log[0].id })
+    expect(s.listening.watch).toEqual(before)
+  })
+
   it('the competitor cap refuses a seventh one', () => {
     let s = s0()
     for (const n of ['A', 'B', 'C']) s = reducer(s, { type: 'listening/watchSave', w: { id: `c-${n}`, name: n, website: '', accounts: [{ network: 'x', handle: n }], tracking: true, since: 0, custom: true } })
