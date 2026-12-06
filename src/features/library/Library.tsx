@@ -272,12 +272,13 @@ export default function MediaLibrary() {
               <ObjectBody
                 main={<span className="media-big"><Thumb m={open} alt={open.title} /></span>}
                 aside={<><Props rows={[
-                  { label: 'Note', value: <SavedField key={`${open.id}-note-${applied?.note}`} label="Note" hint="Who, where, which product" value={applied?.note ?? ''} onSave={v => d({ type: 'library/describe', id: open.id, note: v })} /> },
-                  { label: 'Alt text', value: <SavedField key={`${open.id}-alt-${applied?.alt}`} label="Alt text" hint="What a screen reader says about the photo" value={applied?.alt ?? ''} onSave={v => d({ type: 'library/describe', id: open.id, alt: v })} /> },
+                  { label: 'Note', value: <SavedField key={`${open.id}-note`} label="Note" hint="Who, where, which product" value={applied?.note ?? ''} onSave={v => d({ type: 'library/describe', id: open.id, note: v })} /> },
+                  { label: 'Alt text', value: <SavedField key={`${open.id}-alt`} label="Alt text" hint="What a screen reader says about the photo" value={applied?.alt ?? ''} onSave={v => d({ type: 'library/describe', id: open.id, alt: v })} /> },
                   { label: 'Folder', value: (
                     <Select label="Folder" value={folderOf(s, open) ?? ''} onChange={v => move([open.id], v || undefined)}
                       options={[...folders.map(f => ({ value: f.id, label: f.name })), { value: '', label: 'No folder' }]} />
                   ) },
+                  open.kind === 'video' && { label: 'Clips', value: open.source ? <Link to="/video/sources">{clipsOf(open.source) ? `${clipsOf(open.source)} clips in Video` : 'Juno is cutting it in Video'}</Link> : (open.duration ?? 0) <= 90 ? 'Short enough to post as it is' : undefined },
                   { label: 'Tags', value: shownOpen.tags.length ? <span className="pub-labels">{shownOpen.tags.map(t => <Btn key={t} size="xs" aria-label={`Remove the tag ${t}`} onClick={() => d({ type: 'publishing/mediaTags', id: open.id, tags: shownOpen.tags.filter(x => x !== t) })}>{t}<X size={12} aria-hidden /></Btn>)}{addTagForm}</span> : undefined, empty: addTagForm },
                 ]} />
                 {/* The file's facts: one click away (a popover inside the sheet, matrix §13). */}
@@ -285,7 +286,6 @@ export default function MediaLibrary() {
                   <dl className="obj-props">
                     <div><dt>Type</dt><dd>{open.kind === 'video' ? `Video · MP4${open.from ? `, converted from ${open.from}` : ''}` : 'Photo'}</dd></div>
                     {open.kind === 'video' && <div><dt>Length</dt><dd className="num">{lengthOf(open)}</dd></div>}
-                    {open.kind === 'video' && <div><dt>Clips</dt><dd>{open.source ? <Link to="/video/sources">{clipsOf(open.source) ? `${clipsOf(open.source)} clips in Video` : 'Juno is cutting it in Video'}</Link> : (open.duration ?? 0) <= 90 ? 'Short enough to post as it is' : 'None'}</dd></div>}
                     <div><dt>Size</dt><dd className="num">{fileSize(sizeOf(open))}</dd></div>
                     <div><dt>Creator</dt><dd>{creatorOf(open)}</dd></div>
                     <div><dt>Rights</dt><dd>{open.rights}</dd></div>
@@ -318,7 +318,7 @@ function SavedField({ label, hint, value, onSave }: { label: string; hint: strin
   const [state, setState] = useState<'idle' | 'typing' | 'saved'>('idle')
   return (
     <span className="media-field-wrap">
-      <textarea className="textarea media-field" rows={2} aria-label={label} placeholder={hint} defaultValue={value}
+      <textarea key={value} className="textarea media-field" rows={2} aria-label={label} placeholder={hint} defaultValue={value}
         onChange={() => setState('typing')}
         onBlur={e => { if (e.target.value.trim() !== value) { onSave(e.target.value); setState('saved') } else if (state === 'typing') setState('idle') }} />
       <span className="t-xs muted" aria-live="polite">{state === 'typing' ? 'Saves when you leave the field' : state === 'saved' ? 'Saved' : ''}</span>

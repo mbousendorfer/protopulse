@@ -224,13 +224,10 @@ export function PostPreview() {
   // A published post's results lead somewhere: a second run (Recycle, or its idea already in Ideas), Insights.
   const perf0 = p?.status === 'published' ? perfOf(s, p) : undefined
   const idea0 = perf0?.worth ? s.publishing.ideas.find(i => i.key === `recycle-${p!.id}`) : undefined
+  // Frequent actions stay in view (matrix §1: published_now_an_item ~4,000/day; reschedule and duplicate have no
+  // event, so no evidence they are rare). Only the destructive Delete goes in ⋯ (it undoes from the dock).
+  const blocked = p && cantPublishNow(s, p)
   const more: MenuItem[] = p ? [
-    ...(p.status !== 'published' ? [{ label: 'Reschedule', icon: <CalendarClock size={14} />, onSelect: () => setDialog({ kind: 'reschedule', ids: [p.id] }) }] : []),
-    ...(['scheduled', 'draft', 'needs'].includes(p.status) ? [cantPublishNow(s, p)
-      ? { label: 'Publish now', icon: <Zap size={14} />, desc: `Not yet: ${cantPublishNow(s, p)}`, disabled: true, onSelect: () => {} }
-      : { label: 'Publish now', icon: <Zap size={14} />, onSelect: () => d({ type: 'publishing/publishNow', ids: [p.id] }) }] : []),
-    { label: 'Duplicate', icon: <Copy size={14} />, onSelect: () => setDialog({ kind: 'duplicate', ids: [p.id] }) },
-    'sep',
     { label: 'Delete', danger: true, icon: <Trash2 size={14} />, onSelect: () => { d({ type: 'publishing/bulk', ids: [p.id], op: 'delete' }); close() } },
   ] : []
 
@@ -244,6 +241,9 @@ export function PostPreview() {
         nav={p ? { noun: 'post', prev: at > 0 ? () => go(order[at - 1]) : undefined, next: at < order.length - 1 ? () => go(order[at + 1]) : undefined } : undefined}
         tools={p && <>
           {p.status !== 'published' && <Tip label="Edit post"><Btn variant="ghost" icon size="sm" aria-label="Edit post" onClick={() => nav(`/publishing/post/${p.id}`, { state: { from: loc.pathname + loc.search } })}><Pencil size={16} /></Btn></Tip>}
+          {p.status !== 'published' && <Tip label="Reschedule"><Btn variant="ghost" icon size="sm" aria-label="Reschedule" onClick={() => setDialog({ kind: 'reschedule', ids: [p.id] })}><CalendarClock size={16} /></Btn></Tip>}
+          {['scheduled', 'draft', 'needs'].includes(p.status) && <Tip label={blocked ? `Publish now: not yet, ${blocked}` : 'Publish now'}><Btn variant="ghost" icon size="sm" aria-label="Publish now" aria-disabled={!!blocked || undefined} onClick={() => !blocked && d({ type: 'publishing/publishNow', ids: [p.id] })}><Zap size={16} /></Btn></Tip>}
+          <Tip label="Duplicate"><Btn variant="ghost" icon size="sm" aria-label="Duplicate" onClick={() => setDialog({ kind: 'duplicate', ids: [p.id] })}><Copy size={16} /></Btn></Tip>
           <Menu align="end" trigger={<Btn variant="ghost" icon size="sm" aria-label="More actions"><MoreHorizontal size={16} /></Btn>} items={more} />
         </>}>
         {!p || !account ? <p className="muted">This post no longer exists.</p> : (() => {
