@@ -1,32 +1,29 @@
 import { Fragment, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
-import { ArrowLeft, Check, ChevronDown, Focus as FocusIcon, Undo2, X } from 'lucide-react'
+import { useSearchParams } from 'react-router-dom'
+import { ArrowLeft, Check } from 'lucide-react'
 import type { AgentId, Decision, DoneItem, Handoff } from '../../app/types'
 import { useNow, useStore } from '../../app/store'
 import { approverOf } from '../settings/team'
 import { hhmm } from '../../app/time'
 import { groupOf } from '../../app/reducer'
-import { AGENTS, agentName } from '../../data/agents'
-import { Btn, Filters, Menu, TopicIcon } from '../../ui'
+import { agentName } from '../../data/agents'
+import { Btn, Empty, Filters, Meta, Meter, Metrics, Pill, SectionHead, Select, Toggles, TopicIcon } from '../../ui'
 import Detail from './Detail'
 import BatchDetail, { batchesOf, type Batch } from './Batch'
 import Thread from './Thread'
 import { SNOOZE, byPriority, useHandoffActions } from './parts'
 import { BulkBar, SelectBox, useSelection } from '../../ui/Selection'
-import { CountBadge } from '../../ui/Feedback'
-import { Brief } from './widgets'
+import { CountBadge, Reopen } from '../../ui/Feedback'
+import { Brief, needCount } from './widgets'
 import './desk.css'
 import './today.css'
 import { AllClearScene } from '../../ui/Illustrations'
 import { Checklist, Welcome } from './Day1'
 import { firstBriefAt } from '../onboarding/day1'
 
-/** The list's states (matrix §14): one Filters row with counts, the empty ones hidden. */
+/** The list's states (matrix §14): one Filters row with counts, the empty ones hidden (Needs you always shows). */
 type Show = 'need' | 'look' | 'good' | 'claire' | 'later' | 'done'
 const SHOW_LABEL: Record<Show, string> = { need: 'Needs you', look: 'Worth a look', good: 'Good news', claire: 'Waiting on Claire', later: 'Later', done: 'Done' }
-/** Shorter labels for the tabs over the list, so they never clip in the narrow pane. */
-const TAB_LABEL: Record<Show, string> = { ...SHOW_LABEL, claire: 'Claire' }
-const MAIN: Show[] = ['need', 'look', 'good']
 export type Entry = { key: string; group: Exclude<Show, 'done'>; h?: Handoff; b?: Batch }
 const size = (e: Entry) => (e.b ? e.b.items.length : 1)
 const groupOfCard = (h: Handoff): Entry['group'] => h.lane === 'claire' ? 'claire' : h.lane === 'snoozed' ? 'later' : groupOf(h)
@@ -39,7 +36,6 @@ const gestureOf = (e: Entry): Gesture => (e.b || e.h!.kind === 'approval' ? 'app
 
 export default function Desk() {
   const { s, d } = useStore()
-  const nav = useNavigate()
   const [agent, setAgent] = useState<'all' | AgentId>('all')
   const [selected, setSelected] = useState<string | null>(null)
   const [thread, setThread] = useState<string | null>(null)
@@ -61,7 +57,7 @@ export default function Desk() {
   const shown = (Object.keys(SHOW_LABEL) as Show[]).filter(k => k === 'need' || counts[k] > 0)
   const show = shown.includes(pick) ? pick : 'need'
   // The decision to take first is set apart by being first in the list and open in the detail pane (matrix §15).
-  // « Urgent » in the brief narrows Needs you to what is urgent; any other tab ignores it.
+  // « Urgent » narrows Needs you to what is urgent; any other state ignores it.
   const [urgentOnly, setUrgentOnly] = useState(false)
   const rows = show === 'done' ? [] : entries.filter(e => e.group === show && (!urgentOnly || show !== 'need' || urgencyOf(e) === 'urgent'))
   const keys = show === 'done' ? done.map(x => `d:${x.id}`) : rows.map(e => e.key)
@@ -130,36 +126,32 @@ export default function Desk() {
   const pickRow = (k: string) => { setSelected(k); setOpen(true) }
   const pickShow = (v: Show) => { setShow(v); setLastIndex(0); setSelected(null) }
 
+  const urgent = entries.filter(e => e.group === 'need' && urgencyOf(e) === 'urgent').reduce((n, e) => n + size(e), 0)
+  const narrowed = agent !== 'all' || (urgentOnly && show === 'need')
+  const pickAgent = (a: 'all' | AgentId) => { setAgent(a); setLastIndex(0); setSelected(null) }
+
   return (
     <div className="page today">
-      {s.phase === 'day1' && nowT < firstBriefAt(s.setup.startedAt ?? nowT) ? <Welcome />
-        : <Brief agent={agent} urgentOnly={urgentOnly && show === 'need'}
-            onNeed={() => { setUrgentOnly(false); setAgent('all'); pickShow('need') }}
-            onUrgent={() => { const on = !(urgentOnly && show === 'need'); setUrgentOnly(on); pickShow('need') }}
-            onAgent={a => { setAgent(agent === a ? 'all' : a); setLastIndex(0); setSelected(null) }} />}
+      {s.phase === 'day1' && nowT < firstBriefAt(s.setup.startedAt ?? nowT) ? <Welcome /> : <Brief agent={agent} urgentOnly={urgentOnly && show === 'need'} onAgent={pickAgent}
+        onNeed={() => { setUrgentOnly(false); pickAgent('all'); pickShow('need') }} onUrgent={() => { const on = !(urgentOnly && show === 'need'); pickShow('need'); setUrgentOnly(on) }} />}
       {s.phase === 'day1' && <Checklist />}
 
-      <header className="review-head">
-        <h1>Your day</h1>
-        <Progress done={done.length} total={done.length + counts.need} oldest={oldest} now={nowT} />
-        <span className="spacer" />
-        {urgentOnly && show === 'need' && <Btn size="sm" variant="ghost" onClick={() => setUrgentOnly(false)}>Urgent only<X size={12} aria-label="Show all" /></Btn>}
-        <Menu align="end" trigger={<Btn size="sm" variant="ghost">{agent === 'all' ? 'All agents' : agentName(agent)}<ChevronDown size={12} /></Btn>}
-          items={[{ label: 'All agents', onSelect: () => setAgent('all') }, ...AGENTS.map(a => ({ label: a.name, hint: a.dept, onSelect: () => setAgent(a.id) }))]} />
-        <Btn size="sm" variant="ghost" onClick={() => nav('/focus')} disabled={!counts.need} kbd="F"><FocusIcon size={13} />Focus</Btn>
-      </header>
-
       <div className="review card" data-open={open}>
-        <nav className="review-list" aria-label={SHOW_LABEL[show]}>
-          <div className="review-tabs">
-            {/* The three day states as tabs; Claire, Later and Done (when they hold something) behind one menu, so the row always fits. */}
-            <Filters label="Your day" value={show} onChange={pickShow}
-              items={shown.filter(k => MAIN.includes(k)).map(k => ({ value: k, label: SHOW_LABEL[k], count: counts[k] }))} />
-            {shown.some(k => !MAIN.includes(k)) && (
-              <Menu align="end" trigger={<button className="filter" aria-pressed={!MAIN.includes(show)}>{MAIN.includes(show) ? 'More' : <>{TAB_LABEL[show]}<span className="count">{counts[show]}</span></>}<ChevronDown size={12} aria-hidden /></button>}
-                items={shown.filter(k => !MAIN.includes(k)).map(k => ({ label: SHOW_LABEL[k], hint: String(counts[k]), onSelect: () => pickShow(k) }))} />
-            )}
+        {/* One head for the list (matrix §3, §14): its states, then the agent, Urgent and the session's progress. */}
+        <div className="desk-list-head">
+          <h2 className="sr-only">Your day</h2>
+          <Filters label="Your day" value={show} onChange={pickShow}
+            items={shown.map(k => ({ value: k, label: SHOW_LABEL[k], count: counts[k] }))} />
+          <div className="desk-list-tools">
+            <Select label="Agent" value={agent} onChange={pickAgent}
+              options={[{ value: 'all' as const, label: 'All agents', hint: needCount(s) || undefined }, ...s.agents.map(a => ({ value: a.id, label: a.name, hint: a.status !== 'on' ? 'Paused' : needCount(s, a.id) || undefined }))]} />
+            {show === 'need' && (urgent > 0 || urgentOnly) && <Toggles label="Urgency" values={urgentOnly ? ['urgent'] : []} onChange={v => { setUrgentOnly(v.includes('urgent')); setLastIndex(0); setSelected(null) }} items={[{ value: 'urgent', label: 'Urgent only', count: urgent }]} />}
+            {narrowed && <Btn size="xs" variant="ghost" onClick={() => { setUrgentOnly(false); pickAgent('all') }}>Clear</Btn>}
+            <span className="spacer" />
+            <Progress done={done.length} total={done.length + counts.need} oldest={oldest} now={nowT} />
           </div>
+        </div>
+        <nav className="review-list" aria-label={SHOW_LABEL[show]}>
           <BulkBar count={picked.length} noun={picked.length === 1 ? 'item' : 'items'} onClear={sel.clear} actions={[
             { label: approvable.length < picked.length ? `Approve ${approvable.length} of ${picked.length}` : `Approve ${picked.length}`, primary: true, disabled: !approvable.length,
               note: approvable.length < picked.length ? 'decisions and missing info need you one by one' : undefined,
@@ -186,13 +178,14 @@ export default function Desk() {
                   const head = show === 'need' && headed && (i === 0 || gestureOf(rows[i - 1]) !== g)
                   return (
                     <Fragment key={e.key}>
-                      {head && <li className="day-group" role="presentation"><span>{GESTURE[g]}</span><span className="num">{rows.filter(x => gestureOf(x) === g).reduce((n, x) => n + size(x), 0)}</span></li>}
+                      {head && <li className="desk-group" role="presentation"><SectionHead as="h3" title={GESTURE[g]} count={rows.filter(x => gestureOf(x) === g).reduce((n, x) => n + size(x), 0)} /></li>}
                       <Row e={e} now={nowT} active={e.key === selected} onClick={() => pickRow(e.key)} select={select} />
                     </Fragment>
                   )
                 })}
           </ul>
-          {!keys.length && <p className="day-empty">{agent !== 'all' ? <>Nothing from {agentName(agent)} here. <button className="link-btn" onClick={() => setAgent('all')}>All agents</button></> : 'Nothing needs you.'}</p>}
+          {!keys.length && <div className="desk-empty"><Empty inline title={agent !== 'all' ? `Nothing from ${agentName(agent)} here.` : 'Nothing needs you.'}
+            action={narrowed ? <Btn size="sm" variant="ghost" onClick={() => { setUrgentOnly(false); pickAgent('all') }}>{agent !== 'all' ? 'All agents' : 'Show all'}</Btn> : undefined} /></div>}
         </nav>
 
         <section className="review-pane" aria-live="polite">
@@ -200,8 +193,8 @@ export default function Desk() {
           {doneSel ? <DoneView x={doneSel} onNext={idx < keys.length - 1 ? () => move(1) : undefined} />
             : current?.b ? <BatchDetail b={current.b} onBulk={() => setSelected(null)} onDiscuss={setThread} />
             : current?.h ? <Detail key={current.h.id} h={current.h} position={position} docked onDiscuss={setThread} onSkip={idx < keys.length - 1 ? () => move(1) : undefined} onSettled={() => setSelected(null)} />
-            : show === 'need' && agent === 'all' ? <AllClear />
-            : <p className="day-empty">Nothing to show.</p>}
+            : show === 'need' && agent === 'all' && !urgentOnly ? <AllClear />
+            : <div className="desk-empty"><Empty inline title="Nothing to show." /></div>}
         </section>
       </div>
 
@@ -216,14 +209,14 @@ export const waited = (t: number, now: number) => {
   return m < 60 ? `${m}m` : m < 1440 ? `${Math.floor(m / 60)}h` : `${Math.floor(m / 1440)}d`
 }
 
-/** The session's header line: a thin bar, « 3 of 21 handled · oldest 2h », the oldest wait in warning ink. */
+/** The session in one line: a `Meter`, « 3 of 21 handled · oldest 2h », the oldest wait in warning ink. */
 export function Progress({ done, total, oldest, now }: { done: number; total: number; oldest?: number; now: number }) {
   return (
-    <div className="review-progress" aria-live="polite">
-      <span className="bar" aria-hidden><i style={{ transform: `scaleX(${done / Math.max(1, total)})` }} /></span>
+    <span className="desk-progress" aria-live="polite">
+      <Meter value={done} max={Math.max(1, total)} tone="ok" label={`${done} of ${total} handled`} />
       <span className="num"><b>{done}</b> of {total} handled</span>
       {oldest !== undefined && <span>· oldest <b className="late num">{waited(oldest, now)}</b></span>}
-    </div>
+    </span>
   )
 }
 
@@ -238,7 +231,7 @@ export function Row({ e, active, onClick, select, now }: { e: Entry; active: boo
         <TopicIcon agent={e.b.agent} topic={e.b.id === 'rules' ? 'rule' : e.b.id === 'nova' ? 'reply' : 'post'} size={32} />
         <span className="txt">
           <span className="day-title">{e.b.title}</span>
-          <span className="day-type">{e.b.urgency === 'urgent' && <Urgency u="urgent" />}<span className="ellipsis">{e.b.meta}</span></span>
+          <span className="day-type">{e.b.urgency === 'urgent' && <Pill tone="alert">Urgent</Pill>}<span className="ellipsis">{e.b.meta}</span></span>
         </span>
         <span className="day-end"><CountBadge n={e.b.items.length} /><span className="day-age num">{waited(Math.min(...e.b.items.map(h => h.at)), now)}</span></span>
       </button>
@@ -253,7 +246,7 @@ export function Row({ e, active, onClick, select, now }: { e: Entry; active: boo
         <TopicIcon agent={h.agent} kind={h.kind} topic={h.topic} size={32} />
         <span className="txt">
           <span className="day-title">{h.title}</span>
-          <span className="day-type">{e.group === 'need' && h.urgency === 'urgent' && <Urgency u="urgent" />}<span className="ellipsis">{type}</span></span>
+          <span className="day-type">{e.group === 'need' && h.urgency === 'urgent' && <Pill tone="alert">Urgent</Pill>}<span className="ellipsis">{type}</span></span>
         </span>
         <span className="day-age num">{waited(h.at, now)}</span>
       </button>
@@ -261,21 +254,16 @@ export function Row({ e, active, onClick, select, now }: { e: Entry; active: boo
   )
 }
 
-/** Urgent and Today, named; this week stays quiet. */
-export function Urgency({ u }: { u: Handoff['urgency'] }) {
-  return u === 'week' ? null : <b className={`day-urg ${u}`}>{u === 'urgent' ? 'Urgent' : 'Today'}</b>
-}
-
 function DoneView({ x, onNext }: { x: DoneItem; onNext?: () => void }) {
   const act = useHandoffActions()
   return (
     <div className="done-view">
       {/* What this card became, like the detail stamp: it describes the object, so it stays here, not in the dock. */}
-      <div className="done-head">
-        <Check size={14} aria-hidden />
-        <p><b>{x.text}</b> <span className="faint">· settled at {hhmm(x.at)}</span></p>
-        <Btn size="xs" variant="ghost" onClick={() => act.restore(x.h)}><Undo2 size={12} />Undo</Btn>
-        {onNext && <Btn size="xs" variant="ghost" onClick={onNext}>Next item</Btn>}
+      <div className="desk-done-head">
+        <Reopen label={x.text} onUndo={() => act.restore(x.h)} />
+        <Meta items={[`Settled at ${hhmm(x.at)}`]} />
+        <span className="spacer" />
+        {onNext && <Btn size="sm" variant="ghost" onClick={onNext}>Next item</Btn>}
       </div>
       <div className="dimmed" aria-hidden><Detail h={x.h} keys={false} /></div>
     </div>
@@ -296,11 +284,11 @@ export function AllClear({ action }: { action?: ReactNode }) {
       <div className="all-clear-scene"><AllClearScene /></div>
       <h2>All clear</h2>
       <p className="muted">Nothing needs you right now. Your agents will tap you when something does.</p>
-      <dl className="clear-stats">
-        <div><dt>Handled by you</dt><dd className="num">{s.desk.done.length}</dd></div>
-        <div><dt>Your time</dt><dd className="num">{mins ? `${mins} min ` : ''}{secs} s</dd></div>
-        <div><dt>Handled by your agents</dt><dd className="num">{alone}</dd></div>
-      </dl>
+      <Metrics items={[
+        { label: 'Handled by you', value: s.desk.done.length },
+        { label: 'Your time', value: `${mins ? `${mins} min ` : ''}${secs} s` },
+        { label: 'Handled by your agents', value: alone },
+      ]} />
       {action}
     </div>
   )

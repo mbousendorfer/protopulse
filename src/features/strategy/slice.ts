@@ -333,7 +333,7 @@ export function endCampaign(s: State, id: string): State {
 }
 
 /** Sam's decisions from Strategy are confirmed where he made them, with the journal's Undo. */
-const DECIDED: Partial<Record<StrategyAction['type'], true>> = { 'strategy/approve': true, 'strategy/moment': true, 'strategy/adjust': true, 'strategy/proposal': true }
+const DECIDED: Partial<Record<StrategyAction['type'], true>> = { 'strategy/approve': true, 'strategy/discard': true, 'strategy/moment': true, 'strategy/adjust': true, 'strategy/proposal': true }
 export function reduceStrategy(s: State, a: StrategyAction): State {
   const next = reduceStrategyRaw(s, a)
   if (!DECIDED[a.type] || next === s || next.log[0] === s.log[0]) return next

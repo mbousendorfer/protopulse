@@ -10,6 +10,7 @@ import { TEAMMATES, type ConvType, type Conversation, type Sentiment } from '../
 import { AgentAvatar } from '../../ui/Avatar'
 import { SocialAvatar } from '../../ui/SocialAvatar'
 import { gist } from '../../ui/gist'
+import type { WhyFact } from '../../ui/More'
 import { dur, PUBLIC, waitOf, waitingOn } from './slice'
 
 export const TYPE_LABEL: Record<ConvType, string> = { comment: 'Comment', dm: 'Message', mention: 'Mention', review: 'Review', ad: 'Ad comment' }
@@ -64,18 +65,14 @@ export function Trigger({ text, words }: { text: string; words: string }) {
   return <>{text.slice(0, i)}<mark className="ib-trigger">{text.slice(i, i + words.length)}</mark>{text.slice(i + words.length)}</>
 }
 
-/** Why Nova escalated: the rule, what matched and where, who the fan is, what she won't do. */
-export function WhyEscalated({ c, fan }: { c: Conversation; fan?: string }) {
-  const rule = c.rules?.[0]
+/** Why Nova escalated, as the « Why? » popover's facts: what matched and where, who the fan is, what she won't do (the rule goes in `rules`). */
+export function escalationFacts(c: Conversation, fan?: string): WhyFact[] {
   const open = PUBLIC.includes(c.type)
-  return (
-    <ul className="ib-why" aria-label="Why Nova escalated">
-      {rule && <li><b>Rule</b><span>{rule}</span></li>}
-      {c.trigger && <li><b>Why</b><span>“{c.trigger}” in {open ? `a public ${c.type}` : c.type === 'dm' ? 'a DM' : `a ${c.type}`}</span></li>}
-      {fan && <li><b>Who</b><span>{fan}</span></li>}
-      {open && <li><b>Never</b><span>Refunds or liability in public. The answer goes by DM.</span></li>}
-    </ul>
-  )
+  return ([
+    c.trigger && { label: 'Why', value: `“${c.trigger}” in ${open ? `a public ${c.type}` : c.type === 'dm' ? 'a DM' : `a ${c.type}`}` },
+    fan && { label: 'Who', value: fan },
+    open && { label: 'Never', value: 'Refunds or liability in public. The answer goes by DM.' },
+  ] as (WhyFact | false | '' | undefined)[]).filter((x): x is WhyFact => !!x)
 }
 
 const dayStart = (t: number) => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime() }

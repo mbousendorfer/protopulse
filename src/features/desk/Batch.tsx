@@ -99,7 +99,8 @@ export default function BatchDetail({ b, onBulk, onDiscuss }: { b: Batch; onBulk
                   {p?.type === 'post' && (
                     <div className="batch-pv"><NetworkPreview network={p.network} text={draftText(h)} media={p.media} words={[]} at={p.slot} /></div>
                   )}
-                  <Detail h={h} keys={false} onDiscuss={onDiscuss} onSettled={() => setOpen(null)} />
+                  {/* The batch head holds this zone's primary: the row's own decision is a secondary (matrix §12.1). */}
+                  <Detail h={h} keys={false} nested onDiscuss={onDiscuss} onSettled={() => setOpen(null)} />
                 </div>
               )}
             </li>

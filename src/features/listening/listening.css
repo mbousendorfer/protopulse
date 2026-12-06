@@ -1,100 +1,46 @@
+/* Listening (lot E). The shared pieces come from src/ui; only Listening's own shapes live here. */
 
-
-.event-layout { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: var(--s5); align-items: start; }
-.event-title { font-size: var(--t-2xl); font-weight: 600; line-height: 1.2; }
-.proof blockquote { margin: var(--s2) 0; font-size: var(--t-lg); line-height: 1.5; padding-left: 0; }
-.proof-label { font-size: var(--t-sm); }
-.echo-read { display: flex; gap: var(--s3); }
-.echo-read p { color: var(--ink); font-size: var(--t-lg); line-height: 1.55; }
-.moves { position: sticky; top: calc(var(--topbar) + var(--s6)); }
-.move-list { display: flex; flex-direction: column; gap: 6px; }
-.move-label { flex: 1; min-width: 0; }
-.move-done { display: flex; gap: 10px; padding: var(--s3); border-radius: var(--r-ctl); background: var(--sunk); border: 1px solid var(--line); }
-.move-done > svg { color: var(--ok); flex: none; margin-top: 2px; }
-.move-done.dismissed > svg { color: var(--ink-3); }
-.move-done p { color: var(--ink-2); margin: 2px 0 8px; }
-
-.table tr.us td { background: var(--row-us); }
-.lesson { display: flex; gap: var(--s4); align-items: center; padding: 12px var(--s4); }
-.lesson > div:first-child { flex: 1; display: flex; flex-direction: column; gap: 2px; }
-.lesson b { font-weight: 600; }
-.top-posts { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 1px; background: var(--line); }
-.top-posts li { background: var(--panel); padding: var(--s3) var(--s4); display: flex; flex-direction: column; gap: 4px; }
-.top-posts b { font-weight: 600; }
-.tp-title { font-weight: 500; }
-.tp-take { display: flex; gap: 8px; color: var(--ink-2); font-size: var(--t-sm); margin-top: 4px; }
-.comp-hero { display: flex; align-items: center; gap: var(--s4); flex-wrap: wrap; }
-.comp-hero .grow { min-width: 0; }
-.comp-vs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; border-bottom: 1px solid var(--line); }
-.comp-vs > div { padding: var(--s4) var(--s5); display: flex; flex-direction: column; gap: 4px; }
-.comp-vs > div + div { border-left: 1px solid var(--line); }
-.comp-vs dt { font-size: var(--t-sm); color: var(--ink-2); }
-.comp-vs dd { margin: 0; display: flex; align-items: baseline; gap: var(--s2); flex-wrap: wrap; }
-.comp-vs dd b { font-size: var(--t-xl); font-weight: 600; font-variant-numeric: tabular-nums; }
-.comp-vs dd span { font-size: var(--t-sm); color: var(--ink-2); }
-.comp-charts { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: var(--s6); padding: var(--s4) var(--s5) var(--s5); }
-@media (max-width: 820px) {
-  .comp-vs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .comp-vs > div:nth-child(3) { border-left: 0; }
-  .comp-vs > div:nth-child(n+3) { border-top: 1px solid var(--line); }
-  .comp-vs > div { padding: var(--s3) var(--s4); }
-  .comp-charts { grid-template-columns: minmax(0, 1fr); padding: var(--s4); }
-}
-.prof-ev { display: flex; flex-direction: column; gap: 4px; padding: 10px var(--s4); }
-
-@media (max-width: 1100px) { .event-layout { grid-template-columns: minmax(0, 1fr); } .moves { position: static; } }
-@media (max-width: 820px) { .lesson { flex-direction: column; align-items: flex-start; } }
-
-/* ---------- Mentions: selection, panel ---------- */
-.ls-mood { display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border-radius: 999px; font-size: var(--t-xs); font-weight: 600; }
-.ls-mood.negative { background: var(--alert-tint); color: var(--alert-strong); }
-.ls-mood.positive { background: var(--ok-tint); color: var(--ok-strong); }
-.ls-mood.neutral, .ls-mood.undefined { background: var(--lift-2); color: var(--ink-2); }
+/* A period after a title: « Side by side · Last 30 days ». */
+.ls-period { font-weight: 400; color: var(--ink-2); }
+.ls-period::before { content: '·'; margin: 0 6px; }
+.ls-read { flex: 1 1 100%; color: var(--ink); font-size: var(--t-lg); line-height: 1.55; margin: 0; }
 .ls-quote { margin: 0; padding: var(--s3) var(--s4); border-radius: var(--r-ctl); background: var(--sunk); font-size: var(--t-lg); line-height: 1.5; }
 
-/* Manage competitors */
-.ls-watch { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto auto auto auto; gap: var(--s3); align-items: center; padding: var(--s3) var(--s4); }
-.ls-watch-main { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-.ls-watch-main b { font-weight: 600; font-size: var(--t-lg); }
-.ls-watch-main .chip { gap: 6px; }
-.ls-watch-meta { font-size: var(--t-sm); }
-/* Narrow: the watch switch and the actions drop under the competitor, none of them hidden. */
-@media (max-width: 820px) {
-  .ls-watch { display: flex; flex-wrap: wrap; row-gap: var(--s2); }
-  .ls-watch-main { flex: 1 1 calc(100% - 56px); }
-  .ls-watch > :nth-child(3) { margin-left: 52px; }
-}
+/* Event page: the event read in one card, the counter-moves beside it. */
+.event-layout { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: var(--s5); align-items: start; }
+.ls-moves { position: sticky; top: calc(var(--topbar) + var(--s6)); }
+.ls-moves .suggests-acts > .options { flex: 1 1 100%; }
+@media (max-width: 1100px) { .event-layout { grid-template-columns: minmax(0, 1fr); } .ls-moves { position: static; } }
 
-
-.ls-tagdefs li { display: flex; gap: var(--s2); align-items: center; padding: 8px 0; flex-wrap: wrap; }
-.ls-tagdefs .input { flex: 1; min-width: 140px; }
-.ls-tagdefs .input:first-child { flex: 0 0 200px; }
-.ls-tag-used { min-width: 96px; text-align: right; }
-
-/* Card heads and the bulk bar wrap on a narrow screen instead of squeezing or hiding their controls. */
-.listening .card-head { flex-wrap: wrap; }
-.sl-bar.flush { margin-bottom: 0; }
-/* Searches, managed from Mentions. */
-.ls-searches li { display: flex; align-items: center; gap: var(--s2); padding: var(--s3) 0; }
-.ls-searches p { margin-top: 2px; }
-.ls-search-name { font-weight: 600; }
-
-.sl-more { padding: 6px var(--s3); border-top: 1px solid var(--line); }
+/* Benchmark */
+.table tr.us td { background: var(--row-us); }
+.top-posts { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 1px; background: var(--line); }
+.top-posts li { background: var(--panel); padding: var(--s3) var(--s4); display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.top-posts b { font-weight: 600; }
+.tp-title { font-weight: 500; }
+.tp-take { display: flex; gap: var(--s2); color: var(--ink-2); font-size: var(--t-sm); margin-top: 4px; }
+.ls-fold-bar { padding-top: 0; }
+.comp-charts { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: var(--s6); }
+@media (max-width: 820px) { .comp-charts { grid-template-columns: minmax(0, 1fr); } }
 
 /* Competitors: one card per brand, the brand with a move waiting first. */
 .ls-comp-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: var(--s4); }
 .ls-comp-grid > li { display: flex; min-width: 0; }
-.ls-comp { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--s3); padding: var(--s4) var(--s5); color: var(--ink); text-decoration: none; transition: border-color var(--fast) var(--ease); }
-.ls-comp.first { border-color: color-mix(in srgb, var(--caution) 45%, var(--line)); }
+.ls-comp { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--s3); padding: var(--s4) var(--s5); color: var(--ink); text-decoration: none; }
 .ls-comp-head { display: flex; align-items: center; gap: var(--s3); }
 .ls-comp-head .grow { display: flex; flex-direction: column; min-width: 0; }
 .ls-comp-head b { font-weight: 600; font-size: var(--t-lg); }
-.ls-comp-sub { font-size: var(--t-sm); color: var(--ink-2); }
-.ls-comp-move { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px var(--s2); }
+.ls-comp-move > .pill { align-self: flex-start; margin-bottom: 2px; }
+.ls-comp-move { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .ls-comp-title { font-weight: 500; }
 .ls-comp-nums { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s4); margin-top: auto; padding-top: var(--s3); border-top: 1px solid var(--line); }
-.ls-comp-nums > div { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-.ls-comp-nums .ls-mood-key { flex-direction: column; }
+.ls-comp-mood { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ls-comp-mood .legend { flex-direction: column; gap: 2px; }
+
+/* Mentions: the bar's menus wrap under the filters on a narrow screen. */
+.ls-menus { flex-wrap: wrap; justify-content: flex-end; gap: var(--s2); }
+.ls-menus .select-btn { max-width: 220px; }
+.ls-menus .select-v { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* Mentions as a feed: avatar with its network, author and sentiment, the words in full, reach and tags. */
 .ls-feed { list-style: none; margin: 0; padding: 0; }
@@ -107,42 +53,52 @@
 .ls-item-head .link-title { color: var(--ink); font-weight: 600; background: none; border: 0; padding: 0; font-size: inherit; }
 .ls-item-head .link-title.new { font-weight: 700; }
 .ls-item-head .link-title:hover { text-decoration: underline; text-underline-offset: 3px; }
-.ls-item-where { font-size: var(--t-sm); color: var(--ink-2); }
 .ls-item-text { color: var(--ink); line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-.ls-item-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 4px var(--s3); font-size: var(--t-sm); color: var(--ink-2); }
+.ls-item-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 4px var(--s2); }
 .ls-item-meta b { font-weight: 600; color: var(--ink); }
 .ls-item-acts { display: flex; align-items: center; gap: 4px; }
-.ls-mood { gap: 4px; }
+.sl-more { padding: 6px var(--s3); border-top: 1px solid var(--line); }
 @media (max-width: 720px) {
   .ls-item { grid-template-columns: 40px minmax(0, 1fr); padding-left: var(--s4); }
   .ls-item > .select-box { display: none; }
   .ls-item-acts { grid-column: 2; }
 }
 
-/* Competitor cards' figures and the mood bar. */
-.ls-ov-k { font-size: var(--t-sm); color: var(--ink-2); }
-.ls-ov-v { display: flex; align-items: center; gap: var(--s3); }
-.ls-ov-v .num { font-size: var(--t-xl); font-weight: 600; color: var(--ink); line-height: 1; }
-.ls-ov-v svg { flex: 0 1 96px; }
-.ls-mood-bar { display: flex; flex-direction: column; gap: 6px; }
-.ls-mood-key { display: flex; flex-wrap: wrap; gap: 2px var(--s3); font-size: var(--t-sm); color: var(--ink); }
-.ls-mood-key span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
-.ls-mood-key i { width: 8px; height: 8px; border-radius: 2px; }
-.ls-mood-key i.pos { background: var(--ok); }
-.ls-mood-key i.neg { background: var(--alert); }
-@media (max-width: 720px) { .ls-mood-key { flex-direction: column; } }
+/* Settings sheets (searches, tags, competitors) and lists inside cards: one row anatomy. */
+.ls-sheet-intro { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); flex-wrap: wrap; }
+.ls-sheet-intro .meta { flex: 1 1 auto; }
+.ls-rows { list-style: none; margin: 0; padding: 0; }
+.ls-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3); padding: var(--s3) 0; min-height: 52px; }
+.ls-row + .ls-row { border-top: 1px solid var(--line); }
+.card .ls-row { padding-inline: var(--s4); }
+.ls-row-main { flex: 1 1 12rem; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.ls-row-main b { font-weight: 600; }
+.ls-row-main .link-btn { align-self: flex-start; }
+.ls-row-name { font-weight: 600; }
+.ls-row > .pill, .ls-row > .nowrap { flex: none; }
+.ls-paused .ls-row-main { opacity: 0.6; }
+.ls-accounts { flex-wrap: wrap; }
+.ls-form { padding-bottom: var(--s4); border-bottom: 1px solid var(--line); }
+.ls-form-acts { gap: var(--s2); }
+.ls-accounts-field { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--s2); min-width: 0; }
+.ls-accounts-field legend { padding: 0; margin-bottom: var(--s2); font-size: var(--t-sm); font-weight: 600; color: var(--ink-2); }
+.ls-add .input { flex: 1; min-width: 0; }
+.ls-tagdef { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) auto auto; gap: var(--s2); }
+.ls-tagdef .select-btn { width: 100%; justify-content: space-between; }
+.ls-tagdef .select-v { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ls-tag-words { grid-column: 1 / -1; }
+.ls-tag-used { text-align: right; white-space: nowrap; }
 
-.sl-trends { margin: 0 0 var(--s3); flex-wrap: wrap; }
-
-/* Your searches (Mentions): a competitor card's frame, as a button that opens the search. */
-.ls-search-card { text-align: left; font: inherit; cursor: pointer; }
-.ls-search-read { display: flex; gap: var(--s2); align-items: flex-start; font-size: var(--t-sm); }
-.ls-search-card .ls-comp-nums .num { font-size: var(--t-lg); font-weight: 600; }
-.ls-search-card .ls-comp-head, .ls-search-card .ls-comp-head .grow, .ls-search-card .ls-comp-nums { display: flex; }
-.ls-search-card .ls-comp-nums { display: grid; width: 100%; }
-.ls-search-card .ls-comp-nums > span { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+/* Export search */
 .ls-report-sections { flex-wrap: wrap; gap: var(--s2) var(--s5); }
 .ls-report { margin: 0; padding: var(--s4); max-height: 50vh; overflow: auto; border: 1px solid var(--line); border-radius: var(--r-ctl); background: var(--sunk); color: var(--ink); font-size: var(--t-sm); line-height: 1.6; display: flex; flex-direction: column; gap: var(--s2); }
 .ls-report p, .ls-report ul, .ls-report h3, .ls-report h4 { margin: 0; }
 .ls-report ul { padding-left: var(--s5); }
+
+/* Agents › Echo › Alerts: sensitivity per rule. */
 .ls-sens { padding: var(--s3) var(--s5); align-items: flex-start; }
+@media (max-width: 520px) { .ls-sens .seg { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* Card heads and the bulk bar wrap on a narrow screen instead of squeezing or hiding their controls. */
+.listening .card-head { flex-wrap: wrap; }
+.sl-bar.flush { margin-bottom: 0; }

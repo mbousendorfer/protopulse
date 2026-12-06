@@ -2,7 +2,7 @@
 import type { State } from '../../app/state'
 import { now } from '../../app/core'
 import { DAY, MIN } from '../../app/time'
-import { CANDIDATES, type Candidate, BRAND_DAYS, COMP_MOOD, SOV_WEEKS, COMP_NETWORKS, COMPETITORS, CREATOR_INFO, TOP_POSTS, TRENDS, TOPIC_SEEDS, type Trend, type NetStat, EVENTS, FERNWAY_ROW, MENTIONS, type CompEvent, type Competitor, type Mention, type Search, type Sentiment } from '../../data/listening'
+import { CANDIDATES, type Candidate, BRAND_DAYS, COMP_MOOD, SOV_WEEKS, COMP_NETWORKS, COMPETITORS, CREATOR_INFO, TOP_POSTS, TRENDS, TOPIC_SEEDS, type Trend, type NetStat, EVENTS, FERNWAY_ROW, LESSONS, MENTIONS, type CompEvent, type Competitor, type Mention, type Search, type Sentiment } from '../../data/listening'
 import type { Network } from '../../app/types'
 import { NET_SHARE } from '../../data/insights'
 import { PERF_POSTS as POSTS } from '../../data/publishing'
@@ -522,9 +522,14 @@ export function listeningNeeds(s: State) {
     mentions: unseenNeeds(s).sort((a, b) => b.at - a.at),
     creators: creatorsOf(s).filter(c => c.fit && !s.listening.creators[c.handle]),
     trends: trendsOf(s).filter(t => t.fit === 'High' && !s.listening.trends[t.id] && !trendWithAtlas(s, t.id)),
+    // Decisions that used to sit on the tabs (matrix §14): the Playbook offer, Echo's lessons, the rivals she suggests.
+    learn: [learnCandidate(s)].flatMap(c => (c ? [c] : [])),
+    lessons: LESSONS.filter(l => !s.listening.lessons[l.id]),
+    suggested: suggestedCompetitors(s),
   }
 }
-export const listeningNeedsCount = (s: State) => Object.values(listeningNeeds(s)).reduce((n, xs) => n + xs.length, 0)
+/** The rail badge counts the pile's cards (§3.9): many mentions to answer are one batch card. */
+export const listeningNeedsCount = (s: State) => Object.entries(listeningNeeds(s)).reduce((n, [k, xs]) => n + (k === 'mentions' ? Math.min(1, xs.length) : xs.length), 0)
 
 /* ---------- Overview and competitor cards (matrix §15) ---------- */
 

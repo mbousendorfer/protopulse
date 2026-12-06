@@ -2,25 +2,19 @@
 import { Link } from 'react-router-dom'
 import { useNow, useStore } from '../../app/store'
 import { ago } from '../../app/time'
-import { Delta, Pill } from '../../ui'
-import { Spark } from '../../ui/charts'
+import { Delta, Meta, Metrics, Pill } from '../../ui'
+import { Spark, StackBar } from '../../ui/charts'
 import { SocialAvatar } from '../../ui/SocialAvatar'
 import { competitorMood, competitorsOf, eventsOf, openEvents, shareOfVoice, sovTrend } from './model'
 import { IMPACT_TONE } from './Needs'
 
-/** Positive / neutral / negative as one bar, its two telling parts named under it. */
-export function MoodBar({ positive, negative, label }: { positive: number; negative: number; label: string }) {
-  const neutral = Math.max(0, 100 - positive - negative)
-  return (
-    <div className="ls-mood-bar">
-      <div className="stackbar" style={{ height: 8 }} role="img" aria-label={`${label}: ${positive}% positive, ${neutral}% neutral, ${negative}% negative`}>
-        <i style={{ width: `${positive}%`, background: 'var(--ok)' }} />
-        <i style={{ width: `${neutral}%`, background: 'var(--lift-2)' }} />
-        <i style={{ width: `${negative}%`, background: 'var(--alert)' }} />
-      </div>
-      <span className="ls-mood-key"><span><i className="pos" />{positive}% positive</span><span><i className="neg" />{negative}% negative</span></span>
-    </div>
-  )
+/** Positive / neutral / negative as one bar (matrix §17: the shared StackBar), each part named under it. */
+export function MoodBar({ positive, negative }: { positive: number; negative: number }) {
+  return <StackBar parts={[
+    { label: 'Positive', value: positive, color: 'var(--ok)' },
+    { label: 'Neutral', value: Math.max(0, 100 - positive - negative), color: 'var(--lift-2)' },
+    { label: 'Negative', value: negative, color: 'var(--alert)' },
+  ]} />
 }
 
 /** Competitors › one card per brand: who, the latest move, share of voice and its trend, how people talk about them.
@@ -37,7 +31,7 @@ export function CompetitorCards() {
   const cards = [...watched].sort((a, b) => rank(a.id) - rank(b.id) || (sov[b.id] ?? 0) - (sov[a.id] ?? 0))
   return (
     <ul className="ls-comp-grid" aria-label="Competitors">
-      {cards.map((c, i) => {
+      {cards.map(c => {
         const waiting = open.find(e => e.competitor === c.id)
         const last = waiting ?? events.find(e => e.competitor === c.id)
         const t = trend[c.id] ?? []
@@ -45,23 +39,17 @@ export function CompetitorCards() {
         const mood = competitorMood(c.id)
         return (
           <li key={c.id}>
-            <Link to={`/listening/competitors/profile/${c.id}`} className={`card ls-comp ${waiting && i === 0 ? "first" : ""}`}>
+            <Link to={`/listening/competitors/profile/${c.id}`} className="card hoverable ls-comp">
               <div className="ls-comp-head">
                 <SocialAvatar name={c.name} org size={40} />
-                <span className="grow"><b>{c.name}</b><span className="ls-comp-sub">{c.handle} · {c.price}</span></span>
+                <div className="grow"><b>{c.name}</b><Meta items={[c.handle, c.price]} /></div>
               </div>
-              {last ? <p className="ls-comp-move">{waiting === last && <Pill tone={IMPACT_TONE[last.impact] ?? "caution"}>Needs a move</Pill>}<span className="chip">{last.type}</span><span className="ls-comp-title">{last.title}</span><span className="ls-comp-sub">{ago(last.at, now)}</span></p>
-                : <p className="ls-comp-move ls-comp-sub">No move spotted yet</p>}
+              {last ? <div className="ls-comp-move">{waiting && <Pill tone={IMPACT_TONE[waiting.impact] ?? 'caution'}>Needs a move</Pill>}<p className="ls-comp-title">{last.title}</p><Meta items={[last.type, ago(last.at, now)]} /></div>
+                : <p className="meta">No move spotted yet</p>}
               <div className="ls-comp-nums">
-                <div>
-                  <span className="ls-ov-k">Share of voice</span>
-                  <span className="ls-ov-v"><b className="num">{sov[c.id] ?? 0}%</b><Delta v={`${delta > 0 ? '+' : ''}${delta} pts`} down={delta < 0} invert /></span>
-                  <Spark data={t} w={120} h={24} fill={false} color="var(--chart)" label={`${c.name} share of voice, last 6 weeks`} />
-                </div>
-                <div>
-                  <span className="ls-ov-k">Sentiment</span>
-                  <MoodBar positive={mood.positive} negative={mood.negative} label={`How people talk about ${c.name}`} />
-                </div>
+                <Metrics items={[{ label: 'Share of voice', value: `${sov[c.id] ?? 0}%`, delta: <Delta v={`${delta > 0 ? '+' : ''}${delta} pts`} down={delta < 0} invert />,
+                  note: <Spark data={t} w={120} h={24} fill={false} color="var(--chart)" label={`${c.name} share of voice, last 6 weeks`} /> }]} />
+                <div className="ls-comp-mood"><span className="meta">Sentiment</span><MoodBar positive={mood.positive} negative={mood.negative} /></div>
               </div>
             </Link>
           </li>

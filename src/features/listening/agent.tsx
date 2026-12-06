@@ -8,7 +8,7 @@ import type { Sentiment } from '../../data/listening'
 import { ago } from '../../app/time'
 import { counterDraft, learn, listeningDue, onResolveListening, onUndoListening, tickListening } from './slice'
 import { gist } from '../../ui/gist'
-import { Filters, Mark } from '../../ui'
+import { Mark, Seg } from '../../ui'
 import './listening.css'
 import { listeningNeedsCount, competitorName, openEvents, strongestEvent, netLabel, networkRead, networkRows, creatorsOf, sensitivityThresholds, sensitivityOf, usualOf, SENSITIVITY, type Sensitivity, alertSentence, suggestedCompetitors, yourSearches, listeningReport, REPORT_SECTIONS, alertSubjects, relearned, ruleTextFor, moodCount, pct, recent, sentimentOf, topComplaints, WEEK } from './model'
 import { SCRIPT } from './script'
@@ -230,9 +230,9 @@ function Sensitivities() {
         {rows.map(({ a, t, u, cur }) => (
           <li key={a.id} className="stack gap-2 ls-sens">
             <b>{alertSentence(s, a)}</b>
-            <Filters label={`Sensitivity of “${alertSentence(s, a)}”`} value={cur ?? 'custom'}
-              onChange={k => k !== 'custom' && d({ type: 'listening/alertSave', alert: { ...a, threshold: t[k as Sensitivity] } })}
-              items={[...(Object.keys(SENSITIVITY) as Sensitivity[]).map(k => ({ value: k, label: `${SENSITIVITY[k].label} · ${t[k]}` })), ...(cur ? [] : [{ value: 'custom', label: `Your number · ${a.threshold}` }])]} />
+            <Seg name={`sens-${a.id}`} size="sm" label={`Sensitivity of “${alertSentence(s, a)}”`} value={cur ?? 'custom'}
+              onChange={k => { if (k !== 'custom') d({ type: 'listening/alertSave', alert: { ...a, threshold: t[k as Sensitivity] } }) }}
+              options={[...(Object.keys(SENSITIVITY) as Sensitivity[]).map(k => ({ value: k, label: `${SENSITIVITY[k].label} · ${t[k]}` })), ...(cur ? [] : [{ value: 'custom', label: `Your number · ${a.threshold}` }])]} />
             <span className="t-sm">My usual: {u < 10 ? u.toFixed(1).replace(/\.0$/, '') : Math.round(u).toLocaleString('en-GB')} {/negative/.test(a.unit) ? 'negative ' : /positive/.test(a.unit) ? 'positive ' : ''}mentions an hour. Small is 1.5×, medium 2×, large 3×{a.condition === 'grows faster than' ? ', counted as the increase' : ''}.</span>
           </li>
         ))}
