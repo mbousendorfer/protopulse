@@ -4,7 +4,7 @@ import { CreatorSheet, EchoBrief, EchoNeeds, EVENT_DONE, EventBody, Followed, IM
 import { CompetitorCards, MoodBar } from './Overview'
 import { LineChart } from '../../ui/charts'
 import { Link, Navigate, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { ArrowUpRight, Check, ChevronDown, ChevronUp, MoreHorizontal, Download, Eye, EyeOff, Heart, MessageSquareReply, Plus, Send, Settings2, Tag, Trash2, TriangleAlert } from 'lucide-react'
+import { ArrowUpRight, Check, Pencil, ChevronDown, ChevronUp, MoreHorizontal, Download, Eye, EyeOff, Heart, MessageSquareReply, Plus, Send, Settings2, Tag, Trash2, TriangleAlert } from 'lucide-react'
 import { useNow, useStore } from '../../app/store'
 import type { Network } from '../../app/types'
 import { ago, dayLabel } from '../../app/time'
@@ -400,10 +400,8 @@ function Mentions() {
           <Select label="Product or tag" align="end" value={product !== 'all' ? `p:${product}` : tag !== 'all' ? `t:${tag}` : 'all'}
             onChange={v => { if (v.startsWith('p:')) { setProduct(v.slice(2)); setTag('all') } else if (v.startsWith('t:')) { setTag(v.slice(2)); setProduct('all') } else { setProduct('all'); setTag('all') } }}
             options={[{ value: 'all', label: 'Every product and tag' }, ...products.map(p => ({ value: `p:${p}`, label: p, hint: 'Product' })), ...TAGS.map(t => ({ value: `t:${t}`, label: t, hint: 'Tag' }))]} />
+          {search && <Btn size="sm" variant="ghost" onClick={() => setReporting(true)}><Download size={14} aria-hidden />Export search</Btn>}
           <MoreMenu aria-label="More for Mentions" items={[
-            ...(search ? [{ label: 'Export this search…', icon: <Download size={14} />, onSelect: () => setReporting(true) }] : []),
-            { label: 'Export CSV', icon: <Download size={14} />, onSelect: exportCSV },
-            'sep',
             { label: 'Manage tags…', icon: <Tag size={14} />, onSelect: () => setManaging(true) },
             { label: 'Echo’s alert rules', onSelect: () => nav('/agents/echo?tab=alerts') },
           ]} />
@@ -424,6 +422,7 @@ function Mentions() {
             <SelectAll sel={sel} label="Select every mention shown" />
             <span className="spacer" />
             {unseen.length > 0 && !sel.count && <Btn size="sm" variant="ghost" onClick={() => d({ type: 'listening/seen', ids: unseen.map(m => m.id) })}><Check size={14} />Mark {unseen.length} as seen</Btn>}
+            <Btn size="sm" variant="ghost" onClick={exportCSV}><Download size={14} aria-hidden />Export CSV</Btn>
           </div>
           {/* A feed (matrix §15): who said it, where, how it sounds, what they said, how far it went. */}
           <ul className="ls-feed">
@@ -434,8 +433,8 @@ function Mentions() {
               const openIt = () => { setOpenId(m.id); d({ type: 'listening/seen', ids: [m.id] }) }
               const more: MenuItem[] = [
                 { label: 'Open', onSelect: openIt },
-                ...(st !== 'replied' && st !== 'handed' && canReply(m) ? [{ label: 'Ask Nova to reply', icon: <MessageSquareReply size={14} />, onSelect: () => run('nova', {}, [m.id]) }] : []),
-                ...(st !== 'handed' && !s.handoffs.some(h => h.ref === `mention-post:${m.id}`) ? [{ label: 'Hand to Atlas', icon: <Send size={14} />, onSelect: () => run('atlas', {}, [m.id]) }] : []),
+                // The row shows one answer (Reply, or Hand to Atlas where Nova can't reply); the other one waits here.
+                ...(st !== 'handed' && canReply(m) && !s.handoffs.some(h => h.ref === `mention-post:${m.id}`) ? [{ label: 'Hand to Atlas', icon: <Send size={14} />, onSelect: () => run('atlas', {}, [m.id]) }] : []),
                 { label: hidden ? 'Unhide' : 'Hide', icon: hidden ? <Eye size={14} /> : <EyeOff size={14} />, onSelect: () => run(hidden ? 'unhide' : 'hide', {}, [m.id]) },
                 ...(m.network === 'X' ? [
                   { label: s.listening.liked?.[m.id] ? 'Unlike on X' : 'Like on X', onSelect: () => d({ type: 'listening/like', ids: [m.id], on: !s.listening.liked?.[m.id] }) },
@@ -451,6 +450,7 @@ function Mentions() {
                       <button type="button" className={`link-title ${seenOf(s, m) ? '' : 'new'}`} onClick={openIt}>{m.author}</button>
                       <Meta items={[m.network, ago(m.at, now)]} />
                       <MoodPill mood={mood(m)} note={s.listening.sentiment[m.id] ? 'corrected' : learnedFor(s, m) ? 'learned' : undefined} />
+                      {m.risk && <Pill tone="alert"><TriangleAlert size={12} aria-hidden />At risk</Pill>}
                     </div>
                     <p className="ls-item-text">{m.text}</p>
                     <div className="ls-item-meta">
@@ -466,7 +466,8 @@ function Mentions() {
                   </div>
                   <div className="ls-item-acts">
                     {st === 'replied' ? <Pill tone="ok"><Check size={12} aria-hidden />{REPLIED}</Pill> : st === 'handed' ? <Pill>With Atlas</Pill>
-                      : m.risk ? <Pill tone="alert"><TriangleAlert size={12} aria-hidden />At risk</Pill> : null}
+                      : canReply(m) ? <Btn size="sm" onClick={() => run('nova', {}, [m.id])} aria-label={`Ask Nova to reply to ${m.author}`}><MessageSquareReply size={14} aria-hidden />Reply</Btn>
+                      : <Btn size="sm" onClick={() => run('atlas', {}, [m.id])} aria-label={`Hand ${m.author}’s mention to Atlas`}><Send size={14} aria-hidden />Hand to Atlas</Btn>}
                     <MoreMenu aria-label={`More for ${m.author}’s mention`} items={more} />
                   </div>
                 </li>
@@ -493,6 +494,8 @@ function Mentions() {
             status={state === 'hidden' ? <Pill>Hidden</Pill> : state === 'replied' ? <Pill tone="ok">{REPLIED}</Pill> : withAtlas ? <Pill>With Atlas</Pill> : open.risk ? <Pill tone="alert">At risk</Pill> : undefined}
             nav={at >= 0 ? { noun: 'mention', prev: at > 0 ? () => setOpenId(list[at - 1].id) : undefined, next: at < list.length - 1 ? () => setOpenId(list[at + 1].id) : undefined } : undefined}
             tools={<Menu align="end" trigger={<Btn variant="ghost" icon size="sm" aria-label="More actions"><MoreHorizontal size={16} /></Btn>} items={[
+              // Without a pending Ask (already answered or hidden), Hand to Atlas stays reachable here.
+              ...(state && !withAtlas ? [{ label: 'Hand to Atlas', icon: <Send size={14} />, onSelect: toAtlas }] : []),
               state === 'hidden' ? { label: 'Unhide', icon: <Eye size={14} />, onSelect: () => run('unhide', {}, [open.id]) } : { label: 'Hide', icon: <EyeOff size={14} />, onSelect: () => { run('hide', {}, [open.id]); setOpenId(null) } },
             ]} />}>
             <div className="obj-panel">
@@ -583,9 +586,8 @@ function ManageSearches({ open, onClose, onPick }: { open: boolean; onClose: () 
                   </div>
                   {!x.paused && v.collecting && <Pill tone="caution" dot>Collecting · {Math.round(v.progress * 100)}%</Pill>}
                   <Switch checked={!x.paused} onChange={() => d({ type: 'listening/searchToggle', id: x.id })} label={`Track ${x.name}`} hideLabel />
+                  <Btn size="sm" variant="ghost" icon aria-label={`Edit ${x.name}`} title={`Edit ${x.name}`} onClick={() => setEdit(x)}><Pencil size={14} /></Btn>
                   <MoreMenu aria-label={`More for ${x.name}`} items={[
-                    { label: 'Open', disabled: x.paused, onSelect: () => { setEdit(null); onPick(x.id) } },
-                    { label: 'Edit', onSelect: () => setEdit(x) },
                     { label: 'Delete', icon: <Trash2 size={14} />, danger: true, onSelect: () => d({ type: 'core/do', agent: 'echo', do: { type: 'listening/searchDelete', id: x.id }, undo: [{ type: 'listening/searchSave', search: x }], text: `Deleted “${x.name}”. Echo stopped tracking it.` }) },
                   ]} />
                 </li>

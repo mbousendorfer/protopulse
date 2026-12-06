@@ -8,7 +8,7 @@ import type { Handoff, Network } from '../../app/types'
 import { ago } from '../../app/time'
 import { type CompEvent, type Lesson, type Mention, type Sentiment, type Trend } from '../../data/listening'
 import { NETWORK_LABEL } from '../../data/agents'
-import { Btn, BtnLink, Delta, Empty, Menu, Meta, Metrics, MoreMenu, Net, Pill, Sheet, Suggests, TopicIcon, plural } from '../../ui'
+import { Btn, BtnLink, Delta, Empty, Mark, Menu, Meta, Metrics, MoreMenu, Net, Pill, Sheet, Suggests, TopicIcon, plural } from '../../ui'
 import { Spark } from '../../ui/charts'
 import { AgentBrief, NeedCard, NeedsStack } from '../../ui/AgentPage'
 import { Ask, ObjectBody, Props, Timeline } from '../../ui/ObjectPanel'
@@ -146,8 +146,8 @@ function EventCard({ e }: { e: CompEvent }) {
       aside={<Pill tone={IMPACT_TONE[e.impact]}>{e.impact} impact</Pill>}
       why={<>{gist(e.impactWhy)}<Why agent="echo" title={`Why Echo raised ${name}’s ${e.type.toLowerCase()}`}><EventWhy e={e} /></Why></>}
       agent={rec ? 'echo' : undefined}
-      main={rec ? <><Btn variant="primary" onClick={() => pick(rec.i)}>{rec.m.label}</Btn>
-        {moves.length > 1 && <MoreMenu label="Other moves" aria-label={`Other moves against ${name}`} items={moves.slice(1).map(({ m, i }) => ({ label: m.label, onSelect: () => pick(i) }))} />}</>
+      main={rec ? <><Btn variant="primary" onClick={() => pick(rec.i)}><Mark agent={rec.m.agent} />{rec.m.label}</Btn>
+        {moves.slice(1).map(({ m, i }) => <Btn key={m.label} size="sm" onClick={() => pick(i)}><Mark agent={m.agent} />{m.label}</Btn>)}</>
         : <Btn variant="primary" onClick={dismiss}>Dismiss</Btn>}
       alt={rec && <Btn size="sm" onClick={dismiss}>Dismiss</Btn>}
       open={openAt(`/listening/competitors/${e.id}`)}>

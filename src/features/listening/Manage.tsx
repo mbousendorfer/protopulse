@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ExternalLink, Plus, Trash2, X } from 'lucide-react'
+import { ExternalLink, Pencil, Plus, Trash2, X } from 'lucide-react'
 import type { Network } from '../../app/types'
 import { useStore } from '../../app/store'
 import { NETWORK_LABEL } from '../../data/agents'
@@ -45,9 +45,9 @@ export default function ManageCompetitors({ open, onClose }: { open: boolean; on
                   ]} />
                 </div>
                 <Switch checked={w.tracking} onChange={() => d({ type: 'listening/watchToggle', id: w.id })} label={`Watch ${w.name}`} hideLabel />
+                {competitorReady(s, w) && <Btn size="sm" variant="ghost" onClick={() => { onClose(); nav(`/listening/competitors/profile/${w.id}`) }}>Profile</Btn>}
+                <Btn size="sm" variant="ghost" icon aria-label={`Edit ${w.name}`} title={`Edit ${w.name}`} onClick={() => setEdit({ w: structuredClone(w), isNew: false })}><Pencil size={14} /></Btn>
                 <MoreMenu aria-label={`More for ${w.name}`} items={[
-                  ...(competitorReady(s, w) ? [{ label: 'Open profile', onSelect: () => { onClose(); nav(`/listening/competitors/profile/${w.id}`) } }] : []),
-                  { label: 'Edit', onSelect: () => setEdit({ w: structuredClone(w), isNew: false }) },
                   { label: 'Remove', icon: <Trash2 size={14} />, danger: true, onSelect: () => remove(w, i) },
                 ]} />
               </li>
