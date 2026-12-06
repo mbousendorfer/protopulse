@@ -131,7 +131,7 @@ function RuleForm({ rule, seed, labels, onDone }: { rule?: InboxRule; seed?: Rul
       </div>
       <div className="row">
         <Select label="Network" value={network ?? 'any'} onChange={n => setNetwork(n === 'any' ? undefined : n)}
-          options={[{ value: 'any', label: 'On any network' }, ...(Object.keys(NETWORK_LABEL) as Network[]).map(n => ({ value: n, label: <span className="row tight nowrap"><Net n={n} size={16} />{NETWORK_LABEL[n]}</span> }))]} />
+          options={[{ value: 'any', label: 'On any network' }, ...(Object.keys(NETWORK_LABEL) as Network[]).map(n => ({ value: n, label: <span className="ib-opt"><Net n={n} size={16} />{NETWORK_LABEL[n]}</span> }))]} />
         <Select label="Type" value={type ?? 'any'} onChange={t => setType(t === 'any' ? undefined : t)}
           options={[{ value: 'any', label: 'Any type' }, ...(Object.keys(TYPES) as ConvType[]).map(t => ({ value: t, label: TYPES[t] }))]} />
       </div>
@@ -142,7 +142,7 @@ function RuleForm({ rule, seed, labels, onDone }: { rule?: InboxRule; seed?: Rul
           {op === 'label' && (fresh
             ? <input className="input w-180" autoFocus value={label} onChange={e => setLabel(e.target.value)} placeholder="New label" aria-label="New label" />
             : <Select label="Label" placeholder="Pick a label" value={label || null} onChange={l => { if (l === NEW) { setFresh(true); setLabel('') } else setLabel(l) }}
-                options={[...labels.map(l => ({ value: l, label: l })), { value: NEW, label: <span className="row tight nowrap"><Plus size={14} />New label…</span> }]} />)}
+                options={[...labels.map(l => ({ value: l, label: l })), { value: NEW, label: <span className="ib-opt"><Plus size={14} />New label…</span> }]} />)}
           {op === 'assign' && <Select label="Assign to" value={who} onChange={setWho}
             options={(Object.keys(ROSTER) as Assignee[]).filter(k => k !== 'claire' || claireOn(s)).map(k => ({ value: k, label: ROSTER[k].name, hint: ROSTER[k].role }))} />}
           {op === 'sentiment' && <Seg name="ib-rule-mood" size="sm" label="Sentiment" value={mood} onChange={setMood} options={[{ value: 'positive', label: 'Positive' }, { value: 'neutral', label: 'Neutral' }, { value: 'negative', label: 'Negative' }]} />}

@@ -9,6 +9,8 @@
 .ib-bar .search-field { width: 240px; }
 .ib-views { max-width: 220px; }
 .ib-filter-pop { display: flex; flex-direction: column; gap: 6px; width: 260px; }
+/* Full width without `block`: that prop collides with the `.block` utility (display: block), reported. */
+.ib-filter-pop .select-btn { width: 100%; }
 .ib-flip { transform: rotate(180deg); }
 /* What is on, as chips under the bar; then Clear and Save as view. */
 .ib-active { display: flex; flex-wrap: wrap; align-items: center; gap: 6px var(--s2); margin: calc(-1 * var(--s1)) 0 var(--s3); }
@@ -66,6 +68,12 @@
   /* The status stays: on a phone it goes under the message instead of leaving the row. */
   .ib-cell-status { grid-column: 3 / -1; grid-row: 2; }
   .ib-cell-status .ib-wait { flex-basis: auto; }
+  /* The name on its own line, the context on the next, without a stray separator. */
+  .ib-who > .ib-meta-line { flex-wrap: wrap; }
+  .ib-row .ib-need-who { flex-basis: 100%; }
+  .ib-row .ib-need-who + *::before { content: none; }
+  /* The time only: who has it is in the conversation. */
+  .ib-end-info > :not(.ib-cell-time) { display: none; }
 }
 /* A phone: the search takes its own line; Filters keeps its icon (its name is in the popover). */
 @media (max-width: 480px) {
@@ -204,3 +212,5 @@
 .ib-rule-wait { padding: var(--s3) var(--s4); border: 1px solid var(--line); border-radius: var(--r-card); }
 .ib-targets { display: grid; grid-template-columns: max-content auto; gap: var(--s2) var(--s4); align-items: center; justify-items: start; }
 .ib-target-row { display: contents; }
+/* An option with its icon (network, +), inline so a Select keeps its chevron on the same line. */
+.ib-opt { display: inline-flex; align-items: center; gap: var(--s1); vertical-align: middle; }

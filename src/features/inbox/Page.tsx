@@ -98,7 +98,7 @@ export default function InboxPage() {
   const asked = VIEWS.find(x => x.id === params2.get('view'))?.id
   const [view, setView] = useState<View>(asked ?? 'all')
   // A link can open a view (the Desk's spam lane opens Hidden).
-  useEffect(() => { if (asked) { setView(asked); setLabel(null) } }, [asked])
+  useEffect(() => { if (asked) { setView(asked); setLabel(null); setPost(undefined) } }, [asked])
   const [label, setLabel] = useState<string | null>(params2.get('label'))
   // A link can open one label (Sage's campaign page opens its campaign label).
   const askedLabel = params2.get('label')
@@ -177,20 +177,20 @@ export default function InboxPage() {
   const rare = !!(account || review || hiddenBy || spam || removed)
   const [more, setMore] = useState(rare)
   const FILTERS = <>
-    <Select block label="Network" value={network} onChange={setNetwork}
-      options={[{ value: 'all', label: 'All networks' }, ...(Object.keys(NETWORK_LABEL) as Network[]).map(n => ({ value: n, label: <span className="row tight nowrap"><Net n={n} size={16} />{NETWORK_LABEL[n]}</span> }))]} />
-    <Select block label="Type" value={type} onChange={setType} options={[{ value: 'all', label: 'All types' }, ...(Object.keys(TYPE_LABEL) as ConvType[]).map(t => ({ value: t, label: TYPE_LABEL[t] }))]} />
-    <Select block label="Sentiment" value={sentiment} onChange={setSentiment} options={[{ value: 'all', label: 'Any sentiment' }, ...(Object.keys(SENT) as Sentiment[]).map(t => ({ value: t, label: <Mood s={t} /> }))]} />
-    <Select block label="Date" value={date ?? 'any'} onChange={x => setDate(x === 'any' ? undefined : x)} options={[{ value: 'any', label: 'Any date' }, ...(Object.keys(DATES) as NonNullable<Filters['date']>[]).map(x => ({ value: x, label: DATES[x] }))]} />
-    <Select block label="Assignee" value={who ?? 'anyone'} onChange={x => setWho(x === 'anyone' ? undefined : x)}
+    <Select label="Network" value={network} onChange={setNetwork}
+      options={[{ value: 'all', label: 'All networks' }, ...(Object.keys(NETWORK_LABEL) as Network[]).map(n => ({ value: n, label: <span className="ib-opt"><Net n={n} size={16} />{NETWORK_LABEL[n]}</span> }))]} />
+    <Select label="Type" value={type} onChange={setType} options={[{ value: 'all', label: 'All types' }, ...(Object.keys(TYPE_LABEL) as ConvType[]).map(t => ({ value: t, label: TYPE_LABEL[t] }))]} />
+    <Select label="Sentiment" value={sentiment} onChange={setSentiment} options={[{ value: 'all', label: 'Any sentiment' }, ...(Object.keys(SENT) as Sentiment[]).map(t => ({ value: t, label: <Mood s={t} /> }))]} />
+    <Select label="Date" value={date ?? 'any'} onChange={x => setDate(x === 'any' ? undefined : x)} options={[{ value: 'any', label: 'Any date' }, ...(Object.keys(DATES) as NonNullable<Filters['date']>[]).map(x => ({ value: x, label: DATES[x] }))]} />
+    <Select label="Assignee" value={who ?? 'anyone'} onChange={x => setWho(x === 'anyone' ? undefined : x)}
       options={[{ value: 'anyone', label: 'Anyone' }, { value: 'none', label: 'Not assigned' }, ...(Object.keys(ROSTER) as Assignee[]).map(k => ({ value: k, label: `Assigned to ${ROSTER[k].short}` }))]} />
     <Switch checked={intent} onChange={setIntent} label="Buying intent" />
     <Btn size="xs" variant="ghost" className="self-start" aria-expanded={more || rare} onClick={() => setMore(m => !m)}>{more || rare ? 'Fewer filters' : 'More filters'}<ChevronDown size={12} className={more || rare ? 'ib-flip' : ''} aria-hidden /></Btn>
     {(more || rare) && <>
-      <Select block label="Profile" value={account ?? 'all'} onChange={x => setAccount(x === 'all' ? undefined : x)}
-        options={[{ value: 'all', label: 'All profiles' }, ...ACCOUNTS.filter(a => all.some(c => (c.account ?? c.network) === a.id)).map(a => ({ value: a.id, label: <span className="row tight nowrap"><Net n={a.network} size={16} />{accountLabel(a)}</span>, hint: a.handle }))]} />
-      <Select block label="Review status" value={review ?? 'any'} onChange={x => setReview(x === 'any' ? undefined : x)} options={[{ value: 'any', label: 'Any review status' }, { value: 'todo', label: 'To review' }, { value: 'done', label: 'Reviewed' }]} />
-      <Select block label="Hidden by" value={hiddenBy ?? 'any'} onChange={x => setHiddenBy(x === 'any' ? undefined : x)}
+      <Select label="Profile" value={account ?? 'all'} onChange={x => setAccount(x === 'all' ? undefined : x)}
+        options={[{ value: 'all', label: 'All profiles' }, ...ACCOUNTS.filter(a => all.some(c => (c.account ?? c.network) === a.id)).map(a => ({ value: a.id, label: <span className="ib-opt"><Net n={a.network} size={16} />{accountLabel(a)}</span>, hint: a.handle }))]} />
+      <Select label="Review status" value={review ?? 'any'} onChange={x => setReview(x === 'any' ? undefined : x)} options={[{ value: 'any', label: 'Any review status' }, { value: 'todo', label: 'To review' }, { value: 'done', label: 'Reviewed' }]} />
+      <Select label="Hidden by" value={hiddenBy ?? 'any'} onChange={x => setHiddenBy(x === 'any' ? undefined : x)}
         options={[{ value: 'any', label: 'Hidden by anyone' }, ...(Object.keys(HIDDEN_BY) as HiddenBy[]).map(k => ({ value: k, label: `Hidden by ${HIDDEN_BY[k]}`, hint: <span className="num">{all.filter(c => hiddenOf(c) === k).length}</span> }))]} />
       <Switch checked={spam} onChange={setSpam} label="Marked as spam" />
       <Switch checked={removed} onChange={setRemoved} label="Deleted from the network" />
@@ -297,7 +297,7 @@ export default function InboxPage() {
       {/* One filter bar (matrix §3): search, the states, then Views · Filters · Sort; what is on, as chips under it. */}
       <div className="sl-bar ib-bar">
         <div className="ib-bar-main">
-          <SearchField value={q} onChange={setQ} placeholder="Search people and messages" label="Search conversations" />
+          <SearchField value={q} onChange={setQ} placeholder="Search conversations" label="Search people and messages" />
           <StateFilters label="Show" value={viewName ? ('' as View) : view} onChange={pickState} items={states.map(x => ({ value: x, label: VIEWS.find(y => y.id === x)!.label, count: count(x) }))} />
         </div>
         <div className="ib-bar-side">
