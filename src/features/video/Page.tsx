@@ -71,18 +71,15 @@ export default function VideoPage() {
 
 /* ---------- Pieces shared by the cards ---------- */
 
-const notNowItems = (c: Clip, d: ReturnType<typeof useStore>['d']): MenuItem[] => [
-  { label: 'Back tomorrow at 08:00', onSelect: () => d({ type: 'video/snooze', ids: [c.id] }) },
-  'sep', { heading: 'Dismiss: why?' },
-  ...DISMISS_REASONS.map(r => ({ label: r, onSelect: () => d({ type: 'video/dismiss', id: c.id, reason: r }) })),
-]
-
-/** « Not now ▾ », the same for a clip everywhere (pile card, editor): back tomorrow, or dismiss with a reason. */
-function NotNow({ c, size = 'sm' }: { c: Clip; size?: 'sm' | 'md' }) {
+/** The same two decisions for a clip everywhere (pile card, editor), both visible: back tomorrow, or dismiss with a reason. */
+export function ClipSkip({ c, size = 'sm' }: { c: Clip; size?: 'sm' | 'md' }) {
   const { d } = useStore()
-  return <MoreMenu label="Not now" size={size} items={notNowItems(c, d)} />
+  const items: MenuItem[] = [{ heading: 'Why?' }, ...DISMISS_REASONS.map(r => ({ label: r, onSelect: () => d({ type: 'video/dismiss', id: c.id, reason: r }) }))]
+  return <>
+    <Btn size={size} onClick={() => d({ type: 'video/snooze', ids: [c.id] })}>Back tomorrow</Btn>
+    <MoreMenu label="Dismiss" size={size} items={items} />
+  </>
 }
-export { NotNow as ClipNotNow }
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
 const isInteractive = (e: MouseEvent) => !!(e.target as Element).closest('a, button, input, label, [role="menu"]')
@@ -241,7 +238,7 @@ function NeedClip({ c, later, flop, batch }: { c: Clip; later?: boolean; flop?: 
       // Review is always there: it stays out of Juno's suggestions.
       alt={flop ? (f || who ? review : undefined) : <>
         {(f || who || !held) && review}
-        <NotNow c={c} />
+        <ClipSkip c={c} />
       </>}>
       <div className="vn-clip">
         <Link to={`/video/clips/${c.id}`} className="vn-frame" tabIndex={-1} aria-hidden><ClipThumb clip={c} source={src} size="fill" /></Link>

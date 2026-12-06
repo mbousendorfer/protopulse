@@ -12,7 +12,7 @@ import { BROLL, PEOPLE, TRANSCRIPT, speakerName, type Source } from '../../data/
 import { campaignFor, canTrial, flopOf, holdReason, noRelease, recutFromDrop, recutOf, unreleased } from './slice'
 import { LineChart } from '../../ui/charts'
 import { BANNED } from '../../data/playbook'
-import { Btn, BtnLink, Empty, Field, Mark, Meter, Metrics, MoreMenu, Net, PageHead, Pill, RadioCards, SectionHead, Seg, Suggests, Switch, Tabs, Thinking, Tip } from '../../ui'
+import { Btn, BtnLink, Empty, Field, Mark, Meter, Metrics, Net, PageHead, Pill, RadioCards, SectionHead, Seg, Suggests, Switch, Tabs, Thinking, Tip } from '../../ui'
 import { InfoPop, Why } from '../../ui/More'
 import { InlineConfirm } from '../../ui/Feedback'
 import { Props } from '../../ui/ObjectPanel'
@@ -26,7 +26,7 @@ import { Frame, usePlayback, type Playback } from './Player'
 import Timeline from './Timeline'
 import { Group, LABEL, MUSIC_OPTIONS, PER_LINE, TemplatePicker, SwatchPicker } from './BrandKit'
 import { CoverFrame, brollIdeas, fmt, focusAt, useClip } from './parts'
-import { ClipNotNow } from './Page'
+import { ClipSkip } from './Page'
 
 const STATUS: Record<Clip['status'], string> = { ready: 'Ready to review', sent: 'Sent to Atlas', published: 'Published', snoozed: 'Back tomorrow 08:00', dismissed: 'Dismissed', trial: 'On trial on Reels' }
 const CLIP_NETWORKS: Network[] = ['tiktok', 'instagram', 'youtube', 'linkedin', 'facebook']
@@ -141,7 +141,7 @@ function ClipHead({ clip, source, score }: { clip: Clip; source: Source; score: 
           clip.stats && `${clip.stats.er}% engagement`,
           clip.stats?.retention !== undefined && `${clip.stats.retention}% retention`,
         ]}>
-        {open && <ClipNotNow c={clip} size="md" />}
+        {open && <ClipSkip c={clip} size="md" />}
         {flop && <Btn variant="primary" onClick={() => d({ type: 'video/recut', id: clip.id })}>Recut</Btn>}
         {open && <Btn variant={held ? undefined : 'primary'} disabled={!!held} title={held ? 'Juno sends it once the hold is fixed' : undefined} onClick={() => d({ type: 'video/send', ids: [clip.id] })}>Send to Atlas</Btn>}
         {clip.status === 'sent' && <BtnLink to="/publishing/calendar">Open the calendar<ArrowUpRight size={14} /></BtnLink>}
@@ -248,6 +248,10 @@ function TranscriptPanel({ clip, pb, sel, setSel, selected, onCut, edit }: {
           })}
         </p>
         {after && <button className="link-btn ed-extend" onClick={() => edit(extend(clip, tr, 'end', 1))}>End later: “{after.text.slice(0, 48)}{after.text.length > 48 ? '…' : ''}”</button>}
+        <div className="row tight">
+          <Btn size="xs" variant="ghost" onClick={() => edit(extend(clip, tr, 'start', 1))}>Start one sentence later</Btn>
+          <Btn size="xs" variant="ghost" onClick={() => edit(extend(clip, tr, 'end', -1))}>End one sentence sooner</Btn>
+        </div>
       </div>
     </section>
   )
@@ -711,7 +715,7 @@ function CoverField({ clip, edit }: { clip: Clip; edit: Edit }) {
 
 const ASKS = ['Shorter, 30 s', 'Start with the strap', 'Remove the ums', 'Punchier captions', 'Pick a better cover', 'French version']
 
-/** One input to ask Juno for a change, her ready-made asks in « Ideas ▾ », and her last reply with what changed. */
+/** One input to ask Juno for a change, her ready-made asks always in view, and her last reply with what changed. */
 function AskJuno({ clip, pb, edit }: { clip: Clip; pb: Playback; edit: Edit }) {
   const { s, d } = useStore()
   const avoid = noRelease(s, s.video.sources.find(x => x.id === clip.source)?.transcript ?? '')
@@ -746,8 +750,8 @@ function AskJuno({ clip, pb, edit }: { clip: Clip; pb: Playback; edit: Edit }) {
         <Mark agent="juno" />
         <input className="input grow" placeholder="Ask Juno for a change" value={q} onChange={e => setQ(e.target.value)} aria-label="Ask Juno for changes" />
         <Btn type="submit" size="sm" disabled={!q.trim() || busy}><Send size={14} aria-hidden />Send</Btn>
-        <MoreMenu label="Ideas" items={ASKS.map(a => ({ label: a, onSelect: () => ask(a), disabled: busy }))} aria-label="Ready-made asks" />
       </form>
+      <div className="vd-asks" aria-label="Ready-made asks">{ASKS.map(a => <Btn key={a} size="xs" onClick={() => ask(a)} disabled={busy}>{a}</Btn>)}</div>
     </div>
   )
 }

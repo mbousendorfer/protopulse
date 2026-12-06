@@ -2,8 +2,7 @@
 import { useLayoutEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent } from 'react'
 import { BROLL, MUSIC, mediaUrl, type Source } from '../../data/video'
 import { uid } from '../../app/core'
-import { MoreMenu } from '../../ui'
-import { captionLines, extend, toClipTime, toSourceTime, type Clip } from './model'
+import { captionLines, toClipTime, toSourceTime, type Clip } from './model'
 import type { Playback } from './Player'
 import { brollIdeas, fmt } from './parts'
 
@@ -76,22 +75,12 @@ export default function Timeline({ clip, source, pb, onEdit }: { clip: Clip; sou
   const ticks = Array.from({ length: Math.floor(total / 5) + 1 }, (_, k) => k * 5)
   const music = clip.brand.music && MUSIC.find(m => m.id === clip.brand.music)
   const idea = clip.broll.length ? undefined : brollIdeas(clip, tr)[0]
-  // Trim by whole sentences, the same moves as the links around the transcript: one place for the clip's length.
-  const before = tr.sentences.some(x => x.e <= clip.start + 0.01)
-  const after = tr.sentences.some(x => x.s >= clip.end - 0.01)
-  const trimItems = [
-    { label: 'Start one sentence earlier', disabled: !before, onSelect: () => onEdit(extend(clip, tr, 'start', -1)) },
-    { label: 'Start one sentence later', onSelect: () => onEdit(extend(clip, tr, 'start', 1)) },
-    { label: 'End one sentence sooner', onSelect: () => onEdit(extend(clip, tr, 'end', -1)) },
-    { label: 'End one sentence later', disabled: !after, onSelect: () => onEdit(extend(clip, tr, 'end', 1)) },
-  ]
 
   return (
     <section className="timeline" aria-label="Timeline">
       <div className="tl-bar">
         <span className="mono t-sm">{fmt(t)} / {fmt(total)}</span>
         <span className="muted t-sm">{segs.length - 1 > 0 ? `${segs.length - 1} cut${segs.length > 2 ? 's' : ''}` : 'No cuts'}</span>
-        <MoreMenu label="Trim" size="xs" align="start" items={trimItems} />
         <span className="spacer" />
         <label className="row tight t-sm muted">Zoom<input type="range" min={6} max={Math.max(40, fit * 2)} value={zoom} onChange={e => setZoom(+e.target.value)} aria-label="Timeline zoom" /></label>
       </div>

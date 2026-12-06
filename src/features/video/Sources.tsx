@@ -1,10 +1,10 @@
 import { useRef, useState, type FormEvent, type MouseEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { ChevronDown, Link2, Radio, Upload, Youtube } from 'lucide-react'
+import { Link2, Radio, Upload, Youtube } from 'lucide-react'
 import { useNow, useStore } from '../../app/store'
 import { dayLabel, hhmm } from '../../app/time'
 import { PHASES, PHASE_MS, TRANSCRIPT, WATCHING, type Source } from '../../data/video'
-import { Btn, Empty, Field, Meta, Meter, Net, PageHead, Pill, Pop, SectionHead, Seg, Switch, Thinking } from '../../ui'
+import { Btn, Empty, Field, Meta, Meter, Net, PageHead, Pill, SectionHead, Seg, Switch, Thinking } from '../../ui'
 import { InfoPop, Why } from '../../ui/More'
 import { WEEKLY_QUOTA, holdReason, sentThisWeek, validUrl } from './slice'
 import { ClipThumb, SESSION_BLOBS, ScoreBadge, SourceThumb, clipScore, fmt, playable, videoUrl } from './parts'
@@ -152,16 +152,6 @@ export function SourceDetail({ id }: { id: string }) {
           <>Sent this week: <b className="num">{sentThisWeek(s, src.id)} of {WEEKLY_QUOTA}</b></>,
           src.sampleTranscript && <InfoPop label="Sample transcript">{src.kind === 'link' ? 'This prototype can’t open links: the video, transcript and clips below come from a sample video.' : 'This prototype can’t transcribe your file: the transcript and clips below come from a sample video.'}</InfoPop>,
         ]}>
-        {people.length > 0 && (
-          <Pop trigger={<Btn>People on screen{unsigned > 0 && <Pill tone="caution">{unsigned} unsigned</Pill>}<ChevronDown size={12} aria-hidden /></Btn>}>
-            <ul className="ed-list vd-people" aria-label="People on screen">{people.map(p => (
-              <li key={p}>
-                <span><b>{PEOPLE[p].name}</b>, {PEOPLE[p].role} · {s.video.releases[p] ? 'release signed' : 'no signed release: Juno holds the clips that show him'}</span>
-                <Btn size="xs" variant={s.video.releases[p] ? 'ghost' : undefined} onClick={() => d({ type: 'video/release', person: p, signed: !s.video.releases[p] })}>{s.video.releases[p] ? 'Remove the release' : 'Release is signed'}</Btn>
-              </li>
-            ))}</ul>
-          </Pop>
-        )}
         {src.status === 'waiting' && <Btn variant="primary" onClick={() => d({ type: 'video/start', id: src.id })}>Make clips</Btn>}
         {src.status === 'failed' && <>
           <Btn variant="ghost" onClick={() => nav('/video/sources?add')}>Upload the file instead</Btn>
@@ -180,6 +170,17 @@ export function SourceDetail({ id }: { id: string }) {
             {playable(src)
               ? <video ref={video} className="src-video" src={videoUrl(src)} poster={src.kind === 'upload' ? undefined : mediaUrl(`${src.media}/poster.jpg`)} controls preload="metadata" />
               : <div className="src-video gone"><p>Upload the file again to play it: uploads stay in the browser for one session.</p></div>}
+            {people.length > 0 && (
+              <section aria-labelledby="people-h">
+                <SectionHead as="h3" id="people-h" title="People on screen" action={unsigned > 0 ? <Pill tone="caution">{unsigned} unsigned</Pill> : undefined} />
+                <ul className="ed-list">{people.map(p => (
+                  <li key={p}>
+                    <span><b>{PEOPLE[p].name}</b>, {PEOPLE[p].role} · {s.video.releases[p] ? 'release signed' : 'no signed release: Juno holds the clips that show him'}</span>
+                    <Btn size="xs" variant={s.video.releases[p] ? 'ghost' : undefined} onClick={() => d({ type: 'video/release', person: p, signed: !s.video.releases[p] })}>{s.video.releases[p] ? 'Remove the release' : 'Release is signed'}</Btn>
+                  </li>
+                ))}</ul>
+              </section>
+            )}
             {clips.length > 0 && (
               <section aria-labelledby="src-clips-h" className="stack">
                 <SectionHead as="h3" id="src-clips-h" title="Clips from this video" count={clips.length} />
