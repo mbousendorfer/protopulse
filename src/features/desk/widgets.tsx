@@ -5,7 +5,7 @@ import type { AgentId } from '../../app/types'
 import { groupOf } from '../../app/reducer'
 import { useNow, useStore } from '../../app/store'
 import { ago, hhmm, left, MIN } from '../../app/time'
-import { Btn, BtnLink, Delta, Mark, PageHead, SectionHead } from '../../ui'
+import { Btn, BtnLink, Delta, Filters, Mark, Metrics, PageHead, SectionHead } from '../../ui'
 import { MoreInfo } from '../../ui/More'
 import { BriefScene } from '../../ui/Illustrations'
 import { change, fmt, kpi } from '../insights/metrics'
@@ -52,26 +52,45 @@ export function WelcomeHead({ started, briefAt, first, line }: { started: number
 }
 
 /**
- * Day 30: the morning brief, always above the Desk, kept to one header and one line. Each fact opens its module; the
- * list's own filters (state, agent, urgent) live on the list.
+ * Day 30: the morning brief, always above the Desk. The numbers that matter stay in sight and each does something:
+ * Need you and Urgent filter the list, Handled alone and the facts open their module, and « For you » breaks Need you
+ * down by agent (a click filters the list by that agent, a second click shows all agents again).
  */
-export function Brief() {
+export function Brief({ agent, urgentOnly, onNeed, onUrgent, onAgent }: {
+  agent: 'all' | AgentId
+  urgentOnly: boolean
+  onNeed: () => void
+  onUrgent: () => void
+  onAgent: (a: 'all' | AgentId) => void
+}) {
   const { s } = useStore()
   const since = s.brief.since
   const handled = (s.phase === 'day1' ? 0 : 214) + s.log.filter(l => l.at > since && l.status === 'done').length
+  const need = needCount(s)
+  const urgent = s.handoffs.filter(h => !h.lane && groupOf(h) === 'need' && h.urgency === 'urgent').length
   const hour = new Date(useNow()).getHours()
   const hello = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening'
   // Iris's reach and Echo's share of voice: the facts the Insights and Listening bands lead with.
   const reach = kpi('reach'), dReach = change(reach)
   const trend = sovTrend(s).fernway, dSov = trend[trend.length - 1] - trend[0]
-  return <DeskHead title={`${hello}, Sam.`} line={id => AGENT_LINE[id](s)}
-    facts={[
-      `Since ${hhmm(since)} yesterday`,
-      <Link key="alone" className="desk-fact" to="/agents/activity">Handled alone <b className="num">{handled}</b></Link>,
-      <Link key="reach" className="desk-fact" to="/insights">Reach · 7 days <b className="num">{fmt.k(reach.value)}</b><Delta v={fmt.signed(dReach)} down={dReach < 0} /></Link>,
-      <Link key="sov" className="desk-fact" to="/listening">Share of voice <b className="num">{shareOfVoice(s).fernway}%</b><Delta v={`${dSov > 0 ? '+' : ''}${dSov} pts`} down={dSov < 0} /></Link>,
-    ]}
-    panel={{ label: 'Latest actions · Undo', title: `What your agents did since ${hhmm(since)} yesterday` }} />
+  return (<>
+    <DeskHead title={`${hello}, Sam.`} line={id => AGENT_LINE[id](s)} facts={[`Since ${hhmm(since)} yesterday`]}
+      panel={{ label: 'Latest actions · Undo', title: `What your agents did since ${hhmm(since)} yesterday` }} />
+    <section className="card desk-band" aria-label="Your morning in numbers">
+      <Metrics size="lg" items={[
+        { label: 'Need you', value: <button type="button" className="desk-stat" aria-label={`Need you: ${need}. Show everything that needs you`} onClick={onNeed} title="Show everything that needs you">{need || 'None'}</button> },
+        ...(urgent > 0 ? [{ label: 'Urgent', value: <button type="button" className="desk-stat alert" aria-label={`Urgent: ${urgent}. Show only what is urgent`} aria-pressed={urgentOnly} onClick={onUrgent} title="Show only what is urgent">{urgent}</button> }] : []),
+        { label: 'Handled alone', value: <Link className="desk-stat" to="/agents/activity">{handled}</Link> },
+        { label: <span className="desk-for-agent"><Mark agent="iris" />Reach · 7 days</span>, value: <Link className="desk-stat" to="/insights">{fmt.k(reach.value)}</Link>, delta: <Delta v={fmt.signed(dReach)} down={dReach < 0} /> },
+        { label: <span className="desk-for-agent"><Mark agent="echo" />Share of voice</span>, value: <Link className="desk-stat" to="/listening">{shareOfVoice(s).fernway}%</Link>, delta: <Delta v={`${dSov > 0 ? '+' : ''}${dSov} pts`} down={dSov < 0} /> },
+      ]} />
+      <div className="desk-for">
+        <span className="desk-for-k">For you</span>
+        <Filters label="Need you, by agent" value={agent} onChange={a => onAgent(a === agent ? 'all' : a)}
+          items={s.agents.map(a => ({ value: a.id, label: <span className="desk-for-agent" title={a.status === 'on' ? AGENT_LINE[a.id](s) : 'Paused'}><Mark agent={a.id} state={a.status === 'on' ? 'on' : 'paused'} />{a.name}{a.status !== 'on' && <span className="faint">Paused</span>}</span>, count: a.status === 'on' ? needCount(s, a.id) : undefined }))} />
+      </div>
+    </section>
+  </>)
 }
 
 function AgentsPanel({ line }: { line: (id: AgentId) => string }) {

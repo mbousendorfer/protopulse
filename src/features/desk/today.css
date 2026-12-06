@@ -11,6 +11,16 @@
 .today > .page-head .meta { max-width: none; }
 .desk-fact { display: inline-flex; align-items: baseline; gap: var(--s1); white-space: nowrap; }
 .desk-fact b { font-weight: 600; }
+/* The morning in numbers: each number opens what it counts (Need you and Urgent filter the list), then « For you »,
+   Need you agent by agent, always in sight. */
+.desk-band { display: flex; flex-direction: column; gap: var(--s3); padding: var(--s4) var(--s5); }
+.desk-stat { padding: 0; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; text-decoration: none; }
+.desk-stat:hover { color: var(--signal-hover); text-decoration: none; }
+.desk-stat.alert { color: var(--alert-strong); }
+.desk-stat[aria-pressed='true'] { text-decoration: underline; }
+.desk-for { display: flex; align-items: center; gap: var(--s3); flex-wrap: wrap; padding-top: var(--s3); border-top: 1px solid var(--line); }
+.desk-for-k { font-size: var(--t-sm); color: var(--ink-2); }
+.desk-for-agent { display: inline-flex; align-items: center; gap: var(--s1); }
 
 /* Your day */
 .dot.urgent { color: var(--alert); }
@@ -143,17 +153,18 @@ div.sources ul { display: flex; flex-direction: column; gap: 2px; min-width: 0; 
 .pane-back { display: none; align-self: flex-start; margin: 0 0 var(--s3) -8px; }
 /* Tray rules, Desk and Focus alike (matrix §18):
    1. Two groups, always in this order: what the agent suggests (primary first), then what is always there (Edit,
-      Reject) and « Not now ▾ » (Snooze, Ask Claire, Skip). Open and Discuss are tools in the card's head.
+      Reject, Snooze, Ask Claire, Skip), every one a visible button. Open and Discuss close the line on the right.
    2. Always two lines: the suggestion on top, the standing actions under a line. No switch by width.
-   3. A line that runs out of room wraps its buttons; nothing is clipped. Key chips show on hover and focus (matrix §1).
+   3. A line that runs out of room wraps its buttons; nothing is clipped. Every tray button shows its key (the Desk is keyboard-driven).
    4. The tray sits right under the content and sticks to the bottom of the pane only when the item scrolls; a ring of
       panel keeps the content from showing around it. */
 .decide.bar { position: sticky; bottom: var(--s3); z-index: 3; padding: var(--s3); box-shadow: 0 0 0 var(--s3) var(--panel); }
 .detail .decide .decide-main { display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap; }
 .detail.docked { padding-bottom: var(--s5); }
 .decide.bar > .decide-alt { flex-wrap: wrap; }
-.desk-tools { display: flex; align-items: center; gap: var(--s1); margin-left: auto; flex: none; align-self: flex-start; }
-.desk-discuss { padding: 0 var(--s2); gap: var(--s1); color: var(--ink-3); }
+.desk-tools { display: flex; align-items: center; gap: var(--s1); margin-left: auto; }
+/* Keys are taught where the decision is made: each bar button carries its key in a small chip, not only on hover. */
+.decide.bar .btn .kbd, .today > .page-head .btn .kbd, .focus-top .btn .kbd { display: inline-flex; margin-left: var(--s1); }
 .decide-field { display: flex; gap: var(--s2); flex: 1 1 320px; min-width: 0; }
 .decide-field .input { flex: 1; min-width: 0; max-width: 360px; }
 
@@ -193,4 +204,6 @@ div.sources ul { display: flex; flex-direction: column; gap: 2px; min-width: 0; 
   .review-pane { overflow: visible; padding: var(--s4) var(--s4) 0; border-radius: inherit; }
   .pane-back { display: inline-flex; }
   .desk-progress .meter { width: 56px; }
+  /* No keyboard on a phone: the chips go. */
+  .decide.bar .btn .kbd, .today > .page-head .btn .kbd, .focus-top .btn .kbd { display: none; }
 }

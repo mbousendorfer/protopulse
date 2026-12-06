@@ -26,8 +26,21 @@ chips). Text links inside a sentence = `.link-btn`.
   « Add a video », « Invite advocates », « New campaign brief ») is `primary blue` (`.btn.primary.blue`), or secondary
   when the zone already has an orange.
 - A suggested action on a row shows the agent's mark inside the button (`.btn.suggested`, `CardActs`).
-- A row of actions: the decision first, then secondaries, then `MoreMenu` last. Never more than 3 visible + More.
-- Keyboard hints: `kbd` prop (shown on hover/focus only). A `kbd` shown must be bound (no dead hint, §3.8).
+- A row of actions: the decision first, then secondaries, then `MoreMenu` last, holding only what « Actions stay
+  visible » lets it hold (below).
+- Keyboard hints: `kbd` prop (shown on hover/focus only), except where the screen is driven by the keyboard (the Desk
+  tray, Focus): there every decision button shows its key. A `kbd` shown must be bound (no dead hint, §3.8).
+
+**Actions stay visible** (Matt — reverses « fold into ⋯ / Not now / More »; it overrides any plan line)
+1. An action is visible by default. Moving it into ⋯, a popover or a menu needs a written reason: it is rare in the
+   usage data (BigQuery `mart_product.catalog_track_events`, `avg_daily_rows` for the module's feature), or it is
+   destructive or irreversible. Worked example, Inbox events per day: done 173k, reply 35k, label 17k, remove 15k,
+   hide 12k, like 9k, sentiment 4.6k, assign 2k stay visible; ban, note, unlike (< 400 a day) may go in More.
+2. The actions of a screen's main job never move: every decision on a Desk card (approve, the options, Edit, Reject,
+   Snooze, Ask Claire, Skip) stays a button in the tray, with its key; Open and Discuss stay labelled.
+3. A PR that changes where actions sit carries a table: action | placement before | placement after | evidence. A
+   visible → hidden move without evidence fails verification, like a type error.
+4. Simplifying = align, group, remove duplicates, tighten copy, lower the weight (secondary → tertiary). Never hide.
 
 **Migrates** — raw `<button>` restyled locally (144 at baseline; 33 feature CSS rules restyle `.btn`/`button`):
 A `chat-mention`, brief cells; B `ib-author-btn`, `ib-template`, `ib-mode`, label ✕; E `link-title`, Link.btn ×4;
@@ -159,7 +172,7 @@ error: 8 local (`onb-error`, `.field-error`, danger-ink p, `.onb-url` invalid) �
 **Canonical**
 - `Menu` — every action dropdown (ADS action dropdown: white, full-bleed rows, blue wash). `MoreMenu` = the « More ▾ »
   trigger (ghost `sm`, label + chevron, never an icon-only chevron) + `Menu`. A menu named by what it holds
-  (« Download ▾ », « Not now ▾ ») uses the same trigger with its label. ⋯ (icon) only in a sheet or page header's tools.
+  (« Download ▾ ») uses the same trigger with its label. What a menu may hold: see « Actions stay visible » (§1). ⋯ (icon) only in a sheet or page header's tools.
 - `Pop` — a popover holding content or a small form. `InfoPop` for a definition, `Why` for a reason (§13).
 - `Sheet` — a side panel: an object (§16) or a settings list. `wide` for an object with an aside.
 - `Modal` — rare: a short form that blocks (rename, invite). Never to inform, never to confirm (§7).
@@ -287,8 +300,9 @@ H `agent-facts`, `how-play`, `record-key`, `onb-counts`, `mod-counters`. Bars: F
 - An agent's suggestion: `Suggests` (mark + « Nova suggests », then the suggested actions, the recommended one primary).
   On a row: `btn.suggested` (mark in the button). Never a bare `.suggests-acts` without its head (F, G ×4, E).
 - A Desk card anywhere: `CardActs` on a row, `useHandoffTray` in a card or sheet tray (`main` / `alt` / `open`).
-  The Desk's own tray (Detail) is the same tray plus the Desk's tools; its standing actions beyond Edit / Reject go
-  in « Not now ▾ » (Snooze, Ask Claire, Skip), their keys stay bound and listed in `?`.
+  The Desk's own tray (Detail) is the same tray plus the Desk's tools: the suggestion on top, then Edit, Reject,
+  Snooze, Ask Claire and Skip as visible buttons with their keys, Open and Discuss labelled on the right (§1
+  « Actions stay visible »).
 - Options of a decision: `Choice` rows (number key, label, « ★ Recommended » blue text, arrow) in `.options`. Keys
   bound wherever they're shown.
 - Picking one of several visual options (a framing, a template, a preset, a source): `RadioCards`.
