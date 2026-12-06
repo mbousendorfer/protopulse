@@ -561,11 +561,9 @@ function AnomalyCard({ a }: { a: Anomaly }) {
       agent={!detail && first ? 'iris' : undefined}
       main={detail || (first
         ? <><Btn variant="primary" onClick={() => act(first)}>{first}</Btn>{others.map(x => <Btn key={x} size="sm" onClick={() => act(x)}>{x}</Btn>)}</>
-        : <Btn variant="primary" onClick={() => op('handle')}><Check size={14} />Mark handled</Btn>)}
-      alt={<>
-        <Btn size="sm" onClick={() => op('snooze')}><Clock size={14} />Snooze a week</Btn>
-        {first && <Btn size="sm" onClick={() => op('handle')}><Check size={14} />Mark handled</Btn>}
-      </>}
+        : <Btn variant="primary" className="blue" onClick={() => op('handle')}><Check size={14} />Mark handled</Btn>)}
+      alt={first && <Btn size="sm" onClick={() => op('handle')}><Check size={14} />Mark handled</Btn>}
+      later={<Btn size="sm" onClick={() => op('snooze')}><Clock size={14} />Snooze a week</Btn>}
       open={desk && <Btn size="sm" variant="ghost" onClick={() => nav(`/?card=${a.handoff}`)}><ArrowUpRight size={14} aria-hidden />Review on Desk</Btn>}>
       <div className="in-need-fig">
         <Metrics size="lg" items={[{ label: a.metric, value: a.value, delta: <Delta v={a.delta} down={a.down} /> }]} />
@@ -578,14 +576,14 @@ function AnomalyCard({ a }: { a: Anomaly }) {
 /** Iris's other Desk cards (a report to approve, an audience idea): the Desk's preview, her recommended answer first, same `core/resolve`. */
 function DeskNeedCard({ h }: { h: Handoff }) {
   const now = useNow(30_000)
-  const { main, alt, open } = useHandoffTray(h, { primary: h.topic === 'Weekly report' ? <><Send size={14} />Share with Claire</> : undefined })
+  const { main, alt, later, open } = useHandoffTray(h, { primary: h.topic === 'Weekly report' ? <><Send size={14} />Share with Claire</> : undefined })
   return (
     <NeedCard
       lead={<Mark agent="iris" size="lg" />}
       title={h.link ? <Link to={h.link}>{h.title}</Link> : h.title}
       meta={<><span>{h.topic}</span><span>{ago(h.at, now)}</span><span>{h.confidence}% confident</span></>}
       why={h.why && <span>{gist(h.why)} <Why agent="iris" title="Why Iris asks"><p>{h.why}</p><Confidence v={h.confidence} /></Why></span>}
-      main={main} alt={alt} open={open}>
+      main={main} alt={alt} later={later} open={open}>
       {h.preview ? <PreviewBlock h={h} /> : <p>{h.context}</p>}
     </NeedCard>
   )

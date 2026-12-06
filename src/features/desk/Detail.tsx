@@ -104,7 +104,7 @@ export default function Detail({ h, position, keys = true, onSettled, onDiscuss,
       {/* Facts that go out in public stay under the draft; other sources are behind « Why? ». */}
       {publicFacts && <Sources h={h} />}
       <WontGuess h={h} />
-      {/* The tray, as on every card: what the agent suggests (the recommended one first), a line, then what is always there (Edit, Reject, Snooze, Ask Claire, Skip), each with its key; Open and Discuss on the right. */}
+      {/* The tray, as on every card: what the agent suggests (the recommended one first), a line, then the action groups (matrix §18), each button with its key. */}
       <section className={`decide ${docked ? 'bar' : ''}`} aria-label="Your decision">
         {waiting ? (
           <div className="decide-main">
@@ -156,18 +156,24 @@ export default function Detail({ h, position, keys = true, onSettled, onDiscuss,
               </Suggests>
             )}
           </div>
+          {/* Same three groups as every tray (matrix §18): your other answers, Reject last · put it off or hand it on · Skip and where to go. Every key stays. */}
           <div className="decide-alt">
-            {h.kind === 'promotion' && <Btn onClick={() => finish('rejected', 'Not yet', () => act.reject(h, 'Not yet'))} kbd={k('N')}>{h.promote?.to === 'act' ? 'Not yet' : 'Keep on Act'}</Btn>}
-            {h.options?.map((o, i) => i === rec || !o.self ? null : <Btn key={o.label} onClick={() => finish('decided', o.label, () => act.option(h, i))} kbd={k(`${i + 1}`)}>{o.label}</Btn>)}
-            {editShown && <Btn onClick={startEdit} kbd={k('E')} disabled={!editable(h)} title={editable(h) ? undefined : 'Nothing to edit on this card'}>Edit</Btn>}
-            {h.kind !== 'news' && h.kind !== 'promotion' && <Btn onClick={() => setMode('reject')} kbd={k('R')}>Reject</Btn>}
-            {deferrable && <>
+            <span className="decide-group" role="group" aria-label="Your answer">
+              {h.kind !== 'news' && <span className="decide-or">Or</span>}
+              {h.kind === 'promotion' && <Btn onClick={() => finish('rejected', 'Not yet', () => act.reject(h, 'Not yet'))} kbd={k('N')}>{h.promote?.to === 'act' ? 'Not yet' : 'Keep on Act'}</Btn>}
+              {h.options?.map((o, i) => i === rec || !o.self ? null : <Btn key={o.label} onClick={() => finish('decided', o.label, () => act.option(h, i))} kbd={k(`${i + 1}`)}>{o.label}</Btn>)}
+              {editShown && <Btn onClick={startEdit} kbd={k('E')} disabled={!editable(h)} title={editable(h) ? undefined : 'Nothing to edit on this card'}>Edit</Btn>}
+              {h.kind !== 'news' && h.kind !== 'promotion' && <Btn onClick={() => setMode('reject')} kbd={k('R')}>Reject</Btn>}
+            </span>
+            {deferrable && <span className="decide-group" role="group" aria-label="Later">
               <Btn onClick={() => setMode('snooze')} kbd={k('S')}><Clock size={14} aria-hidden />Snooze</Btn>
               {claire && <Btn onClick={() => finish('claire', 'Asked Claire', () => act.claire(h))} kbd={k('C')} title="If Claire approves, it goes out"><UserRound size={14} aria-hidden />Ask Claire</Btn>}
-            </>}
-            {onSkip && mode === 'idle' && <Btn variant="ghost" onClick={onSkip} kbd={k('J')} title="Next item, without deciding"><ChevronRight size={14} aria-hidden />Skip</Btn>}
+            </span>}
             <span className="spacer" />
-            {tools}
+            <span className="decide-group go" role="group" aria-label="Go to">
+              {onSkip && mode === 'idle' && <Btn variant="ghost" onClick={onSkip} kbd={k('J')} title="Next item, without deciding"><ChevronRight size={14} aria-hidden />Skip</Btn>}
+              {tools}
+            </span>
           </div>
         </>)}
       </section>

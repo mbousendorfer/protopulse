@@ -1,10 +1,13 @@
 import { useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ArrowUpRight } from 'lucide-react'
+import { ArrowUpRight, ChevronDown, Clock, UserRound } from 'lucide-react'
 import type { Decision, Handoff } from '../app/types'
 import { useStore } from '../app/store'
 import { agentName } from '../data/agents'
-import { Btn, Mark, MoreMenu, Suggests, type MenuItem } from './index'
+import { DAY, MIN } from '../app/time'
+import { now as appTime } from '../app/core'
+import { approverOf } from '../features/settings/team'
+import { Btn, Mark, Menu, MoreMenu, Suggests, type MenuItem } from './index'
 import './decisions.css'
 
 /** One decision: who, what, why in one line, and the decision itself on the right. `detail` folds under the line (proof). */
@@ -20,6 +23,18 @@ export function DecisionRow({ lead, title, line, acts, detail }: { lead: ReactNo
       <div className="dec-acts">{acts}</div>
     </li>
   )
+}
+
+/** When a card can come back: the Desk's Snooze choices, shared by every tray that can snooze a Desk card. */
+export const SNOOZE = (now: number) => {
+  const d = new Date(now)
+  const at = (day: number, h: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + day, h, 0).getTime()
+  return [
+    { label: 'in 1 hour', until: now + 60 * MIN },
+    { label: d.getHours() < 14 ? 'this afternoon (14:00)' : 'this evening (18:00)', until: d.getHours() < 14 ? at(0, 14) : at(0, 18) },
+    { label: 'tomorrow 08:00', until: at(1, 8) },
+    { label: 'next Monday 08:00', until: at(((8 - d.getDay()) % 7) || 7, 8) },
+  ].filter(x => x.until > now && x.until < now + 8 * DAY)
 }
 
 /**
@@ -62,7 +77,7 @@ export function CardActs({ h, primary }: { h: Handoff; primary?: ReactNode }) {
  * agent page, so a Desk card decides the same way on all of them.
  */
 export function useHandoffTray(h: Handoff, { primary }: { primary?: ReactNode } = {}) {
-  const { d } = useStore()
+  const { s, d } = useStore()
   const nav = useNavigate()
   const [answer, setAnswer] = useState('')
   const resolve = (decision: Decision) => d({ type: 'core/resolve', id: h.id, decision })
@@ -80,9 +95,16 @@ export function useHandoffTray(h: Handoff, { primary }: { primary?: ReactNode } 
         <Btn variant="primary" type="submit" disabled={!answer.trim()}>Send</Btn>
       </form>
     ) : <Suggests agent={h.agent}><Btn variant="primary" onClick={() => resolve({ kind: 'approve' })}>{primary ?? 'Approve'}</Btn></Suggests>
+  // Your other answers, Reject last; then put it off or hand it on, as on the Desk (matrix §18 « Action groups »).
   const self = opts.map((o, i) => i === rec || !o.self ? null : <Btn key={o.label} size="sm" onClick={() => pick(i)}>{o.label}</Btn>).filter(Boolean)
-  const alt = self.length ? <>{self}</>
-    : !opts.length && !h.field ? <Btn size="sm" onClick={() => resolve({ kind: 'reject', reason: 'Not now' })}>Reject</Btn> : undefined
+  // Same gates as the Desk tray: no Reject on news or an autonomy request, no Snooze / Ask Claire on news or once it waits on Claire.
+  const rejectable = !h.field && h.kind !== 'news' && h.kind !== 'promotion'
+  const alt = self.length || rejectable ? <>{self}{rejectable && <Btn size="sm" onClick={() => resolve({ kind: 'reject', reason: 'Not now' })}>Reject</Btn>}</> : undefined
+  const later = h.kind === 'news' || h.lane === 'claire' ? undefined : <>
+    <Menu align="start" trigger={<Btn size="sm"><Clock size={14} aria-hidden />Snooze<ChevronDown size={12} aria-hidden /></Btn>}
+      items={SNOOZE(appTime(s)).map(o => ({ label: o.label, onSelect: () => d({ type: 'core/snooze', id: h.id, until: o.until, label: o.label }) }))} />
+    {approverOf(s).status === 'active' && <Btn size="sm" onClick={() => d({ type: 'core/askClaire', id: h.id })} title="If Claire approves, it goes out"><UserRound size={14} aria-hidden />Ask Claire</Btn>}
+  </>
   const open = <Btn size="sm" variant="ghost" onClick={() => nav(`/?card=${h.id}`)}><ArrowUpRight size={14} aria-hidden />Review on Desk</Btn>
-  return { main, alt, open }
+  return { main, alt, later, open }
 }

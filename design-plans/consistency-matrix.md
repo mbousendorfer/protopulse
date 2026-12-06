@@ -303,7 +303,18 @@ H `agent-facts`, `how-play`, `record-key`, `onb-counts`, `mod-counters`. Bars: F
 
 **Canonical**
 - An agent's suggestion: `Suggests` (mark + « Nova suggests », then the suggested actions, the recommended one primary).
-  On a row: `btn.suggested` (mark in the button). Never a bare `.suggests-acts` without its head (F, G ×4, E).
+  On a row, in a composer or a bar: `btn.suggested` **with** `<Mark>` first and `title="Suggested by {Agent}"`; a
+  `.suggested` without the mark is not allowed. A bare `.suggests-acts` only inside a container already signed with the
+  agent's mark and name (`.ed-flag`, `.ed-drop`, « Echo's read », « Sage's adjustments »).
+- **Action groups** (Matt, 06/12; `design-plans/actions-grouping-prompt.md`). Wherever a decision waits, four groups in
+  this order: (1) **{Agent} suggests**; (2) **Your answer** after « Or »: other answers, the refusal last; (3) **Later**:
+  Snooze, Ask Claire; (4) **Go to**, right: Skip, Open, Review on Desk, Discuss. A `--line` hairline splits 2 and 3 (none
+  on a phone). Rendered by `NeedCard` (`alt` / `later` / `open`), `ActGroups`, `useHandoffTray`, the Desk tray.
+- One word per move: **Reject** a proposal, **Dismiss** a signal with nothing proposed (written exceptions: Not yet /
+  Keep on Act, Noted, Not this year); **Snooze** to put off (« Snooze a week », or « Snooze ▾ » with the Desk's
+  choices); **Open** the object, **Review on Desk** for the card; an editor opens from **Edit**, never « Review ».
+- A Desk card on a department page has the Desk's exits: Reject, Snooze and Ask Claire, not only the suggestion.
+- Orange = what an agent prepared. A move that is Sam's alone (Reply, Take over with no draft) is the blue primary.
 - A Desk card anywhere: `CardActs` on a row, `useHandoffTray` in a card or sheet tray (`main` / `alt` / `open`).
   The Desk's own tray (Detail) is the same tray plus the Desk's tools: the suggestion on top, then Edit, Reject,
   Snooze, Ask Claire and Skip as visible buttons with their keys, Open and Discuss labelled on the right (§1

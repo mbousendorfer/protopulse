@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { CalendarCheck, ChartLine, FolderInput, Zap, CalendarClock, Check, ChevronDown, Copy, Hand, ImageUp, MoreHorizontal, Pencil, Play, Plus, Recycle, RotateCw, Tag, Trash2, TriangleAlert, UserRound, X } from 'lucide-react'
+import { CalendarCheck, ChartLine, FolderInput, Zap, CalendarClock, Check, ChevronDown, Copy, Hand, ImageUp, MoreHorizontal, Pencil, Play, Plus, RotateCw, Tag, Trash2, TriangleAlert, UserRound, X } from 'lucide-react'
 import type { AgentId, Decision, Flagged, Handoff, Network } from '../../app/types'
 import { useNow, useStore } from '../../app/store'
 import { DAY, ago, hhmm } from '../../app/time'
@@ -12,6 +12,7 @@ import { BulkBar, type Selection } from '../../ui/Selection'
 import { SocialAvatar } from '../../ui/SocialAvatar'
 import { InfoPop, Why } from '../../ui/More'
 import { useHandoffTray } from '../../ui/Decisions'
+import { ActGroups } from '../../ui/AgentPage'
 import { PostPill } from './PostRow'
 import { NetworkPreview, SLOT } from './Previews'
 import type { BulkOp } from './slice'
@@ -191,7 +192,7 @@ const flat = (parts: Flagged[]) => parts.map(x => (typeof x === 'string' ? x : x
 /** The Ask of a post whose decision is a Desk card: the Desk's own tray (Atlas suggests, the other options), as on its Needs-you card. */
 function TrayAsk({ h, agents, title, children }: { h: Handoff; agents?: By[]; title: ReactNode; children?: ReactNode }) {
   const tray = useHandoffTray(h)
-  return <Ask agents={agents} title={title}>{children}<div className="obj-ask-acts">{tray.main}{tray.alt}</div></Ask>
+  return <Ask agents={agents} title={title}>{children}<div className="obj-ask-acts">{tray.main}<ActGroups answer={tray.alt} later={tray.later} /></div></Ask>
 }
 const APPROVAL: Record<NonNullable<Post['approval']>['state'], string> = { pending: 'Waiting on Claire', approved: 'Approved by Claire', changes: 'Claire asked for changes', declined: 'Declined by Claire' }
 
@@ -403,7 +404,7 @@ export function PostPreview() {
                       {/* The results' own next steps stay in sight: a second run, then Insights. */}
                       <div className="row tight">
                         {perf0?.worth && (idea0 ? <BtnLink to={`/publishing/ideas/${idea0.id}`}>In Ideas: review it</BtnLink>
-                          : <Btn className="suggested" title="Atlas writes a fresh take for Ideas" onClick={() => d({ type: 'publishing/recycle', id: p.id })}><Recycle size={14} />Recycle it</Btn>)}
+                          : <Btn className="suggested" title="Suggested by Atlas: he writes a fresh take for Ideas" onClick={() => d({ type: 'publishing/recycle', id: p.id })}><Mark agent="atlas" />Recycle it</Btn>)}
                         {!loc.pathname.startsWith('/insights') && <BtnLink variant="ghost" to="/insights/explore"><ChartLine size={14} />See in Insights</BtnLink>}
                       </div>
                     </Section>

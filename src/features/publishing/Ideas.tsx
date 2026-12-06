@@ -40,7 +40,7 @@ function NotNow({ i, size = 'sm', onDone }: { i: Idea; size?: 'sm' | 'md'; onDon
   const { d } = useStore()
   return (
     <MoreMenu label="Not now" size={size} aria-label={`Not now: ${i.title}`} items={[
-      { label: 'Back tomorrow at 08:00', onSelect: () => { d({ type: 'publishing/ideaSnooze', ids: [i.id] }); onDone?.() } },
+      { label: 'Snooze till tomorrow 08:00', onSelect: () => { d({ type: 'publishing/ideaSnooze', ids: [i.id] }); onDone?.() } },
       'sep', { heading: 'Dismiss: why?' },
       ...DISMISS_REASONS.map(r => ({ label: r, onSelect: () => { d({ type: 'publishing/ideaDismiss', id: i.id, reason: r }); onDone?.() } })),
     ]} />

@@ -2,7 +2,7 @@ import { ArrowUpRight, Paperclip } from 'lucide-react'
 import type { ReactNode } from 'react'
 import type { Handoff, Kind, Preview } from '../../app/types'
 import { useStore } from '../../app/store'
-import { hhmm, DAY, MIN } from '../../app/time'
+import { hhmm } from '../../app/time'
 import { now as appTime } from '../../app/core'
 import { agentName, NETWORK_LABEL } from '../../data/agents'
 import { BtnLink, Confidence, Delta, FlagText, Mark, Metric, Net, Pill } from '../../ui'
@@ -153,16 +153,7 @@ export function ClaireNote({ h }: { h: Handoff }) {
   )
 }
 
-export const SNOOZE = (now: number) => {
-  const d = new Date(now)
-  const at = (day: number, h: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + day, h, 0).getTime()
-  return [
-    { label: 'in 1 hour', until: now + 60 * MIN },
-    { label: d.getHours() < 14 ? 'this afternoon (14:00)' : 'this evening (18:00)', until: d.getHours() < 14 ? at(0, 14) : at(0, 18) },
-    { label: 'tomorrow 08:00', until: at(1, 8) },
-    { label: 'next Monday 08:00', until: at(((8 - d.getDay()) % 7) || 7, 8) },
-  ].filter(x => x.until > now && x.until < now + 8 * DAY)
-}
+export { SNOOZE } from '../../ui/Decisions'
 
 /** Everything a card can do, shared by the Desk and Focus. */
 export function useHandoffActions() {

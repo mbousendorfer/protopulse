@@ -223,14 +223,14 @@ const Arrow = () => <ArrowRight size={12} className="st-arrow" aria-label="to" /
 /** A Sage Desk card, decided the same way as on the Desk (`core/resolve`): recommended option first, the others after « Or ». */
 function DeskNeed({ h }: { h: Handoff }) {
   const now = useNow()
-  const { main, alt, open } = useHandoffTray(h, { primary: <><Check size={14} />Approve</> })
+  const { main, alt, later, open } = useHandoffTray(h, { primary: <><Check size={14} />Approve</> })
   return (
     <NeedCard lead={<Mark agent="sage" size="lg" />}
       title={<Link to={h.link ?? `/?card=${h.id}`}>{h.title}</Link>}
       meta={<><span>{h.topic}</span><span>Desk card</span><span>{ago(h.at, now)}</span></>}
       aside={h.urgency !== 'week' && <Pill tone="caution">Due today</Pill>}
       why={h.why}
-      main={main} alt={alt} open={open}>
+      main={main} alt={alt} later={later} open={open}>
       <p>{h.context}</p>
       {(h.preview?.type === 'plan' || h.preview?.type === 'evidence') && <PreviewBlock h={h} />}
     </NeedCard>
@@ -306,7 +306,7 @@ function AdjustNeed({ c, a }: { c: Campaign; a: Adjustment }) {
       aside={<span>Day {dayOf(c, now)} of {days}</span>}
       why={reason ? `${reason}.` : undefined}
       main={<Btn variant="primary" onClick={() => d({ type: 'strategy/adjust', id: c.id, adj: a.id, accept: true })}>Apply</Btn>}
-      alt={<Btn size="sm" onClick={() => d({ type: 'strategy/adjust', id: c.id, adj: a.id, accept: false })}>Decline</Btn>}
+      alt={<Btn size="sm" onClick={() => d({ type: 'strategy/adjust', id: c.id, adj: a.id, accept: false })}>Reject</Btn>}
       open={<Open to={`/strategy/campaigns/${c.id}`}>Open the campaign</Open>}>
       {rows.length > 0 && <Facts rows={rows} />}
     </NeedCard>
@@ -357,7 +357,7 @@ function ProposalNeed({ p }: { p: Proposal }) {
       meta={<><span>Pillars and cadence</span><span>Proposal</span></>}
       why={p.why}
       main={<Btn variant="primary" onClick={() => d({ type: 'strategy/proposal', id: p.id, accept: true })}>Apply</Btn>}
-      alt={<Btn size="sm" onClick={() => d({ type: 'strategy/proposal', id: p.id, accept: false })}>Decline</Btn>}
+      alt={<Btn size="sm" onClick={() => d({ type: 'strategy/proposal', id: p.id, accept: false })}>Reject</Btn>}
       open={<Open to="/strategy/pillars">Open pillars and cadence</Open>}>
       {rows.length > 0 && <Facts rows={rows} />}
     </NeedCard>
@@ -666,9 +666,9 @@ function CampaignView() {
                     {a.status === 'proposed' ? (
                       <div className="row nowrap">
                         <div className="suggests-acts"><Btn size="sm" onClick={() => d({ type: 'strategy/adjust', id: c.id, adj: a.id, accept: true })}>Apply</Btn></div>
-                        <Btn size="sm" variant="ghost" onClick={() => d({ type: 'strategy/adjust', id: c.id, adj: a.id, accept: false })}>Decline</Btn>
+                        <Btn size="sm" variant="ghost" onClick={() => d({ type: 'strategy/adjust', id: c.id, adj: a.id, accept: false })}>Reject</Btn>
                       </div>
-                    ) : a.status === 'accepted' ? <Pill tone="ok">Applied</Pill> : <Reopen label="Declined" onUndo={() => d({ type: 'strategy/reopen', id: c.id, adj: a.id })} />}
+                    ) : a.status === 'accepted' ? <Pill tone="ok">Applied</Pill> : <Reopen label="Rejected" onUndo={() => d({ type: 'strategy/reopen', id: c.id, adj: a.id })} />}
                   </li>
                 ))}
               </ul>
@@ -928,7 +928,7 @@ function Pillars() {
           {decided.map(p => (
             <DecisionRow key={p.id} lead={<Mark agent="sage" />} title={p.text}
               line={<><span className="sl-gist">{gist(p.why)}</span>{gist(p.why) !== p.why && <Why agent="sage" title="Why Sage proposed it">{p.why}</Why>}</>}
-              acts={p.status === 'accepted' ? <Pill tone="ok">Applied</Pill> : <Reopen label="Declined" onUndo={() => d({ type: 'strategy/reopen', id: p.id })} />} />
+              acts={p.status === 'accepted' ? <Pill tone="ok">Applied</Pill> : <Reopen label="Rejected" onUndo={() => d({ type: 'strategy/reopen', id: p.id })} />} />
           ))}
         </ul>
       </section></section>}

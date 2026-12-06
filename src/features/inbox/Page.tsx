@@ -490,14 +490,15 @@ function NeedConvCard({ c, onOpen }: { c: Conversation; onOpen: (edit?: boolean)
         : need === 'check' && flag ? <><Pill tone="caution">Check a passage</Pill>{gist(flag.note, 14)}</>
         : need === 'yours' ? <Pill>You’re replying</Pill> : undefined}
       agent={need !== 'yours' && drafted ? 'nova' : undefined}
-      main={need === 'yours' ? <Btn variant="primary" onClick={() => onOpen()}><MessageSquare size={14} />Reply</Btn>
+      // Orange only for what Nova drafted; a move that is yours alone (Reply, Take over) is the blue primary (matrix §1).
+      main={need === 'yours' ? <Btn variant="primary" className="blue" onClick={() => onOpen()}><MessageSquare size={14} />Reply</Btn>
         : drafted ? <Btn variant="primary" onClick={send}><Send size={14} />{need === 'call' ? 'Send holding reply' : need === 'check' ? 'Send as is' : 'Send'}</Btn>
-        : <Btn variant="primary" onClick={takeOver}><Hand size={14} />Take over</Btn>}
-      alt={(need !== 'yours' && drafted) || claire ? <>
-        {drafted && <Btn size="sm" onClick={() => onOpen(true)}>Edit</Btn>}
-        {drafted && <Btn size="sm" onClick={takeOver}><Hand size={14} />Take over</Btn>}
-        {claire && <Btn size="sm" onClick={() => d({ type: 'inbox/claire', id: c.id })}><UserRound size={14} />Ask Claire</Btn>}
+        : <Btn variant="primary" className="blue" onClick={takeOver}><Hand size={14} />Take over</Btn>}
+      alt={need !== 'yours' && drafted ? <>
+        <Btn size="sm" onClick={() => onOpen(true)}>Edit</Btn>
+        <Btn size="sm" onClick={takeOver}><Hand size={14} />Take over</Btn>
       </> : undefined}
+      later={claire && <Btn size="sm" onClick={() => d({ type: 'inbox/claire', id: c.id })}><UserRound size={14} />Ask Claire</Btn>}
       open={<Btn size="sm" variant="ghost" onClick={() => onOpen()}><ArrowUpRight size={14} aria-hidden />Open</Btn>}>
       <div className="ib-bubble them">
         {c.post && <span className="ib-bubble-on">On {c.post}</span>}
