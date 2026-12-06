@@ -29,7 +29,7 @@ export function PostRow({ lead, text, line, onOpen, meta, status, acts, struck }
 }) {
   return (
     <DecisionRow lead={lead}
-      title={onOpen ? <button type="button" className="link-title" onClick={onOpen}>{text}</button> : <span className={struck ? 'pub-struck' : undefined}>{text}</span>}
+      title={onOpen ? <button type="button" className="link-title pub-row-title" onClick={onOpen}>{text}</button> : <span className={struck ? 'pub-struck' : undefined}>{text}</span>}
       line={line} detail={<Meta items={meta} />}
       acts={<>{status}{acts}</>} />
   )

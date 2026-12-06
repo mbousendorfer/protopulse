@@ -615,3 +615,6 @@ button.dq-name { padding: 0; border: 0; background: none; font: inherit; font-we
 .pub-draft-group .link-btn { color: var(--ink); font-weight: 600; }
 .pub-draft-empty { padding: var(--s2) var(--s4); border-bottom: 1px solid var(--line); }
 .pub-struck { text-decoration: line-through; color: var(--ink-2); }
+/* A post row's words are its open button: one line, cut with an ellipsis. */
+.pub-row-title { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
+.q-foot > p { flex: 1 1 240px; flex-wrap: nowrap; align-items: flex-start; }
