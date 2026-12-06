@@ -37,7 +37,7 @@
 .ib-row.picked { background: var(--signal-wash); }
 .ib-who { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .ib-who > .ib-meta-line { flex-wrap: nowrap; overflow: hidden; white-space: nowrap; }
-.ib-need-who { font-weight: 600; color: var(--ink); text-decoration: none; font-size: var(--t-md); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 260px; flex: none; }
+.ib-need-who { font-weight: 600; color: var(--ink); text-decoration: none; font-size: var(--t-md); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 260px; flex: 0 1 auto; min-width: 0; }
 .ib-need-who:hover, .ib-need-who:focus-visible { text-decoration: underline; text-underline-offset: 3px; }
 .ib-unread .ib-need-who { font-weight: 700; }
 .ib-need-quote { color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -85,7 +85,7 @@
 /* ---------- Shared pieces of a conversation: who · type · mood, the message, the reply ---------- */
 .ib-meta-line { display: flex; align-items: center; flex-wrap: wrap; gap: 2px var(--s2); font-size: var(--t-sm); color: var(--ink-2); min-width: 0; }
 .ib-meta-line > * + *::before { content: '·'; margin-right: var(--s2); color: var(--ink-2); }
-.ib-kind, .ib-mood { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.ib-kind, .ib-mood { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; flex: none; }
 .ib-mood.negative { color: var(--alert-strong); }
 .ib-mood.positive { color: var(--ok-strong); }
 .ib-said { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; padding: 4px 12px 4px 8px; border-radius: 999px; background: var(--lift); color: var(--ink); font-size: var(--t-sm); align-self: flex-start; }
