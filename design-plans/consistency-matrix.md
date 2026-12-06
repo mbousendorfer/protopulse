@@ -332,6 +332,7 @@ H `agent-facts`, `how-play`, `record-key`, `onb-counts`, `mod-counters`. Bars: F
 - **Undo is a product principle** (PROMPT §3.3) where ADS has none (interaction-patterns §1–2): the dock replaces the
   confirm modal for anything reversible.
 - **Body 14 / h1 24**: §10's scale, not ADS's h2 18 page title (P1/P8).
+- **White on the orange primary** (`.btn.primary`, about 2.9:1): the ADS spotlight orange, kept on purpose (PROMPT §10); not an AA finding.
 
 ## 21. Cross-lot contracts
 

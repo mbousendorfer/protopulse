@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
 import { AlertTriangle, Check, Minus, Plus, RefreshCw } from 'lucide-react'
 import type { Network } from '../../app/types'
 import { useStore } from '../../app/store'
@@ -7,7 +6,8 @@ import { DAY } from '../../app/time'
 import { NETWORK_LABEL } from '../../data/agents'
 import type { PlanItem } from '../../data/publishing'
 import { targetsOf } from '../strategy/slice'
-import { Btn, Empty, Mark, Modal, Net, Pill, Suggests, Thinking } from '../../ui'
+import { Btn, BtnLink, Empty, Mark, Modal, Net, Suggests, Thinking } from '../../ui'
+import { PostRow } from './PostRow'
 import { MoreInfo } from '../../ui/More'
 import { HBars } from '../../ui/charts'
 import Photo from '../../ui/Photo'
@@ -40,11 +40,11 @@ export default function PlanReview() {
 
   if (plan.status === 'upcoming') return (
     <Empty scene="calendar" title="Atlas proposes your first weekly plan on Thursday" body="It starts from your best posts and the cadence you approve with Sage. Until then, Atlas brings ideas one at a time."
-      action={<Link to="/publishing" className="btn">See Atlas’s ideas</Link>} />
+      action={<BtnLink to="/publishing">See Atlas’s ideas</BtnLink>} />
   )
   if (plan.status === 'approved') return (
     <Empty icon={<Check size={18} />} title="Next week’s plan is approved" body={`${included.length} posts are scheduled for the week of 1 December. Atlas will tell you if a slot needs changing.`}
-      action={<Link to="/publishing/calendar" className="btn">Open the calendar</Link>} />
+      action={<BtnLink to="/publishing/calendar">Open the calendar</BtnLink>} />
   )
   if (plan.status === 'rejected') return (
     <Empty icon={<AlertTriangle size={18} />} title="You rejected next week’s plan" body="Atlas will propose posts one by one on your Desk instead, or can start a new plan now."
@@ -88,28 +88,13 @@ export default function PlanReview() {
           {!asking && decide}
         </div>
         {asking && decide}
-
-        {/* The week at a glance: seven days, each post a chip with its network and time. */}
-        <ol className="plan-week" aria-label="The week at a glance">
-          {Array.from({ length: 7 }, (_, day) => {
-            const items = plan.items.filter(i => i.day === day).sort((a, b) => a.time.localeCompare(b.time))
-            const date = new Date(PLAN_MONDAY + day * DAY)
-            return (
-              <li key={day}>
-                <p className="plan-week-day"><b>{date.toLocaleDateString('en-GB', { weekday: 'short' })}</b> {date.getDate()}</p>
-                <ul>
-                  {items.map(i => (
-                    <li key={i.id} className={`plan-chip ${i.included ? '' : 'out'}`} title={`${NETWORK_LABEL[i.network]} · ${i.time}${i.included ? '' : ' · left out'}`}>
-                      <span className="plan-chip-pic">{i.media ? <Photo name={i.media} /> : <Net n={i.network} size={16} />}</span>
-                      <span className="plan-chip-meta">{i.media && <Net n={i.network} size={12} />}<span className="mono">{i.time}</span></span>
-                    </li>
-                  ))}
-                  {!items.length && <li className="plan-chip-none faint">No post</li>}
-                </ul>
-              </li>
-            )
-          })}
-        </ol>
+        {/* What approving costs, right under the decision it qualifies. */}
+        {warnings.length > 0 && (
+          <div className="plan-warn" role="status">
+            <b>What changes if you approve now</b>
+            <ul>{warnings.map(w => <li key={w}><AlertTriangle size={13} />{w}</li>)}</ul>
+          </div>
+        )}
 
         <ul className="plan-cadence" aria-label="Cadence, included vs Sage’s target">
           {nets.map(n => {
@@ -117,12 +102,6 @@ export default function PlanReview() {
             return <li key={n} className={c < t ? 'under' : ''}><Net n={n} size={16} /><span><b className="num">{c} of {t}</b> {NETWORK_LABEL[n]}</span>{c >= t ? <Check size={13} aria-label="On target" /> : <AlertTriangle size={13} aria-label="Below target" />}</li>
           })}
         </ul>
-        {warnings.length > 0 && (
-          <div className="plan-warn" role="status">
-            <b>What changes if you approve now</b>
-            <ul>{warnings.map(w => <li key={w}><AlertTriangle size={13} />{w}</li>)}</ul>
-          </div>
-        )}
         {plan.diff && (
           <div className="plan-diff">
             <b>What changed in v{plan.version}</b>{plan.request && <span className="faint"> · after your note “{plan.request}”</span>}
@@ -136,8 +115,8 @@ export default function PlanReview() {
         )}
       </section>
 
-      {/* The week as a list to read and uncheck: one row per post, grouped by day, the reason under the words. */}
-      <section className="card plan-list" aria-label="Posts in the plan">
+      {/* The week, day by day (it is also the glance: each day head counts what's kept), one `PostRow` per post to uncheck. */}
+      <section className="card sl-list plan-list" aria-label="Posts in the plan">
         {Array.from({ length: 7 }, (_, day) => {
           const items = plan.items.filter(i => i.day === day).sort((a, b) => a.time.localeCompare(b.time))
           const kept = items.filter(i => i.included).length
@@ -145,17 +124,13 @@ export default function PlanReview() {
             <section key={day} className="plan-day" aria-labelledby={`plan-d${day}`}>
               <h3 id={`plan-d${day}`}>{new Date(PLAN_MONDAY + day * DAY).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}<span className="plan-day-n">{items.length ? `${kept} of ${items.length} post${items.length > 1 ? 's' : ''}` : 'No post'}</span></h3>
               {items.length > 0 && (
-                <ul>
+                <ul className="rows">
                   {items.map(i => (
-                    <li key={i.id}>
-                      <label className={`plan-item ${i.included ? '' : 'out'}`}>
-                        <input type="checkbox" className="check" checked={i.included} onChange={() => d({ type: 'publishing/planToggle', id: i.id })} aria-label={`Include: ${i.text}`} />
-                        <span className="plan-when"><span className="mono">{i.time}</span><Net n={i.network} /></span>
-                        <span className="plan-what"><p>{i.text}</p><span className="plan-reason">{i.reason}</span></span>
-                        <Pill>{i.tag}</Pill>
-                        <span className="plan-photo">{i.media && <Photo name={i.media} />}</span>
-                      </label>
-                    </li>
+                    <PostRow key={i.id} struck={!i.included}
+                      lead={<input type="checkbox" className="check" checked={i.included} onChange={() => d({ type: 'publishing/planToggle', id: i.id })} aria-label={`Include: ${i.text}`} />}
+                      text={i.text} line={<span className="sl-gist">{i.reason}</span>}
+                      meta={[<span key="t" className="mono">{i.time}</span>, NETWORK_LABEL[i.network], i.tag]}
+                      acts={i.media && <span className={`plan-photo${i.included ? '' : ' out'}`}><Photo name={i.media} /></span>} />
                   ))}
                 </ul>
               )}
