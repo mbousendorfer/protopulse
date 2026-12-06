@@ -49,8 +49,10 @@ ses modules, et rend **exactement** ce schéma (sinon les doublons entre lots ne
   patterns: [{ famille, variante (nom court), fichier:ligne, primitive src/ui utilisée ou "locale", capture? }]
   hierarchy: [{ surface, problème (ex. trois éléments au même poids, action primaire noyée), preuve, piste }]
   grouping: [{ surface, éléments liés séparés / non liés collés, preuve, piste }]
-  simplify: [{ surface, ce qui occupe de la place au repos sans servir l'objectif principal, piste
-               (replier, popover, More, onglet, fusionner) }]
+  simplify: [{ surface, doublon / désalignement / poids visuel mal réparti / copy trop longue, piste
+               (aligner, fusionner les doublons, regrouper, resserrer la copy, alléger le poids) }]
+  actions: [{ surface, action, fréquence (BigQuery mart_product.catalog_track_events si elle existe, sinon
+              hypothèse écrite tirée de PROMPT §1/§6), fait partie du job principal de l'écran ? }]
 
 Familles imposées : page header · tabs/segmented · filtres + compteurs · liste/file de traitement · ligne d'objet ·
 carte d'objet · sheet/panneau d'objet · modale · popover/menu/dropdown · boutons (primaire, secondaire,
@@ -70,8 +72,13 @@ Les agents d'audit n'ouvrent pas de navigateur (un seul pane partagé) : preuves
   3. Même rôle = même position dans toutes les surfaces (actions de page à droite du header, filtres sous le
      header, actions de ligne au survol à droite, footer de sheet : Cancel puis action à droite).
   4. Niveaux de texte de §10 : visible / popover / panneau Why?. Rien n'est supprimé, ça change de niveau.
-  5. Simplifier = replier, fusionner, déplacer en popover, More ou onglet. **Jamais supprimer** une capacité :
-     chaque ligne de `capabilities` reste atteignable en un clic de plus au maximum, raccourcis et ⌘K compris.
+  5. Simplifier = aligner, regrouper, fusionner les doublons, resserrer la copy, alléger le poids (secondaire →
+     tertiaire). **Simplifier n'est pas masquer.** Une action reste visible par défaut. La passer dans ⋯, un
+     popover ou un menu exige une raison écrite : rare selon les données (BigQuery quand elles existent), ou
+     destructive / irréversible. Les actions du job principal de l'écran ne bougent jamais (Desk : toutes les
+     décisions d'une carte, avec leurs touches ; Inbox : done, reply, label, hide, like). Jamais supprimer une
+     capacité ; raccourcis et ⌘K compris. (Matt, 06/12 : « le but n'était pas de mettre TOUTES les actions dans
+     un more menu ».)
 - Réécris design-plans/consistency-matrix.md **au même chemin** (les loops le lisent), de zéro. Garde une section
   « §14 files de traitement » et « §15 objets à leur forme » (PROMPT §10 y renvoie) re-décidées.
 - Réécris design-plans/ui-refactor/ledger.md : une ligne par surface (id, route, fichiers, objectif, statut todo).
@@ -95,7 +102,8 @@ Lance-les dans un seul message, chacun avec son plan design-plans/ui-cohesion/<l
   mets à jour PROMPT.md §6 pour cet écran dans la même PR.
 - Ne touche ni src/data ni le moteur (src/app/store|reducer|engine) sauf nécessité, dite dans la PR.
 - Vérifie avec ta config preview (port dédié, ton propre tabId) selon §6, puis livre selon §7.
-- Rapport : PR + statut, capacités avant → après (aucune perdue), primitives demandées, ce qui a été écarté.
+- Rapport : PR + statut, capacités avant → après (aucune perdue), tableau action | place avant | place après |
+  preuve, primitives demandées, ce qui a été écarté.
 Les refontes auto-mergent elles aussi (décision de Matt) : la règle « refonte → draft » des loops ne s'applique
 pas ici. Seul un échec de vérification non résolu en deux essais met la PR en draft + PushNotification.
 
@@ -105,7 +113,11 @@ pas ici. Seul un échec de vérification non résolu en deux essais met la PR en
   Queues « Ask Atlas to fill »), 375 / 1000 / 1440, clair et sombre : pas d'erreur console, pas de scroll
   horizontal de page, rien qui dépasse de sa carte, pas de texte coupé sans ellipse (scrollWidth > clientWidth),
   focus visible, contraste AA. Captures avant/après.
-- Chaque capacité de l'inventaire du lot rejouée : atteignable, en au plus un clic de plus qu'avant.
+- Chaque capacité de l'inventaire du lot rejouée et toujours atteignable.
+- Tableau des actions : tout passage visible → caché sans preuve (donnée de fréquence ou action destructive) fait
+  échouer la vérification, comme une erreur tsc. Une action du job principal qui quitte la vue = échec.
+- Premier lot livré : PR en draft + captures avant/après envoyées à Matt ; l'auto-merge ne reprend qu'après son
+  accord.
 
 ## 7. Livrer (chaque PR)
 - Commit en anglais, sujet `UI cohesion: <lot> — <résumé>`. Corps : patterns unifiés, refontes (croquis +

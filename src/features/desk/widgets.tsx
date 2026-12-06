@@ -1,21 +1,20 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Undo2 } from 'lucide-react'
+import { Focus as FocusIcon, Sunrise, Undo2 } from 'lucide-react'
 import type { AgentId } from '../../app/types'
 import { groupOf } from '../../app/reducer'
 import { useNow, useStore } from '../../app/store'
 import { ago, hhmm, left, MIN } from '../../app/time'
-import { Btn, Delta, Mark } from '../../ui'
+import { Btn, BtnLink, Delta, Filters, Mark, Metrics, PageHead, SectionHead } from '../../ui'
 import { MoreInfo } from '../../ui/More'
 import { BriefScene } from '../../ui/Illustrations'
-import { AGENTS } from '../../data/agents'
 import { change, fmt, kpi } from '../insights/metrics'
 import { shareOfVoice, sovTrend, visibleMentions } from '../listening/model'
 
 type S = ReturnType<typeof useStore>['s']
 
 /** What each agent did since the brief: one line each, in the « More info » panel of the Desk header. */
-const AGENT_LINE: Record<AgentId, (s: S) => string> = {
+export const AGENT_LINE: Record<AgentId, (s: S) => string> = {
   nova: s => `${(s.phase === 'day1' ? 0 : 142) + s.log.filter(l => l.agent === 'nova' && l.at > s.brief.since && l.status === 'done').length} conversations handled alone`,
   atlas: s => s.handoffs.some(h => h.id === 'h-plan') ? 'Next week’s plan is ready for you' : s.phase === 'day1' ? `${s.publishing.ideas.filter(i => i.status === 'new' || i.status === 'ready').length} post ideas in Publishing` : 'Next week is planned and scheduled',
   iris: s => { const n = s.handoffs.filter(h => h.agent === 'iris' && h.kind === 'alert' && !h.lane).length; return `${n || 'No'} ${n === 1 ? 'anomaly' : 'anomalies'}${s.phase === 'day1' ? '' : ' · weekly report written'}` },
@@ -28,115 +27,70 @@ const AGENT_LINE: Record<AgentId, (s: S) => string> = {
 export const needCount = (s: S, agent?: AgentId) => s.handoffs.filter(h => !h.lane && groupOf(h) === 'need' && (!agent || h.agent === agent)).length
 
 /**
- * The morning in one band (matrix §15): hello and the moment's scene, two to four named numbers, then the six agents
- * with what each has for you. Their night in detail (each one's line, the 24 h Shift board, the last actions with
- * Undo) is one click away.
+ * The Desk's page header (matrix §2): hello and the moment's scene, one line of named facts (each a link), Focus on
+ * the right. The agents' night in detail (each one's line, the 24 h Shift board, the latest actions with Undo) is the
+ * last link of the line. Day 1 and Day 30 differ only by their facts.
  */
-export function Band({ title, children, panel, agentLine }: { title: string; children: ReactNode; panel: string; agentLine?: (id: AgentId) => string }) {
+function DeskHead({ title, facts, panel, line }: { title: string; facts: ReactNode[]; panel: { label: string; title: string }; line: (id: AgentId) => string }) {
   const { s } = useStore()
+  const nav = useNavigate()
   const now = useNow()
-  const say = agentLine ?? ((id: AgentId) => AGENT_LINE[id](s))
+  const need = needCount(s)
   return (
-    <section className="card desk-band" aria-label="Your morning">
-      <div className="band-top">
-        <div className="band-hello">
-          <span className="band-scene"><BriefScene hour={new Date(now).getHours()} /></span>
-          <h1 className="hello">{title}</h1>
-        </div>
-        {children}
-      </div>
-      <div className="band-agents">
-        <ul aria-label="Your agents">
-          {s.agents.map(a => {
-            const n = needCount(s, a.id)
-            return (
-              <li key={a.id}>
-                <Link to={AGENTS.find(x => x.id === a.id)?.route ?? `/agents/${a.id}`} title={a.status === 'on' ? say(a.id) : undefined}>
-                  <Mark agent={a.id} size="md" state={a.status === 'on' ? 'on' : 'paused'} />
-                  <span className="band-agent"><b>{a.name}</b><span className={n ? 'band-for' : ''}>{a.status !== 'on' ? 'Paused' : n ? `${n} for you` : 'On shift'}</span></span>
-                </Link>
-              </li>
-            )
-          })}
-        </ul>
-        <MoreInfo label="What they did" title={panel}><AgentsPanel line={say} /></MoreInfo>
-      </div>
-    </section>
+    <PageHead title={title} lead={<span className="desk-scene"><BriefScene hour={new Date(now).getHours()} /></span>}
+      meta={[...facts, <MoreInfo key="panel" label={panel.label} title={panel.title}><AgentsPanel line={line} /></MoreInfo>]}>
+      <Btn onClick={() => nav('/focus')} disabled={!need} kbd="F" title={need ? 'Process Needs you one at a time, full screen' : 'Nothing needs you'}><FocusIcon size={14} aria-hidden />Focus</Btn>
+    </PageHead>
   )
 }
 
-/** One named number of the band. */
-export function Stat({ k, v, sub, tone }: { k: ReactNode; v: ReactNode; sub?: ReactNode; tone?: 'alert' }) {
-  return (
-    <div className="band-stat">
-      <span className="band-k">{k}</span>
-      <b className="num band-v">{v}</b>
-      {sub && <span className={`band-sub ${tone ?? ''}`}>{sub}</span>}
-    </div>
-  )
+/** Day 1, until the first brief is written: who started and when the brief lands. */
+export function WelcomeHead({ started, briefAt, first, line }: { started: number; briefAt: number; first?: string; line: (id: AgentId) => string }) {
+  return <DeskHead title={`Welcome aboard${first ? `, ${first}` : ''}.`} line={line}
+    facts={[`Team started at ${hhmm(started)}`, <span key="brief" className="desk-fact"><Sunrise size={14} aria-hidden />First morning brief tomorrow at {hhmm(briefAt)}</span>]}
+    panel={{ label: 'What they did', title: `Your agents since ${hhmm(started)}` }} />
 }
 
 /**
- * Day 30: the morning brief, always above the Desk and kept to two short lines. Each number does something:
- * Need you and Urgent filter the list, each agent filters by agent (again: all agents), the facts open their module.
+ * Day 30: the morning brief, always above the Desk. The numbers that matter stay in sight and each does something:
+ * Need you and Urgent filter the list, Handled alone and the facts open their module, and « For you » breaks Need you
+ * down by agent (a click filters the list by that agent, a second click shows all agents again).
  */
 export function Brief({ agent, urgentOnly, onNeed, onUrgent, onAgent }: {
   agent: 'all' | AgentId
   urgentOnly: boolean
   onNeed: () => void
   onUrgent: () => void
-  onAgent: (a: AgentId) => void
+  onAgent: (a: 'all' | AgentId) => void
 }) {
   const { s } = useStore()
-  const now = useNow()
   const since = s.brief.since
   const handled = (s.phase === 'day1' ? 0 : 214) + s.log.filter(l => l.at > since && l.status === 'done').length
   const need = needCount(s)
   const urgent = s.handoffs.filter(h => !h.lane && groupOf(h) === 'need' && h.urgency === 'urgent').length
-  const hour = new Date(now).getHours()
+  const hour = new Date(useNow()).getHours()
   const hello = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening'
   // Iris's reach and Echo's share of voice: the facts the Insights and Listening bands lead with.
   const reach = kpi('reach'), dReach = change(reach)
   const trend = sovTrend(s).fernway, dSov = trend[trend.length - 1] - trend[0]
-  const line = (id: AgentId) => AGENT_LINE[id](s)
-  return (
-    <section className="card brief" aria-label="Your morning">
-      <div className="brief-top">
-        <div className="brief-hello">
-          <span className="brief-scene"><BriefScene hour={hour} /></span>
-          <div><h1 className="hello">{hello}, Sam.</h1><span className="brief-since">Since {hhmm(since)} yesterday</span></div>
-        </div>
-        <button className="brief-stat" onClick={onNeed} aria-pressed={agent === 'all' && !urgentOnly ? undefined : false} title="Show everything that needs you">
-          <span className="band-k">Need you</span><b className="num">{need || 'None'}</b>
-        </button>
-        {urgent > 0 && (
-          <button className="brief-stat" onClick={onUrgent} aria-pressed={urgentOnly} title="Show only what is urgent">
-            <span className="band-k">Urgent</span><b className="num alert">{urgent}</b>
-          </button>
-        )}
-        <Link className="brief-stat" to="/agents/activity"><span className="band-k">Handled alone</span><b className="num">{handled}</b></Link>
-        <Link className="brief-stat" to="/insights"><span className="band-k"><Mark agent="iris" />Reach · 7 days</span><span className="brief-v"><b className="num">{fmt.k(reach.value)}</b><Delta v={fmt.signed(dReach)} down={dReach < 0} /></span></Link>
-        <Link className="brief-stat" to="/listening"><span className="band-k"><Mark agent="echo" />Share of voice</span><span className="brief-v"><b className="num">{shareOfVoice(s).fernway}%</b><Delta v={`${dSov > 0 ? '+' : ''}${dSov} pts`} down={dSov < 0} /></span></Link>
-      </div>
-      <div className="brief-agents">
-        <span className="band-k">For you</span>
-        <ul aria-label="Filter by agent">
-          {s.agents.map(a => {
-            const n = needCount(s, a.id)
-            return (
-              <li key={a.id}>
-                <button className="brief-agent" aria-pressed={agent === a.id} onClick={() => onAgent(a.id)} title={a.status === 'on' ? line(a.id) : 'Paused'}>
-                  <Mark agent={a.id} state={a.status === 'on' ? 'on' : 'paused'} />
-                  <b>{a.name}</b><span className="num">{a.status !== 'on' ? 'Paused' : n}</span>
-                </button>
-              </li>
-            )
-          })}
-        </ul>
-        <MoreInfo label="What they did" title={`What your agents did since ${hhmm(since)} yesterday`}><AgentsPanel line={line} /></MoreInfo>
+  return (<>
+    <DeskHead title={`${hello}, Sam.`} line={id => AGENT_LINE[id](s)} facts={[`Since ${hhmm(since)} yesterday`]}
+      panel={{ label: 'Latest actions · Undo', title: `What your agents did since ${hhmm(since)} yesterday` }} />
+    <section className="card desk-band" aria-label="Your morning in numbers">
+      <Metrics size="lg" items={[
+        { label: 'Need you', value: <button type="button" className="desk-stat" aria-label={`Need you: ${need}. Show everything that needs you`} onClick={onNeed} title="Show everything that needs you">{need || 'None'}</button> },
+        ...(urgent > 0 ? [{ label: 'Urgent', value: <button type="button" className="desk-stat alert" aria-label={`Urgent: ${urgent}. Show only what is urgent`} aria-pressed={urgentOnly} onClick={onUrgent} title="Show only what is urgent">{urgent}</button> }] : []),
+        { label: 'Handled alone', value: <Link className="desk-stat" to="/agents/activity">{handled}</Link> },
+        { label: <span className="desk-for-agent"><Mark agent="iris" />Reach · 7 days</span>, value: <Link className="desk-stat" to="/insights">{fmt.k(reach.value)}</Link>, delta: <Delta v={fmt.signed(dReach)} down={dReach < 0} /> },
+        { label: <span className="desk-for-agent"><Mark agent="echo" />Share of voice</span>, value: <Link className="desk-stat" to="/listening">{shareOfVoice(s).fernway}%</Link>, delta: <Delta v={`${dSov > 0 ? '+' : ''}${dSov} pts`} down={dSov < 0} /> },
+      ]} />
+      <div className="desk-for">
+        <span className="desk-for-k">For you</span>
+        <Filters label="Need you, by agent" value={agent} onChange={a => onAgent(a === agent ? 'all' : a)}
+          items={s.agents.map(a => ({ value: a.id, label: <span className="desk-for-agent" title={a.status === 'on' ? AGENT_LINE[a.id](s) : 'Paused'}><Mark agent={a.id} state={a.status === 'on' ? 'on' : 'paused'} />{a.name}{a.status !== 'on' && <span className="faint">Paused</span>}</span>, count: a.status === 'on' ? needCount(s, a.id) : undefined }))} />
       </div>
     </section>
-  )
+  </>)
 }
 
 function AgentsPanel({ line }: { line: (id: AgentId) => string }) {
@@ -174,7 +128,7 @@ function ShiftBoard() {
 
   return (
     <section className="shift" aria-label="Shift board, last 24 hours">
-      <h3 className="section-title">Shift board <span className="faint">· last 24 h</span></h3>
+      <SectionHead as="h3" title={<>Shift board <span className="faint">· last 24 h</span></>} />
       <span className="legend m-0">
         <span><i className="legend-tick" />Acted alone</span>
         <span><i className="legend-dot" />Raised to you</span>
@@ -215,7 +169,7 @@ function LiveFeed() {
   const items = s.log.slice(0, 9)
   return (
     <section aria-label="Latest actions">
-      <h3 className="section-title row between">Latest actions<Link className="link-btn t-sm" to="/agents/activity">See all activity</Link></h3>
+      <SectionHead as="h3" title="Latest actions" action={<BtnLink size="sm" variant="ghost" to="/agents/activity">See all activity</BtnLink>} />
       <ul className="feed">
         {items.map(l => {
           const canUndo = l.undoUntil && l.undoUntil > now && l.status !== 'undone'
@@ -224,9 +178,10 @@ function LiveFeed() {
               <Mark agent={l.agent} />
               <div>
                 <p title={l.text}>{l.text}</p>
-                <span className="mono faint">{ago(l.at, now)}{l.status === 'undone' ? ' · undone' : canUndo ? ` · undo · ${left(l.undoUntil!, now)}` : ''}</span>
+                <span className="mono faint">{ago(l.at, now)}{l.status === 'undone' ? ' · undone' : ''}</span>
               </div>
-              {canUndo && <Btn size="xs" variant="ghost" icon aria-label={`Undo: ${l.text}`} onClick={() => d({ type: 'core/undo', id: l.id })}><Undo2 size={13} /></Btn>}
+              {/* The same tertiary Undo as Activity (matrix §7): the verb and the time left. */}
+              {canUndo && <Btn size="sm" variant="ghost" aria-label={`Undo: ${l.text}`} onClick={() => d({ type: 'core/undo', id: l.id })}><Undo2 size={14} aria-hidden />Undo · {left(l.undoUntil!, now)}</Btn>}
             </li>
           )
         })}
