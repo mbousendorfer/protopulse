@@ -218,14 +218,14 @@ const rowsOf = (rows: [ReactNode, ReactNode][]): Prop[] => rows.map(([label, val
 /** A Sage Desk card, decided the same way as on the Desk (`core/resolve`): recommended option first, the others after « Or ». */
 function DeskNeed({ h }: { h: Handoff }) {
   const now = useNow()
-  const { main, alt, open } = useHandoffTray(h, { primary: <><Check size={14} />Approve</> })
+  const { main, alt, later, open } = useHandoffTray(h, { primary: <><Check size={14} />Approve</> })
   return (
     <NeedCard lead={<TopicIcon agent={h.agent} kind={h.kind} topic={h.topic} size={44} />}
       title={<Link to={h.link ?? `/?card=${h.id}`}>{h.title}</Link>}
       meta={<><span>{h.topic}</span><span>Desk card</span><span>{ago(h.at, now)}</span></>}
       aside={h.urgency !== 'week' && <Pill tone="caution">Due today</Pill>}
       why={h.why && <Reason agent={h.agent} text={h.why} title="Why it needs you" />}
-      main={main} alt={alt} open={open}>
+      main={main} alt={alt} later={later} open={open}>
       <p>{h.context}</p>
       {(h.preview?.type === 'plan' || h.preview?.type === 'evidence') && <PreviewBlock h={h} />}
     </NeedCard>
@@ -306,7 +306,7 @@ function AdjustNeed({ c, a }: { c: Campaign; a: Adjustment }) {
       aside={<span>{dayLine(c, now)}</span>}
       why={reason ? <Reason text={`${reason}.`} title="Why Sage suggests it" /> : undefined}
       main={<Btn variant="primary" onClick={() => d({ type: 'strategy/adjust', id: c.id, adj: a.id, accept: true })}>Apply</Btn>}
-      alt={<Btn size="sm" onClick={() => d({ type: 'strategy/adjust', id: c.id, adj: a.id, accept: false })}>Decline</Btn>}
+      alt={<Btn size="sm" onClick={() => d({ type: 'strategy/adjust', id: c.id, adj: a.id, accept: false })}>Reject</Btn>}
       open={<Open to={`/strategy/campaigns/${c.id}`}>Open the campaign</Open>}>
       {rows.length > 0 && <Props label="What changes" rows={rowsOf(rows)} />}
     </NeedCard>
@@ -353,7 +353,7 @@ function ProposalNeed({ p }: { p: Proposal }) {
       meta={<><span>Pillars and cadence</span><span>Proposal</span></>}
       why={p.why && <Reason text={p.why} title="Why Sage proposes it" />}
       main={<Btn variant="primary" onClick={() => d({ type: 'strategy/proposal', id: p.id, accept: true })}>Apply</Btn>}
-      alt={<Btn size="sm" onClick={() => d({ type: 'strategy/proposal', id: p.id, accept: false })}>Decline</Btn>}
+      alt={<Btn size="sm" onClick={() => d({ type: 'strategy/proposal', id: p.id, accept: false })}>Reject</Btn>}
       open={<Open to="/strategy/pillars">Open pillars and cadence</Open>}>
       {rows.length > 0 && <Props label="What changes" rows={rowsOf(rows)} />}
     </NeedCard>
@@ -621,13 +621,11 @@ function CampaignView() {
       {review && (
         // Sage is named once, by « Sage suggests » over Approve (matrix §13).
         <Ask title={`Launch ${c.name} as planned?`}
-          actions={<>
-            <Suggests agent="sage"><Btn variant="primary" disabled={!!block} aria-describedby={block ? 'st-block' : undefined} onClick={() => d({ type: 'strategy/approve', id: c.id })}><Check size={14} />Approve campaign</Btn></Suggests>
-            {/* The plan's three decisions stay visible together; Discard is tertiary and undoes from the dock. */}
-            <span className="row tight">
-              <Btn aria-expanded={changes} aria-controls="st-changes" onClick={() => setChanges(o => !o)}>Request changes</Btn>
-              <Btn variant="ghost" onClick={discard}><Trash2 size={14} />Discard</Btn>
-            </span>
+          actions={<Suggests agent="sage"><Btn variant="primary" disabled={!!block} aria-describedby={block ? 'st-block' : undefined} onClick={() => d({ type: 'strategy/approve', id: c.id })}><Check size={14} />Approve campaign</Btn></Suggests>}
+          // The plan's three decisions stay visible together: your answers after « Or », Discard last (undoes from the dock; matrix §18).
+          alt={<>
+            <Btn size="sm" aria-expanded={changes} aria-controls="st-changes" onClick={() => setChanges(o => !o)}>Request changes</Btn>
+            <Btn size="sm" onClick={discard}><Trash2 size={14} />Discard</Btn>
           </>}>
           {block && <p><Blocked id="st-block">{block}</Blocked></p>}
           <Meta items={[<>Goal <b className="num">{fmtGoal(c, c.goal.target)}</b> {unitOf(c)}</>, <>Boost budget <b className="num">€{c.budget.toLocaleString('en-GB')}</b></>, <span className="row tight">{netsOf(c).map(n => <Net16 key={n} n={n} />)}</span>]} />
@@ -690,7 +688,7 @@ function Progress({ c, now }: { c: Campaign; now: number }) {
   )
 }
 
-/** Sage's changes to a live campaign, decided like in Needs you: Apply under « Sage suggests », Decline beside it. */
+/** Sage's changes to a live campaign, decided like in Needs you: Apply under « Sage suggests », Reject beside it. */
 function Adjustments({ c }: { c: Campaign }) {
   const { d } = useStore()
   if (c.status !== 'live' || !c.adjustments.length) return null
@@ -705,8 +703,8 @@ function Adjustments({ c }: { c: Campaign }) {
               <DecisionRow key={a.id} lead={<TopicIcon agent="sage" icon={SlidersHorizontal} />} title={move} line={reason && <span className="sl-gist">{reason}.</span>}
                 acts={a.status === 'proposed' ? <>
                   <Suggests agent="sage"><Btn size="sm" variant="primary" onClick={() => d({ type: 'strategy/adjust', id: c.id, adj: a.id, accept: true })}>Apply</Btn></Suggests>
-                  <Btn size="sm" variant="ghost" onClick={() => d({ type: 'strategy/adjust', id: c.id, adj: a.id, accept: false })}>Decline</Btn>
-                </> : a.status === 'accepted' ? <Pill tone="ok">Applied</Pill> : <Reopen label="Declined" onUndo={() => d({ type: 'strategy/reopen', id: c.id, adj: a.id })} />} />
+                  <Btn size="sm" variant="ghost" onClick={() => d({ type: 'strategy/adjust', id: c.id, adj: a.id, accept: false })}>Reject</Btn>
+                </> : a.status === 'accepted' ? <Pill tone="ok">Applied</Pill> : <Reopen label="Rejected" onUndo={() => d({ type: 'strategy/reopen', id: c.id, adj: a.id })} />} />
             )
           })}
         </ul>
@@ -951,7 +949,7 @@ function Pillars() {
             {decided.map(p => (
               <DecisionRow key={p.id} lead={<TopicIcon agent="sage" icon={SlidersHorizontal} />} title={p.text}
                 line={<><span className="sl-gist">{gist(p.why)}</span>{gist(p.why) !== p.why && <Why agent="sage" title="Why Sage proposed it">{p.why}</Why>}</>}
-                acts={p.status === 'accepted' ? <Pill tone="ok">Applied</Pill> : <Reopen label="Declined" onUndo={() => d({ type: 'strategy/reopen', id: p.id })} />} />
+                acts={p.status === 'accepted' ? <Pill tone="ok">Applied</Pill> : <Reopen label="Rejected" onUndo={() => d({ type: 'strategy/reopen', id: p.id })} />} />
             ))}
           </ul>
         </div>

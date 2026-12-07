@@ -28,7 +28,7 @@ import { Group, LABEL, MUSIC_OPTIONS, PER_LINE, TemplatePicker, SwatchPicker } f
 import { CoverFrame, brollIdeas, fmt, focusAt, useClip } from './parts'
 import { ClipSkip } from './Page'
 
-const STATUS: Record<Clip['status'], string> = { ready: 'Ready to review', sent: 'Sent to Atlas', published: 'Published', snoozed: 'Back tomorrow 08:00', dismissed: 'Dismissed', trial: 'On trial on Reels' }
+const STATUS: Record<Clip['status'], string> = { ready: 'Ready to review', sent: 'Sent to Atlas', published: 'Published', snoozed: 'Snoozed till tomorrow 08:00', dismissed: 'Dismissed', trial: 'On trial on Reels' }
 const CLIP_NETWORKS: Network[] = ['tiktok', 'instagram', 'youtube', 'linkedin', 'facebook']
 const typing = (e: KeyboardEvent) => !!(e.target instanceof Element && e.target.closest('input, textarea, select, [contenteditable="true"], [role="dialog"], [role="menu"]'))
 const k1 = (n: number) => (n >= 1000 ? `${(n / 1000).toFixed(1)}k` : `${n}`)

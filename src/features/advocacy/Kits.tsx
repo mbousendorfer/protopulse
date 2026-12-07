@@ -84,7 +84,7 @@ export function KitView() {
         </div>
         {k.status === 'draft' && <span className="row tight">
           {/* Refusing deletes the draft; nothing was sent, so its Undo is in the dock (matrix §7). */}
-          <Btn variant="ghost" onClick={() => { d({ type: 'strategy/adv/discard', id: k.id }); nav('/strategy') }}>Refuse</Btn>
+          <Btn variant="ghost" onClick={() => { d({ type: 'strategy/adv/discard', id: k.id }); nav('/strategy') }}>Reject</Btn>
           <Suggests agent="sage"><Btn variant="primary" disabled={!a.to.length} onClick={() => d({ type: 'strategy/adv/start', id: k.id })}><Send size={14} />Approve and send</Btn></Suggests>
         </span>}
       </div>

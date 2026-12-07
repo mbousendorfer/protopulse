@@ -108,7 +108,7 @@ function Said({ ms }: { ms: Mention[] }) {
 function UrgentCard({ h }: { h: Handoff }) {
   const { s } = useStore()
   const now = useNow()
-  const { main, alt } = useHandoffTray(h)
+  const { main, alt, later } = useHandoffTray(h)
   const metric = h.preview?.type === 'metric' ? h.preview : undefined
   const loudest = s.listening.live.filter(m => m.id.startsWith('spike-')).sort((a, b) => b.reach - a.reach).slice(0, 2)
   return (
@@ -118,7 +118,7 @@ function UrgentCard({ h }: { h: Handoff }) {
       meta={<><span>{h.topic}</span><span>Mentions</span><span>{ago(h.at, now)}</span></>}
       aside={<Pill tone="alert">Urgent</Pill>}
       why={<>{gist(h.why)}<Why agent="echo" title="Why Echo stopped here"><p>{h.why}</p>{h.context && <p>{h.context}</p>}</Why></>}
-      main={main} alt={alt}
+      main={main} alt={alt} later={later}
       open={openAt(h.link ?? '/listening/mentions')}>
       {metric
         ? <Metrics size="lg" items={[{ label: metric.label, value: metric.value, delta: <Delta v={metric.delta} down={metric.down} />, note: <Spark data={metric.series} w={160} h={36} tone="alert" label={`${metric.label}, last hours`} /> }]} />
@@ -148,7 +148,7 @@ function EventCard({ e }: { e: CompEvent }) {
       agent={rec ? 'echo' : undefined}
       main={rec ? <><Btn variant="primary" onClick={() => pick(rec.i)}><Mark agent={rec.m.agent} />{rec.m.label}</Btn>
         {moves.slice(1).map(({ m, i }) => <Btn key={m.label} size="sm" onClick={() => pick(i)}><Mark agent={m.agent} />{m.label}</Btn>)}</>
-        : <Btn variant="primary" onClick={dismiss}>Dismiss</Btn>}
+        : <Btn variant="primary" className="blue" onClick={dismiss}>Dismiss</Btn>}
       alt={rec && <Btn size="sm" onClick={dismiss}>Dismiss</Btn>}
       open={openAt(`/listening/competitors/${e.id}`)}>
       <blockquote className="ls-quote">{e.proof.text}</blockquote>
@@ -202,7 +202,7 @@ function MentionCard({ m }: { m: Mention }) {
       agent={canReply(m) ? 'echo' : undefined}
       main={canReply(m)
         ? <Btn variant="primary" onClick={() => d({ type: 'listening/mentions', ids: [m.id], op: 'nova' })}><MessageSquareReply size={14} />Ask Nova to reply</Btn>
-        : <Btn variant="primary" onClick={seen} title={`Nova can’t answer on ${m.network} from here`}><Check size={14} />Mark seen</Btn>}
+        : <Btn variant="primary" className="blue" onClick={seen} title={`Nova can’t answer on ${m.network} from here`}><Check size={14} />Mark seen</Btn>}
       alt={<>
         {canReply(m) && <Btn size="sm" onClick={seen}>Mark seen</Btn>}
         <Btn size="sm" onClick={() => d({ type: 'listening/mentions', ids: [m.id], op: 'atlas' })}>Hand to Atlas</Btn>
@@ -270,7 +270,7 @@ function LearnCard({ word, sentiment, ids }: { word: string; sentiment: Sentimen
       why={`You corrected ${plural(ids.length, 'mention')} with “${word}” to ${sentiment}${n ? `; the rule re-reads ${plural(n, 'more mention')}` : ''}.`}
       agent="echo"
       main={<Btn variant="primary" onClick={() => d({ type: 'listening/learn', word, sentiment })}>Add to Playbook</Btn>}
-      alt={<Btn size="sm" onClick={() => d({ type: 'listening/learnSkip', word })}>Not now</Btn>}
+      alt={<Btn size="sm" onClick={() => d({ type: 'listening/learnSkip', word })}>Reject</Btn>}
       open={openAt('/listening/mentions')} />
   )
 }
@@ -435,10 +435,9 @@ export function CreatorSheet({ c, onClose }: { c?: Creator; onClose: () => void 
       ]} />}>
       <div className="obj-panel">
         {decide && (
-          <Ask agents={['echo']} title={`Work with ${c.handle}?`} actions={<>
-            <Btn variant="primary" onClick={() => d({ type: 'listening/creator', handle: c.handle, op: 'propose' })}><MessageSquareReply size={14} />Propose a collab</Btn>
-            {!st && <Btn onClick={() => d({ type: 'listening/creator', handle: c.handle, op: 'list' })}>Shortlist</Btn>}
-          </>}>
+          <Ask agents={['echo']} title={`Work with ${c.handle}?`}
+            actions={<Btn variant="primary" onClick={() => d({ type: 'listening/creator', handle: c.handle, op: 'propose' })}><MessageSquareReply size={14} />Propose a collab</Btn>}
+            alt={!st && <Btn size="sm" onClick={() => d({ type: 'listening/creator', handle: c.handle, op: 'list' })}>Shortlist</Btn>}>
             <p>{gist(c.fitWhy)} <InfoPop label="Who counts">Positive about Fernway, not paid by a brand, and reaching {COLLAB_MIN_REACH.toLocaleString('en-GB')} people or more.</InfoPop></p>
           </Ask>
         )}
