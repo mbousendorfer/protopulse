@@ -431,8 +431,8 @@ button.menu-item { width: 100%; border: 0; background: none; text-align: left; }
 .stackbar i { display: block; height: 100%; }
 
 /* A clip's poster (ui/Photo): the frame fills its box, the play glyph sits in the middle. */
-.clip-photo-media { display: block; width: 100%; height: 100%; object-fit: cover; }
-.clip-photo-play { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.6)); }
+.clip-photo > .clip-photo-media { display: block; width: 100%; height: 100%; object-fit: cover; }
+.clip-photo > .clip-photo-play { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.6)); }
 
 /* ---------- Social avatar (Agorapulse geometry) ---------- */
 .social-avatar { position: relative; display: inline-block; flex: none; }
