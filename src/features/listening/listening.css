@@ -102,3 +102,4 @@
 /* Card heads and the bulk bar wrap on a narrow screen instead of squeezing or hiding their controls. */
 .listening .card-head { flex-wrap: wrap; }
 .sl-bar.flush { margin-bottom: 0; }
+.ls-impact > .section-head, .ls-report .section-head { margin: 0; min-height: 0; }

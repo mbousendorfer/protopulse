@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ArrowRight, Play } from 'lucide-react'
 import { useStore } from '../../app/store'
-import { Net, Pill } from '../../ui'
+import { Btn, Net, Pill } from '../../ui'
 import Photo from '../../ui/Photo'
 import { BROLL, TRANSCRIPT, mediaUrl, type Source } from '../../data/video'
 import { SWATCH, display, duration, keptSegments, keptWords, rescore, type CapLine, type Captions, type Clip, type Transcript } from './model'
@@ -103,7 +103,7 @@ export function ClipPreview({ id }: { id: string }) {
         <div><b>{clip.title}</b><div className="muted">“{clip.hook}”</div></div>
         <div className="row tight"><ScoreBadge value={clipScore(clip, source).total} /><span className="row tight">{clip.post.networks.map(n => <Net key={n} n={n} />)}</span></div>
         <div className="muted t-sm">From {source.title}</div>
-        <button className="link-btn row tight self-start" onClick={() => nav(`/video/clips/${clip.id}`)}>Review in the editor <ArrowRight size={12} /></button>
+        <Btn size="sm" variant="ghost" className="self-start" onClick={() => nav(`/video/clips/${clip.id}`)}>Review in the editor<ArrowRight size={14} aria-hidden /></Btn>
       </div>
     </div>
   )

@@ -1,4 +1,4 @@
-import { forwardRef, type ButtonHTMLAttributes, type ReactNode } from 'react'
+import { forwardRef, useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from 'react'
 import * as DM from '@radix-ui/react-dropdown-menu'
 import * as Dialog from '@radix-ui/react-dialog'
 import * as Tooltip from '@radix-ui/react-tooltip'
@@ -87,8 +87,8 @@ export function TopicIcon({ agent, kind, topic, size = 30, icon }: { agent: Agen
   )
 }
 
-export const Avatar = ({ name, size }: { name: string; size?: 'lg' }) => (
-  <span className={`avatar ${size ?? ''}`} aria-hidden>{name.replace(/^@/, '').split(/[\s._]+/).filter(Boolean).slice(0, 2).map(w => w[0]?.toUpperCase()).join('')}</span>
+export const Avatar = ({ name }: { name: string }) => (
+  <span className="avatar" aria-hidden>{name.replace(/^@/, '').split(/[\s._]+/).filter(Boolean).slice(0, 2).map(w => w[0]?.toUpperCase()).join('')}</span>
 )
 
 /* ---------- Status ---------- */
@@ -145,8 +145,16 @@ export function Switch({ checked, onChange, label, hideLabel, disabled }: { chec
 }
 
 export function Tabs<T extends string>({ value, onChange, items }: { value: T; onChange: (v: T) => void; items: { value: T; label: ReactNode; count?: number }[] }) {
+  const strip = useRef<HTMLDivElement>(null)
+  // On a phone the strip scrolls sideways: keep the current tab in view (horizontally only, the page doesn't move).
+  useEffect(() => {
+    const el = strip.current, t = el?.querySelector<HTMLElement>('.tab.active')
+    if (!el || !t) return
+    const tr = t.getBoundingClientRect(), sr = el.getBoundingClientRect()
+    el.scrollLeft += tr.right > sr.right ? tr.right - sr.right : tr.left < sr.left ? tr.left - sr.left : 0
+  }, [value])
   return (
-    <div className="tabs" role="tablist">
+    <div className="tabs" role="tablist" ref={strip}>
       {items.map(it => (
         <button key={it.value} role="tab" aria-selected={value === it.value} className={`tab ${value === it.value ? 'active' : ''}`} onClick={() => onChange(it.value)}>
           {it.label}{it.count !== undefined && <span className="count">{it.count}</span>}
@@ -310,7 +318,7 @@ export function PageHead({ title, lede, children, agent, back, lead, meta, statu
 }
 
 /** A section of a page or a sheet (matrix §5): its title, a count, one action on the right. */
-export function SectionHead({ title, count, action, as: H = 'h2', id }: { title: ReactNode; count?: ReactNode; action?: ReactNode; as?: 'h2' | 'h3'; id?: string }) {
+export function SectionHead({ title, count, action, as: H = 'h2', id }: { title: ReactNode; count?: ReactNode; action?: ReactNode; as?: 'h2' | 'h3' | 'h4'; id?: string }) {
   return (
     <div className="section-head">
       <H className="section-title flush" id={id}>{title}{count !== undefined && <span className="section-count num">{count}</span>}</H>
@@ -352,7 +360,7 @@ export const Metric = ({ label, value, note, delta, size }: MetricItem & { size?
   </div>
 )
 export const Metrics = ({ items, size }: { items: MetricItem[]; size?: 'lg' }) => (
-  <dl className="metrics obj-metrics">{items.map((m, i) => <Metric key={typeof m.label === 'string' ? m.label : i} {...m} size={size} />)}</dl>
+  <dl className="metrics">{items.map((m, i) => <Metric key={typeof m.label === 'string' ? m.label : i} {...m} size={size} />)}</dl>
 )
 
 /** Progress toward a goal: a bar, an optional target tick. The value is always also said in text next to it. */
@@ -372,6 +380,18 @@ export function MoreMenu({ items, label = 'More', align = 'end', size = 'sm', ..
   return <Menu align={align} items={items} trigger={<Btn size={size} variant="ghost" aria-label={rest['aria-label']}>{label}<ChevronDown size={12} aria-hidden /></Btn>} />
 }
 
+/**
+ * The trigger that looks like a select (matrix §3): a value and a chevron. `Select` uses it; pass it to a `Pop` or a grouped
+ * `Menu` when the choice needs more than a list of values (a filter popover, views with headings).
+ */
+export const SelectBtn = forwardRef<HTMLButtonElement, ButtonHTMLAttributes<HTMLButtonElement> & { block?: boolean; invalid?: boolean }>(function SelectBtn({ block, invalid, className = '', children, ...rest }, ref) {
+  return (
+    <button ref={ref} type="button" className={['select-btn', block && 'block', invalid && 'invalid', className].filter(Boolean).join(' ')} aria-invalid={invalid || undefined} {...rest}>
+      {children}<ChevronDown size={14} aria-hidden />
+    </button>
+  )
+})
+
 /** One value out of several (matrix §3): a button that says the value, a menu with the current one ticked. Never a native select. */
 export function Select<T extends string>({ value, options, onChange, label, placeholder, block, id, invalid, align = 'start' }: {
   value: T | null; options: readonly { value: T; label: ReactNode; hint?: ReactNode }[]; onChange: (v: T) => void; label: string
@@ -380,9 +400,9 @@ export function Select<T extends string>({ value, options, onChange, label, plac
   const cur = options.find(o => o.value === value)
   return (
     <Menu align={align} items={options.map(o => ({ label: o.label, hint: o.hint, checked: o.value === value, onSelect: () => onChange(o.value) }))} trigger={
-      <button type="button" id={id} className={`select-btn ${block ? 'block' : ''} ${invalid ? 'invalid' : ''}`} aria-label={id ? undefined : label} aria-invalid={invalid || undefined}>
-        <span className={cur ? 'select-v' : 'select-ph'}>{cur?.label ?? placeholder ?? label}</span><ChevronDown size={14} aria-hidden />
-      </button>
+      <SelectBtn id={id} block={block} invalid={invalid} aria-label={id ? undefined : label}>
+        <span className={cur ? 'select-v' : 'select-ph'}>{cur?.label ?? placeholder ?? label}</span>
+      </SelectBtn>
     } />
   )
 }
@@ -407,15 +427,19 @@ export function SearchField({ value, onChange, placeholder = 'Search', label }: 
   )
 }
 
-/** Several independent on/off criteria (matrix §3): chips, each pressed or not. */
-export function Toggles<T extends string>({ values, onChange, items, label }: { values: readonly T[]; onChange: (v: T[]) => void; items: { value: T; label: ReactNode; count?: number }[]; label: string }) {
+/**
+ * Several independent on/off criteria (matrix §3): chips, each pressed or not. `removable`: the values already on (active
+ * filters, labels, tags), each pressed with ✕; a click takes it off. Name the chips with `title` when their label isn't text.
+ */
+export function Toggles<T extends string>({ values, onChange, items, label, removable }: { values: readonly T[]; onChange: (v: T[]) => void; items: { value: T; label: ReactNode; count?: number; title?: string }[]; label: string; removable?: boolean }) {
   return (
     <div className="filters" role="group" aria-label={label}>
       {items.map(it => {
         const on = values.includes(it.value)
         return (
-          <button key={it.value} type="button" className="filter" aria-pressed={on} onClick={() => onChange(on ? values.filter(v => v !== it.value) : [...values, it.value])}>
-            {on && <Check size={12} aria-hidden />}{it.label}{it.count !== undefined && <span className="count">{it.count}</span>}
+          <button key={it.value} type="button" className="filter" aria-pressed={on} title={removable ? `Remove ${it.title ?? (typeof it.label === 'string' ? it.label : '')}`.trim() : undefined}
+            onClick={() => onChange(on ? values.filter(v => v !== it.value) : [...values, it.value])}>
+            {on && !removable && <Check size={12} aria-hidden />}{it.label}{it.count !== undefined && <span className="count">{it.count}</span>}{removable && <X size={12} aria-hidden />}
           </button>
         )
       })}
@@ -424,21 +448,44 @@ export function Toggles<T extends string>({ values, onChange, items, label }: { 
 }
 
 /** Picking one of several visual options (a framing, a template, a preset): cards that are radios (matrix §18). */
-export function RadioCards<T extends string>({ name, value, options, onChange, label, layout = 'grid' }: {
-  name: string; value: T | null; options: readonly { value: T; label: ReactNode; desc?: ReactNode; media?: ReactNode; disabled?: boolean }[]
-  onChange: (v: T) => void; label: string; layout?: 'grid' | 'list'
+/** `more`: what the picked option needs (a file, a text, a page), shown right under it. `className` sizes the grid. */
+export function RadioCards<T extends string>({ name, value, options, onChange, label, layout = 'grid', className = '' }: {
+  name: string; value: T | null; options: readonly { value: T; label: ReactNode; desc?: ReactNode; media?: ReactNode; disabled?: boolean; more?: ReactNode }[]
+  onChange: (v: T) => void; label: string; layout?: 'grid' | 'list'; className?: string
 }) {
   return (
-    <div className={`radio-cards ${layout}`} role="radiogroup" aria-label={label}>
+    <div className={`radio-cards ${layout} ${className}`} role="radiogroup" aria-label={label}>
       {options.map(o => (
-        <label key={o.value} className="radio-card">
-          <input type="radio" name={name} value={o.value} checked={value === o.value} disabled={o.disabled} onChange={() => onChange(o.value)} />
-          {o.media && <span className="radio-card-media">{o.media}</span>}
-          <span className="radio-card-text"><b>{o.label}</b>{o.desc && <span>{o.desc}</span>}</span>
-        </label>
+        <div key={o.value} className="contents">
+          <label className="radio-card">
+            <input type="radio" name={name} value={o.value} checked={value === o.value} disabled={o.disabled} onChange={() => onChange(o.value)} />
+            {o.media && <span className="radio-card-media">{o.media}</span>}
+            <span className="radio-card-text"><b>{o.label}</b>{o.desc && <span>{o.desc}</span>}</span>
+          </label>
+          {value === o.value && o.more && <div className="radio-card-more">{o.more}</div>}
+        </div>
       ))}
     </div>
   )
+}
+
+/**
+ * Something folded away that waits one click (matrix §13): a ghost toggle that says what it shows, its chevron turning.
+ * `title`: a card whose head carries the title and the toggle on its right; without it, the toggle and the content under it.
+ * `openLabel`: the toggle's label once open (« Hide »); it keeps `label` otherwise.
+ */
+export function Fold({ label, openLabel, title, defaultOpen = false, children }: { label: ReactNode; openLabel?: ReactNode; title?: ReactNode; defaultOpen?: boolean; children: ReactNode }) {
+  const [open, setOpen] = useState(defaultOpen)
+  const id = useId()
+  const toggle = (
+    <Btn size="sm" variant="ghost" className="fold-btn" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>
+      {open ? openLabel ?? label : label}<ChevronDown size={14} className="fold-chev" aria-hidden />
+    </Btn>
+  )
+  const body = <div id={id} className="fold-body" hidden={!open}>{open && children}</div>
+  return title
+    ? <section className="card"><div className="card-head">{title}{toggle}</div>{body}</section>
+    : <div className="fold">{toggle}{body}</div>
 }
 
 /** An option of a decision (matrix §18): its key, its label, « Recommended », an arrow. Bind the key wherever `kbd` shows. */

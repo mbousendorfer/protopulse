@@ -66,7 +66,7 @@ export default function DraftsList({ drafts, sel, now }: { drafts: Post[]; sel: 
                     const would = suggest && p.category === undefined ? categoryFor(s, p) : undefined
                     return (
                       <PostRow key={p.id} lead={<SelectBox checked={sel.has(p.id)} visible onToggle={sh => sel.toggle(p.id, sh)} label={`Select: ${p.text}`} />}
-                        text={p.text} onOpen={() => open(p.id)}
+                        text={p.text} onOpen={() => open(p.id)} selected={sel.has(p.id)}
                         meta={[NETWORK_LABEL[p.network], slot(p.at), would && <span key="w" className="row tight"><Mark agent="atlas" />Atlas would file it in {would}</span>]}
                         status={<Pill tone={TONE[st.kind]}>{st.label}</Pill>}
                         acts={would ? <Btn size="sm" onClick={() => d({ type: 'publishing/moveDrafts', ids: [p.id], category: would })}>Move to {would}</Btn>

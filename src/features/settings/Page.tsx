@@ -66,14 +66,14 @@ function Accounts() {
             <div className="row tight"><b>{a.name}</b><span className="muted">{a.handle}</span></div>
             {a.off ? <Meta items={['Not connected yet']} /> : <Meta items={[a.followers, a.note, busy !== a.id && `Synced ${ago(a.syncedAt, now)}`]} />}
           </div>
-          {busy === a.id ? <Thinking label={a.off ? 'Connecting…' : 'Reconnecting…'} /> : a.off ? <Btn size="sm" onClick={() => reconnect(a)}>Connect</Btn> : (
+          {busy === a.id ? <Thinking label={a.off ? 'Connecting…' : a.state === 'ok' ? 'Syncing…' : 'Reconnecting…'} /> : a.off ? <Btn size="sm" onClick={() => reconnect(a)}>Connect</Btn> : (
             <>
               {a.state === 'expiring' && <Pill tone="caution" dot>Expires soon</Pill>}
               {a.state === 'error' && <Pill tone="alert" dot>{s.phase === 'day1' ? 'Permissions missing' : 'Disconnected'}</Pill>}
-              {/* Only what needs you shows at rest: Reconnect on a broken or expiring profile; Resync waits in the menu. */}
-              {a.state !== 'ok' && <Btn size="sm" onClick={() => reconnect(a)}><RefreshCw size={14} />Reconnect</Btn>}
+              {/* Reconnect (secondary) on a broken or expiring profile, Resync (ghost) on a healthy one; only Remove, destructive, sits in ⋯. */}
+              {a.state !== 'ok' ? <Btn size="sm" onClick={() => reconnect(a)}><RefreshCw size={14} />Reconnect</Btn>
+                : <Btn size="sm" variant="ghost" onClick={() => reconnect(a)}><RefreshCw size={14} />Resync</Btn>}
               <Menu trigger={<Btn size="sm" variant="ghost" icon aria-label={`More for ${a.name} ${a.handle}`}><MoreHorizontal size={16} /></Btn>} items={[
-                ...(a.state === 'ok' ? [{ label: 'Resync now', icon: <RefreshCw size={14} />, onSelect: () => reconnect(a) }] : []),
                 { label: 'Remove', danger: true, desc: removalImpact(a), onSelect: () => remove(a) },
               ]} />
             </>

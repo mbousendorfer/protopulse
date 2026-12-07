@@ -2,7 +2,7 @@ import { ChevronDown, Plus, X } from 'lucide-react'
 import { useNow, useStore } from '../../app/store'
 import { hhmm } from '../../app/time'
 import { NETWORK_LABEL } from '../../data/agents'
-import { Btn, Mark, Menu, Net, Pop, SectionHead, Select } from '../../ui'
+import { Btn, Mark, Menu, Net, Pop, SectionHead, Select, SelectBtn } from '../../ui'
 import { useOpenPost } from './Bulk'
 import { reserveReading, upcoming } from './queues'
 import { notesOn } from './notes'
@@ -29,7 +29,7 @@ export default function Queues() {
             <SectionHead id={`q-${q.id}`} title={<><Net n={q.network} />{q.name}</>} count={`${NETWORK_LABEL[q.network]} · ${q.pillar}`}
               action={
                 // The slots at rest are a sentence; editing them is one click away.
-                <Pop align="end" trigger={<button type="button" className="select-btn" aria-label={`Edit the slots of ${q.name}`}><span className="ellipsis">Every {every || 'no slot yet'}</span><ChevronDown size={14} aria-hidden /></button>}>
+                <Pop align="end" trigger={<SelectBtn aria-label={`Edit the slots of ${q.name}`}><span className="ellipsis">Every {every || 'no slot yet'}</span></SelectBtn>}>
                   <div className="stack q-slots">
                     {q.slots.map((sl, i) => (
                       <span key={i} className="row tight q-slot">

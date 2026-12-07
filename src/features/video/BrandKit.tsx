@@ -31,12 +31,10 @@ export function CaptionSample({ c, label }: { c: Captions; label: string }) {
 /** Pick a caption template by seeing it (matrix §18: `RadioCards`). */
 export function TemplatePicker({ value, captions, onChange, name }: { value: Captions['template']; captions: Captions; onChange: (t: Captions['template']) => void; name: string }) {
   return (
-    <div className="vd-tpl">
-      <RadioCards name={name} label="Caption style" value={value} onChange={onChange} options={TEMPLATES.map(t => ({
-        value: t.id, label: t.label, desc: t.note,
-        media: <CaptionSample c={{ ...captions, template: t.id, upper: t.id === 'pop' || captions.upper }} label={`${t.label} captions`} />,
-      }))} />
-    </div>
+    <RadioCards className="vd-tpl" name={name} label="Caption style" value={value} onChange={onChange} options={TEMPLATES.map(t => ({
+      value: t.id, label: t.label, desc: t.note,
+      media: <CaptionSample c={{ ...captions, template: t.id, upper: t.id === 'pop' || captions.upper }} label={`${t.label} captions`} />,
+    }))} />
   )
 }
 

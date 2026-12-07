@@ -288,8 +288,7 @@ function ListDetail({ l }: { l: DList }) {
       {members.length ? (
         <section className="card sl-list"><ul className="rows">
           {members.map(a => (
-            <DecisionRow key={a.id} lead={<SocialAvatar name={a.name} size={24} />}
-              title={<button type="button" className="link-title" onClick={() => setOpen(a.id)}>{a.name}</button>}
+            <DecisionRow key={a.id} lead={<SocialAvatar name={a.name} size={24} />} onOpen={() => setOpen(a.id)} title={a.name}
               line={<><span>{kind(a)}</span><span>{LOCALE_LABEL[a.locale]}</span>{a.invite === 'pending' && <span>invitation pending</span>}</>}
               acts={<Btn size="sm" variant="ghost" onClick={() => d({ type: 'strategy/adv/removeFrom', ids: [a.id], list: l.id })}>Remove</Btn>} />
           ))}

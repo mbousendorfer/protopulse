@@ -10,6 +10,7 @@
 /* Past days sit on the canvas: what's done reads as done, what's ahead keeps its white surface. */
 .cal-day.past { background: transparent; }
 .cal-day.over { border-color: var(--signal); background: var(--signal-wash); }
+.cal-day-h .section-head { margin: 0; min-height: 0; }
 .cal-day-h { display: flex; align-items: center; gap: var(--s1); min-height: 28px; padding: 0 0 0 4px; }
 .cal-day h3 { flex: 1 1 auto; display: flex; align-items: center; gap: 6px; min-width: 0; font-size: var(--t-sm); font-weight: 500; color: var(--ink-2); }
 .cal-day h3 b { font-size: var(--t-lg); color: var(--ink); font-weight: 600; }
@@ -102,6 +103,7 @@
 .cmp-sec { display: flex; flex-direction: column; gap: var(--s3); padding: var(--s6) 0; scroll-margin: var(--s4); }
 .cmp-sec:first-of-type { padding-top: 0; }
 .cmp-sec + .cmp-sec { border-top: 1px solid var(--line); }
+.cmp-sec .section-head { margin: 0; }
 .cmp-sec .section-title label { cursor: text; }
 .cmp-was { display: flex; align-items: flex-start; gap: var(--s2); margin-bottom: var(--s5); font-size: var(--t-sm); color: var(--ink-2); }
 .cmp-was .pill { flex: none; }
@@ -524,8 +526,6 @@ ul.cmp-link { display: flex; flex-direction: column; gap: 2px; margin: var(--s1)
 .idea-versions li:last-child { border-bottom: 0; }
 .idea-versions .n { font-family: var(--mono); font-size: var(--t-xs); color: var(--ink-2); width: 24px; flex: none; }
 .pub-block { display: block; }
-/* Legacy global alias kept for video/Editor.tsx until lot G migrates it; never on the Select button (`Select block`). */
-.block:not(.select-btn) { display: block; }
 
 @media (max-width: 640px) {
   .idea-variants, .idea-facts { grid-template-columns: minmax(0, 1fr); }
@@ -617,5 +617,4 @@ button.dq-name { padding: 0; border: 0; background: none; font: inherit; font-we
 .pub-draft-empty { padding: var(--s2) var(--s4); border-bottom: 1px solid var(--line); }
 .pub-struck { text-decoration: line-through; color: var(--ink-2); }
 /* A post row's words are its open button: one line, cut with an ellipsis. */
-.pub-row-title { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
 .q-foot > p { flex: 1 1 240px; flex-wrap: nowrap; align-items: flex-start; }

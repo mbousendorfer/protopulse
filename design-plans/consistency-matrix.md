@@ -41,6 +41,8 @@ chips). Text links inside a sentence = `.link-btn`.
 3. A PR that changes where actions sit carries a table: action | placement before | placement after | evidence. A
    visible → hidden move without evidence fails verification, like a type error.
 4. Simplifying = align, group, remove duplicates, tighten copy, lower the weight (secondary → tertiary). Never hide.
+5. Hover counts as visible (Matt): a row action shown on hover or focus needs no evidence, provided it stays reachable
+   without hover on touch and at 375 px. Moving it into ⋯ still does.
 
 **Migrates** — raw `<button>` restyled locally (144 at baseline; 33 feature CSS rules restyle `.btn`/`button`):
 A `chat-mention`, brief cells; B `ib-author-btn`, `ib-template`, `ib-mode`, label ✕; E `link-title`, Link.btn ×4;
@@ -364,6 +366,6 @@ H `agent-facts`, `how-play`, `record-key`, `onb-counts`, `mod-counters`. Bars: F
 - `src/ui`, `src/styles/base.css`, `src/styles/tokens.css`, `src/app/shell.css` (lot H owns this one) — only the
   orchestrator edits the first three.
 
-## 22. Compatibility kept by PR 0 (removed in the final pass)
+## 22. Compatibility kept by PR 0
 
-Listed in `design-plans/ui-cohesion/shims.md`.
+Removed in the final pass; see `design-plans/ui-cohesion/shims.md`.

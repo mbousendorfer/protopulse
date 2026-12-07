@@ -57,9 +57,6 @@ export function Props({ rows, label = 'Details' }: { rows: (Prop | false | '' | 
   )
 }
 
-/** Named numbers (matrix §17): now `Metrics` in src/ui, re-exported here for the object panels. */
-export { Metrics } from './index'
-
 /** A titled block of the aside (Results…). */
 export const Section = ({ title, children }: { title: string; children: ReactNode }) => (
   <section className="obj-sec" aria-label={title}><h3 className="obj-sec-h">{title}</h3>{children}</section>

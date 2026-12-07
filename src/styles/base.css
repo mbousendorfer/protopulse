@@ -90,6 +90,8 @@ img { display: block; max-width: 100%; }
 .btn.icon { width: 34px; padding: 0; }
 .btn.icon.sm { width: 30px; }
 .btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+/* After every variant: .btn and .btn.ghost set their own box-shadow, which would otherwise hide the keyboard ring. */
+.btn:focus-visible, .btn.ghost:focus-visible { box-shadow: var(--focus); }
 /* Shortcuts stay out of the way: shown only while the button is hovered or focused from the keyboard. */
 .btn .kbd { display: none; margin-left: 2px; }
 .btn:hover .kbd, .btn:focus-visible .kbd { display: inline-flex; }
@@ -120,7 +122,6 @@ img { display: block; max-width: 100%; }
 .mark .state.paused { background: var(--caution); }
 .mark .state.off { background: var(--ink-off); }
 .avatar { display: inline-grid; place-items: center; flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--lift-2); color: var(--ink-2); font: 600 var(--t-xs)/1 var(--font); }
-.avatar.lg { width: 44px; height: 44px; font-size: var(--t-md); }
 .avatar.sm { width: 22px; height: 22px; font-size: var(--t-xs); }
 .net { display: inline-block; flex: none; overflow: hidden; vertical-align: middle; }
 .net svg { display: block; width: 100%; height: 100%; }
@@ -151,7 +152,6 @@ a.card:hover, .card.hoverable:hover { border-color: var(--signal); }
 .section-title { font-size: var(--t-md); font-weight: 600; display: flex; align-items: center; gap: var(--s2); margin-bottom: var(--s3); }
 .section-title .faint, .card-head .faint { font-weight: 400; }
 .section-title.flush { margin: 0; }
-.side-title { font-size: var(--t-md); font-weight: 600; }
 .divider { height: 1px; background: var(--line); border: 0; margin: var(--s4) 0; }
 .rows > * + * { border-top: 1px solid var(--line); }
 
@@ -170,6 +170,8 @@ a.card:hover, .card.hoverable:hover { border-color: var(--signal); }
 .select-btn { display: inline-flex; align-items: center; justify-content: space-between; gap: 6px; height: 32px; min-width: 140px; padding: 0 8px 0 10px; border-radius: var(--r-ctl); border: 1px solid var(--line-strong); background: var(--sunk); color: var(--ink-2); font-size: var(--t-sm); }
 .select-btn:hover { border-color: var(--line-loud); color: var(--ink); }
 .select-btn.block { width: 100%; }
+/* On a phone a select may sit in a table cell or a tight bar: it shrinks to its value rather than push past it. */
+@media (max-width: 480px) { .select-btn { min-width: 0; max-width: 100%; } }
 .field { display: flex; flex-direction: column; gap: 6px; }
 .field > label, .field > .label { font-size: var(--t-sm); color: var(--ink-2); font-weight: 500; }
 .field .hint { font-size: var(--t-sm); color: var(--ink-3); }
@@ -216,9 +218,10 @@ a.card:hover, .card.hoverable:hover { border-color: var(--signal); }
   transform-origin: var(--radix-dropdown-menu-content-transform-origin, var(--radix-popover-content-transform-origin));
   animation: float-in var(--base) var(--ease);
 }
-.pop { padding: var(--s3); min-width: 260px; }
+/* Floating panels never leave a phone screen (16px collision padding on each side). */
+.pop { padding: var(--s3); min-width: min(260px, calc(100vw - 2 * var(--s4))); max-width: calc(100vw - 2 * var(--s4)); }
 /* Action dropdown (ADS): white surface, full-bleed rows, blue wash on hover. */
-.menu { min-width: 180px; max-width: 340px; padding: var(--s2) 0; background: var(--panel); border-radius: var(--r-sm); }
+.menu { min-width: 180px; max-width: min(340px, calc(100vw - 2 * var(--s2))); padding: var(--s2) 0; background: var(--panel); border-radius: var(--r-sm); }
 .menu[data-state='closed'], .pop[data-state='closed'] { animation: float-out var(--fast) var(--ease) forwards; }
 @keyframes float-out { to { opacity: 0; transform: scale(0.96); } }
 /* « Why? »: one rich popover everywhere — who says it, then the reasoning. */
@@ -319,10 +322,6 @@ button.menu-item { width: 100%; border: 0; background: none; text-align: left; }
 .obj-none { color: var(--ink-2); }
 /* A ghost control that opens a value lines its label up with the plain values above and below it. */
 .obj-props dd > .btn.ghost.sm:first-child { margin-left: -12px; }
-.obj-metrics { margin: 0; display: flex; flex-wrap: wrap; gap: var(--s3) var(--s8); }
-.obj-metrics dt { font-size: var(--t-sm); color: var(--ink-2); }
-.obj-metrics dd { margin: 2px 0 0; display: flex; flex-direction: column; gap: 2px; }
-.obj-metrics b { font-size: var(--t-xl); font-weight: 600; color: var(--ink); }
 .obj-feed { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--s3); }
 .obj-feed li { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: var(--s2); align-items: start; }
 .obj-feed-main { display: flex; flex-direction: column; gap: 4px; padding-top: 2px; min-width: 0; }
@@ -361,9 +360,6 @@ button.menu-item { width: 100%; border: 0; background: none; text-align: left; }
 .delta { font: 500 var(--t-sm) var(--mono); }
 .delta.up { color: var(--ok); }
 .delta.down { color: var(--alert-strong); }
-.stat { display: flex; flex-direction: column; gap: 2px; }
-.stat b { font: 600 var(--t-2xl)/1.1 var(--font); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
-.stat .label { color: var(--ink-2); font-size: var(--t-sm); }
 .flag { background: var(--caution-wash); box-shadow: inset 0 -1px 0 var(--caution); border-radius: var(--r-sm); cursor: help; }
 .flag:focus-visible { box-shadow: var(--focus); }
 
@@ -433,6 +429,10 @@ button.menu-item { width: 100%; border: 0; background: none; text-align: left; }
 .heat .hr { font-size: var(--t-xs); }
 .stackbar { display: flex; border-radius: 999px; overflow: hidden; gap: 2px; }
 .stackbar i { display: block; height: 100%; }
+
+/* A clip's poster (ui/Photo): the frame fills its box, the play glyph sits in the middle. */
+.clip-photo-media { display: block; width: 100%; height: 100%; object-fit: cover; }
+.clip-photo-play { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.6)); }
 
 /* ---------- Social avatar (Agorapulse geometry) ---------- */
 .social-avatar { position: relative; display: inline-block; flex: none; }
@@ -535,7 +535,7 @@ button.menu-item { width: 100%; border: 0; background: none; text-align: left; }
 
 /* ---------- Former static inline styles (values unchanged) ---------- */
 .w-40 { width: 40px; } .w-100 { width: 100px; } .w-120 { width: 120px; } .w-180 { width: 180px; } .w-240 { width: 240px; }
-.w-260 { width: 260px; } .w-280 { width: 280px; } .w-360 { width: 360px; }
+.w-280 { width: 280px; } .w-360 { width: 360px; }
 .mw-200 { max-width: 200px; } .mw-220 { max-width: 220px; } .mw-260 { max-width: 260px; } .mw-320 { max-width: 320px; }
 .mw-62ch { max-width: 62ch; } .mw-70ch { max-width: 70ch; } .scroll-360 { max-height: 360px; overflow-y: auto; }
 .rel { position: relative; } .contents { display: contents; } .h-full { height: 100%; } .gap-2 { gap: var(--s2); }
@@ -560,6 +560,13 @@ button.menu-item { width: 100%; border: 0; background: none; text-align: left; }
 .page-title-row { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s1) var(--s2); min-width: 0; }
 .page-back { display: inline-flex; align-items: center; gap: 4px; align-self: flex-start; font-size: var(--t-sm); font-weight: 500; color: var(--action-ink); margin-bottom: 2px; }
 .page-head .meta { margin-top: 2px; }
+/* Fold (matrix §13): the toggle, then what it shows. */
+.fold { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s2); }
+.fold > .fold-body { align-self: stretch; }
+.fold-body[hidden] { display: none; }
+.fold-chev { transition: transform var(--fast) var(--ease); }
+.fold-btn[aria-expanded='true'] .fold-chev { transform: rotate(180deg); }
+.radio-card-more { padding: 0 0 var(--s2) var(--s3); }
 .section-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); flex-wrap: wrap; min-height: 30px; margin-bottom: var(--s3); }
 .section-count { font-weight: 400; color: var(--ink-2); }
 .section-acts { display: flex; align-items: center; gap: var(--s2); }

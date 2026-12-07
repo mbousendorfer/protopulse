@@ -4,7 +4,7 @@ import { CreatorSheet, EchoBrief, EchoNeeds, EVENT_DONE, EventBody, Followed, IM
 import { CompetitorCards, MoodBar } from './Overview'
 import { LineChart } from '../../ui/charts'
 import { Link, Navigate, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { ArrowUpRight, Check, Pencil, ChevronDown, ChevronUp, MoreHorizontal, Download, Eye, EyeOff, Heart, MessageSquareReply, Plus, Send, Settings2, Tag, Trash2, TriangleAlert } from 'lucide-react'
+import { ArrowUpRight, Check, Pencil, ChevronDown, MoreHorizontal, Download, Eye, EyeOff, Heart, MessageSquareReply, Plus, Send, Settings2, Tag, Trash2, TriangleAlert } from 'lucide-react'
 import { useNow, useStore } from '../../app/store'
 import type { Network } from '../../app/types'
 import { ago, dayLabel } from '../../app/time'
@@ -15,7 +15,7 @@ import { RULE_LABEL, ruleText, type TagDef, type TagRule } from './tags'
 import { listeningReport, REPORT_SECTIONS, type ReportSection, conversationTrends, yourSearches, learnedFor, eventState, creatorsOf, seenOf, unseenNeeds, benchNetworks, networkRead, networkRows, ourTop, theirTop, inSearch, searchLive, searchMentions, searchRead, moodCount, share, BACKFILL_MS, competitorName, competitorOf, competitorReady, competitorsOf, eventsOf, shareOfVoice, activeSearches, allMentions, searchCap, searchVolume, sentimentOf, sovTrend, competitorMood } from './model'
 import { BulkBar, SelectAll, SelectBox, useSelection } from '../../ui/Selection'
 import { downloadFile, toCSV } from '../insights/alerts'
-import { Btn, BtnLink, Choice, Empty, Field, Filters, Mark, Menu, Meta, Metrics, Modal, MoreMenu, Net, PageHead, Pill, SectionHead, Seg, Select, Sheet, Suggests, Switch, Tabs, Thinking, plural, type MenuItem } from '../../ui'
+import { Btn, BtnLink, Choice, Empty, Field, Filters, Fold, Mark, Menu, Meta, Metrics, Modal, MoreMenu, Net, PageHead, Pill, SectionHead, Seg, Select, Sheet, Suggests, Switch, Tabs, Thinking, plural, type MenuItem } from '../../ui'
 import { Ask, ObjectBody, Props } from '../../ui/ObjectPanel'
 import { Reopen } from '../../ui/Feedback'
 import './listening.css'
@@ -120,19 +120,6 @@ function EventView() {
   )
 }
 
-/** Card head with a fold: the title, its period, and « Show » / « Hide » on the right (nothing is lost, it waits a click). */
-function Fold({ title, period, label, open, onToggle, children }: { title: React.ReactNode; period?: string; label: string; open: boolean; onToggle: () => void; children: React.ReactNode }) {
-  return (
-    <section className="card">
-      <div className="card-head">
-        <h2>{title}{period && <span className="ls-period">{period}</span>}</h2>
-        <Btn size="sm" variant="ghost" aria-expanded={open} onClick={onToggle}>{open ? 'Hide' : label}{open ? <ChevronUp size={14} aria-hidden /> : <ChevronDown size={14} aria-hidden />}</Btn>
-      </div>
-      {open && children}
-    </section>
-  )
-}
-
 function Benchmark() {
   const { s } = useStore()
   const now = useNow()
@@ -140,8 +127,6 @@ function Benchmark() {
   const nets = benchNetworks(s)
   const net = nets.find(n => n === params.get('net')) ?? 'all'
   const [comp, setComp] = useState<string>('all')
-  const [table, setTable] = useState(false)
-  const [tops, setTops] = useState(false)
   const setParam = (k: string, v?: string) => { const p = new URLSearchParams(params); if (v) p.set(k, v); else p.delete(k); setParams(p, { replace: true }) }
   // Only competitors Echo still watches: a removed or paused one leaves the benchmark, as the Manage sheet promises.
   const watched = new Set(s.listening.watch.filter(w => w.tracking).map(w => w.id))
@@ -162,7 +147,7 @@ function Benchmark() {
       {backfilling.map(w => <Thinking key={w.id} label={`Echo is reading ${w.name}’s last 30 days. Their numbers appear in about ${Math.max(1, Math.ceil((w.since + BACKFILL_MS - now) / 60_000))} min.`} />)}
       {net !== 'all' ? <NetworkBench n={net} /> : <>
         <CompetitorCards />
-        <Fold title="Side by side" period="Last 30 days" label="Compare in a table" open={table} onToggle={() => setTable(o => !o)}>
+        <Fold title={<h2>Side by side<span className="ls-period">Last 30 days</span></h2>} label="Compare in a table" openLabel="Hide">
           <div className="table-wrap">
             <table className="table">
               <thead><tr><th>Brand</th><th className="r">Followers</th><th className="r">Growth per month</th><th className="r">Posts per week</th><th className="r">Engagement rate</th><th>Main formats</th><th className="r">Share of voice</th></tr></thead>
@@ -183,7 +168,7 @@ function Benchmark() {
           </div>
         </Fold>
       </>}
-      <Fold title="Their top posts" period="Last 30 days" label={`Show ${plural(posts.length, 'post')}`} open={tops} onToggle={() => setTops(o => !o)}>
+      <Fold title={<h2>Their top posts<span className="ls-period">Last 30 days</span></h2>} label={`Show ${plural(posts.length, 'post')}`} openLabel="Hide">
         <div className="card-body ls-fold-bar">
           <Select label="Competitor" value={comp} onChange={setComp} options={[{ value: 'all', label: 'Every competitor' }, ...tracked.map(c => ({ value: c.id, label: c.name }))]} />
         </div>
@@ -236,7 +221,6 @@ function Profile() {
   const { cid } = useParams()
   const { s } = useStore()
   const now = useNow()
-  const [tops, setTops] = useState(false)
   const c = cid ? competitorOf(s, cid) : undefined
   const sov = shareOfVoice(s)
   if (!c) return <Empty title="Unknown competitor" action={<BtnLink to="/listening/competitors">Back to Competitors</BtnLink>} />
@@ -266,12 +250,12 @@ function Profile() {
             ]} />
             <div className="comp-charts">
               <div>
-                <h3 className="section-title">Share of voice<span className="ls-period">6 weeks</span></h3>
+                <SectionHead as="h3" title={<>Share of voice<span className="ls-period">6 weeks</span></>} />
                 <LineChart h={160} labels={weeks} format={v => `${Math.round(v)}%`} label={`Share of voice, ${c.name} and Fernway, last 6 weeks`}
                   series={[{ name: c.name, data: trend[c.id] ?? [], tone: 'faint', dashed: true }, { name: 'Fernway', data: trend.fernway ?? [] }]} />
               </div>
               <div>
-                <h3 className="section-title">How people talk about them<span className="ls-period">30 days</span></h3>
+                <SectionHead as="h3" title={<>How people talk about them<span className="ls-period">30 days</span></>} />
                 <MoodBar positive={mood.positive} negative={mood.negative} />
               </div>
             </div>
@@ -296,7 +280,7 @@ function Profile() {
             </ul>
           ) : <div className="card-body"><Empty inline title="No move spotted yet." /></div>}
         </section>
-        <Fold title="Their top posts" label={posts.length ? `Show ${plural(posts.length, 'post')}` : 'Show'} open={tops} onToggle={() => setTops(o => !o)}>
+        <Fold title={<h2>Their top posts</h2>} label={posts.length ? `Show ${plural(posts.length, 'post')}` : 'Show'} openLabel="Hide">
           {posts.length ? (
             <ul className="rows ls-rows">
               {posts.map(p => (
@@ -551,7 +535,7 @@ function ReportModal({ search, onClose }: { search: Search; onClose: () => void 
           {REPORT_SECTIONS.map(x => <Switch key={x.id} label={x.label} checked={on.includes(x.id)} onChange={v => toggle(x.id, v)} />)}
         </div>
         {on.length ? <div className="ls-report">{r.text.split('\n\n').map((b, i) => b.startsWith('# ') ? <h3 key={i} className="obj-sec-h">{b.slice(2)}</h3>
-          : b.startsWith('## ') ? <h4 key={i} className="section-title flush">{b.slice(3)}</h4>
+          : b.startsWith('## ') ? <SectionHead key={i} as="h4" title={b.slice(3)} />
           : b.startsWith('- ') ? <ul key={i}>{b.split('\n').map(l => <li key={l}>{l.slice(2)}</li>)}</ul>
           : <p key={i}>{b}</p>)}</div> : <Empty inline title="Pick at least one section." />}
       </div>

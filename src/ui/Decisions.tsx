@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useState, type MouseEvent, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ArrowUpRight, ChevronDown, Clock, UserRound } from 'lucide-react'
 import type { Decision, Handoff } from '../app/types'
@@ -10,13 +10,24 @@ import { approverOf } from '../features/settings/team'
 import { Btn, Mark, Menu, MoreMenu, Suggests, type MenuItem } from './index'
 import './decisions.css'
 
-/** One decision: who, what, why in one line, and the decision itself on the right. `detail` folds under the line (proof). */
-export function DecisionRow({ lead, title, line, acts, detail }: { lead: ReactNode; title: ReactNode; line?: ReactNode; acts: ReactNode; detail?: ReactNode }) {
+/**
+ * One decision: who, what, why in one line, and the decision itself on the right. `detail` folds under the line (proof).
+ * `onOpen`: the title becomes the open link and a click anywhere else on the row opens it too. `selected`: the row is in
+ * the selection (`--signal-wash`). `id`: an anchor other parts of the page scroll and move focus to.
+ */
+export function DecisionRow({ lead, title, line, acts, detail, onOpen, selected, id }: {
+  lead: ReactNode; title: ReactNode; line?: ReactNode; acts: ReactNode; detail?: ReactNode; onOpen?: () => void; selected?: boolean; id?: string
+}) {
+  // Clicks on the row's own controls, and on menus portalled out of it (React still bubbles them here), don't open it.
+  const rowClick = onOpen && ((e: MouseEvent<HTMLLIElement>) => {
+    const t = e.target as Element
+    if (e.currentTarget.contains(t) && !t.closest('button, a, input, label, textarea, [role="menuitem"]')) onOpen()
+  })
   return (
-    <li className="dec-row">
+    <li className={`dec-row ${selected ? 'on' : ''}`} id={id} tabIndex={id ? -1 : undefined} data-open={onOpen ? '' : undefined} onClick={rowClick}>
       <span className="dec-lead">{lead}</span>
       <div className="dec-main">
-        <p className="dec-title">{title}</p>
+        <p className="dec-title">{onOpen ? <button type="button" className="link-title" onClick={onOpen}>{title}</button> : title}</p>
         {line && <p className="dec-line">{line}</p>}
         {detail}
       </div>

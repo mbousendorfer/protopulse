@@ -9,13 +9,15 @@
 .sl-head { display: flex; align-items: center; gap: var(--s2); min-height: 48px; padding: 8px var(--s4); border-bottom: 1px solid var(--line); }
 .sl-head > .select-box { margin-left: calc(-1 * var(--s1)); }
 .sl-head .btn { flex: none; }
+.sl-bar > .section-head { margin: 0; }
 .sl-list .rows { list-style: none; margin: 0; padding: 0; }
 .sl-list .dec-row { padding: 10px var(--s4); }
-.sl-list .dec-row:has(.select-box input:checked) { background: var(--signal-wash); }
+.sl-list .dec-row.on { background: var(--signal-wash); }
 .sl-list .dec-row[data-open] { cursor: pointer; transition: background-color var(--fast) var(--ease); }
 .sl-list .dec-row[data-open]:hover { background: var(--row-hover); }
 .sl-list .dec-title, .sl-list .dec-line { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sl-list .dec-title a, .sl-list .dec-title .link-title { color: var(--ink); font-weight: 600; text-decoration: none; background: none; border: 0; padding: 0; font-size: inherit; }
+.sl-list .dec-title .link-title { display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; text-align: left; }
 .sl-list .dec-title a:hover, .sl-list .dec-title .link-title:hover { text-decoration: underline; text-underline-offset: 3px; }
 .sl-quote { font-weight: 400; margin-left: var(--s2); }
 .sl-list .dec-title .link-title.new { font-weight: 700; }

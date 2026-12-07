@@ -9,14 +9,14 @@
 .cover-pick { position: relative; display: block; width: 72px; height: 128px; overflow: hidden; border-radius: var(--r-sm); border: 2px solid transparent; padding: 0; background: var(--lift-2); cursor: pointer; }
 .cover-pick[aria-checked="true"] { border-color: var(--signal); }
 .cover-pick:focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
-.cover-pick .mono { position: absolute; left: 3px; bottom: 3px; padding: 0 4px; border-radius: 4px; background: var(--media-badge); color: var(--on-media); font-size: var(--t-xs); }
+.cover-pick .mono { position: absolute; left: 3px; bottom: 3px; padding: 0 4px; border-radius: var(--r-sm); background: var(--media-badge); color: var(--on-media); font-size: var(--t-xs); }
 .clip-thumb.sm { width: 40px; height: 71px; }
 .clip-thumb.md { width: 54px; height: 96px; }
 .clip-thumb.lg { width: 90px; height: 160px; }
 .clip-thumb.a-1x1.sm { height: 40px; } .clip-thumb.a-1x1.lg { height: 90px; }
 .clip-thumb.a-16x9.sm { width: 71px; height: 40px; } .clip-thumb.a-16x9.lg { width: 160px; height: 90px; }
 .clip-thumb.a-4x5.sm { height: 50px; } .clip-thumb.a-4x5.lg { height: 112px; }
-.clip-thumb-len { position: absolute; right: 3px; bottom: 3px; padding: 0 4px; border-radius: 4px; background: var(--media-badge); color: var(--on-media); font-size: var(--t-xs); line-height: 16px; }
+.clip-thumb-len { position: absolute; right: 3px; bottom: 3px; padding: 0 4px; border-radius: var(--r-sm); background: var(--media-badge); color: var(--on-media); font-size: var(--t-xs); line-height: 16px; }
 .clip-thumb.sm .clip-thumb-len { right: 2px; bottom: 2px; }
 .src-thumb { display: block; width: 80px; height: 45px; border-radius: var(--r-sm); overflow: hidden; background: var(--lift-2); flex: none; }
 .src-thumb img, .src-thumb svg { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -119,7 +119,7 @@
 .tr-lines li { padding: 0 var(--s4); }
 .tr-lines li.in-clip { background: var(--sunk); }
 .tr-clip { display: flex; align-items: center; gap: var(--s2); padding-top: var(--s3); }
-.tr-line { display: flex; gap: var(--s3); width: 100%; text-align: left; padding: 6px 0; border: 0; background: none; color: var(--ink); font: inherit; cursor: pointer; border-radius: 4px; }
+.tr-line { display: flex; gap: var(--s3); width: 100%; text-align: left; padding: 6px 0; border: 0; background: none; color: var(--ink); font: inherit; cursor: pointer; border-radius: var(--r-sm); }
 .tr-line:hover span:last-child { text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; }
 .tr-line .mono { color: var(--ink-2); font-size: var(--t-xs); padding-top: 2px; flex: none; width: 36px; }
 .tr-line b { flex: none; font-weight: 600; }
@@ -179,7 +179,7 @@
 .ed-words p { line-height: 1.9; margin: var(--s2) 0; }
 .ed-extend { display: block; text-align: left; font-size: var(--t-sm); }
 .ed-speaker { display: block; margin-top: var(--s2); font-size: var(--t-sm); }
-.ed-w { font: inherit; color: var(--ink); background: none; border: 0; padding: 1px 2px; margin: 0 -1px; border-radius: 4px; cursor: pointer; }
+.ed-w { font: inherit; color: var(--ink); background: none; border: 0; padding: 1px 2px; margin: 0 -1px; border-radius: var(--r-sm); cursor: pointer; }
 .ed-w:hover { background: var(--lift-2); }
 .ed-w:focus-visible { outline: none; box-shadow: var(--focus); }
 .ed-w.now { background: var(--lift-2); box-shadow: inset 0 -2px 0 var(--ink); }
@@ -236,7 +236,7 @@
 .ed-range { width: 100%; accent-color: var(--signal); }
 .ed-quote { margin: 0; padding: 0; font-style: italic; color: var(--ink); }
 /* Caption styles, two to a row in the inspector. */
-.vd-tpl .radio-cards { grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); }
+.radio-cards.vd-tpl { grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); }
 .vc-foot { display: block; height: var(--s3); }
 .ed-checks { list-style: none; margin: 0; padding: 0; font-size: var(--t-xs); }
 .ed-checks li { display: flex; align-items: center; gap: 4px; }
@@ -244,7 +244,7 @@
 .ed-checks .bad { color: var(--alert-strong); }
 .ed-dock { flex: none; display: flex; flex-direction: column; gap: var(--s2); padding: var(--s3) var(--s4); border-top: 1px solid var(--line); background: var(--sunk); }
 .vd-asks { display: flex; flex-wrap: wrap; gap: var(--s1); }
-.ed-bubble { display: flex; flex-direction: column; gap: 2px; background: var(--panel); border: 1px solid var(--line); border-radius: 4px 12px 12px 12px; padding: 6px var(--s3); font-size: var(--t-sm); max-height: 140px; overflow-y: auto; }
+.ed-bubble { display: flex; flex-direction: column; gap: 2px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-sm) var(--r-sheet) var(--r-sheet) var(--r-sheet); padding: 6px var(--s3); font-size: var(--t-sm); max-height: 140px; overflow-y: auto; }
 
 /* Timeline */
 .ed-timeline { grid-area: tl; min-width: 0; }
@@ -265,20 +265,20 @@
 .tl-lanes { position: relative; }
 .tl-track { position: relative; height: 40px; border-bottom: 1px solid var(--line); }
 .tl-track.caps { height: 28px; }
-.tl-seg { position: absolute; top: 4px; bottom: 4px; border-radius: 4px; background-color: var(--lift-2); background-repeat: no-repeat; background-size: auto 100%; box-shadow: inset 0 0 0 1px var(--line); }
+.tl-seg { position: absolute; top: 4px; bottom: 4px; border-radius: var(--r-sm); background-color: var(--lift-2); background-repeat: no-repeat; background-size: auto 100%; box-shadow: inset 0 0 0 1px var(--line); }
 .tl-cut { position: absolute; left: -2px; top: -4px; bottom: -4px; width: 2px; background: var(--alert); border-radius: 1px; }
-.tl-handle { position: absolute; top: 2px; bottom: 2px; width: 12px; border: 0; border-radius: 4px; background: var(--signal); cursor: ew-resize; z-index: 2; touch-action: none; padding: 0; }
+.tl-handle { position: absolute; top: 2px; bottom: 2px; width: 12px; border: 0; border-radius: var(--r-sm); background: var(--signal); cursor: ew-resize; z-index: 2; touch-action: none; padding: 0; }
 .tl-handle::after { content: ''; position: absolute; left: 5px; top: 30%; bottom: 30%; width: 2px; border-radius: 1px; background: var(--signal-ink); }
 .tl-handle:focus-visible { outline: none; box-shadow: var(--focus); }
 /* Captions read as running text: each line starts at its time and is clipped by the next, no boxes. The line on
    screen is the current item. */
-.tl-cap { position: absolute; top: 4px; bottom: 4px; padding: 0 4px; border-left: 1px solid var(--line); border-radius: 0 4px 4px 0; font-size: 10px; line-height: 20px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tl-cap { position: absolute; top: 4px; bottom: 4px; padding: 0 4px; border-left: 1px solid var(--line); border-radius: 0 var(--r-sm) var(--r-sm) 0; font-size: 10px; line-height: 20px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tl-cap.on { background: var(--brand-soft); font-weight: 600; }
 .tl-empty { position: absolute; left: var(--s2); top: 0; bottom: 0; display: flex; align-items: center; gap: var(--s1); font-size: var(--t-xs); color: var(--ink-2); white-space: nowrap; }
-.tl-broll { position: absolute; top: 4px; bottom: 4px; border: 1px solid var(--line); border-radius: 4px; background: var(--lift-2); font: inherit; font-size: 10px; color: var(--ink); text-align: left; padding: 0 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: grab; touch-action: none; }
+.tl-broll { position: absolute; top: 4px; bottom: 4px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--lift-2); font: inherit; font-size: 10px; color: var(--ink); text-align: left; padding: 0 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: grab; touch-action: none; }
 .tl-broll:hover { border-color: var(--signal); }
 .tl-broll:active { cursor: grabbing; }
-.tl-music { position: absolute; top: 8px; bottom: 8px; border-radius: 4px; background: var(--lift); box-shadow: inset 0 0 0 1px var(--line); font-size: 10px; line-height: 22px; padding: 0 6px; color: var(--ink-2); white-space: nowrap; overflow: hidden; }
+.tl-music { position: absolute; top: 8px; bottom: 8px; border-radius: var(--r-sm); background: var(--lift); box-shadow: inset 0 0 0 1px var(--line); font-size: 10px; line-height: 22px; padding: 0 6px; color: var(--ink-2); white-space: nowrap; overflow: hidden; }
 .tl-playhead { position: absolute; top: -22px; bottom: 0; width: 2px; margin-left: -1px; background: var(--signal); pointer-events: none; z-index: 3; }
 
 @media (max-width: 1280px) {

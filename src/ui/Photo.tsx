@@ -73,15 +73,16 @@ function ClipPoster({ name, alt, className, style }: { name: string; alt: string
   return (
     <span className={`photo clip-photo ${className}`} style={{ display: 'block', position: 'relative', width: '100%', height: '100%', overflow: 'hidden', background: '#000', ...style }} role={alt ? 'img' : undefined} aria-label={alt || undefined} aria-hidden={alt ? undefined : true}>
       {broken ? <Photo name="workshop" />
-        : cover !== undefined ? <video src={`${import.meta.env.BASE_URL}media/${source}/video.mp4#t=${cover}`} preload="metadata" muted playsInline tabIndex={-1} onError={() => setBroken(true)} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
-          : <img src={`${import.meta.env.BASE_URL}media/${source}/poster.jpg`} alt="" onError={() => setBroken(true)} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />}
-      <svg viewBox="0 0 24 24" width="22" height="22" style={{ position: 'absolute', left: '50%', top: '50%', transform: 'translate(-50%, -50%)', filter: 'drop-shadow(0 1px 2px rgba(0,0,0,.6))' }} aria-hidden><path d="M8 5v14l11-7z" fill="#fff" /></svg>
+        : cover !== undefined ? <video src={`${import.meta.env.BASE_URL}media/${source}/video.mp4#t=${cover}`} preload="metadata" muted playsInline tabIndex={-1} onError={() => setBroken(true)} className="clip-photo-media" />
+          : <img src={`${import.meta.env.BASE_URL}media/${source}/poster.jpg`} alt="" onError={() => setBroken(true)} className="clip-photo-media" />}
+      <svg viewBox="0 0 24 24" width="22" height="22" className="clip-photo-play" aria-hidden><path d="M8 5v14l11-7z" fill="#fff" /></svg>
     </span>
   )
 }
 
-/** A generated photo. Fills its box (object-fit: cover equivalent). A clip shows its video's poster. */
-export default function Photo({ name, alt = '', className = '', style }: { name?: string; alt?: string; className?: string; style?: React.CSSProperties }) {
+/** A generated photo. Fills its box (object-fit: cover equivalent). A clip shows its video's poster. `bare`: no edge line (inside a network preview). */
+export default function Photo({ name, alt = '', className = '', style: own, bare }: { name?: string; alt?: string; className?: string; style?: React.CSSProperties; bare?: boolean }) {
+  const style = bare ? { outline: 'none', ...own } : own
   if (name?.startsWith('clip:')) return <ClipPoster name={name} alt={alt} className={className} style={style} />
   // An image uploaded in the browser (Publishing › Media) travels as a data URL.
   if (name?.startsWith('data:image/')) return <img className={`photo ${className}`} src={name} alt={alt} style={{ display: 'block', width: '100%', height: '100%', objectFit: 'cover', outline: '1px solid var(--photo-edge)', outlineOffset: -1, ...style }} />

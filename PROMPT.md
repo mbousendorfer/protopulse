@@ -449,7 +449,7 @@ Sur le Desk, jusqu'au premier brief : la carte « Welcome aboard, Sam. », où c
 
 ### 6.12 Settings
 
-Comptes connectés (état, dernière synchro ; « Reconnect » visible seulement si le compte a un problème, « Resync now » et « Remove » dans le menu ⋯, le retrait avec Undo et son impact écrit) · invitations en attente, chacune annulable avec Undo · thème · notifications in-app (quels types déclenchent un toast) · profil de Sam · Claire comme valideuse : résumé en lecture des sujets qui lui vont, lien « Edit in Escalation » (§6.7). Rien de plus.
+Comptes connectés (état, dernière synchro ; « Reconnect » visible si le compte a un problème, sinon « Resync » visible (ghost) ; seul « Remove » dans le menu ⋯, le retrait avec Undo et son impact écrit) · invitations en attente, chacune annulable avec Undo · thème · notifications in-app (quels types déclenchent un toast) · profil de Sam · Claire comme valideuse : résumé en lecture des sujets qui lui vont, lien « Edit in Escalation » (§6.7). Rien de plus.
 
 ---
 

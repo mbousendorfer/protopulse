@@ -125,7 +125,7 @@ function VoiceSourceStep() {
     { value: 'custom' as const, media: <Pencil size={18} aria-hidden />, label: 'Write or paste your voice', desc: 'Used exactly as written, no analysis.' },
     ...(site ? [{ value: 'website' as const, media: <Globe size={18} aria-hidden />, label: 'Read it from your website', desc: 'Less accurate than your posts: a site isn’t written like a reply.' }] : []),
   ]
-  // What the picked source needs (a page, a file, a text) sits right under the choices.
+  // What the picked source needs (a page, a file, a text) sits right under it.
   const extra = source === 'profile' && connected.length > 1 ? (
     <div className="onb-pages" role="radiogroup" aria-label="Which profile to analyze?">
       {connected.map(id => <label key={id}><input type="radio" name="onb-voice-page" checked={page === id} onChange={() => setPage(id)} /><SocialAvatar name={pageOf(id)!.name} org size={24} />{pageOf(id)!.name}</label>)}
@@ -142,8 +142,8 @@ function VoiceSourceStep() {
   return (
     <section className="onb-step onb-narrow">
       <Head title="How should we learn your voice?" lede={pb.noWebsite ? 'Now we need a sample of how you write.' : 'Your own posts give the closest match.'} />
-      <RadioCards name="onb-voice" label="How should we learn your voice?" layout="list" value={source} onChange={setSource} options={options} />
-      {extra && <div className="onb-source-more">{extra}</div>}
+      <RadioCards name="onb-voice" label="How should we learn your voice?" layout="list" value={source} onChange={setSource}
+        options={options.map(o => ({ ...o, more: extra && <div className="onb-source-more">{extra}</div> }))} />
       {!connected.length && <p className="muted t-sm">Your own posts are the closest match. <button type="button" className="link-btn" onClick={() => setConnecting(true)}>Connect a profile</button></p>}
       <Foot onBack={() => d({ type: 'setup/pb', patch: { sub: pb.noWebsite ? 'interview' : 'source' } })}>
         <Btn variant="primary" disabled={!ready} onClick={go}>Build my Playbook</Btn>
