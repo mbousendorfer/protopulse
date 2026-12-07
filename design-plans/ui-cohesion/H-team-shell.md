@@ -9,7 +9,7 @@ The reversed rule overrides every line below that puts an action into ⋯, a pop
 - Shared rules: « Check a message » stays visible (main tool of the page). « What's the Playbook? » is help and may go into an `InfoPop`.
 - Settings: Resync may go to ⋯ with a written assumption (rare). Reconnect / Connect stay visible.
 - Agent profile: Pause stays visible in the head (as planned). The request actions (Allow / Try for a week / Decline) stay visible.
-- Row quick actions shown only on hover don't count as visible: show them on touch screens and to keyboard focus, and keep the frequent ones visible.
+- Row quick actions shown only on hover count as visible (Matt, matrix §1.5) as long as they stay reachable on touch and at 375 px and show on keyboard focus; moving one into ⋯ still needs evidence.
 
 ## Refontes
 
