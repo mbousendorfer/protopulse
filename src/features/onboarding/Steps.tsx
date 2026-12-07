@@ -60,7 +60,7 @@ export function Team({ onBack, onDone }: { onBack: () => void; onDone: () => voi
         {/* Same scale, same order as every agent profile: Suggest, Draft, Act. */}
         <Metrics items={[{ label: 'Actions on Suggest', value: counts.suggest }, { label: 'Actions on Draft', value: counts.draft }, { label: 'Actions on Act', value: counts.act }]} />
         <p className="muted t-sm">Press, legal and safety always come to you, whatever you pick. <InfoPop label="How autonomy grows">Agents ask for more autonomy when your approvals show they’ve earned it. You decide each request.</InfoPop></p>
-        <button className="link-btn self-start" aria-expanded={perAgent} onClick={() => setPerAgent(o => !o)}>{perAgent ? 'Same setting for everyone' : 'Adjust per agent'}</button>
+        <Btn size="sm" variant="ghost" className="self-start" aria-expanded={perAgent} onClick={() => setPerAgent(o => !o)}>{perAgent ? 'Same setting for everyone' : 'Adjust per agent'}</Btn>
         {perAgent && (
           <ul className="rows onb-per-agent">
             {AGENTS.map(a => (

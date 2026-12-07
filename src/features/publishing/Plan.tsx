@@ -6,7 +6,7 @@ import { DAY } from '../../app/time'
 import { NETWORK_LABEL } from '../../data/agents'
 import type { PlanItem } from '../../data/publishing'
 import { targetsOf } from '../strategy/slice'
-import { Btn, BtnLink, Empty, Mark, Modal, Net, Suggests, Thinking } from '../../ui'
+import { Btn, BtnLink, Empty, Mark, Modal, Net, SectionHead, Suggests, Thinking } from '../../ui'
 import { PostRow } from './PostRow'
 import { MoreInfo } from '../../ui/More'
 import { HBars } from '../../ui/charts'
@@ -78,9 +78,9 @@ export default function PlanReview() {
             <h2>Week of 1 December · Trail Week</h2>
             <p className="muted">{plan.items.length} posts on {new Set(plan.items.map(i => i.network)).size} networks · <MoreInfo label="Pillars and mix" title="Next week’s plan, by pillar and mix">
               <div className="stack">
-                <div className="section-title">Pillars <span className="faint">· posts included</span></div>
+                <SectionHead as="h3" title={<>Pillars <span className="faint">· posts included</span></>} />
                 <HBars items={PILLARS.map(p => ({ label: p, value: included.filter(i => i.pillar === p).length }))} format={v => `${v} post${v === 1 ? '' : 's'}`} />
-                <div className="section-title">Mix</div>
+                <SectionHead as="h3" title="Mix" />
                 <ul className="mix">{(['Campaign', 'Recycled', 'Trend', 'New'] as const).map(t => <li key={t}><span>{t}</span><b className="num">{included.filter(i => i.tag === t).length}</b></li>)}</ul>
               </div>
             </MoreInfo></p>

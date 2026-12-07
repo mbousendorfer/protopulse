@@ -1,12 +1,12 @@
 // The composer's building blocks: profile picker, caption toolbar, visuals, per-network options, post comments.
 import { useRef, useState, type KeyboardEvent, type RefObject } from 'react'
-import { AtSign, ChevronDown, ChevronLeft, ChevronRight, Hash, ImagePlus, Plus, Smile, Upload, X } from 'lucide-react'
+import { AtSign, ChevronLeft, ChevronRight, Hash, ImagePlus, Plus, Smile, Upload, X } from 'lucide-react'
 import type { Network } from '../../app/types'
 import type { Media, Pillar, Post } from '../../data/publishing'
 import { NETWORK_LABEL } from '../../data/agents'
 import { ROSTER } from '../../data/inbox'
 import { hhmm } from '../../app/time'
-import { Btn, Menu, Net, Pop, Seg, Switch } from '../../ui'
+import { Btn, Net, Pop, Seg, Select, Switch } from '../../ui'
 import Photo from '../../ui/Photo'
 import { ACCOUNTS, GROUPS, accountById, accountLabel } from './accounts'
 import { EMOJIS, MENTIONS, fieldsFor, hashtagsFor, insertAt, plainOn, splitThread, type Asset, type Options } from './composerModel'
@@ -192,8 +192,7 @@ export function NetworkOptions({ network, label, format, value, onChange, open, 
           )
           if (f.kind === 'choice') return (
             <div key={f.key} className="field"><span className="label">{f.label}</span>
-              <Menu align="start" trigger={<button type="button" className="select-btn" aria-label={`${f.label}: ${value[f.key] ?? f.choices![0]}`}><span>{String(value[f.key] ?? f.choices![0])}</span><ChevronDown size={14} /></button>}
-                items={f.choices!.map(c => ({ label: c, onSelect: () => set(f.key, c) }))} /></div>
+              <Select label={f.label} value={String(value[f.key] ?? f.choices![0])} onChange={v => set(f.key, v)} options={f.choices!.map(c => ({ value: c, label: c }))} /></div>
           )
           const v = String(value[f.key] ?? '')
           return (

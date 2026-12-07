@@ -1,6 +1,4 @@
 .ib-page { max-width: 1640px; }
-/* base .btn.ghost drops box-shadow and with it the focus ring (:focus-visible loses on specificity): put it back here. */
-.ib-page .btn.ghost:focus-visible { box-shadow: var(--focus); }
 .ib-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s4); align-items: start; }
 .ib-layout.has-current { grid-template-columns: minmax(0, 1fr) minmax(480px, 620px); }
 

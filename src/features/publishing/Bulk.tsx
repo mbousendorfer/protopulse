@@ -1,13 +1,13 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { CalendarCheck, ChartLine, FolderInput, Zap, CalendarClock, Check, ChevronDown, Copy, Hand, ImageUp, MoreHorizontal, Pencil, Play, Plus, RotateCw, Tag, Trash2, TriangleAlert, UserRound, X } from 'lucide-react'
+import { CalendarCheck, ChartLine, FolderInput, Zap, CalendarClock, Check, ChevronDown, Copy, Hand, ImageUp, MoreHorizontal, Pencil, Play, Plus, RotateCw, Tag, Trash2, TriangleAlert, UserRound } from 'lucide-react'
 import type { AgentId, Decision, Flagged, Handoff, Network } from '../../app/types'
 import { useNow, useStore } from '../../app/store'
 import { DAY, ago, hhmm } from '../../app/time'
 import { NETWORK_LABEL, agentName } from '../../data/agents'
 import { PUBLISH_NETWORKS, type Post } from '../../data/publishing'
-import { Btn, BtnLink, Choice, Empty, Field, Mark, Menu, Modal, Net, RadioCards, Seg, Select, Sheet, Tip, Toggles, type MenuItem } from '../../ui'
-import { Ask, Metrics, ObjectBody, Props, Section, Timeline, Who, type By, type Line } from '../../ui/ObjectPanel'
+import { Btn, BtnLink, Choice, Empty, Field, Mark, Menu, Modal, Net, Metrics, RadioCards, Seg, Select, Sheet, Tip, Toggles, type MenuItem } from '../../ui'
+import { Ask, ObjectBody, Props, Section, Timeline, Who, type By, type Line } from '../../ui/ObjectPanel'
 import { BulkBar, type Selection } from '../../ui/Selection'
 import { SocialAvatar } from '../../ui/SocialAvatar'
 import { InfoPop, Why } from '../../ui/More'
@@ -165,9 +165,8 @@ function LabelsEdit({ p }: { p: Post }) {
   const add = (l: string) => { if (l.trim()) d({ type: 'publishing/labels', ids: [p.id], add: [l] }); setV(''); setTyping(false) }
   return (
     <span className="pub-labels">
-      {(p.labels ?? []).map(l => (
-        <Btn key={l} size="xs" aria-label={`Remove the label ${l}`} onClick={() => d({ type: 'publishing/labels', ids: [p.id], remove: [l] })}>{l}<X size={12} aria-hidden /></Btn>
-      ))}
+      {!!p.labels?.length && <Toggles removable label="Labels" values={p.labels} items={p.labels.map(l => ({ value: l, label: l }))}
+        onChange={keep => d({ type: 'publishing/labels', ids: [p.id], remove: p.labels!.filter(l => !keep.includes(l)) })} />}
       {typing
         ? <form onSubmit={e => { e.preventDefault(); add(v) }}><input autoFocus className="input" aria-label="New label" value={v} onChange={e => setV(e.target.value)} onBlur={() => (v.trim() ? add(v) : setTyping(false))} placeholder="New label" /></form>
         : <Menu align="start" trigger={<Btn size="xs" variant="ghost"><Plus size={12} />Add<ChevronDown size={12} /></Btn>}

@@ -9,8 +9,8 @@ import { useNow, useStore } from '../../app/store'
 import { ago, DAY, hhmm, left } from '../../app/time'
 import { NETWORK_LABEL } from '../../data/agents'
 import { assignNoteOf, CONTACTS, hiddenOf, isSpam, ROSTER, TEAMMATES, withTeam, type HiddenBy, type Assignee, type ConvStatus, type ConvType, type Conversation, type Sentiment } from '../../data/inbox'
-import { Btn, BtnLink, Empty, Filters as StateFilters, FlagText, Kbd, Mark, Menu, Meta, Net, PageHead, Pill, Pop, SearchField, SectionHead, Select, Seg, Suggests, Switch, Tabs, Tip, Toggles, type MenuItem } from '../../ui'
-import { Ask, Metrics, Props, Section, Who } from '../../ui/ObjectPanel'
+import { Btn, BtnLink, Empty, Filters as StateFilters, FlagText, Kbd, Mark, Menu, Meta, Metrics, Net, PageHead, Pill, Pop, SearchField, SectionHead, Select, SelectBtn, Seg, Suggests, Switch, Tabs, Tip, Toggles, type MenuItem } from '../../ui'
+import { Ask, Props, Section, Who } from '../../ui/ObjectPanel'
 import { CountBadge, InlineConfirm } from '../../ui/Feedback'
 import { SocialAvatar } from '../../ui/SocialAvatar'
 import { AgentAvatar } from '../../ui/Avatar'
@@ -301,7 +301,7 @@ export default function InboxPage() {
           <StateFilters label="Show" value={viewName ? ('' as View) : view} onChange={pickState} items={states.map(x => ({ value: x, label: VIEWS.find(y => y.id === x)!.label, count: count(x) }))} />
         </div>
         <div className="ib-bar-side">
-          <Menu align="end" trigger={<button type="button" className="select-btn ib-views" aria-label={`Views${viewName ? `: ${viewName}` : ''}. Team, saved views, posts and labels`}><span className={viewName ? 'select-v ellipsis' : 'select-ph'}>{viewName ?? 'Views'}</span><ChevronDown size={14} aria-hidden /></button>} items={viewItems} />
+          <Menu align="end" trigger={<SelectBtn className="ib-views" aria-label={`Views${viewName ? `: ${viewName}` : ''}. Team, saved views, posts and labels`}><span className={viewName ? 'select-v ellipsis' : 'select-ph'}>{viewName ?? 'Views'}</span></SelectBtn>} items={viewItems} />
           <Pop align="end" trigger={<Btn size="sm" aria-label={inPop ? `Filters, ${inPop} on` : 'Filters'}><ListFilter size={14} /><span className="ib-sort-label">Filters</span>{inPop > 0 && <CountBadge n={inPop} />}</Btn>}>
             <div className="ib-filter-pop" role="group" aria-label="Filters">{FILTERS}</div>
           </Pop>
@@ -310,8 +310,8 @@ export default function InboxPage() {
       </div>
       {filtersOn && (
         <div className="ib-active" role="group" aria-label="Filters on">
-          <Toggles label="Filters on: click one to remove it" values={chips.map(x => x.k)} onChange={on => chips.filter(x => !on.includes(x.k)).forEach(x => x.off())}
-            items={chips.map(x => ({ value: x.k, label: x.t, count: x.n }))} />
+          <Toggles removable label="Filters on: click one to remove it" values={chips.map(x => x.k)} onChange={on => chips.filter(x => !on.includes(x.k)).forEach(x => x.off())}
+            items={chips.map(x => ({ value: x.k, label: x.t, count: x.n, title: x.k === 'post' ? 'this post filter' : undefined }))} />
           {naming === null ? <>
             <Btn size="xs" variant="ghost" onClick={() => { clear(); setSavedId(null) }}>Clear</Btn>
             {savedId ? <Btn size="xs" variant="ghost" onClick={() => {

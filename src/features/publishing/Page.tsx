@@ -1,12 +1,12 @@
 import { Fragment, useMemo, useState, type DragEvent, type ReactNode } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
-import { ArrowDown, ArrowUp, ChevronDown, ChevronLeft, ChevronRight, Lightbulb, ListOrdered, Pause, Play, Plus, StickyNote, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Lightbulb, ListOrdered, Pause, Play, Plus, StickyNote, X } from 'lucide-react'
 import type { Network } from '../../app/types'
 import { useNow, useStore } from '../../app/store'
 import { DAY, T, hhmm } from '../../app/time'
 import { NETWORK_LABEL } from '../../data/agents'
 import { BEST_SLOT, PUBLISH_NETWORKS, type Post } from '../../data/publishing'
-import { Btn, BtnLink, Empty, Mark, MoreMenu, Net, PageHead, Pop, Seg, Select, Sheet, Tabs, Toggles } from '../../ui'
+import { Btn, BtnLink, Empty, Mark, MoreMenu, Net, PageHead, Pop, SectionHead, SelectBtn, Seg, Select, Sheet, Tabs, Toggles } from '../../ui'
 import { SelectAll, SelectBox, useSelection } from '../../ui/Selection'
 import { CountBadge } from '../../ui/Feedback'
 import { SocialAvatar } from '../../ui/SocialAvatar'
@@ -316,7 +316,7 @@ function DayTimeline({ onWeek }: { onWeek: (day: number) => void }) {
           {posts.length ? posts.map(p => <PostChip key={p.id} p={p} onOpen={() => open(p.id)} />) : <p className="muted">{past ? 'Nothing went out.' : 'Nothing planned yet.'}</p>}
         </section>
         <section className="day-tl-notes" aria-label="Notes">
-          <DayNotes day={day} past={past} head={<h3 className="section-title flush">Notes</h3>} />
+          <DayNotes day={day} past={past} head={<SectionHead as="h3" title="Notes" />} />
           {!notesOn(s.publishing.notes ?? [], day).length && <p className="muted t-sm">{past ? 'No note on this day.' : 'No note yet. A quiet day keeps Atlas from posting.'}</p>}
         </section>
       </div>
@@ -402,7 +402,7 @@ function CalendarFilters({ value, onChange }: { value: CalFilters; onChange: (f:
   ]
   const toggle = (k: Facet, v: string[]) => onChange({ ...value, [k]: v })
   return (
-    <Pop align="end" trigger={<button type="button" className="select-btn" aria-label={n ? `Filters, ${n} on` : 'Filters'}>Filters{n > 0 && <CountBadge n={n} />}<ChevronDown size={14} aria-hidden /></button>}>
+    <Pop align="end" trigger={<SelectBtn aria-label={n ? `Filters, ${n} on` : 'Filters'}>Filters{n > 0 && <CountBadge n={n} />}</SelectBtn>}>
       <div className="pub-filters">
         {facets.filter(f => f.options.length).map(f => (
           <fieldset key={f.key}>

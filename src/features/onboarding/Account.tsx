@@ -98,7 +98,7 @@ export function Signup({ onDone }: { onDone: () => void }) {
             <SocialAvatar name="Sam Rivera" size={32} />
             <span className="grow"><b>Sam Rivera</b><br /><span className="muted t-sm">{SSO_ACCOUNT.email}</span></span>
           </button>
-          <button className="link-btn self-start" onClick={() => { setChooser(null); setTimeout(() => first.current?.focus(), 50) }}>Use an email address instead</button>
+          <Btn size="sm" variant="ghost" className="self-start" onClick={() => { setChooser(null); setTimeout(() => first.current?.focus(), 50) }}>Use an email address instead</Btn>
         </div>
       </Modal>
     </div>

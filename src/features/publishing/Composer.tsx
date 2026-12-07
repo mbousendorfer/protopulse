@@ -7,7 +7,7 @@ import { DAY, hhmm } from '../../app/time'
 import { NETWORK_LABEL } from '../../data/agents'
 import { ROSTER, type Assignee } from '../../data/inbox'
 import { BEST_SLOT, type Pillar, type Post } from '../../data/publishing'
-import { Btn, Empty, Field, Mark, Menu, Modal, Net, Pill, Pop, Seg, Select, Sheet, Tabs, Thinking } from '../../ui'
+import { Btn, Empty, Field, Mark, Menu, Modal, Net, Pill, Pop, Seg, Select, Sheet, SectionHead, Tabs, Thinking, Toggles } from '../../ui'
 import { PostPill } from './PostRow'
 import { Reopen } from '../../ui/Feedback'
 import Photo from '../../ui/Photo'
@@ -311,12 +311,9 @@ export default function Composer({ open, onClose, post, initial }: { open: boole
           )}
 
           <section className="cmp-sec" id="cmp-accounts" aria-labelledby="cmp-h-accounts">
-            <div className="row between">
-              <h3 className="section-title flush" id="cmp-h-accounts">Post to{!inQueue && accounts.length > 1 && <span className="muted t-sm">{accounts.length} profiles</span>}</h3>
-              {!editing && s.publishing.queues.length > 0 && (
-                <Seg name="cmp-mode" label="Post to profiles or a queue" size="sm" value={mode} onChange={setMode} options={[{ value: 'profiles', label: 'Profiles' }, { value: 'queue', label: 'Queue' }]} />
-              )}
-            </div>
+            <SectionHead as="h3" id="cmp-h-accounts" title="Post to" count={!inQueue && accounts.length > 1 ? `${accounts.length} profiles` : undefined} action={!editing && s.publishing.queues.length > 0 && (
+              <Seg name="cmp-mode" label="Post to profiles or a queue" size="sm" value={mode} onChange={setMode} options={[{ value: 'profiles', label: 'Profiles' }, { value: 'queue', label: 'Queue' }]} />
+            )} />
             {editing
               ? <p className="row tight"><Net n={post!.network} />{L(home!)}<span className="muted">· each profile’s post is edited on its own</span></p>
               : inQueue
@@ -338,14 +335,12 @@ export default function Composer({ open, onClose, post, initial }: { open: boole
                 <Tabs value={capTab} onChange={setScope} items={[{ value: 'all', label: 'All networks' }, ...targets.map(a => ({ value: a, label: <span className="row tight nowrap"><Net n={N(a)} size={14} />{accountById(a).main ? NETWORK_LABEL[N(a)] : accountById(a).name}</span> }))]} />
               </div>
             )}
-            <div className="row between">
-              <h3 className="section-title flush" id="cmp-h-caption"><label htmlFor="cmp-text">{capTab === 'all' ? 'Caption' : `${L(capTab)} caption`}</label></h3>
+            <SectionHead as="h3" id="cmp-h-caption" title={<label htmlFor="cmp-text">{capTab === 'all' ? 'Caption' : `${L(capTab)} caption`}</label>} action={
               <span className="muted t-sm">{capTab === 'all'
                 ? (targets.length > 1 ? `Shared by ${names(targets.filter(a => variants[a] === undefined))}` : '')
                 : variants[capTab] !== undefined
                   ? <>Own caption · <button type="button" className="link-btn" onClick={() => setVariants(v => ({ ...v, [capTab]: undefined }))}>Reset to shared</button></>
-                  : 'Same as the shared caption until you type'}</span>
-            </div>
+                  : 'Same as the shared caption until you type'}</span>} />
             <div className="cmp-field">
               <textarea ref={field} id="cmp-text" rows={6} value={capValue} onChange={e => setCap(e.target.value)} placeholder="Packing the Ridge 28L for 3 days on the Tour du Mont Blanc." />
               {countOn && <CaptionTools field={field} value={capValue} onInsert={setCap} pillar={pillar} networks={targets.map(N)}
@@ -456,7 +451,7 @@ export default function Composer({ open, onClose, post, initial }: { open: boole
           </section>
 
           <section className="cmp-sec" id="cmp-visual" aria-labelledby="cmp-h-visual">
-            <h3 className="section-title flush" id="cmp-h-visual">Visuals{assets.length > 0 && <span className="muted t-sm">{assets.length > maxPics ? assets.length : `${assets.length} of ${maxPics}`}</span>}</h3>
+            <SectionHead as="h3" id="cmp-h-visual" title="Visuals" count={assets.length > 0 ? (assets.length > maxPics ? assets.length : `${assets.length} of ${maxPics}`) : undefined} />
             <Visuals value={assets} onChange={setAssets} library={libraryOf(s)} onUpload={() => file.current?.click()} max={maxPics} altOf={n => altOf(s, n)} />
             {needVisual.length > 0 && <p className="cmp-hint bad"><AlertTriangle size={14} aria-hidden />{names(needVisual)} only publish{needVisual.length > 1 ? '' : 'es'} with a visual.</p>}
             {needVideo.length > 0 && <p className="cmp-hint bad"><AlertTriangle size={14} aria-hidden />{names(needVideo)} only publishes videos: a photo is refused.</p>}
@@ -472,10 +467,7 @@ export default function Composer({ open, onClose, post, initial }: { open: boole
           </section>
 
           <section className="cmp-sec" id="cmp-when" aria-labelledby="cmp-h-when">
-            <div className="row between">
-              <h3 className="section-title flush" id="cmp-h-when">When</h3>
-              {!inQueue && <Seg name="cmp-when-mode" label="When it goes out" size="sm" value={when} onChange={setWhen} options={[{ value: 'schedule', label: 'Schedule' }, { value: 'now', label: 'Publish now' }]} />}
-            </div>
+            <SectionHead as="h3" id="cmp-h-when" title="When" action={!inQueue && <Seg name="cmp-when-mode" label="When it goes out" size="sm" value={when} onChange={setWhen} options={[{ value: 'schedule', label: 'Schedule' }, { value: 'now', label: 'Publish now' }]} />} />
             {inQueue ? (
               freeSlots.length ? (
                 <div className="row cmp-when">
@@ -528,7 +520,7 @@ export default function Composer({ open, onClose, post, initial }: { open: boole
                 <div className="field">
                   <span className="label">Labels</span>
                   <div className="row tight">
-                    {labels.map(l => <span key={l} className="cmp-acc on">{l}<button type="button" className="cmp-acc-x" aria-label={`Remove label ${l}`} onClick={() => setLabels(x => x.filter(y => y !== l))}><X size={12} /></button></span>)}
+                    {labels.length > 0 && <Toggles removable label="Labels" values={labels} items={labels.map(l => ({ value: l, label: l }))} onChange={setLabels} />}
                     <Menu align="start" trigger={<Btn size="sm" variant="ghost"><Plus size={14} />Label</Btn>}
                       items={knownLabels(s).filter(l => !labels.includes(l)).map(l => ({ label: l, onSelect: () => setLabels(x => [...x, l]) }))} />
                     <input className="input cmp-newlabel" placeholder="New label, Enter adds" aria-label="New label" value={newLabel} onChange={e => setNewLabel(e.target.value)}

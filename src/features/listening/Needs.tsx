@@ -8,7 +8,7 @@ import type { Handoff, Network } from '../../app/types'
 import { ago } from '../../app/time'
 import { type CompEvent, type Lesson, type Mention, type Sentiment, type Trend } from '../../data/listening'
 import { NETWORK_LABEL } from '../../data/agents'
-import { Btn, BtnLink, Delta, Empty, Mark, Menu, Meta, Metrics, MoreMenu, Net, Pill, Sheet, Suggests, TopicIcon, plural } from '../../ui'
+import { Btn, BtnLink, Delta, Empty, Mark, Menu, Meta, Metrics, MoreMenu, Net, Pill, SectionHead, Sheet, Suggests, TopicIcon, plural } from '../../ui'
 import { Spark } from '../../ui/charts'
 import { AgentBrief, NeedCard, NeedsStack } from '../../ui/AgentPage'
 import { Ask, ObjectBody, Props, Timeline } from '../../ui/ObjectPanel'
@@ -337,8 +337,8 @@ export function EventBody({ e, impactPill = true }: { e: CompEvent; impactPill?:
         <blockquote className="ls-quote">{e.proof.text}</blockquote>
         <p className="meta num">{e.proof.metric}</p>
       </section>
-      <section className="stack gap-2">
-        <h3 className="section-title flush row tight">Estimated impact{impactPill && <Pill tone={IMPACT_TONE[e.impact]}>{e.impact}</Pill>}</h3>
+      <section className="stack gap-2 ls-impact">
+        <SectionHead as="h3" title={<>Estimated impact{impactPill && <Pill tone={IMPACT_TONE[e.impact]}>{e.impact}</Pill>}</>} />
         <p>{e.impactWhy}</p>
       </section>
       <Suggests agent="echo" label="Echo’s read"><p className="ls-read">{e.read}</p></Suggests>

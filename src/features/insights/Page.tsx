@@ -156,7 +156,7 @@ function ClosedAnomalies() {
         {/* Reopen is routine list work, not an agent's: the blue primary. */}
         <BulkBar count={sel.count} noun={sel.count > 1 ? 'anomalies selected' : 'anomaly selected'} onClear={sel.clear} actions={[{ label: 'Reopen', icon: <RotateCcw size={14} />, primary: true, blue: true, onRun: () => { d({ type: 'insights/anomalies', ids: [...sel.selected], op: 'reopen' }); sel.clear() } }]} />
         {closed.length > 1 && <div className="sl-head"><SelectAll sel={sel} label="Select every closed anomaly" /></div>}
-        <ul className="rows">{closed.map(a => <DecisionRow key={a.id}
+        <ul className="rows">{closed.map(a => <DecisionRow key={a.id} selected={sel.has(a.id)}
           lead={<SelectBox checked={sel.has(a.id)} visible={sel.count > 0} onToggle={shift => sel.toggle(a.id, shift)} label={`Select: ${a.title}`} />}
           title={<><Net n={a.network} size={14} /> {a.title}</>}
           line={<><span className="sl-gist">{a.resolution}</span><span>{ago(a.detectedAt, now)}</span></>}

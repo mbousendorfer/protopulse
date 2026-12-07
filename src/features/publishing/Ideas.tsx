@@ -8,7 +8,7 @@ import { NETWORK_LABEL, agentName } from '../../data/agents'
 import { MEDIA } from '../../data/publishing'
 import { BANNED } from '../../data/playbook'
 import type { Idea, IdeaSource } from '../../data/ideas'
-import { Btn, Empty, Filters, Mark, Menu, Meta, MoreMenu, Net, Pill, Seg, Select, Sheet, Thinking, TopicIcon } from '../../ui'
+import { Btn, Empty, Filters, Mark, Menu, Meta, MoreMenu, Net, Pill, SectionHead, Seg, Select, Sheet, Thinking, TopicIcon } from '../../ui'
 import { useSelection } from '../../ui/Selection'
 import { Reopen } from '../../ui/Feedback'
 import { Why } from '../../ui/More'
@@ -205,7 +205,7 @@ export default function Ideas({ id }: { id?: string }) {
       <div className="ideas-main">
         <div className="sl-bar pub-ideas-bar">
           {drafts.length > 0 ? <Filters label="Show" value={show} onChange={choose} items={[{ value: 'ideas', label: 'Ideas', count: open.length }, { value: 'drafts', label: 'Drafts', count: drafts.length }]} />
-            : <h2 className="section-title flush">Ideas<span className="section-count num">{open.length}</span></h2>}
+            : <SectionHead title="Ideas" count={open.length} />}
           {show === 'ideas' && ready.length > 1 && <Btn size="sm" onClick={() => d({ type: 'publishing/ideaSchedule', ids: ready })}>Schedule {ready.length} ready</Btn>}
         </div>
 

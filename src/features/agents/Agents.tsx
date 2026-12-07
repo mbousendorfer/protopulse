@@ -5,7 +5,7 @@ import type { Agent, AgentId } from '../../app/types'
 import { useNow, useStore } from '../../app/store'
 import { ago, DAY } from '../../app/time'
 import { PRESET_LABEL, weeklyLoad } from '../../data/agents'
-import { Btn, BtnLink, Empty, Mark, Menu, Meta, Metric, Metrics, PageHead, Pill, SectionHead, Seg, Tabs, type MenuItem } from '../../ui'
+import { Btn, BtnLink, Empty, Fold, Mark, Menu, Meta, Metric, Metrics, PageHead, Pill, SectionHead, Seg, Tabs, type MenuItem } from '../../ui'
 import { AutonomyList, AutonomySummary, PRESET_SAYS, presetDelta, presetOf } from './autonomy'
 import { profileTab, proposalsFor, rulesFor } from './rules'
 import { Bars } from '../../ui/charts'
@@ -26,15 +26,8 @@ export function AgentsLayout() {
   // A count on a tab means "needs you": autonomy requests on Team, rule proposals on Shared rules.
   const requests = autonomyRequests(s.handoffs).length
   const proposals = ruleProposals(s.handoffs).length
-  // At 375 the tab strip scrolls: bring the current tab into view.
-  useEffect(() => {
-    const t = document.querySelector<HTMLElement>('.ag-layout .tab.active'), strip = t?.parentElement
-    if (!t || !strip) return
-    const tr = t.getBoundingClientRect(), sr = strip.getBoundingClientRect()
-    strip.scrollLeft += tr.right > sr.right ? tr.right - sr.right : tr.left < sr.left ? tr.left - sr.left : 0
-  }, [section])
   return (
-    <div className="page ag-layout">
+    <div className="page">
       <PageHead title="Agents" />
       <Tabs value={section} onChange={v => nav(SECTION_PATH[v])} items={[
         { value: 'team', label: 'Team', count: requests || undefined },
@@ -70,7 +63,7 @@ function AgentCard({ a, asks }: { a: Agent; asks: number }) {
   const on = a.status === 'on'
   // The pill is the way to the request it announces, right above the grid (the featured card first).
   const toRequest = () => {
-    const el = document.querySelector<HTMLElement>(`[data-req="${a.id}"]`)
+    const el = document.querySelector<HTMLElement>(`[id^="ask-${a.id}-"]`)
     el?.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
     el?.focus({ preventScroll: true })
   }
@@ -202,22 +195,20 @@ function HowItWorks({ agent: a }: { agent: Agent }) {
 function History({ agent }: { agent: Agent }) {
   const { s } = useStore()
   const now = useNow()
-  const [open, setOpen] = useState(false)
   const fromLog = s.log.filter(l => l.agent === agent.id && /moved .* to |trial for a week|Autonomy request|wants to/i.test(l.text)).slice(0, 5)
   const hist = HISTORY[agent.id]
   const n = fromLog.length + hist.length
   return (
     <div className="ag-history">
-      <Btn size="sm" variant="ghost" aria-expanded={open} aria-controls={`ag-hist-${agent.id}`} onClick={() => setOpen(!open)}>
-        <ChevronDown size={14} className="ag-chev" aria-hidden />Autonomy history{n > 0 && <span className="num">· {n}</span>}
-      </Btn>
-      <ul className="rows hist" id={`ag-hist-${agent.id}`} hidden={!open}>
+      <Fold label={<>Autonomy history{n > 0 && <span className="num">· {n}</span>}</>}>
+      <ul className="rows hist">
         {fromLog.map(l => <li key={l.id}><ShieldCheck size={14} /><span>{l.text}</span><span className="mono faint">{ago(l.at, now)}</span></li>)}
         {hist.map(h => (
           <li key={h.text}><ShieldCheck size={14} className={h.kind} /><span>{h.text}</span><span className="mono faint">{new Date(h.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</span></li>
         ))}
         {!n && <li><Empty inline title="No change yet." body={`${agent.name} will ask when its approval rate earns it.`} /></li>}
       </ul>
+      </Fold>
     </div>
   )
 }

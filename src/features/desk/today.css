@@ -22,9 +22,6 @@
 .desk-for-k { font-size: var(--t-sm); color: var(--ink-2); }
 .desk-for-agent { display: inline-flex; align-items: center; gap: var(--s1); }
 
-/* Your day */
-.dot.urgent { color: var(--alert); }
-
 /* Detail pane */
 .detail { position: relative; display: flex; flex-direction: column; transition: opacity var(--base) var(--ease), transform var(--base) var(--ease); }
 .detail.leaving { opacity: 0.35; transform: translateX(10px); }
@@ -87,8 +84,7 @@ div.sources ul { display: flex; flex-direction: column; gap: 2px; min-width: 0; 
 .desk-step-text p { font-size: var(--t-sm); }
 .desk-step.done .desk-step-text b { font-weight: 400; color: var(--ink-2); }
 .desk-step-unlocks { color: var(--ink-2); }
-/* The popover has no max width of its own: keep it inside a phone screen (collision padding and its padding). */
-.desk-step-pop { max-width: min(40ch, calc(100vw - var(--s8) - var(--s6))); }
+.desk-step-pop { max-width: 40ch; }
 .desk-step-mark { width: 22px; height: 22px; flex: none; border-radius: 50%; display: grid; place-items: center; box-shadow: inset 0 0 0 1.5px var(--line); color: var(--ink-2); font-size: var(--t-xs); font-weight: 600; }
 .desk-step.done .desk-step-mark { background: var(--ok-wash); color: var(--ok); box-shadow: none; animation: float-in var(--base) var(--ease); }
 .desk-step-act { display: flex; }

@@ -106,7 +106,7 @@ const Brand = ({ size = 28, square }: { size?: number; square?: boolean }) => (
   </span>
 )
 // Networks show photos edge to edge: no hairline around them.
-const Media = ({ name, empty = '' }: { name?: string; empty?: string }) => (name ? <Photo name={name} style={{ outline: 'none' }} /> : <div className="pv-nomedia">{empty}</div>)
+const Media = ({ name, empty = '' }: { name?: string; empty?: string }) => (name ? <Photo name={name} bare /> : <div className="pv-nomedia">{empty}</div>)
 const Face = ({ name }: { name: string }) => <span className="pv-face"><Media name={name} /></span>
 
 function Instagram(v: View) {

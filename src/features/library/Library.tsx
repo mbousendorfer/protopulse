@@ -1,11 +1,11 @@
 // The media library screen (Juno's). Rendered today in Publishing › Media.
 import { useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { CalendarX, FolderInput, Tag as TagIcon, ChevronLeft, Folder as FolderIcon, FolderPlus, PenLine, SquarePen, Upload, X } from 'lucide-react'
+import { CalendarX, FolderInput, Tag as TagIcon, ChevronLeft, Folder as FolderIcon, FolderPlus, PenLine, SquarePen, Upload } from 'lucide-react'
 import { useNow, useStore } from '../../app/store'
 import { uid } from '../../app/core'
 import type { Media } from '../../data/library'
-import { Btn, BtnLink, Empty, Mark, Net, Pill, SearchField, SectionHead, Seg, Select, Sheet, Tip } from '../../ui'
+import { Btn, BtnLink, Empty, Mark, Net, Pill, SearchField, SectionHead, Seg, Select, Sheet, Tip, Toggles } from '../../ui'
 import { InfoPop } from '../../ui/More'
 import { useOpenPost } from '../publishing/Bulk'
 import { STATUS_LABEL } from '../publishing/labels'
@@ -279,7 +279,7 @@ export default function MediaLibrary() {
                       options={[...folders.map(f => ({ value: f.id, label: f.name })), { value: '', label: 'No folder' }]} />
                   ) },
                   open.kind === 'video' && { label: 'Clips', value: open.source ? <Link to="/video/sources">{clipsOf(open.source) ? `${clipsOf(open.source)} clips in Video` : 'Juno is cutting it in Video'}</Link> : (open.duration ?? 0) <= 90 ? 'Short enough to post as it is' : undefined },
-                  { label: 'Tags', value: shownOpen.tags.length ? <span className="pub-labels">{shownOpen.tags.map(t => <Btn key={t} size="xs" aria-label={`Remove the tag ${t}`} onClick={() => d({ type: 'publishing/mediaTags', id: open.id, tags: shownOpen.tags.filter(x => x !== t) })}>{t}<X size={12} aria-hidden /></Btn>)}{addTagForm}</span> : undefined, empty: addTagForm },
+                  { label: 'Tags', value: shownOpen.tags.length ? <span className="pub-labels"><Toggles removable label="Tags" values={shownOpen.tags} items={shownOpen.tags.map(t => ({ value: t, label: t }))} onChange={tags => d({ type: 'publishing/mediaTags', id: open.id, tags })} />{addTagForm}</span> : undefined, empty: addTagForm },
                 ]} />
                 {/* The file's facts: one click away (a popover inside the sheet, matrix §13). */}
                 <InfoPop label="File details">
