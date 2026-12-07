@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { CalendarCheck, ChartLine, FolderInput, Zap, CalendarClock, Check, ChevronDown, Copy, Hand, ImageUp, MoreHorizontal, Pencil, Play, Plus, Recycle, RotateCw, Tag, Trash2, TriangleAlert, UserRound, X } from 'lucide-react'
+import { CalendarCheck, ChartLine, FolderInput, Zap, CalendarClock, Check, ChevronDown, Copy, Hand, ImageUp, MoreHorizontal, Pencil, Play, Plus, RotateCw, Tag, Trash2, TriangleAlert, UserRound, X } from 'lucide-react'
 import type { AgentId, Decision, Flagged, Handoff, Network } from '../../app/types'
 import { useNow, useStore } from '../../app/store'
 import { DAY, ago, hhmm } from '../../app/time'
@@ -12,6 +12,7 @@ import { BulkBar, type Selection } from '../../ui/Selection'
 import { SocialAvatar } from '../../ui/SocialAvatar'
 import { InfoPop, Why } from '../../ui/More'
 import { useHandoffTray } from '../../ui/Decisions'
+import { ActGroups } from '../../ui/AgentPage'
 import { PostPill } from './PostRow'
 import { NetworkPreview, SLOT } from './Previews'
 import type { BulkOp } from './slice'
@@ -191,7 +192,7 @@ const flat = (parts: Flagged[]) => parts.map(x => (typeof x === 'string' ? x : x
 /** The Ask of a post whose decision is a Desk card: the Desk's own tray (Atlas suggests, the other options), as on its Needs-you card. */
 function TrayAsk({ h, agents, title, children }: { h: Handoff; agents?: By[]; title: ReactNode; children?: ReactNode }) {
   const tray = useHandoffTray(h)
-  return <Ask agents={agents} title={title}>{children}<div className="obj-ask-acts">{tray.main}{tray.alt}</div></Ask>
+  return <Ask agents={agents} title={title}>{children}<div className="obj-ask-acts">{tray.main}{(tray.alt || tray.later) && <ActGroups answer={tray.alt} later={tray.later} />}</div></Ask>
 }
 const APPROVAL: Record<NonNullable<Post['approval']>['state'], string> = { pending: 'Waiting on Claire', approved: 'Approved by Claire', changes: 'Claire asked for changes', declined: 'Declined by Claire' }
 
@@ -256,7 +257,7 @@ export function PostPreview() {
           const approveAlone = () => d({ type: 'publishing/bulk', ids: [p.id], op: 'approve' })
 
           // The Ask: what this post waits for from Sam, why, and the one thing that moves it. Nothing when it waits for no one.
-          let ask: { agents?: By[]; title: string; body?: ReactNode; acts?: ReactNode; tray?: Handoff } | null = null
+          let ask: { agents?: By[]; title: string; body?: ReactNode; acts?: ReactNode; alt?: ReactNode; tray?: Handoff } | null = null
           if (p.status === 'failed') {
             const fail = failureCardOf(s, p.id)
             const retry = (mode: Retry) => {
@@ -307,6 +308,7 @@ export function PostPreview() {
             const chain: AgentId[] = card.chain?.length ? card.chain : [card.agent]
             const last = card.thread?.at(-1)
             let acts: ReactNode
+            let alt: ReactNode
             if (card.field) {
               acts = (
                 <form onSubmit={e => { e.preventDefault(); if (answer.trim()) { resolve({ kind: 'answer', text: answer.trim() }); setAnswer('') } }}>
@@ -318,13 +320,12 @@ export function PostPreview() {
             } else if (card.options?.length) {
               acts = undefined
             } else {
-              acts = <>
-                <Btn variant="primary" onClick={() => resolve({ kind: 'approve' })}><Check size={14} />Approve and schedule</Btn>
-                {pending && <Menu align="start" trigger={<Btn>Request changes<ChevronDown size={14} /></Btn>} items={[
-                  { heading: `Ask ${agentName(card.agent)} to rewrite it` },
-                  ...['Make it shorter', 'Make it warmer', 'Make it more formal'].map(text => ({ label: text, onSelect: () => d({ type: 'core/thread', id: card.id, text }) })),
-                ]} />}
-              </>
+              acts = <Btn variant="primary" onClick={() => resolve({ kind: 'approve' })}><Check size={14} />Approve and schedule</Btn>
+              // Asking for a rewrite is your answer, not Atlas's suggestion (matrix §18 « Action groups »).
+              alt = pending && <Menu align="start" trigger={<Btn size="sm">Request changes<ChevronDown size={14} /></Btn>} items={[
+                { heading: `Ask ${agentName(card.agent)} to rewrite it` },
+                ...['Make it shorter', 'Make it warmer', 'Make it more formal'].map(text => ({ label: text, onSelect: () => d({ type: 'core/thread', id: card.id, text }) })),
+              ]} />
             }
             ask = {
               agents: chain, title: card.kind === 'approval' ? `${agentName(card.agent)} needs your approval` : card.title,
@@ -335,7 +336,7 @@ export function PostPreview() {
                 </p>
                 {last?.from === 'agent' && card.thread!.some(m => m.from === 'you') && <p aria-live="polite"><b>{agentName(card.agent)}:</b> {last.text}</p>}
               </>,
-              acts,
+              acts, alt,
               // Options of a Desk card: the Desk's own tray (the field keeps its local form: it fills the preview live).
               tray: card.options?.length && !card.field ? card : undefined,
             }
@@ -344,7 +345,8 @@ export function PostPreview() {
               agents: ['atlas'], title: p.waiting === 'visual' ? 'Atlas needs a visual' : 'Atlas needs your approval', body: p.note && <p>{p.note}</p>,
               acts: p.waiting === 'visual'
                 ? <BtnLink variant="primary" to={`/publishing/media?for=${p.id}`}><ImageUp size={14} />Upload it in Media</BtnLink>
-                : <><Btn variant="primary" onClick={approveAlone}><Check size={14} />Approve and schedule</Btn>{edit}</>,
+                : <Btn variant="primary" onClick={approveAlone}><Check size={14} />Approve and schedule</Btn>,
+              alt: p.waiting !== 'visual' && edit,
             }
           } else if (p.status === 'draft' && waitsFor(s, p)) {
             ask = { title: 'This draft isn’t ready', body: <p>It still needs {waitsFor(s, p)} before it can be scheduled.</p>, acts: edit }
@@ -381,7 +383,7 @@ export function PostPreview() {
 
           return (
             <div className="obj-panel">
-              {ask && (ask.tray ? <TrayAsk h={ask.tray} agents={ask.agents} title={ask.title}>{ask.body}</TrayAsk> : <Ask agents={ask.agents} title={ask.title} actions={ask.acts}>{ask.body}</Ask>)}
+              {ask && (ask.tray ? <TrayAsk h={ask.tray} agents={ask.agents} title={ask.title}>{ask.body}</TrayAsk> : <Ask agents={ask.agents} title={ask.title} actions={ask.acts} alt={ask.alt}>{ask.body}</Ask>)}
               <ObjectBody
                 main={<>
                   <NetworkPreview network={p.network} who={account} aspect={clipAspect(s, p)} text={shown} fill={typed ? [typed] : []} media={pending?.media ?? p.media} words={[]} stats={p.stats} status={p.status} at={p.at} format={p.format} firstComment={commentOf(p)} />
@@ -403,7 +405,7 @@ export function PostPreview() {
                       {/* The results' own next steps stay in sight: a second run, then Insights. */}
                       <div className="row tight">
                         {perf0?.worth && (idea0 ? <BtnLink to={`/publishing/ideas/${idea0.id}`}>In Ideas: review it</BtnLink>
-                          : <Btn className="suggested" title="Atlas writes a fresh take for Ideas" onClick={() => d({ type: 'publishing/recycle', id: p.id })}><Recycle size={14} />Recycle it</Btn>)}
+                          : <Btn className="suggested" title="Suggested by Atlas: he writes a fresh take for Ideas" onClick={() => d({ type: 'publishing/recycle', id: p.id })}><Mark agent="atlas" />Recycle it</Btn>)}
                         {!loc.pathname.startsWith('/insights') && <BtnLink variant="ghost" to="/insights/explore"><ChartLine size={14} />See in Insights</BtnLink>}
                       </div>
                     </Section>

@@ -6,6 +6,7 @@ import { agentName } from '../data/agents'
 import { useNow } from '../app/store'
 import { Btn, Mark, Suggests } from './index'
 import { SocialAvatar } from './SocialAvatar'
+import { ActGroups } from './AgentPage'
 
 /*
  * The object panel (matrix §16): every object sheet (post, mention, creator, media, Insights post) is built from the
@@ -23,7 +24,9 @@ export const Who = ({ by }: { by?: By }) => (by === 'you' ? <SocialAvatar name="
 export const exact = (t: number) => new Date(t).toLocaleString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }).replace(',', '')
 
 /** What waits on Sam: the question, one reason, the control that answers it. Absent when nothing waits. */
-export function Ask({ agents = [], title, children, actions }: { agents?: By[]; title: ReactNode; children?: ReactNode; actions?: ReactNode }) {
+/** `actions` = the agent's suggestions (under its name when it's an agent's ask); `alt` / `later` / `open` = the action groups (matrix §18). */
+export function Ask({ agents = [], title, children, actions, alt, later, open }: { agents?: By[]; title: ReactNode; children?: ReactNode; actions?: ReactNode; alt?: ReactNode; later?: ReactNode; open?: ReactNode }) {
+  const groups = (alt || later || open) && <ActGroups answer={alt} later={later} go={open} />
   return (
     <section className="obj-ask" aria-labelledby="obj-ask-h">
       {agents.length > 0 && <span className="obj-ask-who">{agents.map((a, i) => <Who key={a + i} by={a} />)}</span>}
@@ -31,9 +34,9 @@ export function Ask({ agents = [], title, children, actions }: { agents?: By[]; 
         <h3 id="obj-ask-h">{title}</h3>
         {children}
         {/* An agent's ask: its answers are its suggestions, under its name. */}
-        {actions && (agents[0] && agents[0] !== 'you' && agents[0] !== 'claire'
-          ? <div className="obj-ask-acts"><Suggests agent={agents[0]}>{actions}</Suggests></div>
-          : <div className="obj-ask-acts">{actions}</div>)}
+        {(actions || groups) && (agents[0] && agents[0] !== 'you' && agents[0] !== 'claire' && actions
+          ? <div className="obj-ask-acts"><Suggests agent={agents[0]}>{actions}</Suggests>{groups}</div>
+          : <div className="obj-ask-acts">{actions}{groups}</div>)}
       </div>
     </section>
   )

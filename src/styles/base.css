@@ -301,6 +301,7 @@ button.menu-item { width: 100%; border: 0; background: none; text-align: left; }
 .obj-ask-main h3 { font-size: var(--t-lg); font-weight: 600; color: var(--ink); line-height: 1.3; }
 .obj-ask-main > p { color: var(--ink); line-height: 1.55; max-width: 72ch; }
 .obj-ask-acts { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s2) var(--s4); margin-top: var(--s2); padding-top: var(--s3); border-top: 1px solid var(--line); }
+.obj-ask-acts > .decide-alt { flex-basis: 100%; }
 .obj-ask-acts form { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s2) var(--s3); }
 .obj-ask-acts label { font-weight: 600; }
 .obj-ask-acts .input { width: 200px; background: var(--panel); }
@@ -495,6 +496,11 @@ button.menu-item { width: 100%; border: 0; background: none; text-align: left; }
 .decide-alt { display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap; padding-top: var(--s3); border-top: 1px solid var(--line); }
 .decide-or { color: var(--ink-2); font-size: var(--t-sm); font-weight: 500; margin-right: 2px; }
 .decide-alt .count-badge { margin-left: 2px; }
+/* Action groups (matrix §18): your answer | later … go. One hairline between the first two; « go » sits right after the spacer. */
+.decide-group { display: inline-flex; align-items: center; gap: var(--s2); flex-wrap: wrap; min-width: 0; }
+.decide-group + .decide-group:not(.go) { padding-left: var(--s3); border-left: 1px solid var(--line); }
+/* On a phone the groups stack: the hairline would dangle on its own line, so the gap does the splitting. */
+@media (max-width: 640px) { .decide-group + .decide-group:not(.go) { padding-left: 0; border-left: 0; } }
 .decide-alt:first-child { padding-top: 0; border-top: 0; }
 /* On a card that already sits on the well, the tray turns to panel with a line, never a shadow. */
 .decide.on-sunk { background: var(--panel); border: 1px solid var(--line); }

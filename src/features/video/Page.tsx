@@ -1,6 +1,6 @@
 import { useState, type MouseEvent, type ReactNode } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
-import { ArrowUpRight, Plus, Settings2 } from 'lucide-react'
+import { ArrowUpRight, Clock, Plus, Settings2 } from 'lucide-react'
 import { useNow, useStore } from '../../app/store'
 import type { State } from '../../app/state'
 import { DAY, hhmm } from '../../app/time'
@@ -71,13 +71,17 @@ export default function VideoPage() {
 
 /* ---------- Pieces shared by the cards ---------- */
 
-/** The same two decisions for a clip everywhere (pile card, editor), both visible: back tomorrow, or dismiss with a reason. */
-export function ClipSkip({ c, size = 'sm' }: { c: Clip; size?: 'sm' | 'md' }) {
+/**
+ * The same two decisions for a clip everywhere (pile card, editor), both visible: dismiss with a reason (your answer) and
+ * snooze till tomorrow (later). `part` splits them into the tray's groups (matrix §18); in the editor's header both sit
+ * left of Send, Dismiss outermost.
+ */
+export function ClipSkip({ c, size = 'sm', part }: { c: Clip; size?: 'sm' | 'md'; part?: 'answer' | 'later' }) {
   const { d } = useStore()
   const items: MenuItem[] = [{ heading: 'Why?' }, ...DISMISS_REASONS.map(r => ({ label: r, onSelect: () => d({ type: 'video/dismiss', id: c.id, reason: r }) }))]
   return <>
-    <Btn size={size} onClick={() => d({ type: 'video/snooze', ids: [c.id] })}>Back tomorrow</Btn>
-    <MoreMenu label="Dismiss" size={size} items={items} />
+    {part !== 'later' && <MoreMenu label="Dismiss" size={size} items={items} />}
+    {part !== 'answer' && <Btn size={size} onClick={() => d({ type: 'video/snooze', ids: [c.id] })}><Clock size={14} aria-hidden />Snooze till tomorrow</Btn>}
   </>
 }
 
@@ -213,7 +217,7 @@ function NeedClip({ c, later, flop, batch }: { c: Clip; later?: boolean; flop?: 
   const f = flop ? flopOf(s, c) : undefined
   const todo = held || flop ? [] : leftToCheck(c, src)
   const proof = proofOf(c)
-  const review = <Btn size="sm" onClick={open}>Review</Btn>
+  const review = <Btn size="sm" onClick={open}>Edit</Btn>
   return (
     <NeedCard
       title={<Link to={`/video/clips/${c.id}`}>{c.title}</Link>}
@@ -235,11 +239,12 @@ function NeedClip({ c, later, flop, batch }: { c: Clip; later?: boolean; flop?: 
           <Btn onClick={() => d({ type: 'video/send', ids: [c.id] })}>Send this one</Btn>
         </>
         : <Btn variant="primary" onClick={() => d({ type: 'video/send', ids: [c.id] })}>{later ? 'Send now' : 'Send to Atlas'}</Btn>}
-      // Review is always there: it stays out of Juno's suggestions.
+      // Edit is always there: it stays out of Juno's suggestions. Your answers, Dismiss last; Snooze in its own group (matrix §18).
       alt={flop ? (f || who ? review : undefined) : <>
         {(f || who || !held) && review}
-        <ClipSkip c={c} />
-      </>}>
+        <ClipSkip c={c} part="answer" />
+      </>}
+      later={!flop && <ClipSkip c={c} part="later" />}>
       <div className="vn-clip">
         <Link to={`/video/clips/${c.id}`} className="vn-frame" tabIndex={-1} aria-hidden><ClipThumb clip={c} source={src} size="fill" /></Link>
         <div className="vn-text">

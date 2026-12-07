@@ -57,7 +57,7 @@ export function NeedPostCard({ h }: { h: Handoff }) {
       meta={post ? (h.title.includes(post.when) ? NETWORK_LABEL[post.network] : `${post.when} · ${NETWORK_LABEL[post.network]}`) : plan?.title ?? h.topic}
       aside={g === 'fix' ? <Pill tone="alert">Failed</Pill> : g === 'paused' ? <Pill tone="caution">Paused</Pill> : URGENCY_LABEL[h.urgency]}
       why={h.context ? <>{gist(h.context)}{more && <Why agent={h.agent} title={`Why ${agentName(h.agent)} raised this`} facts={facts} rules={h.rules} sources={h.sources} confidence={h.confidence}>{h.why && <p>{h.why}</p>}</Why>}</> : undefined}
-      main={tray.main} alt={tray.alt}
+      main={tray.main} alt={tray.alt} later={tray.later}
       open={<Btn size="sm" variant="ghost" onClick={openIt}><ArrowUpRight size={14} aria-hidden />{g === 'fix' || g === 'plan' ? 'Open' : 'Review on Desk'}</Btn>}>
       {post && (
         <div className="well post-prev">
