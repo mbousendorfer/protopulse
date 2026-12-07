@@ -104,13 +104,11 @@ Same script, unchanged (`node design-plans/ui-cohesion/measure.mjs`).
 Exceptions écrites, comptées à part : hex 150 · polices 34 · rayons 23.
 
 Reading:
-- Inline styles went up after PR 0 (73) because the primitives take dynamic values (width, tone) as styles. The 53 left
-  are all dynamic (29 in `src/ui`, 17 in video: timeline positions and widths).
+- The 53 inline styles left are all dynamic (0 static): 29 in `src/ui`, 17 in video.
 - §8 target not met on fonts (5) and radii (14). What is left has no token: 10px video timeline labels, 18px composer
   emoji, 1/2/3px radii on thin bars and ticks, 24 %/25 % mark radii. Each needs a token or a written exception (§20).
-- The 22 hex in `data` are mock content (brand colours of fictional accounts), not UI.
-- 76 raw `<button>`: mostly onboarding (12), publishing (22), video (12): network cards, grid cells and timeline
-  handles that are not a `Btn`.
+- The 22 « hex » in `data` are order numbers (`#48377`) that the hex regex matches: false positives, not colours.
+- 76 raw `<button>` left, mostly in publishing (22), onboarding (12) and video (12).
 
 | Zone | inlineStyle | inlineStatic | hex | fontOff | fontLiteral | radiusLiteral | btnRestyle | rawButton |
 |---|---|---|---|---|---|---|---|---|
