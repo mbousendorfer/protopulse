@@ -1,15 +1,15 @@
 // Archie's Playbook onboarding ("Let's understand your brand."): website or interview, voice source, the 3-stage build, the recap.
 import { useEffect, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react'
-import { Check, FileText, Globe, MessageSquareText, Pencil, Plus, UserRound, X } from 'lucide-react'
+import { Check, FileText, Globe, MessageSquareText, Pencil, Plus, Star, UserRound, X } from 'lucide-react'
 import { useStore } from '../../app/store'
 import { now as appNow } from '../../app/core'
-import { Btn, Pill } from '../../ui'
+import { Btn, Field, RadioCards, SectionHead, Toggles } from '../../ui'
 import { SocialAvatar } from '../../ui/SocialAvatar'
 import {
   INTERVIEW, LOADER, POSTS_READ, PROPOSALS, buildBrief, isSocialUrl, loadingMs, missingFields, normalizeSite, pageOf, pickOf, type Brief, type Opt, type Proposal, type VoiceSource,
 } from './model'
 import { ConnectModal } from './Connect'
-import { Field, Foot, Head, useElapsed } from './parts'
+import { Foot, Head, useElapsed } from './parts'
 import { InfoPop } from '../../ui/More'
 
 export function Playbook({ onBack, onDone }: { onBack: () => void; onDone: () => void }) {
@@ -43,18 +43,15 @@ function Source({ onBack }: { onBack: () => void }) {
     <section className="onb-step onb-narrow">
       <Head title="Let’s understand your brand." lede="We’ll turn your website into a Playbook that keeps every post sounding like you." />
       <form className="onb-form" onSubmit={submit} noValidate>
-        <div className="field">
-          <label htmlFor="onb-site">What’s your website URL?</label>
+        <Field id="onb-site" label="What’s your website URL?" error={error || undefined}
+          hint={site && site === guessed && s.setup.analysisAt ? 'From your email address. We started reading it when your trial started.'
+            : site && site !== 'fernway.co' ? 'This test always reads Fernway, whatever the address.' : undefined}>
           <div className={`onb-url ${error ? 'invalid' : ''}`}>
             <span aria-hidden>https://</span>
             <input id="onb-site" className="input" autoComplete="url" inputMode="url" placeholder="your-brand.com" value={value}
-              aria-invalid={!!error} aria-describedby="onb-site-hint" onChange={e => { setValue(e.target.value); setError('') }} />
+              aria-invalid={!!error} aria-describedby={error ? 'onb-site-err' : undefined} onChange={e => { setValue(e.target.value); setError('') }} />
           </div>
-          <p id="onb-site-hint" className={error ? 'onb-error' : 'onb-hint'} role={error ? 'alert' : undefined}>
-            {error || (site && site === guessed && s.setup.analysisAt ? `From your email address. We started reading it when your trial started.`
-              : site && site !== 'fernway.co' ? 'This test always reads Fernway, whatever the address.' : ' ')}
-          </p>
-        </div>
+        </Field>
         <button type="button" className="choice" onClick={() => d({ type: 'setup/pb', patch: { noWebsite: true, sub: 'interview' } })}>
           <MessageSquareText size={18} aria-hidden />
           <span className="grow"><b>I don’t have a website</b><br /><span className="muted t-sm">Answer a few quick questions instead</span></span>
@@ -120,39 +117,34 @@ function VoiceSourceStep() {
     if (!ready || !source) return
     d({ type: 'setup/pb', patch: { voiceSource: source, voicePage: source === 'profile' ? page : undefined, docName: doc || undefined, pasted, sub: 'loading', brief: undefined } })
   }
-  const opt = (value: VoiceSource, icon: ReactNode, title: string, caption: ReactNode, extra?: ReactNode, disabled?: boolean) => (
-    <li className={`onb-source ${source === value ? 'on' : ''} ${disabled ? 'off' : ''}`}>
-      <label>
-        <input type="radio" name="onb-voice" checked={source === value} disabled={disabled} onChange={() => setSource(value)} />
-        {icon}
-        <span className="grow"><b>{title}</b><br /><span className="muted t-sm">{caption}</span></span>
-      </label>
-      {source === value && extra && <div className="onb-source-more">{extra}</div>}
-    </li>
-  )
+  const rec = <span className="rec-tag"><Star size={12} aria-hidden />Recommended</span>
+  const options = [
+    { value: 'profile' as const, media: <UserRound size={18} aria-hidden />, label: 'Analyze a connected profile', disabled: !connected.length,
+      desc: connected.length ? <>Reads its last {POSTS_READ} posts {rec}</> : 'No connected profiles yet.' },
+    { value: 'document' as const, media: <FileText size={18} aria-hidden />, label: 'Upload a document you wrote', desc: 'PDF, Word, text, or Markdown. We’ll learn your voice from it.' },
+    { value: 'custom' as const, media: <Pencil size={18} aria-hidden />, label: 'Write or paste your voice', desc: 'Used exactly as written, no analysis.' },
+    ...(site ? [{ value: 'website' as const, media: <Globe size={18} aria-hidden />, label: 'Read it from your website', desc: 'Less accurate than your posts: a site isn’t written like a reply.' }] : []),
+  ]
+  // What the picked source needs (a page, a file, a text) sits right under the choices.
+  const extra = source === 'profile' && connected.length > 1 ? (
+    <div className="onb-pages" role="radiogroup" aria-label="Which profile to analyze?">
+      {connected.map(id => <label key={id}><input type="radio" name="onb-voice-page" checked={page === id} onChange={() => setPage(id)} /><SocialAvatar name={pageOf(id)!.name} org size={24} />{pageOf(id)!.name}</label>)}
+    </div>
+  ) : source === 'document' ? (
+    <div className="stack sm">
+      <input type="file" className="onb-file" accept=".pdf,.doc,.docx,.txt,.md" aria-label="Upload a document you wrote" onChange={e => setDoc(e.target.files?.[0]?.name ?? '')} />
+      {doc ? <p className="onb-sent"><Check size={14} aria-hidden className="ok" />{doc}</p> : <p className="muted t-sm">Up to 3.5 MB. No file handy? <button type="button" className="link-btn" onClick={() => setDoc(SAMPLE_DOC)}>Use {SAMPLE_DOC}</button></p>}
+    </div>
+  ) : source === 'custom' ? (
+    <textarea className="textarea" aria-label="Write or paste your voice" rows={4} value={pasted} onChange={e => setPasted(e.target.value)}
+      placeholder="e.g. Candid and specific. Short paragraphs, no jargon. Confident but down-to-earth: trust the reader to be smart…" />
+  ) : null
   return (
     <section className="onb-step onb-narrow">
       <Head title="How should we learn your voice?" lede={pb.noWebsite ? 'Now we need a sample of how you write.' : 'Your own posts give the closest match.'} />
-      <ul className="onb-sources">
-        {opt('profile', <UserRound size={18} aria-hidden />, 'Analyze a connected profile',
-          connected.length ? <>Reads its last {POSTS_READ} posts <Pill tone="ok">Recommended</Pill></> : <>No connected profiles yet. <button type="button" className="link-btn" onClick={() => setConnecting(true)}>Connect one</button></>,
-          connected.length > 1 && (
-            <div className="onb-pages" role="radiogroup" aria-label="Which profile to analyze?">
-              {connected.map(id => <label key={id}><input type="radio" name="onb-voice-page" checked={page === id} onChange={() => setPage(id)} /><SocialAvatar name={pageOf(id)!.name} org size={24} />{pageOf(id)!.name}</label>)}
-            </div>
-          ), !connected.length)}
-        {opt('document', <FileText size={18} aria-hidden />, 'Upload a document you wrote', 'PDF, Word, text, or Markdown. We’ll learn your voice from it.', (
-          <div className="stack sm">
-            <input type="file" className="onb-file" accept=".pdf,.doc,.docx,.txt,.md" aria-label="Upload a document you wrote" onChange={e => setDoc(e.target.files?.[0]?.name ?? '')} />
-            {doc ? <p className="onb-sent"><Check size={14} aria-hidden className="ok" />{doc}</p> : <p className="muted t-sm">Up to 3.5 MB. No file handy? <button type="button" className="link-btn" onClick={() => setDoc(SAMPLE_DOC)}>Use {SAMPLE_DOC}</button></p>}
-          </div>
-        ))}
-        {opt('custom', <Pencil size={18} aria-hidden />, 'Write or paste your voice', 'Used exactly as written, no analysis.', (
-          <textarea className="textarea" aria-label="Write or paste your voice" rows={4} value={pasted} onChange={e => setPasted(e.target.value)}
-            placeholder="e.g. Candid and specific. Short paragraphs, no jargon. Confident but down-to-earth: trust the reader to be smart…" />
-        ))}
-        {site && opt('website', <Globe size={18} aria-hidden />, 'Read it from your website', 'Less accurate than your posts: a site isn’t written like a reply.')}
-      </ul>
+      <RadioCards name="onb-voice" label="How should we learn your voice?" layout="list" value={source} onChange={setSource} options={options} />
+      {extra && <div className="onb-source-more">{extra}</div>}
+      {!connected.length && <p className="muted t-sm">Your own posts are the closest match. <button type="button" className="link-btn" onClick={() => setConnecting(true)}>Connect a profile</button></p>}
       <Foot onBack={() => d({ type: 'setup/pb', patch: { sub: pb.noWebsite ? 'interview' : 'source' } })}>
         <Btn variant="primary" disabled={!ready} onClick={go}>Build my Playbook</Btn>
       </Foot>
@@ -198,16 +190,10 @@ function Loading() {
 
 /* ---------- 4. The recap: Archie's fields, required ones block Continue ---------- */
 
-function Toggles({ label, items, onChange }: { label: string; items: Opt[]; onChange: (o: Opt[]) => void }) {
-  return (
-    <div className="filters onb-toggles" role="group" aria-label={label}>
-      {items.map((o, i) => (
-        <button key={o.label} type="button" className="filter" aria-pressed={o.on} onClick={() => onChange(items.map((x, j) => (j === i ? { ...x, on: !x.on } : x)))}>
-          {o.on && <Check size={12} aria-hidden />}{o.label}
-        </button>
-      ))}
-    </div>
-  )
+/** The recap's multi-choice answers: the shared `Toggles` over Archie's `Opt[]` (each option on or off). */
+function OptToggles({ label, items, onChange }: { label: string; items: Opt[]; onChange: (o: Opt[]) => void }) {
+  return <Toggles label={label} values={items.filter(o => o.on).map(o => o.label)} items={items.map(o => ({ value: o.label, label: o.label }))}
+    onChange={on => onChange(items.map(o => ({ ...o, on: on.includes(o.label) })))} />
 }
 
 function Card({ title, sub, from, children }: { title: string; sub?: string; from?: string; children: ReactNode }) {
@@ -262,7 +248,7 @@ function Recap({ onDone }: { onDone: () => void }) {
       <Head title={b.name.trim() ? `Here’s the ${b.name.trim()} Playbook` : 'Here’s your Playbook'} lede={<>{site ? 'Pre-filled from your website' : 'Drafted from your answers'}: every agent writes from it. <InfoPop label="How agents use each answer"><UsesList site={!!site} /></InfoPop></>} />
 
       <div className="onb-group">
-        <h2>Brand</h2>
+        <SectionHead title="Brand" />
         <div className="card onb-recap">
           <Card title="Playbook name">
             <input className="input" aria-label="Playbook name" value={b.name} onChange={e => put({ name: e.target.value })} />
@@ -274,7 +260,7 @@ function Recap({ onDone }: { onDone: () => void }) {
       </div>
 
       <div className="onb-group">
-        <h2>Audience and goals</h2>
+        <SectionHead title="Audience and goals" />
         <div className="card onb-recap">
           <Card title="Who is your primary audience?">
             <div className="onb-radios" role="radiogroup" aria-label="Primary audience">
@@ -288,10 +274,10 @@ function Recap({ onDone }: { onDone: () => void }) {
             <AddLine label="Add an audience" placeholder="Add an audience" onAdd={v => put({ audiences: [...b.audiences, v], primary: b.primary ?? v })} />
           </Card>
           <Card title="What’s your primary social media objective?">
-            <Toggles label="Objective" items={b.objectives} onChange={objectives => put({ objectives })} />
+            <OptToggles label="Objective" items={b.objectives} onChange={objectives => put({ objectives })} />
           </Card>
           <Card title="What action should your content drive?">
-            <Toggles label="Content action" items={b.actions} onChange={actions => put({ actions })} />
+            <OptToggles label="Content action" items={b.actions} onChange={actions => put({ actions })} />
           </Card>
           <Card title="Where should readers go next?" sub={site ? undefined : 'Optional without a website.'}>
             {b.ctaUrls.map((u, i) => (
@@ -306,13 +292,13 @@ function Recap({ onDone }: { onDone: () => void }) {
       </div>
 
       <div className="onb-group">
-        <h2>Voice and style</h2>
+        <SectionHead title="Voice and style" />
         <div className="card onb-recap">
           <Card title="What content style fits your brand?">
-            <Toggles label="Content style" items={b.styles} onChange={styles => put({ styles })} />
+            <OptToggles label="Content style" items={b.styles} onChange={styles => put({ styles })} />
           </Card>
           <Card title="Tone of voice" sub={b.voiceSource === 'website' ? undefined : 'Optional: your voice profile already says it.'}>
-            <Toggles label="Tone of voice" items={b.tones} onChange={tones => put({ tones })} />
+            <OptToggles label="Tone of voice" items={b.tones} onChange={tones => put({ tones })} />
           </Card>
           <Card title="Voice profile" sub={b.voiceSource === 'custom' ? 'Agents follow it exactly as written.' : undefined} from={b.voiceFrom}>
             <textarea className="textarea" aria-label="Voice profile" rows={3} value={b.voice} onChange={e => put({ voice: e.target.value })} />
@@ -322,7 +308,7 @@ function Recap({ onDone }: { onDone: () => void }) {
 
       {b.competitors.length > 0 && (
         <div className="onb-group">
-          <h2>Competitors <span className="muted">· Echo watches them</span></h2>
+          <SectionHead title="Competitors" count="Echo watches them" />
           <ul className="card rows">
             {b.competitors.map((c, i) => (
               <li key={c.id} className={`onb-prop ${c.on ? '' : 'off'}`}>
@@ -336,7 +322,7 @@ function Recap({ onDone }: { onDone: () => void }) {
 
       {learned && (
         <div className="onb-group">
-          <h2>What Nova learned from your public replies <span className="muted">· untick what’s wrong, click to fix</span></h2>
+          <SectionHead title="What Nova learned from your public replies" count="untick what’s wrong, click to fix" />
           <ul className="card rows">{PROPOSALS.map(p => <ProposalRow key={p.id} p={p} />)}</ul>
         </div>
       )}

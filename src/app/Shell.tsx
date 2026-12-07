@@ -11,7 +11,7 @@ import { virtualConvs } from '../features/inbox/slice'
 import { reportList } from '../features/insights/reports'
 import { useTheme } from './theme'
 import type { AgentId } from './types'
-import { Btn, Kbd, Mark, Modal, Pop, Wordmark } from '../ui'
+import { Btn, Empty, Kbd, Mark, Modal, Pop, SectionHead, Wordmark } from '../ui'
 import { ago, hhmm } from './time'
 import { approverOf } from '../features/settings/team'
 import { bellItems, isUnread, type BellItem } from '../features/settings/bell'
@@ -108,7 +108,6 @@ export default function Shell() {
         </div>
 
         <RailLink to="/" icon={<LayoutDashboard size={16} />} label="Desk" count={open.length} hot={open.some(h => h.urgency === 'urgent')} end />
-        <RailLink to="/chats" icon={<MessageCircle size={16} />} label="Chats" count={unread || undefined} />
 
         <div className="rail-group">
           <span className="label hide-collapsed">Departments</span>
@@ -121,9 +120,11 @@ export default function Shell() {
           })}
         </div>
 
-        {/* The team that works the departments: its rules, its escalation and its journal are tabs of Agents. */}
+        {/* The team that works the departments: the agents (rules, escalation, journal are tabs of Agents) and your chats with them. */}
         <div className="rail-group">
+          <span className="label hide-collapsed">Team</span>
           <RailLink to="/agents" icon={<Bot size={16} />} label="Agents" count={agentsNeedsCount(s)} />
+          <RailLink to="/chats" icon={<MessageCircle size={16} />} label="Chats" count={unread || undefined} />
         </div>
 
         <div className="rail-foot">
@@ -200,10 +201,10 @@ function ClaireStatus() {
   const label = ap.status === 'none' ? 'No approver' : ap.status === 'pending' ? 'Claire · invited' : waiting ? `${waiting} with Claire` : 'Claire'
   return (
     <Pop trigger={
-      <button className="btn sm ghost" aria-label={ap.status === 'none' ? 'No approver yet' : `Claire Dubois, approver${ap.status === 'pending' ? ', invitation pending' : ''}`}>
+      <Btn size="sm" variant="ghost" aria-label={ap.status === 'none' ? 'No approver yet' : `Claire Dubois, approver${ap.status === 'pending' ? ', invitation pending' : ''}`}>
         <Mark agent="claire" state={ap.status === 'active' ? 'on' : 'paused'} />
         <span className="hide-sm">{label}</span>
-      </button>
+      </Btn>
     }>
       <div className="stack w-280">
         {ap.status === 'none' ? (
@@ -243,10 +244,7 @@ function Notifications() {
       </Btn>
     }>
       <div className="w-360">
-        <div className="row between">
-          <div className="section-title">Notifications</div>
-          {unread.length > 0 && <button className="link-btn t-sm" onClick={() => d({ type: 'admin/readAll', at: now })}>Mark all as read</button>}
-        </div>
+        <SectionHead title="Notifications" action={unread.length > 0 && <Btn size="sm" variant="ghost" onClick={() => d({ type: 'admin/readAll', at: now })}>Mark all as read</Btn>} />
         {items.length ? (
           <ul className="rows scroll-360">
             {items.slice(0, 12).map(i => (
@@ -261,33 +259,46 @@ function Notifications() {
               </li>
             ))}
           </ul>
-        ) : <p className="muted py-2">Nothing for you right now. What agents do lives in Activity.</p>}
-        <div className="row between">
+        ) : <Empty inline title="Nothing for you right now." body="What agents do lives in Activity." />}
+        {/* One tertiary look for both ways out. */}
+        <div className="row between bell-foot">
           <Btn size="sm" variant="ghost" onClick={() => go('/agents/activity')}>View more</Btn>
-          <button className="link-btn t-sm" onClick={() => go('/settings?tab=notifications')}>Settings</button>
+          <Btn size="sm" variant="ghost" onClick={() => go('/settings?tab=notifications')}>Settings</Btn>
         </div>
       </div>
     </Pop>
   )
 }
 
-const SHORTCUTS: [string, string][] = [
-  ['⌘K or /', 'Ask or brief an agent'], ['F', 'Process the Desk in Focus'], ['G then D', 'Desk'], ['G then I', 'Inbox'], ['G then P', 'Publishing'],
-  ['G then N', 'Insights'], ['G then L', 'Listening'], ['G then S', 'Strategy'], ['G then V', 'Video'], ['G then A', 'Agents'], ['G then Y', 'Agents › Activity'], ['G then B', 'Shared rules'],
-  ['↑ / ↓ or J / K', 'Desk and Focus: next / previous card'], ['A', 'Desk and Focus: approve, or pick the recommended option'], ['1–9', 'Desk and Focus: pick an option'],
-  ['E', 'Desk and Focus: edit (⌘↵ approves the edit)'], ['R then 1–4', 'Desk and Focus: reject with a reason'], ['S then 1–4', 'Desk and Focus: snooze'],
-  ['T / N', 'Autonomy request: try for a week / not yet'], ['C', 'Desk and Focus: ask Claire'], ['Z', 'Focus: undo the last decision'],
-  ['Shift-click', 'Select a range of rows'], ['Esc', 'Step back, or clear the selection'], ['?', 'This help'],
+// Grouped by where they work (Shift-click and Esc belong to every list). ⇧D stays unlisted: it's the moderator's.
+const SHORTCUTS: { group: string; keys: [string, string][] }[] = [
+  { group: 'Navigation', keys: [
+    ['⌘K or /', 'Ask or brief an agent'], ['G then D', 'Desk'], ['G then I', 'Inbox'], ['G then P', 'Publishing'], ['G then N', 'Insights'], ['G then L', 'Listening'],
+    ['G then S', 'Strategy'], ['G then V', 'Video'], ['G then A', 'Agents'], ['G then Y', 'Agents › Activity'], ['G then B', 'Shared rules'], ['?', 'This help'],
+  ] },
+  { group: 'Desk & Focus', keys: [
+    ['F', 'Process the Desk in Focus'], ['↑ / ↓ or J / K', 'Next / previous card'], ['A', 'Approve, or pick the recommended option'], ['1–9', 'Pick an option'],
+    ['E', 'Edit (⌘↵ approves the edit)'], ['R then 1–4', 'Reject with a reason'], ['S then 1–4', 'Snooze'], ['T / N', 'Autonomy request: try for a week / not yet'],
+    ['C', 'Ask Claire'], ['Z', 'Focus: undo the last decision'],
+  ] },
+  { group: 'Lists', keys: [['Shift-click', 'Select a range of rows'], ['Esc', 'Step back, or clear the selection'], ['⌘Z', 'Undo your last action']] },
 ]
 
 function ShortcutHelp({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
   return (
     <Modal open={open} onOpenChange={onOpenChange} title="Keyboard shortcuts">
-      <ul className="rows">
-        {SHORTCUTS.map(([k, v]) => (
-          <li key={k} className="row between py-2"><span className="muted">{v}</span><Kbd>{k}</Kbd></li>
+      <div className="stack lg">
+        {SHORTCUTS.map(g => (
+          <section key={g.group} aria-label={g.group}>
+            <SectionHead as="h3" title={g.group} />
+            <ul className="rows">
+              {g.keys.map(([k, v]) => (
+                <li key={k} className="row between py-2"><span className="muted">{v}</span><Kbd>{k}</Kbd></li>
+              ))}
+            </ul>
+          </section>
         ))}
-      </ul>
+      </div>
     </Modal>
   )
 }

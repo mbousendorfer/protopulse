@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Check, Eye, KeyRound, Laptop, Send, ShieldCheck, UserPlus } from 'lucide-react'
 import { useStore } from '../../app/store'
-import { Btn, Modal, Pill } from '../../ui'
+import { Btn, Field, Modal, Pill, RadioCards } from '../../ui'
 import { SocialAvatar } from '../../ui/SocialAvatar'
 import { NETWORKS, SKIP_REASONS, appNet, needsReasonText, skipBlocked, validEmail, type NetId, type NetworkDef, type SkipReason } from './model'
 import { Foot, Head, NetIcon, narrowScreen } from './parts'
@@ -193,15 +193,15 @@ function InviteModal({ open, onOpenChange }: { open: boolean; onOpenChange: (o: 
     setEmails(['', '', '']); onOpenChange(false)
   }
   return (
-    <Modal open={open} onOpenChange={onOpenChange} title="Invite up to 3 people">
-      <form className="stack" onSubmit={submit} noValidate>
+    <Modal open={open} onOpenChange={onOpenChange} title="Invite up to 3 people"
+      footer={<><span className="spacer" /><Btn variant="ghost" onClick={() => onOpenChange(false)}>Cancel</Btn><Btn type="submit" form="onb-invite" variant="primary">Send invitations</Btn></>}>
+      <form id="onb-invite" className="stack" onSubmit={submit} noValidate>
         <p>They get a link to connect your profiles. They won’t see your drafts, and nothing is published without your approval.</p>
         {emails.map((v, i) => (
           <input key={i} className="input" type="email" aria-label={`Email ${i + 1}`} placeholder="name@company.com" value={v}
             onChange={e => { setError(false); setEmails(x => x.map((y, j) => (j === i ? e.target.value : y))) }} />
         ))}
-        {error && <p className="onb-error" role="alert">Enter a valid email address.</p>}
-        <div className="row"><span className="spacer" /><Btn variant="ghost" onClick={() => onOpenChange(false)}>Cancel</Btn><Btn type="submit" variant="primary">Send invitations</Btn></div>
+        {error && <p className="field-error" role="alert">Enter a valid email address.</p>}
       </form>
     </Modal>
   )
@@ -225,27 +225,22 @@ function SkipModal({ open, onOpenChange, onSkip }: { open: boolean; onOpenChange
       footer={<><span className="spacer" /><Btn variant="ghost" onClick={() => onOpenChange(false)}>Connect a profile</Btn><Btn disabled={blocked} onClick={confirm}>Skip</Btn></>}>
       <div className="stack">
         <p>A connected account lets us size, format and schedule each draft for the right network.</p>
-        <fieldset className="onb-reasons">
-          <legend><b>What’s holding you back?</b> <span className="muted">Pick the main reason.</span></legend>
-          {SKIP_REASONS.map(r => (
-            <div key={r.value} className="onb-reason">
-              <label><input type="radio" name="onb-skip" checked={reason === r.value} onChange={() => pick(r.value)} />{r.label}</label>
-              {reason === r.value && (
-                <div className="onb-reason-more">
-                  {needsReasonText(r.value) && (
-                    <input className="input" autoFocus aria-label={r.value === 'NETWORK_MISSING' ? 'Which one?' : 'Tell us more'} placeholder={r.value === 'NETWORK_MISSING' ? 'Which one? e.g. Snapchat, Reddit' : 'Tell us more'} value={text} onChange={e => setText(e.target.value)} />
-                  )}
-                  {r.value === 'SOMEONE_ELSE' && <>
-                    <label className="t-sm" htmlFor="onb-skip-email">Invite them to connect (optional)</label>
-                    <input id="onb-skip-email" className="input" type="email" placeholder="name@company.com" value={email} onChange={e => setEmail(e.target.value)} aria-invalid={!!email && !validEmail(email)} />
-                    {!!email && !validEmail(email) && <p className="onb-error">Enter a valid email address.</p>}
-                  </>}
-                  <p className="muted t-sm">{r.value === 'SOMEONE_ELSE' && !email ? 'Nothing is published without your approval and you can connect an account later from your Desk.' : r.followUp}</p>
-                </div>
-              )}
-            </div>
-          ))}
-        </fieldset>
+        <p><b>What’s holding you back?</b> <span className="muted">Pick the main reason.</span></p>
+        <RadioCards name="onb-skip" label="What’s holding you back?" layout="list" value={reason} onChange={pick} options={SKIP_REASONS.map(r => ({ value: r.value, label: r.label }))} />
+        {/* The picked reason's follow-up, right under the choices. */}
+        {reason && (
+          <div className="onb-reason-more">
+            {needsReasonText(reason) && (
+              <input className="input" autoFocus aria-label={reason === 'NETWORK_MISSING' ? 'Which one?' : 'Tell us more'} placeholder={reason === 'NETWORK_MISSING' ? 'Which one? e.g. Snapchat, Reddit' : 'Tell us more'} value={text} onChange={e => setText(e.target.value)} />
+            )}
+            {reason === 'SOMEONE_ELSE' && (
+              <Field id="onb-skip-email" label="Invite them to connect (optional)" error={!!email && !validEmail(email) ? 'Enter a valid email address.' : undefined}>
+                <input id="onb-skip-email" className="input" type="email" placeholder="name@company.com" value={email} onChange={e => setEmail(e.target.value)} aria-invalid={!!email && !validEmail(email)} />
+              </Field>
+            )}
+            <p className="muted t-sm">{reason === 'SOMEONE_ELSE' && !email ? 'Nothing is published without your approval and you can connect an account later from your Desk.' : SKIP_REASONS.find(r => r.value === reason)!.followUp}</p>
+          </div>
+        )}
       </div>
     </Modal>
   )

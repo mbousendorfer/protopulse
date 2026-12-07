@@ -3,13 +3,13 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useStore } from '../../app/store'
 import { now as appNow } from '../../app/core'
 import { AGENTS } from '../../data/agents'
-import { Btn, Mark, Menu, Modal, Seg } from '../../ui'
+import { Btn, Field, Mark, Modal, Seg, Select } from '../../ui'
 import { SocialAvatar } from '../../ui/SocialAvatar'
 import { TrailScene } from '../../ui/Illustrations'
 import {
   HEARD, HEARD_NETWORKS, PHONE_CODES, SSO_ACCOUNT, TEAM_SIZES, TOOLS, aboutErrors, deduce, disposableEmail, heardFollowUp, orgFromSite, validEmail, type About,
 } from './model'
-import { Field, Foot, Head, Pick } from './parts'
+import { Foot, Head } from './parts'
 
 const LINES: Record<string, string> = {
   nova: 'answers your community', atlas: 'plans and writes your posts', iris: 'tells you what works',
@@ -139,8 +139,7 @@ export function AboutYou({ onDone }: { onDone: () => void }) {
         </div>
         <Field id="onb-phone" label="Phone number" error={errors.phone}>
           <div className="onb-phone">
-            <Menu align="start" trigger={<button type="button" className="input onb-pick onb-code" aria-label={`Country code: ${code.country} ${code.code}`}>{code.code}</button>}
-              items={PHONE_CODES.map(c => ({ label: `${c.country} ${c.code}`, onSelect: () => put({ phoneCode: c.code }) }))} />
+            <Select label={`Country code: ${code.country} ${code.code}`} value={a.phoneCode} options={PHONE_CODES.map(c => ({ value: c.code, label: c.code, hint: c.country }))} onChange={v => put({ phoneCode: v })} />
             <input id="onb-phone" className="input" type="tel" autoComplete="tel-national" inputMode="tel" value={a.phone} aria-invalid={!!errors.phone} aria-describedby={errors.phone ? 'onb-phone-err' : undefined} onChange={e => put({ phone: e.target.value })} />
           </div>
         </Field>
@@ -176,15 +175,19 @@ export function TeamOrg({ onBack, onDone }: { onBack: () => void; onDone: () => 
         <Field id="onb-org" label="What is the name of your organization?" error={errors.org}>
           <input id="onb-org" className="input" autoComplete="organization" placeholder="Your company name" value={a.org} aria-invalid={!!errors.org} aria-describedby={errors.org ? 'onb-org-err' : undefined} onChange={e => put({ org: e.target.value })} />
         </Field>
-        <div className="field" id="onb-teamSize" tabIndex={-1}>
-          <span className="label">How many people are handling social media in your company?</span>
-          <Seg name="onb-team-size" label="How many people are handling social media in your company?" value={a.teamSize ?? ('' as never)} onChange={v => put({ teamSize: v })} options={TEAM_SIZES.map(t => ({ value: t.value, label: t.label }))} />
-          {errors.teamSize && <p className="onb-error" role="alert">{errors.teamSize}</p>}
-        </div>
-        <Pick id="onb-tool" label="Is your company already using a Social Media Management tool?" value={a.tool} options={TOOLS} onChange={v => put({ tool: v })} error={errors.tool} />
-        <Pick id="onb-heard" label="Where did you first hear about us?" value={a.heard} options={HEARD} onChange={v => put({ heard: v, heardNetwork: null, heardText: '' })} error={errors.heard} />
+        <Field id="onb-teamSize" label="How many people are handling social media in your company?" error={errors.teamSize}>
+          <div id="onb-teamSize" tabIndex={-1}><Seg name="onb-team-size" label="How many people are handling social media in your company?" value={a.teamSize ?? ('' as never)} onChange={v => put({ teamSize: v })} options={TEAM_SIZES.map(t => ({ value: t.value, label: t.label }))} /></div>
+        </Field>
+        <Field id="onb-tool" label="Is your company already using a Social Media Management tool?" error={errors.tool}>
+          <Select id="onb-tool" block label="Social Media Management tool" placeholder="Select an answer" value={a.tool} options={TOOLS} onChange={v => put({ tool: v })} invalid={!!errors.tool} />
+        </Field>
+        <Field id="onb-heard" label="Where did you first hear about us?" error={errors.heard}>
+          <Select id="onb-heard" block label="Where you heard about us" placeholder="Select an answer" value={a.heard} options={HEARD} onChange={v => put({ heard: v, heardNetwork: null, heardText: '' })} invalid={!!errors.heard} />
+        </Field>
         {follow?.kind === 'network' && (
-          <Pick id="onb-heardNetwork" label={follow.label} value={a.heardNetwork} options={HEARD_NETWORKS.map(n => ({ value: n, label: n }))} onChange={v => put({ heardNetwork: v })} error={errors.heardNetwork} />
+          <Field id="onb-heardNetwork" label={follow.label} error={errors.heardNetwork}>
+            <Select id="onb-heardNetwork" block label={follow.label} placeholder="Select an answer" value={a.heardNetwork} options={HEARD_NETWORKS.map(n => ({ value: n, label: n }))} onChange={v => put({ heardNetwork: v })} invalid={!!errors.heardNetwork} />
+          </Field>
         )}
         {follow?.kind === 'text' && (
           <Field id="onb-heardText" label={follow.required ? follow.label : <>{follow.label} <span className="muted">(optional)</span></>} error={errors.heardText}>
@@ -193,11 +196,9 @@ export function TeamOrg({ onBack, onDone }: { onBack: () => void; onDone: () => 
               : <input id="onb-heardText" className="input" placeholder={follow.placeholder} value={a.heardText} onChange={e => put({ heardText: e.target.value })} />}
           </Field>
         )}
-        <div className="field" id="onb-usa" tabIndex={-1}>
-          <span className="label">Are you based in the USA?</span>
-          <Seg name="onb-usa" label="Are you based in the USA?" value={a.usa ?? ('' as never)} onChange={v => put({ usa: v })} options={[{ value: 'yes', label: 'Yes' }, { value: 'no', label: 'No' }]} />
-          {errors.usa && <p className="onb-error" role="alert">{errors.usa}</p>}
-        </div>
+        <Field id="onb-usa" label="Are you based in the USA?" error={errors.usa}>
+          <div id="onb-usa" tabIndex={-1}><Seg name="onb-usa" label="Are you based in the USA?" value={a.usa ?? ('' as never)} onChange={v => put({ usa: v })} options={[{ value: 'yes', label: 'Yes' }, { value: 'no', label: 'No' }]} /></div>
+        </Field>
         <Foot onBack={onBack} note="16-day trial · Advanced plan"><Btn type="submit" variant="primary">Start my trial</Btn></Foot>
       </form>
     </section>

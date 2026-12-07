@@ -13,7 +13,7 @@ import { intentDef } from '../../app/agents-registry'
 import type { BarAnswer } from '../../app/agent-module'
 import { AGENTS, agentName } from '../../data/agents'
 import { EXAMPLES, ownerOf, parse, type Intent } from '../../data/command'
-import { Btn, Kbd, Mark, Menu, Suggests, Thinking } from '../../ui'
+import { Btn, Kbd, Mark, Menu, Pill, Suggests, Thinking } from '../../ui'
 import { SocialAvatar } from '../../ui/SocialAvatar'
 import './command.css'
 
@@ -130,7 +130,7 @@ function AnswerView({ run, agentName: name, onReroute }: { run: Run; agentName: 
       <div className="cmdk-q"><SocialAvatar name="Sam Rivera" size={24} /><p>{run.query}</p></div>
       <div className="cmdk-route mono">
         <span className="faint">Routed to</span>
-        <Menu align="start" trigger={<button className="route-btn"><Mark agent={run.agent} />{name}<ChevronDown size={12} /></button>}
+        <Menu align="start" trigger={<Btn size="xs" className="route-btn"><Mark agent={run.agent} />{name}<ChevronDown size={12} /></Btn>}
           items={[{ heading: 'Send to another agent' }, ...AGENTS.filter(a => a.id !== run.agent).map(a => ({ label: `${a.name} · ${a.dept}`, icon: <Mark agent={a.id} />, onSelect: () => onReroute(a.id) }))]} />
         {ownerOf(run.intent.kind) !== run.agent && <span className="faint">· not {name}’s usual job</span>}
       </div>
@@ -189,7 +189,7 @@ function answerFor(i: Intent, s: State, d: (a: Action) => void, go: (to: string)
         text: open.length
           ? `${open.length} card${open.length > 1 ? 's' : ''} need you${urgent.length ? `, ${urgent.length} urgent: ${urgent.map(h => h.title).join('; ')}` : ''}. ${claire ? `${claire} more wait on Claire.` : ''} In Focus mode that’s about ${Math.max(2, Math.round(open.length * 0.4))} minutes.`
           : 'Nothing needs you right now. Your agents have it from here.',
-        visual: open.length ? <ul className="cmdk-list-mini">{open.slice(0, 5).map(h => <li key={h.id}><Mark agent={h.agent} /><span className="ellipsis">{h.title}</span>{h.urgency === 'urgent' && <span className="pill alert">Urgent</span>}</li>)}</ul> : undefined,
+        visual: open.length ? <ul className="cmdk-list-mini">{open.slice(0, 5).map(h => <li key={h.id}><Mark agent={h.agent} /><span className="ellipsis">{h.title}</span>{h.urgency === 'urgent' && <Pill tone="alert">Urgent</Pill>}</li>)}</ul> : undefined,
         ctas: open.length ? [{ label: 'Process in Focus', icon: <Focus size={14} />, primary: true, run: () => go('/focus') }, { label: 'Open the Desk', run: () => go('/') }] : [],
       }
     }

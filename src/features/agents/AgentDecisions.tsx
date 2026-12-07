@@ -42,7 +42,7 @@ function FeaturedRequest({ h, decide }: { h: Handoff; decide: Decide }) {
   const name = agentName(h.agent)
   const proof = h.preview?.type === 'evidence' ? h.preview.items : []
   return (
-    <section className="card req-feature" aria-labelledby={`req-${h.id}`}>
+    <section className="card req-feature" data-req={h.agent} tabIndex={-1} aria-labelledby={`req-${h.id}`}>
       <div className="req-head">
         <Mark agent={h.agent} size="md" />
         <div className="grow">
@@ -70,7 +70,7 @@ function RequestRow({ h, decide }: { h: Handoff; decide: Decide }) {
   const name = agentName(h.agent)
   const items = h.preview?.type === 'evidence' ? h.preview.items : []
   return (
-    <DecisionRow lead={<Mark agent={h.agent} size="md" />} title={h.title}
+    <DecisionRow lead={<span data-req={h.agent} tabIndex={-1}><Mark agent={h.agent} size="md" /></span>} title={h.title}
       line={<>{h.context}{items.length > 0 && <> <button type="button" className="link-btn" aria-expanded={proof} onClick={() => setProof(!proof)}>{proof ? 'Hide the proof' : 'See the proof'}</button></>}</>}
       detail={proof && <div className="dec-proof"><EvidenceList items={items} /></div>}
       // On a row, as on CardActs (matrix §18): the agent's ask first, marked, then your other answers, the refusal last.

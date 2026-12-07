@@ -3,7 +3,7 @@ import { Check, UserPlus } from 'lucide-react'
 import { useStore } from '../../app/store'
 import type { AgentId } from '../../app/types'
 import { AGENTS } from '../../data/agents'
-import { Btn, Mark, Pill, Seg } from '../../ui'
+import { Btn, Mark, Metrics, Pill, SectionHead, Seg } from '../../ui'
 import { Foot, Head } from './parts'
 import { InfoPop } from '../../ui/More'
 import { QUESTIONS } from './day1'
@@ -53,16 +53,12 @@ export function Team({ onBack, onDone }: { onBack: () => void; onDone: () => voi
       </ul>
 
       <div className="card pad onb-autonomy">
-        <h2>How much can they do alone?</h2>
+        <SectionHead title="How much can they do alone?" />
         <Seg name="onb-preset" label="Autonomy for the whole team" value={s.setup.preset} onChange={v => d({ type: 'setup/preset', preset: v })}
           options={PRESETS.map(p => ({ value: p.value, label: p.label }))} />
         <p>{preset.says}</p>
         {/* Same scale, same order as every agent profile: Suggest, Draft, Act. */}
-        <dl className="onb-counts" aria-label="Actions at each level, across the team">
-          <div><dt>Actions on Suggest</dt><dd className="num">{counts.suggest}</dd></div>
-          <div><dt>Actions on Draft</dt><dd className="num">{counts.draft}</dd></div>
-          <div><dt>Actions on Act</dt><dd className="num">{counts.act}</dd></div>
-        </dl>
+        <Metrics items={[{ label: 'Actions on Suggest', value: counts.suggest }, { label: 'Actions on Draft', value: counts.draft }, { label: 'Actions on Act', value: counts.act }]} />
         <p className="muted t-sm">Press, legal and safety always come to you, whatever you pick. <InfoPop label="How autonomy grows">Agents ask for more autonomy when your approvals show they’ve earned it. You decide each request.</InfoPop></p>
         <button className="link-btn self-start" aria-expanded={perAgent} onClick={() => setPerAgent(o => !o)}>{perAgent ? 'Same setting for everyone' : 'Adjust per agent'}</button>
         {perAgent && (
@@ -96,7 +92,7 @@ function Approver() {
   const invited = s.setup.validator
   return (
     <div className="card pad onb-autonomy">
-      <h2>Who approves what’s sensitive?</h2>
+      <SectionHead title="Who approves what’s sensitive?" count="optional" />
       <p>Agents send press, legal and budget to the person you invite.</p>
       {invited ? (
         <p className="onb-sent"><Check size={14} aria-hidden className="ok" />Invitation sent to {invited} · Pending · <button className="link-btn" onClick={() => d({ type: 'setup/patch', patch: { validator: undefined } })}>Cancel invitation</button></p>
@@ -106,8 +102,7 @@ function Approver() {
           <Btn type="submit"><UserPlus size={14} />Invite as approver</Btn>
         </form>
       )}
-      {error && <p className="onb-error" role="alert">Enter a valid email address.</p>}
-      <p className="muted t-sm">Optional.</p>
+      {error && <p className="field-error" role="alert">Enter a valid email address.</p>}
     </div>
   )
 }
