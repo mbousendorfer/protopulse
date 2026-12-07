@@ -84,3 +84,50 @@ Total : 666 lignes, 300 locales ; 166 composants ou classes locaux qui doublonne
 | bulk action bar | 7 | 2 |
 | toasts | 6 | 0 |
 | media | 1 | 0 |
+
+## Après (origin/main ce1d372, 2026-12-07)
+
+Lots A–H merged (#305 #306 #309 #310 #307 #312 #313 #314 #315 #316 #317), primitives round 2 and shim removal (#319).
+Same script, unchanged (`node design-plans/ui-cohesion/measure.mjs`).
+
+| Mesure | Avant | Après PR 0 | Après |
+|---|---|---|---|
+| style={{ }} inline (total) | 71 | 73 | 53 |
+| … dont non dynamiques | 6 | — | 0 |
+| hex hors tokens.css | 41 | 41 | 36 |
+| font-size px hors échelle | 9 | 6 | 5 |
+| border-radius littéraux hors --r-* | 53 | 45 | 14 |
+| règles CSS de feature qui restylent un bouton | 33 | 29 | 16 |
+| <button> écrits à la main hors src/ui | 144 | 144 | 76 |
+| look-alikes locaux encore stylés | 56 / 57 | — | 19 / 57 |
+
+Exceptions écrites, comptées à part : hex 150 · polices 34 · rayons 23.
+
+Reading:
+- Inline styles went up after PR 0 (73) because the primitives take dynamic values (width, tone) as styles. The 53 left
+  are all dynamic (29 in `src/ui`, 17 in video: timeline positions and widths).
+- §8 target not met on fonts (5) and radii (14). What is left has no token: 10px video timeline labels, 18px composer
+  emoji, 1/2/3px radii on thin bars and ticks, 24 %/25 % mark radii. Each needs a token or a written exception (§20).
+- The 22 hex in `data` are mock content (brand colours of fictional accounts), not UI.
+- 76 raw `<button>`: mostly onboarding (12), publishing (22), video (12): network cards, grid cells and timeline
+  handles that are not a `Btn`.
+
+| Zone | inlineStyle | inlineStatic | hex | fontOff | fontLiteral | radiusLiteral | btnRestyle | rawButton |
+|---|---|---|---|---|---|---|---|---|
+| activity | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 1 |
+| advocacy | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 4 |
+| agents | 1 | 0 | 0 | 0 | 0 | 2 | 1 | 3 |
+| app | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 4 |
+| chats | 1 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |
+| data | 0 | 0 | 22 | 0 | 0 | 0 | 0 | 0 |
+| desk | 0 | 0 | 0 | 0 | 0 | 1 | 2 | 5 |
+| inbox | 0 | 0 | 3 | 0 | 0 | 1 | 2 | 2 |
+| insights | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 |
+| library | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 4 |
+| listening | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 4 |
+| onboarding | 1 | 0 | 4 | 0 | 0 | 2 | 1 | 12 |
+| publishing | 3 | 0 | 0 | 1 | 1 | 3 | 9 | 22 |
+| strategy | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 |
+| styles | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 |
+| ui | 29 | 0 | 1 | 0 | 0 | 2 | 0 | 0 |
+| video | 17 | 0 | 6 | 4 | 4 | 2 | 0 | 12 |
